@@ -24,6 +24,21 @@ not quit the app.
 Linux and Windows have no activation policy: `SetActivationPolicy` there does
 nothing, and the window hides to the notification area alone.
 
+## The docs panel
+
+A panel of its own shows the [launcher docs](https://mygo.run/zh/docs/launchers),
+summoned from anywhere with `Cmd+Shift+Space` (Ctrl+Shift+Space off macOS),
+or from the menu bar icon's menu.
+
+It is a panel — a nonactivating `NSPanel` — so it floats over every app and
+takes the keyboard without stealing the active app's menu bar. It hides
+rather than closes on Escape, ⌘W or a click elsewhere, so summoning it again
+is instant and keeps the scroll position.
+
+The page loads on the first summon, not at launch: a window made hidden
+never loads its page, and loading it at launch would mean showing the panel
+before hiding it. `load()` guards the one `Page.LoadURL`.
+
 ## Automation
 
 The [automation plugin](https://mygo.run/zh/docs/plugins/automation) drives

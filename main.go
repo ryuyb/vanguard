@@ -16,6 +16,7 @@ type app struct {
 
 	tray     *mygo.Tray
 	win      *mygo.Window
+	docs     *launcher
 	quitting bool
 }
 
@@ -119,8 +120,13 @@ func (a *app) ready() {
 
 	tray.OnClick(a.toggle)
 
+	// The docs panel, summoned from anywhere by the shortcut.
+	a.docs = newLauncher()
+	a.docs.register()
+
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+		{Label: "MyGo Docs", Accelerator: launcherShortcut, Click: func(*mygo.MenuItem, *mygo.Window) { a.docs.show() }},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -130,7 +136,10 @@ func (a *app) ready() {
 		a.tray.PopUpMenu()
 	})
 
-	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
+		a.quitting = true
+		a.docs.quitting = true
+	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	// Closing the only window leaves the app in the menu bar, as macOS apps
 	// do; it quits from the menu bar's menu.
