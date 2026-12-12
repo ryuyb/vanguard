@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -34,6 +35,11 @@ type launcher struct {
 	// recent are the paths of the apps opened last, newest first, as the
 	// disk keeps them.
 	recent []string
+	// want is the height the rows ask for, and frame the loop that steps
+	// the window towards it.
+	want         int
+	frame        *ui.FrameLoop
+	reduceMotion bool
 	// quitting is set while the app quits, when the panel closes rather
 	// than hides.
 	quitting bool
@@ -108,6 +114,13 @@ func newLauncher() *launcher {
 func (l *launcher) view() {
 	c := ui.Current()
 	l.results = ui.NewMemoFunc(func() []mygo.InstalledApp { return l.find() }, slices.Equal)
+	// The loop steps the height as the results change. It starts stopped,
+	// and closes with the window. The preference is read once here, not
+	// tracked: a step does not bind to it, and reading it bound would
+	// rebuild the view whenever the desktop's settings change.
+	l.reduceMotion = ui.Untrack(func() bool { return c.Preferences().ReduceMotion })
+	l.frame = ui.OnFrame(l.step)
+	l.frame.Stop()
 	// The first row is chosen as the results change, so that Enter opens
 	// it at once.
 	// A new set of rows starts at its top: the list would otherwise scroll
@@ -426,8 +439,11 @@ func height(rows, cols int) int {
 	return max(minHeight, min(h, maxHeight))
 }
 
-// fit resizes the panel to the rows it shows, keeping its top where it is
-// so that it grows and shrinks downwards, as Spotlight does.
+// fit moves the panel towards the height its rows ask for, keeping its top
+// where it is so that it grows and shrinks downwards, as Spotlight does.
+// The window is resized in the frame loop, not here: a resize the desktop
+// animates for itself takes a moment to arrive, and asking for one every
+// frame would leave it behind.
 func (l *launcher) fit() {
 	if l.win == nil {
 		return
@@ -436,8 +452,51 @@ func (l *launcher) fit() {
 	if l.query.Peek() == "" {
 		cols = 1 // the recent apps keep their heading
 	}
+	l.want = height(len(rows), cols)
+	// Nothing animates while the panel is out of sight: show sizes it as
+	// it opens, so the user never sees it grow from the size before.
+	if l.frame != nil && l.win.IsVisible() && !l.frame.Running() {
+		l.frame.Start() // it stops when the height is reached
+	}
+}
+
+// step moves the panel's height towards the one its rows ask for, and
+// reports whether it should step again. A change of one row, as each key
+// typed makes, is stepped at once: only a jump of several rows animates,
+// so the panel keeps up with the typing.
+func (l *launcher) step(f ui.Frame) bool {
+	if l.win == nil {
+		return false
+	}
+	h, going := nextHeight(l.win.Bounds().Height, l.want, f.Delta.Seconds(), l.reduceMotion)
+	l.resize(h)
+	return going
+}
+
+// stepRate is how quickly a height change settles: the exponent of the
+// ease out, which covers about 95% of the way in 215ms.
+const stepRate = 14.0
+
+// nextHeight returns where the height h moves to this frame, on its way to
+// want over d seconds, and whether it is still going. A change of one row
+// or less, as each key typed makes, is taken at once, so the panel keeps
+// up with the typing; so is every change where motion is reduced.
+func nextHeight(h, want int, d float64, reduceMotion bool) (int, bool) {
+	switch {
+	case h == want:
+		return h, false
+	case reduceMotion || max(want, h)-min(want, h) <= rowHeight:
+		return want, false
+	}
+	// Ease out: fast at first, settling as it arrives.
+	next := h + int(math.Round(float64(want-h)*(1-math.Exp(-stepRate*d))))
+	return next, true
+}
+
+// resize sets the panel's height, keeping its top and left where they are.
+func (l *launcher) resize(h int) {
 	b := l.win.Bounds()
-	if h := height(len(rows), cols); h != b.Height {
+	if b.Height != h {
 		l.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: b.Width, Height: h})
 	}
 }
@@ -446,9 +505,15 @@ func (l *launcher) fit() {
 // down as Spotlight does, with an empty query and the keyboard.
 func (l *launcher) show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
+	// Stop the step before anything changes the height, so the panel opens
+	// at its size rather than growing to it from the last one.
+	if l.frame != nil {
+		l.frame.Stop()
+	}
 	l.query.Set("")
 	l.load()
 	h := height(len(l.recent), 1)
+	l.want = h
 	l.win.SetBounds(mygo.Rectangle{
 		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,

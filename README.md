@@ -48,6 +48,11 @@ counts the chrome the rows do not take (search row, footer, list padding,
 and the recent apps' heading when it shows), and `fit` sets the bounds
 keeping the top where it is.
 
+A jump of several rows animates, stepped by a frame loop: `nextHeight` eases
+out over about 215ms, and stops when it arrives. A change of one row — what
+each key typed makes — lands in one step instead, so the panel keeps up with
+the typing, and so does every change when the desktop asks for less motion.
+
 It is a panel — a nonactivating `NSPanel` — so it floats over every app and
 takes the keyboard without stealing the active app's menu bar. It hides
 rather than closes on Esc, ⌘W or a click elsewhere, so summoning it again is
