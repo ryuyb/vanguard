@@ -13,6 +13,10 @@ import (
 type app struct {
 	name  *ui.Signal[string]
 	count *ui.Signal[int]
+
+	tray     *mygo.Tray
+	win      *mygo.Window
+	quitting bool
 }
 
 func newApp() *app { return &app{name: ui.NewSignal(""), count: ui.NewSignal(0)} }
@@ -30,8 +34,7 @@ func (a *app) view() {
 	bar := c.TitleBar()
 	ui.Column().Style(root).Children(func() {
 		// The title bar the window no longer draws: a strip the view fills,
-		// under the window controls, which drags the window. It takes the
-		// controls' room, which is zero in full screen.
+		// under the window controls, which drags the window.
 		ui.Row().DragWindow().Style(s.Dynamic(func() s.Attr {
 			b := bar.Get()
 			return s.Of(s.Width(s.Fill), s.Height(max(b.Bottom+10, 40)))
@@ -54,27 +57,96 @@ func (a *app) view() {
 	})
 }
 
+// hide hides the window and leaves the Dock: the app goes on in the menu bar.
+func (a *app) hide() {
+	a.win.Hide()
+	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
+}
+
+// show shows the window and returns to the Dock.
+func (a *app) show() {
+	mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
+	a.win.Show()
+	a.win.Focus()
+}
+
+// toggle shows the window, or hides it when it shows and has the focus.
+func (a *app) toggle() {
+	if a.win.IsVisible() && mygo.App.IsActive() {
+		a.hide()
+		return
+	}
+	a.show()
+}
+
+func (a *app) ready() {
+	tray, err := mygo.NewTray(mygo.TrayOptions{
+		ID:             "main",
+		Icon:           trayIcon(),
+		IconIsTemplate: true,
+		ToolTip:        "vanguard",
+	})
+	if err != nil {
+		log.Fatal("tray: ", err)
+	}
+	a.tray = tray
+
+	a.win = mygo.NewWindow(mygo.WindowOptions{
+		Title:     "vanguard",
+		Width:     480,
+		Height:    360,
+		MinWidth:  320,
+		MinHeight: 280,
+		StateKey:  "main",
+		// The title bar is gone; the view draws the bar where it was,
+		// and it drags the window.
+		TitleBarStyle:   mygo.TitleBarHidden,
+		TitleBarHeight:  44,
+		BackgroundColor: "light-dark(#f5f5f7, #1c1c1e)",
+		Content:         ui.View(a.view),
+	})
+
+	// The close button hides the window rather than closing it: the app
+	// stays in the menu bar. OnBeforeQuit runs first when the app quits, so
+	// the close that quit makes still closes the window.
+	a.win.OnClose(func(e *mygo.CloseEvent) {
+		if a.quitting {
+			return
+		}
+		e.PreventDefault()
+		a.hide()
+	})
+
+	tray.OnClick(a.toggle)
+
+	menu := mygo.NewMenu([]*mygo.MenuItem{
+		{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+		mygo.Separator(),
+		{Role: mygo.RoleQuit},
+	})
+	tray.OnRightClick(func() {
+		a.tray.SetMenu(menu)
+		defer a.tray.SetMenu(nil)
+		a.tray.PopUpMenu()
+	})
+
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { a.quitting = true })
+	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
+	// Closing the only window leaves the app in the menu bar, as macOS apps
+	// do; it quits from the menu bar's menu.
+	mygo.App.OnWindowAllClosed(func() {})
+	// Clicking the Dock icon brings the window back.
+	mygo.App.OnActivate(func(hasVisibleWindows bool) {
+		if !hasVisibleWindows {
+			a.show()
+		}
+	})
+}
+
 func main() {
 	a := newApp()
-	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
-			Title:     "vanguard",
-			Width:     480,
-			Height:    360,
-			MinWidth:  320,
-			MinHeight: 280,
-			// Opens where the user left it last time.
-			StateKey: "main",
-			// The title bar is gone; the view draws the bar where it was,
-			// and it drags the window.
-			TitleBarStyle:  mygo.TitleBarHidden,
-			TitleBarHeight: 44,
-			// The window's background until the view paints.
-			BackgroundColor: "light-dark(#f5f5f7, #1c1c1e)",
-			// The window shows the interface MyGo draws, not a web page.
-			Content: ui.View(a.view),
-		})
-	})
+	mygo.App.SetName("vanguard")
+	mygo.App.WhenReady(a.ready)
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}

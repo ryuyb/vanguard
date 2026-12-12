@@ -2,6 +2,28 @@
 
 A desktop app of native UI, built with [MyGo](https://mygo.run).
 
+## The menu bar
+
+The app lives in the menu bar (macOS) or the notification area. Its close
+button hides the window instead of closing it, and the app leaves the Dock
+with it: `SetActivationPolicy(ActivationPolicyAccessory)` while hidden,
+`ActivationPolicyRegular` while the window shows.
+
+| Action | Result |
+| --- | --- |
+| Close button, or ⌘W | Window hides, Dock icon goes |
+| Menu bar icon, clicked | Window shows, Dock icon comes back |
+| Menu bar icon, right-clicked | A menu: Open, Quit |
+| Dock icon, clicked | Window shows |
+
+The process stays up while hidden, so the window keeps its state. Quit from
+the menu bar's menu (or ⌘Q), which `OnBeforeQuit` lets through to a real
+close. `OnWindowAllClosed` is registered so that hiding the last window does
+not quit the app.
+
+Linux and Windows have no activation policy: `SetActivationPolicy` there does
+nothing, and the window hides to the notification area alone.
+
 ## Automation
 
 The [automation plugin](https://mygo.run/zh/docs/plugins/automation) drives
