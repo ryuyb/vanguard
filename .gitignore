@@ -2,3 +2,6 @@
 /.mygo/
 mygo_windows_*.syso
 .alma-snapshots
+
+# The binaries `go build` leaves beside the package.
+/vanguard
