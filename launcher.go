@@ -95,11 +95,17 @@ func (l *launcher) view() {
 	l.results = ui.NewMemoFunc(func() []mygo.InstalledApp { return l.find() }, slices.Equal)
 	// The first row is chosen as the results change, so that Enter opens
 	// it at once.
+	// A new set of rows starts at its top: the list would otherwise scroll
+	// along with the row that was at the top, which a search leaves
+	// somewhere in the middle of its results.
 	ui.WatchFunc(l.results.Get, func(r, _ []mygo.InstalledApp) {
 		if len(r) > 0 {
 			l.chosen.Set(r[0].Path)
 		} else {
 			l.chosen.Set("")
+		}
+		if l.list != nil {
+			l.list.ScrollTo(0, s.Start)
 		}
 	}, slices.Equal)
 
