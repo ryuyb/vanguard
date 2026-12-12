@@ -93,10 +93,10 @@ func (a *app) ready() {
 
 	a.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:     "vanguard",
-		Width:     480,
-		Height:    360,
-		MinWidth:  320,
-		MinHeight: 280,
+		Width:     960,
+		Height:    640,
+		MinWidth:  480,
+		MinHeight: 420,
 		StateKey:  "main",
 		// The title bar is gone; the view draws the bar where it was,
 		// and it drags the window.
