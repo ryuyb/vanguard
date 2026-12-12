@@ -38,7 +38,7 @@ with its letters in order (`vsc` finds Visual Studio Code).
 | Key | Does |
 | --- | --- |
 | Type | Search installed apps |
-| ↑ ↓ | Choose |
+| ↑ ↓ | Choose, wrapping around the ends |
 | Enter | Open the chosen app |
 | Esc | Clear the query, then hide |
 

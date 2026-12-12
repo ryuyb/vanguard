@@ -133,14 +133,11 @@ func (l *launcher) view() {
 		})
 		ui.Divider()
 		ui.Box().Style(results).Children(func() {
-			// The heading says what the rows are: the apps used last, or
-			// what a search found.
-			ui.Text(func() string {
-				if l.query.Get() == "" {
-					return "Recent"
-				}
-				return "Results"
-			}).Style(section)
+			// The heading says what the rows are only before a search: the
+			// apps used last. A search's results speak for themselves.
+			ui.Show(func() bool { return l.query.Get() == "" && len(l.results.Get()) > 0 }, func() {
+				ui.Text("Recent").Style(section)
+			})
 			// The list and the note take turns: the list alone grows, so
 			// the note stays under the heading.
 			found := func() bool { return len(l.results.Get()) > 0 }
@@ -271,11 +268,18 @@ func rank(name, q string) int {
 // move chooses the result by from the chosen one.
 func (l *launcher) move(by int) {
 	results := l.results.Peek()
-	if len(results) == 0 {
+	n := len(results)
+	if n == 0 {
 		return
 	}
+	// The list wraps: Down past the last row is the first, Up past the
+	// first is the last.
 	i := slices.IndexFunc(results, func(a mygo.InstalledApp) bool { return a.Path == l.chosen.Peek() })
-	i = max(0, min(i+by, len(results)-1))
+	if i < 0 {
+		i = 0
+	} else {
+		i = ((i+by)%n + n) % n
+	}
 	l.chosen.Set(results[i].Path)
 	if l.list != nil {
 		l.list.ScrollTo(i, 0)
