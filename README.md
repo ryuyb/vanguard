@@ -24,20 +24,34 @@ not quit the app.
 Linux and Windows have no activation policy: `SetActivationPolicy` there does
 nothing, and the window hides to the notification area alone.
 
-## The docs panel
+## Quick access
 
-A panel of its own shows the [launcher docs](https://mygo.run/zh/docs/launchers),
-summoned from anywhere with `Cmd+Shift+Space` (Ctrl+Shift+Space off macOS),
-or from the menu bar icon's menu.
+A panel summoned from anywhere with `Cmd+Shift+Space` (Ctrl+Shift+Space off
+macOS), or from the menu bar icon's menu, after
+[Spotlight and Raycast](https://mygo.run/zh/docs/launchers).
+
+Summoned with nothing typed it shows the apps opened last, as Spotlight does
+before a search; typing ranks the installed apps: names starting with the
+query, then words starting with it, then those containing it, then those
+with its letters in order (`vsc` finds Visual Studio Code).
+
+| Key | Does |
+| --- | --- |
+| Type | Search installed apps |
+| ↑ ↓ | Choose |
+| Enter | Open the chosen app |
+| Esc | Clear the query, then hide |
 
 It is a panel — a nonactivating `NSPanel` — so it floats over every app and
 takes the keyboard without stealing the active app's menu bar. It hides
-rather than closes on Escape, ⌘W or a click elsewhere, so summoning it again
-is instant and keeps the scroll position.
+rather than closes on Esc, ⌘W or a click elsewhere, so summoning it again is
+instant.
 
-The page loads on the first summon, not at launch: a window made hidden
-never loads its page, and loading it at launch would mean showing the panel
-before hiding it. `load()` guards the one `Page.LoadURL`.
+The apps opened last are kept in `recent-apps.json` under `PathUserData`,
+and read back at each summon. `Shell.InstalledApps` runs on a goroutine, as
+it reads the disk, and hands the list to the view through `Window.Update`;
+`Shell.FileIcon` draws each icon once, at the sharpest display's scale, and
+the panel keeps it by path.
 
 ## Automation
 
