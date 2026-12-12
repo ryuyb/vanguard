@@ -1,6 +1,30 @@
 # vanguard
 
-A desktop app of native UI, built with [MyGo](https://mygo.run).
+A password manager of native UI, built with [MyGo](https://mygo.run).
+
+## The window
+
+Three columns, as vaults lay theirs out:
+
+```
+┌──────────┬─────────────┬──────────────────────┐
+│ All Items│  Search     │  GitHub              │
+│ Logins   ├─────────────┤  Logins              │
+│ Cards    │  Alma     ★ │  ──────────────────  │
+│ Notes    │  GitHub   ★ │  Username  ryuyb     │
+│ Favorites│  Cloudflare │  Password  ••••••    │
+└──────────┴─────────────┴──────────────────────┘
+```
+
+A `ui.Sidebar` of categories with their counts, a `ui.SearchField` over a
+`ui.List` of items, and the chosen item's fields. Two `ui.Split`s divide
+them, each draggable and each with minimums; the widths live in signals, so
+they can be saved with the window's state.
+
+The items are listed favorites first, then by name, and the query matches
+the name, the username and the URL. A password shows as dots of its own
+length until Show is pressed; `copyText` puts it on the clipboard and
+`openURL` opens the site.
 
 ## The menu bar
 

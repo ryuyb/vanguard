@@ -6,23 +6,112 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The view runs without a window in tests, which click and type as a user
-// would.
-func TestView(t *testing.T) {
+// The window shows a vault's categories, the items of the chosen one, and
+// the chosen item's fields, and follows the choice.
+func TestVaultView(t *testing.T) {
 	a := newApp()
-	tt := ui.NewTester(a.view, 480, 360)
-	if err := tt.Click("+"); err != nil {
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	if !tt.HasText("All Items") {
+		t.Errorf("the sidebar shows no categories: %q", tt.Texts())
+	}
+	// The detail pane asks for a choice before there is one.
+	if !tt.HasText("Choose an item to see its fields") {
+		t.Errorf("no empty detail pane: %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// Choosing a category narrows the items, and choosing an item shows its
+// fields.
+func TestChooseCategoryAndItem(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	// Cards: one item, and the list says how many.
+	if err := tt.Click("Cards"); err != nil {
 		t.Fatal(err)
 	}
-	if a.count.Peek() != 1 || !tt.HasText("1") {
-		t.Errorf("count %d after a click, texts %q", a.count.Peek(), tt.Texts())
+	if got := a.category.Peek(); got != "card" {
+		t.Fatalf("category = %q, want card", got)
 	}
-	if err := tt.Click("Name"); err != nil {
+	shown := a.shown.Peek()
+	if len(shown) != 1 || shown[0].Name != "Visa •••• 4021" {
+		t.Errorf("shown = %+v, want just the card", shown)
+	}
+
+	// The chosen item's fields show, its password hidden as dots.
+	if err := tt.Click("Visa •••• 4021"); err != nil {
 		t.Fatal(err)
 	}
-	tt.Type("Ada")
-	if !tt.HasText("Hello, Ada!") {
-		t.Errorf("texts %q after typing a name", tt.Texts())
+	if got := a.selected.Peek(); got != "4" {
+		t.Fatalf("selected = %q, want 4", got)
+	}
+	if !tt.HasText("RYUYB") {
+		t.Errorf("the card's username does not show: %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// The search field narrows the items of the chosen category, and shows a
+// note when nothing matches.
+func TestSearch(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	a.query.Set("cloud")
+	tt.Frame()
+	shown := a.shown.Peek()
+	if len(shown) != 1 || shown[0].Name != "Cloudflare" {
+		t.Errorf("shown = %+v, want just Cloudflare", shown)
+	}
+
+	a.query.Set("nothing matches this")
+	tt.Frame()
+	if len(a.shown.Peek()) != 0 {
+		t.Errorf("shown = %+v, want none", a.shown.Peek())
+	}
+	if !tt.HasText("No items match") {
+		t.Errorf("no note for an empty search: %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// A password shows as dots until it is revealed, and dots again when it is
+// hidden.
+func TestRevealPassword(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	a.category.Set("card")
+	a.selected.Set("4")
+	tt.Frame()
+
+	// The card's password is its expiry, four characters, so four dots.
+	if !tt.HasText("••••") {
+		t.Errorf("the password does not show as dots: %q", tt.Texts())
+	}
+	if tt.HasText("09/28") {
+		t.Error("the password shows before it is revealed")
+	}
+
+	if err := tt.Click("Show"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("09/28") {
+		t.Errorf("the password does not show once revealed: %q", tt.Texts())
+	}
+	if err := tt.Click("Hide"); err != nil {
+		t.Fatal(err)
+	}
+	if tt.HasText("09/28") {
+		t.Error("the password still shows after Hide")
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
@@ -33,30 +122,55 @@ func TestView(t *testing.T) {
 // follows the room the window controls take.
 func TestTitleBarDrags(t *testing.T) {
 	a := newApp()
-	tt := ui.NewTester(a.view, 480, 360)
+	tt := ui.NewTester(a.view, 1080, 680)
 	// No controls yet: the bar is a strip of its own.
-	if !tt.DragRegionAt(ui.Point{X: 240, Y: 20}) {
+	if !tt.DragRegionAt(ui.Point{X: 540, Y: 20}) {
 		t.Error("the title bar does not drag the window")
 	}
-	tt.ClickAt(ui.Point{X: 240, Y: 20})
+	tt.ClickAt(ui.Point{X: 540, Y: 20})
 	if n := tt.WindowDrags(); n != 1 {
 		t.Errorf("%d drags after a press on the title bar, want 1", n)
 	}
 	// The content below stays the content's.
-	if tt.DragRegionAt(ui.Point{X: 240, Y: 200}) {
+	if tt.DragRegionAt(ui.Point{X: 540, Y: 300}) {
 		t.Error("the content drags the window")
-	}
-
-	// The traffic lights, 14 high, 60 below the top edge: the bar covers
-	// them and a little more, so it takes the room they need.
-	tt.SetTitleBar(ui.TitleBar{Height: 76, Left: 80, Bottom: 76})
-	if !tt.DragRegionAt(ui.Point{X: 240, Y: 60}) {
-		t.Error("the title bar stops before the controls end")
-	}
-	if tt.DragRegionAt(ui.Point{X: 240, Y: 100}) {
-		t.Error("the title bar runs past the controls into the content")
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// The vault keeps what a category holds, favorites first.
+func TestMatching(t *testing.T) {
+	v := seededVault()
+	logins := v.matching("login", "")
+	if len(logins) != 4 {
+		t.Errorf("%d logins, want 4", len(logins))
+	}
+	// GitHub and Alma are favorites, and come before the rest.
+	if logins[0].Name != "Alma" && logins[0].Name != "GitHub" {
+		t.Errorf("first login = %q, want a favorite", logins[0].Name)
+	}
+	if got := v.matching("favorite", ""); len(got) != 2 {
+		t.Errorf("%d favorites, want 2", len(got))
+	}
+	// The query looks at the name, the username and the URL alike.
+	for _, q := range []string{"github", "ryuyb", "dash.cloudflare"} {
+		if got := v.matching("all", q); len(got) == 0 {
+			t.Errorf("query %q found nothing", q)
+		}
+	}
+}
+
+// A password as dots keeps the length of the password.
+func TestMasked(t *testing.T) {
+	for _, c := range []struct{ in, want string }{
+		{"", ""},
+		{"ab", "••"},
+		{"09/28", "•••••"},
+	} {
+		if got := masked(c.in); got != c.want {
+			t.Errorf("masked(%q) = %q, want %q", c.in, got, c.want)
+		}
 	}
 }

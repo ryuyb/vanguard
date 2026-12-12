@@ -2,16 +2,32 @@ package main
 
 import (
 	"log"
+	"slices"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
-// app is the state the window shows, in signals: the elements that show
+// app is the vault the window shows, in signals: the elements that show
 // them change as they do. Its view is in app_view.go.
 type app struct {
-	name  *ui.Signal[string]
-	count *ui.Signal[int]
+	vault vault
+
+	// category is the sidebar's choice, and selected the chosen item's ID.
+	category *ui.Signal[string]
+	selected *ui.Signal[string]
+	query    *ui.Signal[string]
+	// shown are the items of the chosen category that match the query.
+	shown      *ui.Memo[[]item]
+	chosenItem *ui.Memo[item]
+
+	// reveal keeps whether a password shows, by item ID: a password hidden
+	// again as the choice moves away.
+	revealed map[string]*ui.Signal[bool]
+
+	// The split dividers' widths, in DIPs.
+	railWidth *ui.Signal[float32]
+	listWidth *ui.Signal[float32]
 
 	tray     *mygo.Tray
 	win      *mygo.Window
@@ -19,7 +35,53 @@ type app struct {
 	quitting bool
 }
 
-func newApp() *app { return &app{name: ui.NewSignal(""), count: ui.NewSignal(0)} }
+func newApp() *app {
+	a := &app{
+		vault:     seededVault(),
+		category:  ui.NewSignal("all"),
+		selected:  ui.NewSignal(""),
+		query:     ui.NewSignal(""),
+		revealed:  map[string]*ui.Signal[bool]{},
+		railWidth: ui.NewSignal[float32](210),
+		listWidth: ui.NewSignal[float32](310),
+	}
+	a.shown = ui.NewMemoFunc(func() []item {
+		return a.vault.matching(a.category.Get(), a.query.Get())
+	}, slices.Equal)
+	a.chosenItem = ui.NewMemoFunc(func() item {
+		id := a.selected.Get()
+		for _, it := range a.vault.items {
+			if it.ID == id {
+				return it
+			}
+		}
+		return item{}
+	}, func(x, y item) bool { return x == y })
+	return a
+}
+
+// reveal returns the signal that says whether an item's password shows,
+// making it the first time the item is opened.
+func (a *app) reveal(id string) *ui.Signal[bool] {
+	sig, ok := a.revealed[id]
+	if !ok {
+		sig = ui.NewSignal(false)
+		a.revealed[id] = sig
+	}
+	return sig
+}
+
+// copyText puts text on the clipboard.
+func copyText(text string) {
+	ui.Current().WriteClipboard(text)
+}
+
+// openURL opens a page in the default browser.
+func openURL(url string) {
+	if err := mygo.Shell.OpenExternal(url); err != nil {
+		log.Printf("opening %s: %v", url, err)
+	}
+}
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {
@@ -57,10 +119,10 @@ func (a *app) ready() {
 
 	a.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:     "vanguard",
-		Width:     960,
-		Height:    640,
-		MinWidth:  480,
-		MinHeight: 420,
+		Width:     1080,
+		Height:    680,
+		MinWidth:  760,
+		MinHeight: 480,
 		StateKey:  "main",
 		// The title bar is gone; the view draws the bar where it was,
 		// and it drags the window.
