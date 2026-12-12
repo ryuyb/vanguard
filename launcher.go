@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"math"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -29,11 +28,8 @@ type launcher struct {
 	// recent are the paths of the apps opened last, newest first, as the
 	// disk keeps them.
 	recent []string
-	// want is the height the rows ask for, and frame the loop that steps
-	// the window towards it.
-	want         int
-	frame        *ui.FrameLoop
-	reduceMotion bool
+	// size steps the panel's height to its rows.
+	size *sizer
 	// quitting is set while the app quits, when the panel closes rather
 	// than hides.
 	quitting bool
@@ -53,6 +49,10 @@ const (
 	panelWidth = 680
 	// The panel is as tall as its rows, within bounds: one row is never
 	// taller than it needs, and a long list stops at maxHeight and scrolls.
+	//
+	// minHeight floors the height, though the chrome alone is taller than
+	// it: it is the guard for a smaller chrome, and the height the window is
+	// made at before it is sized to its rows.
 	minHeight = 150
 	maxHeight = 520
 
@@ -91,64 +91,18 @@ func height(rows, cols int) int {
 	return max(minHeight, min(h, maxHeight))
 }
 
-// fit moves the panel towards the height its rows ask for, keeping its top
-// where it is so that it grows and shrinks downwards, as Spotlight does.
-// The window is resized in the frame loop, not here: a resize the desktop
-// animates for itself takes a moment to arrive, and asking for one every
-// frame would leave it behind.
+// fit tells the sizer the height the rows ask for, which steps the panel
+// towards it, keeping its top where it is so that it grows and shrinks
+// downwards, as Spotlight does.
 func (l *launcher) fit() {
-	if l.win == nil {
+	if l.size == nil {
 		return
 	}
 	rows, cols := l.results.Peek(), 0
 	if l.query.Peek() == "" {
 		cols = 1 // the recent apps keep their heading
 	}
-	l.want = height(len(rows), cols)
-	// Nothing animates while the panel is out of sight: show sizes it as
-	// it opens, so the user never sees it grow from the size before.
-	if l.frame != nil && l.win.IsVisible() && !l.frame.Running() {
-		l.frame.Start() // it stops when the height is reached
-	}
-}
-
-// step moves the panel's height towards the one its rows ask for, in the
-// frame loop.
-func (l *launcher) step(f ui.Frame) bool {
-	if l.win == nil {
-		return false
-	}
-	h, going := nextHeight(l.win.Bounds().Height, l.want, f.Delta.Seconds(), l.reduceMotion)
-	l.resize(h)
-	return going
-}
-
-// stepRate is how quickly a height change settles: the exponent of the
-// ease out, which covers about 95% of the way in 215ms.
-const stepRate = 14.0
-
-// nextHeight returns where the height h moves to this frame, on its way to
-// want over d seconds, and whether it is still going. A change of one row
-// or less, as each key typed makes, is taken at once, so the panel keeps
-// up with the typing; so is every change where motion is reduced.
-func nextHeight(h, want int, d float64, reduceMotion bool) (int, bool) {
-	switch {
-	case h == want:
-		return h, false
-	case reduceMotion || max(want, h)-min(want, h) <= rowHeight:
-		return want, false
-	}
-	// Ease out: fast at first, settling as it arrives.
-	next := h + int(math.Round(float64(want-h)*(1-math.Exp(-stepRate*d))))
-	return next, true
-}
-
-// resize sets the panel's height, keeping its top and left where they are.
-func (l *launcher) resize(h int) {
-	b := l.win.Bounds()
-	if b.Height != h {
-		l.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: b.Width, Height: h})
-	}
+	l.size.Want(height(len(rows), cols))
 }
 
 // show puts the panel on the display the pointer is on, a third of the way
@@ -157,19 +111,19 @@ func (l *launcher) show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	// Stop the step before anything changes the height, so the panel opens
 	// at its size rather than growing to it from the last one.
-	if l.frame != nil {
-		l.frame.Stop()
-	}
+	l.size.Stop()
 	l.query.Set("")
 	l.load()
 	h := height(len(l.recent), 1)
-	l.want = h
 	l.win.SetBounds(mygo.Rectangle{
 		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
 		Width:  panelWidth,
 		Height: h,
 	})
+	// The rows, and the query, set the height it opens at: tell the sizer
+	// so it steps from there, not from whatever it last asked for.
+	l.size.Sync(h)
 	l.input.Focus()
 	l.win.Show()
 	l.win.Focus()

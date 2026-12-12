@@ -45,13 +45,17 @@ with its letters in order (`vsc` finds Visual Studio Code).
 The panel is as tall as its rows, and grows downwards: one result is a
 strip, and a long list stops at 520 DIPs and scrolls within that. `height`
 counts the chrome the rows do not take (search row, footer, list padding,
-and the recent apps' heading when it shows), and `fit` sets the bounds
-keeping the top where it is.
+and the recent apps' heading when it shows); the sizer keeps the top edge
+where it is as the height changes.
 
 A jump of several rows animates, stepped by a frame loop: `nextHeight` eases
 out over about 215ms, and stops when it arrives. A change of one row — what
 each key typed makes — lands in one step instead, so the panel keeps up with
 the typing, and so does every change when the desktop asks for less motion.
+
+That stepping is `sizer` (`sizer.go`), which knows nothing of launchers: it
+takes the height its content asks for and moves the window to it. A launcher
+says `size.Want(height(rows, cols))` and is done.
 
 It is a panel — a nonactivating `NSPanel` — so it floats over every app and
 takes the keyboard without stealing the active app's menu bar. It hides

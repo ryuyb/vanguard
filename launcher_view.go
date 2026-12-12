@@ -39,13 +39,9 @@ var (
 func (l *launcher) view() {
 	c := ui.Current()
 	l.results = ui.NewMemoFunc(func() []mygo.InstalledApp { return l.find() }, slices.Equal)
-	// The loop steps the height as the results change. It starts stopped,
-	// and closes with the window. The preference is read once here, not
-	// tracked: a step does not bind to it, and reading it bound would
-	// rebuild the view whenever the desktop's settings change.
-	l.reduceMotion = ui.Untrack(func() bool { return c.Preferences().ReduceMotion })
-	l.frame = ui.OnFrame(l.step)
-	l.frame.Stop()
+	// The sizer steps the height as the rows change. Its frame loop belongs
+	// to this view, so it is made here, and closes with the window.
+	l.size = newSizer(l.win, c)
 
 	l.watchResults()
 	l.bindKeys()
