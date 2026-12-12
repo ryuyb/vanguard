@@ -42,6 +42,12 @@ with its letters in order (`vsc` finds Visual Studio Code).
 | Enter | Open the chosen app |
 | Esc | Clear the query, then hide |
 
+The panel is as tall as its rows, and grows downwards: one result is a
+strip, and a long list stops at 520 DIPs and scrolls within that. `height`
+counts the chrome the rows do not take (search row, footer, list padding,
+and the recent apps' heading when it shows), and `fit` sets the bounds
+keeping the top where it is.
+
 It is a panel — a nonactivating `NSPanel` — so it floats over every app and
 takes the keyboard without stealing the active app's menu bar. It hides
 rather than closes on Esc, ⌘W or a click elsewhere, so summoning it again is

@@ -49,8 +49,21 @@ const (
 	// recentLimit is how many apps the panel shows before a search.
 	recentLimit = 8
 	iconSize    = 26 // DIPs
-	// panelWidth and panelHeight leave room for the rows a search fills.
-	panelWidth, panelHeight = 680, 460
+
+	panelWidth = 680
+	// The panel is as tall as its rows, within bounds: one row is never
+	// taller than it needs, and a long list stops at maxHeight and scrolls.
+	minHeight = 150
+	maxHeight = 520
+
+	// The heights of the parts that do not change with the rows, in DIPs,
+	// as they measure: the search row and its rule, the footer and its
+	// rule, and the list's padding above and below its rows.
+	chromeHeight = 79 + 33 + 16
+	rowHeight    = 46
+	// sectionHeight is the rule and label above the apps used last, which
+	// a search does not show.
+	sectionHeight = 29
 )
 
 var searchIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`))
@@ -60,8 +73,10 @@ var (
 	search    = s.Of(s.Direction(s.Horizontal), s.Padding(18, 20), s.Gap(14), s.Align(s.Center))
 	glass     = s.Of(s.Width(24), s.Height(24), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 	input     = s.Of(s.Grow(1), s.FontSize(24), s.Background(s.Transparent), s.BorderColor(s.Transparent), s.Focused(s.BorderColor(s.Transparent)))
-	results   = s.Of(s.Grow(1), s.Height(0))
-	list      = s.Of(s.Grow(1), s.Padding(8), s.Background(s.Transparent))
+	// results grows into the room the panel gives it, and asks for no more
+	// than its rows: the panel is as tall as they are.
+	results = s.Of(s.Grow(1), s.Basis(0))
+	list    = s.Of(s.Grow(1), s.Padding(8), s.Background(s.Transparent))
 	// empty is the note the panel shows in place of results.
 	empty  = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(10), s.Width(s.Fill))
@@ -107,6 +122,7 @@ func (l *launcher) view() {
 		if l.list != nil {
 			l.list.ScrollTo(0, s.Start)
 		}
+		l.fit()
 	}, slices.Equal)
 
 	vibrant := c.Vibrancy()
@@ -400,16 +416,45 @@ func (l *launcher) saveRecent() {
 	}
 }
 
+// height is the panel's height for n rows: as tall as them, and no taller
+// than maxHeight, where a longer list scrolls within it.
+func height(rows, cols int) int {
+	h := chromeHeight + rows*rowHeight
+	if cols > 0 {
+		h += sectionHeight
+	}
+	return max(minHeight, min(h, maxHeight))
+}
+
+// fit resizes the panel to the rows it shows, keeping its top where it is
+// so that it grows and shrinks downwards, as Spotlight does.
+func (l *launcher) fit() {
+	if l.win == nil {
+		return
+	}
+	rows, cols := l.results.Peek(), 0
+	if l.query.Peek() == "" {
+		cols = 1 // the recent apps keep their heading
+	}
+	b := l.win.Bounds()
+	if h := height(len(rows), cols); h != b.Height {
+		l.win.SetBounds(mygo.Rectangle{X: b.X, Y: b.Y, Width: b.Width, Height: h})
+	}
+}
+
 // show puts the panel on the display the pointer is on, a third of the way
 // down as Spotlight does, with an empty query and the keyboard.
 func (l *launcher) show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
-	l.win.SetPosition(
-		d.WorkArea.X+(d.WorkArea.Width-panelWidth)/2,
-		d.WorkArea.Y+(d.WorkArea.Height-panelHeight)/3,
-	)
 	l.query.Set("")
 	l.load()
+	h := height(len(l.recent), 1)
+	l.win.SetBounds(mygo.Rectangle{
+		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
+		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
+		Width:  panelWidth,
+		Height: h,
+	})
 	l.input.Focus()
 	l.win.Show()
 	l.win.Focus()
@@ -437,7 +482,7 @@ func (l *launcher) ready() {
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         "Quick Access",
 		Width:         panelWidth,
-		Height:        panelHeight,
+		Height:        minHeight, // sized to its rows as it shows
 		Hidden:        true,
 		Panel:         true,
 		Frameless:     true,
