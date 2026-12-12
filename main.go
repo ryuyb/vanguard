@@ -18,26 +18,38 @@ type app struct {
 func newApp() *app { return &app{name: ui.NewSignal(""), count: ui.NewSignal(0)} }
 
 var (
-	page  = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(16), s.Padding(24))
+	root  = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch))
+	page  = s.Of(s.Width(s.Fill), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Gap(16), s.Padding(24))
 	title = s.Of(s.FontSize(26), s.FontWeight(s.Bold))
 	muted = s.TextColor(s.Palette.TextMuted)
 )
 
 // view makes the window's interface. It runs once, as the window opens.
 func (a *app) view() {
-	ui.Column().Style(page).Children(func() {
-		ui.Text("vanguard").Style(title)
-		ui.TextInput(a.name).Placeholder("Your name").Label("Name").Style(s.Width(240))
-		ui.Text(func() string {
-			if n := a.name.Get(); n != "" {
-				return "Hello, " + n + "!"
-			}
-			return "Hello!"
-		}).Style(muted)
-		ui.Row().Style(s.Gap(10)).Children(func() {
-			ui.Button("−").Style(s.Width(44)).OnClick(func() { a.count.Update(func(n int) int { return n - 1 }) })
-			ui.Textf("%d", a.count).Style(s.FontSize(20), s.Width(48), s.TextAlign(s.Center))
-			ui.PrimaryButton("+").Style(s.Width(44)).OnClick(func() { a.count.Update(func(n int) int { return n + 1 }) })
+	c := ui.Current()
+	bar := c.TitleBar()
+	ui.Column().Style(root).Children(func() {
+		// The title bar the window no longer draws: a strip the view fills,
+		// under the window controls, which drags the window. It takes the
+		// controls' room, which is zero in full screen.
+		ui.Row().DragWindow().Style(s.Dynamic(func() s.Attr {
+			b := bar.Get()
+			return s.Of(s.Width(s.Fill), s.Height(max(b.Bottom+10, 40)))
+		}))
+		ui.Column().Style(page).Children(func() {
+			ui.Text("vanguard").Style(title)
+			ui.TextInput(a.name).Placeholder("Your name").Label("Name").Style(s.Width(240))
+			ui.Text(func() string {
+				if n := a.name.Get(); n != "" {
+					return "Hello, " + n + "!"
+				}
+				return "Hello!"
+			}).Style(muted)
+			ui.Row().Style(s.Gap(10)).Children(func() {
+				ui.Button("−").Style(s.Width(44)).OnClick(func() { a.count.Update(func(n int) int { return n - 1 }) })
+				ui.Textf("%d", a.count).Style(s.FontSize(20), s.Width(48), s.TextAlign(s.Center))
+				ui.PrimaryButton("+").Style(s.Width(44)).OnClick(func() { a.count.Update(func(n int) int { return n + 1 }) })
+			})
 		})
 	})
 }
@@ -53,6 +65,12 @@ func main() {
 			MinHeight: 280,
 			// Opens where the user left it last time.
 			StateKey: "main",
+			// The title bar is gone; the view draws the bar where it was,
+			// and it drags the window.
+			TitleBarStyle:  mygo.TitleBarHidden,
+			TitleBarHeight: 44,
+			// The window's background until the view paints.
+			BackgroundColor: "light-dark(#f5f5f7, #1c1c1e)",
 			// The window shows the interface MyGo draws, not a web page.
 			Content: ui.View(a.view),
 		})

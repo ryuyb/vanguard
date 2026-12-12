@@ -28,3 +28,35 @@ func TestView(t *testing.T) {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
+
+// The bar the view draws where the title bar was drags the window, and it
+// follows the room the window controls take.
+func TestTitleBarDrags(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 480, 360)
+	// No controls yet: the bar is a strip of its own.
+	if !tt.DragRegionAt(ui.Point{X: 240, Y: 20}) {
+		t.Error("the title bar does not drag the window")
+	}
+	tt.ClickAt(ui.Point{X: 240, Y: 20})
+	if n := tt.WindowDrags(); n != 1 {
+		t.Errorf("%d drags after a press on the title bar, want 1", n)
+	}
+	// The content below stays the content's.
+	if tt.DragRegionAt(ui.Point{X: 240, Y: 200}) {
+		t.Error("the content drags the window")
+	}
+
+	// The traffic lights, 14 high, 60 below the top edge: the bar covers
+	// them and a little more, so it takes the room they need.
+	tt.SetTitleBar(ui.TitleBar{Height: 76, Left: 80, Bottom: 76})
+	if !tt.DragRegionAt(ui.Point{X: 240, Y: 60}) {
+		t.Error("the title bar stops before the controls end")
+	}
+	if tt.DragRegionAt(ui.Point{X: 240, Y: 100}) {
+		t.Error("the title bar runs past the controls into the content")
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
