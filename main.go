@@ -2,27 +2,54 @@ package main
 
 import (
 	"log"
-	"slices"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
+// user is the person the vault is open for, as the window shows them.
+type user struct {
+	Name  string
+	Email string
+}
+
 // app is the vault the window shows, in signals: the elements that show
-// them change as they do. Its view is in app_view.go.
+// them change as they do. Its view is in app_view.go, its field rows in
+// detail_rows.go.
 type app struct {
 	vault vault
+	user  user
 
-	// category is the sidebar's choice, and selected the chosen item's ID.
-	category *ui.Signal[string]
-	selected *ui.Signal[string]
-	query    *ui.Signal[string]
-	// shown are the items of the chosen category that match the query.
-	shown      *ui.Memo[[]item]
-	chosenItem *ui.Memo[item]
+	// scope, folder and kind are the filter: what the rail chose, the
+	// folder under it, and the type it narrows to. They are independent,
+	// so a folder's logins is a folder and a type at once.
+	scope  *ui.Signal[scope]
+	folder *ui.Signal[string]
+	kind   *ui.Signal[cipherType]
 
-	// reveal keeps whether a password shows, by item ID: a password hidden
-	// again as the choice moves away.
+	// query filters within the list; globalQuery looks through the whole
+	// vault, whatever the filter is.
+	query       *ui.Signal[string]
+	globalQuery *ui.Signal[string]
+	// searchOpen shows the scoped field in place of its icon; globalOpen
+	// does the same for the global one.
+	searchOpen *ui.Signal[bool]
+	globalOpen *ui.Signal[bool]
+	// typeMenuOpen and userMenuOpen show the two drop-downs.
+	typeMenuOpen *ui.Signal[bool]
+	userMenuOpen *ui.Signal[bool]
+
+	// selected is the chosen cipher's ID.
+	selected     *ui.Signal[string]
+	shown        *ui.Memo[[]cipher]
+	chosenCipher *ui.Memo[cipher]
+
+	// locked says whether the vault asks for the master password. The menu
+	// says so, and Lock and Sign out change it.
+	locked *ui.Signal[bool]
+
+	// revealed keeps whether a secret shows, by what it is and whose: a
+	// password hidden again as the choice moves away.
 	revealed map[string]*ui.Signal[bool]
 
 	// The split dividers' widths, in DIPs.
@@ -37,36 +64,68 @@ type app struct {
 
 func newApp() *app {
 	a := &app{
-		vault:     seededVault(),
-		category:  ui.NewSignal("all"),
-		selected:  ui.NewSignal(""),
-		query:     ui.NewSignal(""),
+		vault:    seededVault(),
+		user:     user{Name: "Ryuyb", Email: "ryuyb@example.com"},
+		scope:    ui.NewSignal(scopeAll),
+		folder:   ui.NewSignal(""),
+		kind:     ui.NewSignal[cipherType](0),
+		query:    ui.NewSignal(""),
+		selected: ui.NewSignal(""),
+
+		globalQuery:  ui.NewSignal(""),
+		searchOpen:   ui.NewSignal(false),
+		globalOpen:   ui.NewSignal(false),
+		typeMenuOpen: ui.NewSignal(false),
+		userMenuOpen: ui.NewSignal(false),
+		locked:       ui.NewSignal(false),
+
 		revealed:  map[string]*ui.Signal[bool]{},
-		railWidth: ui.NewSignal[float32](210),
-		listWidth: ui.NewSignal[float32](310),
+		railWidth: ui.NewSignal[float32](186),
+		listWidth: ui.NewSignal[float32](262),
 	}
-	a.shown = ui.NewMemoFunc(func() []item {
-		return a.vault.matching(a.category.Get(), a.query.Get())
-	}, slices.Equal)
-	a.chosenItem = ui.NewMemoFunc(func() item {
-		id := a.selected.Get()
-		for _, it := range a.vault.items {
-			if it.ID == id {
-				return it
-			}
+	a.shown = ui.NewMemoFunc(func() []cipher {
+		// The global search narrows the list too, so typing in the bar
+		// shows what it found without the filter changing.
+		if q := a.globalQuery.Get(); q != "" {
+			return a.vault.searchAll(q)
 		}
-		return item{}
-	}, func(x, y item) bool { return x == y })
+		return a.vault.matching(filter{
+			Scope:  a.scope.Get(),
+			Folder: a.folder.Get(),
+			Type:   a.kind.Get(),
+			Query:  a.query.Get(),
+		})
+	}, sameCiphers)
+
+	a.chosenCipher = ui.NewMemoFunc(func() cipher {
+		return a.vault.byID(a.selected.Get())
+	}, func(x, y cipher) bool { return x.ID == y.ID && x.UpdatedAt.Equal(y.UpdatedAt) })
+
 	return a
 }
 
-// reveal returns the signal that says whether an item's password shows,
-// making it the first time the item is opened.
-func (a *app) reveal(id string) *ui.Signal[bool] {
-	sig, ok := a.revealed[id]
+// sameCiphers reports whether two lists of ciphers are the same items, by
+// ID: a cipher holds slices, so == does not compare it.
+func sameCiphers(x, y []cipher) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for i := range x {
+		if x[i].ID != y[i].ID {
+			return false
+		}
+	}
+	return true
+}
+
+// reveal returns the signal that says whether a secret shows, making it the
+// first time the secret is opened. The key is what the secret is and whose,
+// so two ciphers' passwords are two signals.
+func (a *app) reveal(key string) *ui.Signal[bool] {
+	sig, ok := a.revealed[key]
 	if !ok {
 		sig = ui.NewSignal(false)
-		a.revealed[id] = sig
+		a.revealed[key] = sig
 	}
 	return sig
 }
@@ -82,6 +141,16 @@ func openURL(url string) {
 		log.Printf("opening %s: %v", url, err)
 	}
 }
+
+/* the user's menu's actions: the vault is a skeleton, so each says what it
+would do rather than doing it */
+
+func (a *app) lock()        { a.locked.Set(true) }
+func (a *app) sync()        { log.Print("sync: the vault is not connected yet") }
+func (a *app) preferences() { log.Print("preferences: not built yet") }
+func (a *app) about()       { log.Print("vanguard 0.1.0") }
+func (a *app) signOut()     { a.locked.Set(true) }
+func (a *app) edit()        { log.Print("edit: not built yet") }
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {
@@ -121,11 +190,11 @@ func (a *app) ready() {
 		Title:     "vanguard",
 		Width:     1080,
 		Height:    680,
-		MinWidth:  760,
-		MinHeight: 480,
+		MinWidth:  820,
+		MinHeight: 500,
 		StateKey:  "main",
-		// The title bar is gone; the view draws the bar where it was,
-		// and it drags the window.
+		// The title bar is gone; the view draws the bar where it was, and
+		// it drags the window.
 		TitleBarStyle:   mygo.TitleBarHidden,
 		TitleBarHeight:  44,
 		BackgroundColor: "light-dark(#f5f5f7, #1c1c1e)",

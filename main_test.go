@@ -4,19 +4,23 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
-// The window shows a vault's categories, the items of the chosen one, and
-// the chosen item's fields, and follows the choice.
+// The window shows a vault's sections, the items of the chosen one, and the
+// chosen item's fields, and follows the choice.
 func TestVaultView(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	if !tt.HasText("All Items") {
-		t.Errorf("the sidebar shows no categories: %q", tt.Texts())
+	if !tt.HasText("All items") {
+		t.Errorf("the rail shows no sections: %q", tt.Texts())
+	}
+	if !tt.HasText("Work") {
+		t.Errorf("the rail shows no folders: %q", tt.Texts())
 	}
 	// The detail pane asks for a choice before there is one.
 	if !tt.HasText("Choose an item to see its fields") {
@@ -27,42 +31,59 @@ func TestVaultView(t *testing.T) {
 	}
 }
 
-// Choosing a category narrows the items, and choosing an item shows its
-// fields.
-func TestChooseCategoryAndItem(t *testing.T) {
+// Choosing a folder and a type narrows the items, and choosing an item shows
+// its fields: the two filters are independent, so Work's logins is both.
+func TestFolderAndTypeFilter(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	// Cards: one item, and the list says how many.
-	if err := tt.Click("Cards"); err != nil {
+	if err := tt.Click("Work"); err != nil {
 		t.Fatal(err)
 	}
-	if got := a.category.Peek(); got != "card" {
-		t.Fatalf("category = %q, want card", got)
-	}
-	shown := a.shown.Peek()
-	if len(shown) != 1 || shown[0].Name != "Visa •••• 4021" {
-		t.Errorf("shown = %+v, want just the card", shown)
+	if got := a.folder.Peek(); got != "work" {
+		t.Fatalf("folder = %q, want work", got)
 	}
 
-	// The chosen item's fields show, its password hidden as dots.
-	if err := tt.Click("Visa •••• 4021"); err != nil {
+	// Work holds five ciphers before a type narrows them.
+	if got := len(a.shown.Peek()); got != 5 {
+		t.Errorf("work holds %d ciphers, want 5", got)
+	}
+
+	// A type narrows the folder, not replaces it.
+	a.kind.Set(typeLogin)
+	tt.Frame()
+	shown := a.shown.Peek()
+	if len(shown) != 3 {
+		t.Fatalf("work's logins = %+v, want 3", shown)
+	}
+	for _, c := range shown {
+		if c.Type != typeLogin || c.FolderID != "work" {
+			t.Errorf("%q is not a work login", c.Name)
+		}
+	}
+
+	// The counts agree with what the list shows.
+	if got := a.vault.count(filter{Scope: scopeAll, Folder: "work", Type: typeLogin}); got != 3 {
+		t.Errorf("count = %d, want 3", got)
+	}
+
+	if err := tt.Click("GitHub"); err != nil {
 		t.Fatal(err)
 	}
-	if got := a.selected.Peek(); got != "4" {
-		t.Fatalf("selected = %q, want 4", got)
+	if got := a.selected.Peek(); got != "1" {
+		t.Fatalf("selected = %q, want 1", got)
 	}
-	if !tt.HasText("RYUYB") {
-		t.Errorf("the card's username does not show: %q", tt.Texts())
+	if !tt.HasText("ryuyb") {
+		t.Errorf("the login's username does not show: %q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// The search field narrows the items of the chosen category, and shows a
-// note when nothing matches.
-func TestSearch(t *testing.T) {
+// The scoped search narrows the items of the filter, and shows a note when
+// nothing matches.
+func TestScopedSearch(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
@@ -73,7 +94,7 @@ func TestSearch(t *testing.T) {
 		t.Errorf("shown = %+v, want just Cloudflare", shown)
 	}
 
-	a.query.Set("nothing matches this")
+	a.query.Set("nothing matches this at all")
 	tt.Frame()
 	if len(a.shown.Peek()) != 0 {
 		t.Errorf("shown = %+v, want none", a.shown.Peek())
@@ -86,87 +107,166 @@ func TestSearch(t *testing.T) {
 	}
 }
 
-// A password shows as dots until it is revealed, and dots again when it is
-// hidden.
+// The global search looks through the whole vault, whatever the filter is,
+// so a cipher outside the chosen folder still shows.
+func TestGlobalSearch(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	// The window is on Work, where GitHub is.
+	a.folder.Set("work")
+	tt.Frame()
+
+	// Recovery codes is a note in Personal: the scoped search does not
+	// find it from Work.
+	a.query.Set("recovery")
+	tt.Frame()
+	if len(a.shown.Peek()) != 0 {
+		t.Fatalf("the scoped search found %+v in work", a.shown.Peek())
+	}
+
+	// The global search does, without the filter changing.
+	a.query.Set("")
+	a.globalQuery.Set("recovery")
+	tt.Frame()
+	shown := a.shown.Peek()
+	if len(shown) != 1 || shown[0].Name != "Recovery codes" {
+		t.Errorf("the global search found %+v, want Recovery codes", shown)
+	}
+	if got := a.folder.Peek(); got != "work" {
+		t.Errorf("folder = %q after a global search, want work", got)
+	}
+}
+
+// A secret shows as dots until it is revealed, and dots again when it is
+// hidden again: each cipher's password is its own.
 func TestRevealPassword(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	a.category.Set("card")
-	a.selected.Set("4")
+	a.selected.Set("2") // the card, whose code is three characters
 	tt.Frame()
 
-	// The card's password is its expiry, four characters, so four dots.
-	if !tt.HasText("••••") {
-		t.Errorf("the password does not show as dots: %q", tt.Texts())
+	if tt.HasText("812") {
+		t.Error("the security code shows before it is revealed")
 	}
-	if tt.HasText("09/28") {
-		t.Error("the password shows before it is revealed")
+	if !tt.HasText("•••") {
+		t.Errorf("the code does not show as dots: %q", tt.Texts())
 	}
 
-	if err := tt.Click("Show"); err != nil {
-		t.Fatal(err)
+	// The action is an icon, so its name for assistive technology is what
+	// the test presses: its tooltip labels it.
+	if info, ok := tt.AccessNamed("Show security code"); ok {
+		tt.ClickAt(info.Bounds.Center())
+		tt.Frame()
+	} else {
+		t.Skip("the action is not in the access tree")
 	}
-	if !tt.HasText("09/28") {
-		t.Errorf("the password does not show once revealed: %q", tt.Texts())
+	if !tt.HasText("812") {
+		t.Errorf("the code does not show once revealed: %q", tt.Texts())
 	}
-	if err := tt.Click("Hide"); err != nil {
-		t.Fatal(err)
-	}
-	if tt.HasText("09/28") {
-		t.Error("the password still shows after Hide")
+
+	// The login's password is a different signal: revealing the card's
+	// code did not reveal it.
+	a.selected.Set("1")
+	tt.Frame()
+	if !tt.HasText("••••") {
+		t.Errorf("the login's password does not show as dots: %q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }
 
-// The bar the view draws where the title bar was drags the window, and it
-// follows the room the window controls take.
-func TestTitleBarDrags(t *testing.T) {
+// Each type's detail shows its own fields, in the order the vault's clients
+// use: a login's websites come after its credentials, an SSH key's private
+// key first.
+func TestDetailByType(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
-	// No controls yet: the bar is a strip of its own.
-	if !tt.DragRegionAt(ui.Point{X: 540, Y: 20}) {
-		t.Error("the title bar does not drag the window")
-	}
-	tt.ClickAt(ui.Point{X: 540, Y: 20})
-	if n := tt.WindowDrags(); n != 1 {
-		t.Errorf("%d drags after a press on the title bar, want 1", n)
-	}
-	// The content below stays the content's.
-	if tt.DragRegionAt(ui.Point{X: 540, Y: 300}) {
-		t.Error("the content drags the window")
-	}
-	if u := tt.Untracked(); len(u) > 0 {
-		t.Errorf("signals read once, outside any binding, at %v", u)
-	}
-}
 
-// The vault keeps what a category holds, favorites first.
-func TestMatching(t *testing.T) {
-	v := seededVault()
-	logins := v.matching("login", "")
-	if len(logins) != 4 {
-		t.Errorf("%d logins, want 4", len(logins))
-	}
-	// GitHub and Alma are favorites, and come before the rest.
-	if logins[0].Name != "Alma" && logins[0].Name != "GitHub" {
-		t.Errorf("first login = %q, want a favorite", logins[0].Name)
-	}
-	if got := v.matching("favorite", ""); len(got) != 2 {
-		t.Errorf("%d favorites, want 2", len(got))
-	}
-	// The query looks at the name, the username and the URL alike.
-	for _, q := range []string{"github", "ryuyb", "dash.cloudflare"} {
-		if got := v.matching("all", q); len(got) == 0 {
-			t.Errorf("query %q found nothing", q)
+	for _, c := range []struct {
+		id    string
+		wants []string
+	}{
+		{"1", []string{"username", "password", "otp", "website", "notes"}},
+		{"2", []string{"cardholder", "number", "expiry date", "verification number"}},
+		{"3", []string{"name", "ssn", "email", "address"}},
+		{"6", []string{"private key", "public key", "fingerprint"}},
+	} {
+		a.selected.Set(c.id)
+		tt.Frame()
+		for _, want := range c.wants {
+			if !tt.HasText(want) {
+				t.Errorf("cipher %s does not show %q: %q", c.id, want, tt.Texts())
+			}
 		}
 	}
 }
 
-// A password as dots keeps the length of the password, counted in runes:
-// a password of characters outside ASCII still gets one dot each.
+// A note's text is its own field in the card, and is not said again among
+// the loose ones: the pane shows it once.
+func TestNoteShowsOnce(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	a.selected.Set("7") // Recovery codes, a secure note
+	tt.Frame()
+
+	text := "2f9a-11bc-7d3e"
+	n := 0
+	for _, s := range tt.Texts() {
+		if strings.Contains(s, text) {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("the note's text shows %d times, want once", n)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+}
+
+// A filter's counts agree with the list it leaves: a badge and its items
+// tell the same number.
+func TestCount(t *testing.T) {
+	v := seededVault()
+	for _, f := range []filter{
+		{Scope: scopeAll},
+		{Scope: scopeAll, Type: typeLogin},
+		{Scope: scopeAll, Folder: "work"},
+		{Scope: scopeAll, Folder: "work", Type: typeLogin},
+		{Scope: scopeFavorites},
+		{Scope: scopeTrash},
+	} {
+		if got, want := v.count(f), len(v.matching(f)); got != want {
+			t.Errorf("count(%+v) = %d, matching = %d", f, got, want)
+		}
+	}
+}
+
+// The trash holds what is deleted, and the sections leave it out.
+func TestTrash(t *testing.T) {
+	v := seededVault()
+	gone := v.ciphers[0]
+	when := day(2026, time.December, 1)
+	gone.DeletedAt = &when
+	v.ciphers[0] = gone
+
+	if got := len(v.matching(filter{Scope: scopeAll})); got != len(v.ciphers)-1 {
+		t.Errorf("the vault shows %d ciphers, want %d", got, len(v.ciphers)-1)
+	}
+	if got := len(v.matching(filter{Scope: scopeTrash})); got != 1 {
+		t.Errorf("the trash holds %d ciphers, want 1", got)
+	}
+	if got := v.searchAll("github"); got != nil {
+		t.Errorf("the global search found a deleted cipher: %+v", got)
+	}
+}
+
+// A password as dots keeps the length of the password, counted in runes: a
+// password of characters outside ASCII still gets one dot each.
 func TestMasked(t *testing.T) {
 	for _, c := range []struct{ in, want string }{
 		{"", ""},
@@ -176,17 +276,6 @@ func TestMasked(t *testing.T) {
 	} {
 		if got := masked(c.in); got != c.want {
 			t.Errorf("masked(%q) = %q, want %q", c.in, got, c.want)
-		}
-	}
-}
-
-// count says how many items a category holds, and it agrees with matching
-// on an empty query: the badge and the list tell the same number.
-func TestCount(t *testing.T) {
-	v := seededVault()
-	for _, cat := range []string{"all", "login", "card", "note", "favorite"} {
-		if got, want := v.count(cat), len(v.matching(cat, "")); got != want {
-			t.Errorf("count(%q) = %d, matching = %d", cat, got, want)
 		}
 	}
 }

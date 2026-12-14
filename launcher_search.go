@@ -15,7 +15,7 @@ import (
 func (l *launcher) find() []mygo.InstalledApp {
 	apps := l.apps.Get()
 	if q := strings.TrimSpace(l.query.Get()); q != "" {
-		return filter(apps, q)
+		return filterApps(apps, q)
 	}
 	byPath := make(map[string]mygo.InstalledApp, len(apps))
 	for _, app := range apps {
@@ -36,7 +36,7 @@ func (l *launcher) find() []mygo.InstalledApp {
 // filter ranks the apps matching the query: names starting with it first,
 // then those with a word starting with it, those containing it, and those
 // with its letters in order, as "vsc" finds Visual Studio Code.
-func filter(apps []mygo.InstalledApp, query string) []mygo.InstalledApp {
+func filterApps(apps []mygo.InstalledApp, query string) []mygo.InstalledApp {
 	q := strings.ToLower(query)
 	type ranked struct {
 		app  mygo.InstalledApp
