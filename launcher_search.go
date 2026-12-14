@@ -5,6 +5,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo"
 )
@@ -21,7 +22,7 @@ func (l *launcher) find() []mygo.InstalledApp {
 		byPath[app.Path] = app
 	}
 	var out []mygo.InstalledApp
-	for _, path := range l.recent {
+	for _, path := range l.recent.Get() {
 		if app, ok := byPath[path]; ok {
 			out = append(out, app)
 			if len(out) == recentLimit {
@@ -71,7 +72,9 @@ func rank(name, q string) int {
 		if i < 0 {
 			return -1
 		}
-		rest = rest[i+len(string(r)):]
+		// IndexRune counts bytes, and the rune's width is the size of it
+		// in UTF-8, which utf8.RuneLen gives without making a string.
+		rest = rest[i+utf8.RuneLen(r):]
 	}
 	return 3
 }
@@ -116,9 +119,10 @@ func (l *launcher) open() {
 
 // used puts a path first among those used last, and saves them.
 func (l *launcher) used(path string) {
-	l.recent = append([]string{path}, slices.DeleteFunc(slices.Clone(l.recent), func(p string) bool { return p == path })...)
-	if len(l.recent) > recentLimit {
-		l.recent = l.recent[:recentLimit]
+	recent := append([]string{path}, slices.DeleteFunc(slices.Clone(l.recent.Peek()), func(p string) bool { return p == path })...)
+	if len(recent) > recentLimit {
+		recent = recent[:recentLimit]
 	}
+	l.recent.Set(recent)
 	l.saveRecent()
 }

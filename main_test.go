@@ -1,8 +1,11 @@
 package main
 
 import (
+	"os"
+	"strings"
 	"testing"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -162,15 +165,49 @@ func TestMatching(t *testing.T) {
 	}
 }
 
-// A password as dots keeps the length of the password.
+// A password as dots keeps the length of the password, counted in runes:
+// a password of characters outside ASCII still gets one dot each.
 func TestMasked(t *testing.T) {
 	for _, c := range []struct{ in, want string }{
 		{"", ""},
 		{"ab", "••"},
 		{"09/28", "•••••"},
+		{"密码", "••"},
 	} {
 		if got := masked(c.in); got != c.want {
 			t.Errorf("masked(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}
+
+// count says how many items a category holds, and it agrees with matching
+// on an empty query: the badge and the list tell the same number.
+func TestCount(t *testing.T) {
+	v := seededVault()
+	for _, cat := range []string{"all", "login", "card", "note", "favorite"} {
+		if got, want := v.count(cat), len(v.matching(cat, "")); got != want {
+			t.Errorf("count(%q) = %d, matching = %d", cat, got, want)
+		}
+	}
+}
+
+// where shortens a path, and a folder that merely starts with the home
+// directory is not under it.
+func TestWhere(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Skip("no home directory:", err)
+	}
+	for _, c := range []struct{ path, want string }{
+		{home + "/Applications/Safari.app", "~/Applications"},
+		{home + "2/Applications/X.app", strings.TrimPrefix(home+"2/Applications", "/")},
+		{"/System/Applications/Mail.app", "System"},
+		{"/System/Applications/Utilities/Terminal.app", "System/Utilities"},
+		{"/Applications/Zed.app", "Applications"},
+		{"/System/ApplicationsExtra/X.app", "System/ApplicationsExtra"},
+	} {
+		if got := where(mygo.InstalledApp{Path: c.path}); got != c.want {
+			t.Errorf("where(%q) = %q, want %q", c.path, got, c.want)
 		}
 	}
 }

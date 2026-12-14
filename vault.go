@@ -26,15 +26,16 @@ type vault struct {
 	items []item
 }
 
-// categories are the sidebar's groups, in the order they show.
+// categories are the sidebar's groups, in the order they show. Their icons
+// are categoryIcon's, by ID: one place names them.
 var categories = []struct {
-	ID, Label, Icon string
+	ID, Label string
 }{
-	{"all", "All Items", "mdi:shape-outline"},
-	{"login", "Logins", "mdi:web"},
-	{"card", "Cards", "mdi:credit-card-outline"},
-	{"note", "Secure Notes", "mdi:note-text-outline"},
-	{"favorite", "Favorites", "mdi:star-outline"},
+	{"all", "All Items"},
+	{"login", "Logins"},
+	{"card", "Cards"},
+	{"note", "Secure Notes"},
+	{"favorite", "Favorites"},
 }
 
 // categoryLabel is the name of a category, for the header above its items.
@@ -47,11 +48,29 @@ func categoryLabel(id string) string {
 	return "Items"
 }
 
+// count is how many items show under category. It reads no query, and
+// sorts nothing: the sidebar only needs the number.
+func (v vault) count(category string) int {
+	n := 0
+	for _, it := range v.items {
+		if inCategory(it, category) {
+			n++
+		}
+	}
+	return n
+}
+
 // matching returns the items of a category whose name, username or URL
 // holds the query, favorites first. An empty query keeps them all.
 func (v vault) matching(category, query string) []item {
 	q := strings.ToLower(strings.TrimSpace(query))
-	var out []item
+	// Each name is lowered once, as it is taken: sorting on it would
+	// otherwise lower both sides of every comparison.
+	type match struct {
+		it   item
+		name string
+	}
+	var out []match
 	for _, it := range v.items {
 		if !inCategory(it, category) {
 			continue
@@ -59,19 +78,23 @@ func (v vault) matching(category, query string) []item {
 		if q != "" && !holds(it, q) {
 			continue
 		}
-		out = append(out, it)
+		out = append(out, match{it, strings.ToLower(it.Name)})
 	}
 	// Favorites first, then by name.
-	slices.SortStableFunc(out, func(a, b item) int {
-		if a.Favorite != b.Favorite {
-			if a.Favorite {
+	slices.SortStableFunc(out, func(a, b match) int {
+		if a.it.Favorite != b.it.Favorite {
+			if a.it.Favorite {
 				return -1
 			}
 			return 1
 		}
-		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		return strings.Compare(a.name, b.name)
 	})
-	return out
+	items := make([]item, len(out))
+	for i, m := range out {
+		items[i] = m.it
+	}
+	return items
 }
 
 // inCategory reports whether it shows under category.

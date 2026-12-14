@@ -171,14 +171,17 @@ func (l *launcher) row(app mygo.InstalledApp, r ui.ListRow) {
 	})
 }
 
+// keyGlyphs writes the modifiers the way macOS does.
+var keyGlyphs = strings.NewReplacer(
+	"CmdOrCtrl+", "⌘", "Cmd+", "⌘", "Ctrl+", "⌃",
+	"Alt+", "⌥", "Shift+", "⇧",
+)
+
 // keys spells the shortcut the way the platform writes it: ⌘⇧Space on
 // macOS, the plain accelerator elsewhere.
 func keys(acc string) string {
 	if runtime.GOOS != "darwin" {
 		return acc
 	}
-	return strings.NewReplacer(
-		"CmdOrCtrl+", "⌘", "Cmd+", "⌘", "Ctrl+", "⌃",
-		"Alt+", "⌥", "Shift+", "⇧",
-	).Replace(acc)
+	return keyGlyphs.Replace(acc)
 }

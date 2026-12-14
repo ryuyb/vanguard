@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/egoist/mygo"
 )
@@ -32,7 +33,7 @@ func (l *launcher) loadRecent() {
 	}
 	var paths []string
 	if json.Unmarshal(data, &paths) == nil {
-		l.recent = paths
+		l.recent.Set(paths)
 	}
 }
 
@@ -42,7 +43,7 @@ func (l *launcher) saveRecent() {
 	if p == "" {
 		return
 	}
-	data, err := json.Marshal(l.recent)
+	data, err := json.Marshal(l.recent.Peek())
 	if err != nil {
 		return
 	}
@@ -51,9 +52,20 @@ func (l *launcher) saveRecent() {
 	}
 }
 
+// appsTTL is how long the list of installed apps is trusted: a new install
+// shows up on the next summon after it, not on every one.
+const appsTTL = 2 * time.Minute
+
 // load reads the apps used last, and lists the installed apps on a
 // goroutine, as apps may have come or gone since the panel last showed.
+// The list is kept for appsTTL, so that summoning the panel twice in a
+// row reads the disk once.
 func (l *launcher) load() {
+	// A fresh list needs no disk read, and used keeps the recent list in
+	// memory as apps launch: only a stale one reads both.
+	if l.apps.Peek() != nil && time.Since(l.appsAt) < appsTTL {
+		return
+	}
 	l.loadRecent()
 	l.loading.Set(true)
 	go func() {
@@ -63,6 +75,7 @@ func (l *launcher) load() {
 		}
 		l.win.Update(func() {
 			l.apps.Set(apps)
+			l.appsAt = time.Now()
 			l.loading.Set(false)
 		})
 	}()

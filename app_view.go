@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -65,11 +67,10 @@ func (a *app) sidebar() {
 		})
 		ui.Sidebar(a.category, func() {
 			for _, cat := range categories {
-				cat := cat
 				ui.SidebarItem(cat.ID, categoryIcon(cat.ID), cat.Label).Children(func() {
 					// The count follows the vault, not the query: it says
 					// what the category holds.
-					n := len(a.vault.matching(cat.ID, ""))
+					n := a.vault.count(cat.ID)
 					ui.Show(func() bool { return n > 0 }, func() {
 						ui.Badge(fmt.Sprint(n))
 					})
@@ -146,13 +147,15 @@ func (a *app) itemRow(it item, r ui.ListRow) {
 // its fields anew for each item, keyed by ID.
 func (a *app) detailPane() {
 	ui.Box().Style(detail).Children(func() {
+		// chosen is the item as a list of one, for ui.For; the note asks
+		// the signal itself, so it makes no list to ask.
 		chosen := func() []item {
 			if it := a.chosenItem.Get(); it.ID != "" {
 				return []item{it}
 			}
 			return nil
 		}
-		ui.Show(func() bool { return len(chosen()) == 0 }, func() {
+		ui.Show(func() bool { return a.chosenItem.Get().ID == "" }, func() {
 			ui.Column().Style(noItems).Children(func() {
 				ui.Icon(lockSVG).Style(s.Width(44), s.Height(44), s.TextColor(s.Palette.TextMuted))
 				ui.Text("Choose an item to see its fields").Style(muted)
@@ -258,11 +261,8 @@ func (a *app) fieldRow(label string, valueFn func(), buttons ...func() ui.Elemen
 	})
 }
 
-// masked is a password as dots, of the same length.
+// masked is a password as dots, of the same length. Repeat counts runes,
+// so a password of characters outside ASCII still gets one dot each.
 func masked(pw string) string {
-	out := make([]rune, 0, len(pw))
-	for range pw {
-		out = append(out, '•')
-	}
-	return string(out)
+	return strings.Repeat("•", utf8.RuneCountInString(pw))
 }

@@ -2,6 +2,8 @@ package main
 
 import (
 	"log"
+	"slices"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -26,8 +28,12 @@ type launcher struct {
 	icons   map[string]*ui.Bitmap
 
 	// recent are the paths of the apps opened last, newest first, as the
-	// disk keeps them.
-	recent []string
+	// disk keeps them. It is a signal: find reads it, and a launch changes
+	// the rows without the app list changing.
+	recent *ui.Signal[[]string]
+	// appsAt is when the installed apps were last read, so that summoning
+	// the panel again need not read the disk again.
+	appsAt time.Time
 	// size steps the panel's height to its rows.
 	size *sizer
 	// quitting is set while the app quits, when the panel closes rather
@@ -74,6 +80,7 @@ func newLauncher() *launcher {
 		query:   ui.NewSignal(""),
 		loading: ui.NewSignal(false),
 		chosen:  ui.NewSignal(""),
+		recent:  ui.NewSignalFunc[[]string](nil, slices.Equal),
 		icons:   map[string]*ui.Bitmap{},
 		launch:  mygo.Shell.LaunchApp,
 	}
@@ -114,7 +121,7 @@ func (l *launcher) show() {
 	l.size.Stop()
 	l.query.Set("")
 	l.load()
-	h := height(len(l.recent), 1)
+	h := height(len(l.recent.Peek()), 1)
 	l.win.SetBounds(mygo.Rectangle{
 		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
