@@ -9,9 +9,7 @@ email address and a master password, with a "remember my email" check box,
 and a link to create an account. The sign-up form starts with the same
 server field, then asks for a name, the email, the master password twice
 (with a strength meter that follows length and the kinds of characters),
-and an optional hint. Both are a mock: nothing leaves the app, and the
-master password is kept for the session only, which is what the unlock form
-checks.
+and an optional hint.
 
 The server address defaults to `https://vault.bitwarden.com` and takes any
 Vaultwarden or Bitwarden server URL: it must be an http or https address
@@ -30,6 +28,61 @@ a wrong one says so and clears the field; Sign out (⇧⌘Q) and the unlock
 form's Log out return to the log-in form and forget what was revealed. A
 locked vault keeps its items in the vault; the sleight is only in what
 shows.
+
+Without a server session (the tests' seeded vault) the forms open the
+in-memory vault as a mock. The real app (`main.go` sets `online`) talks to
+the server instead.
+
+## Talking to the server
+
+`api.go`, `session.go` and `wire.go` are the Bitwarden/Vaultwarden
+client. A session (`session.go`) holds one account's keys and its HTTP
+client (`api.go`). Logging in mirrors what the official clients do:
+
+1. `POST {identity}/accounts/prelogin` for the email's KDF (PBKDF2-SHA256
+   or Argon2id, with its iterations/memory/parallelism).
+2. Derive the 32-byte master key (`crypto.go`), stretch it with
+   HKDF-SHA256 (`enc`/`mac`), and hash it again for the value the server
+   checks (`masterPasswordHash`).
+3. `POST {identity}/connect/token` (grant `password`, scope
+   `api offline_access`, `client_id=desktop`, the device claims and the
+   `Bitwarden-Client-Version` header) for the tokens and the wrapped user
+   key.
+4. Unwrap the 64-byte user key with the stretched master key: its first
+   half encrypts, the second authenticates (`AesCbc256_HmacSha256_B64`,
+   type 2 EncStrings).
+5. `GET {api}/sync`: folders and ciphers come back as EncStrings and are
+   decrypted with the user key (`wire.go`); organization ciphers, which
+   need an org key, are skipped.
+
+Sign-up makes a new user key, wraps it, makes an RSA-2048 key pair and
+wraps its private key, asks for the registration token, then registers
+with the old-format `masterPasswordHash`/`key`/`keys` body and logs in.
+
+Every edit goes to the server and the answer replaces what the vault
+holds: `POST /ciphers`, `PUT /ciphers/<id>`, the `partial` route for the
+favorite/folder, `PUT /ciphers/<id>/delete` and `/restore`, `DELETE
+/ciphers/<id>`, and the folder routes. A cipher body carries
+`encryptedFor` (the account's ID, read from the JWT's `sub`): Vaultwarden
+2026.6 refuses a cipher without it. A folder's name is its whole path
+("Work/Dev"), and the missing parent levels are made first.
+
+Locking drops the keys; unlocking re-derives the master key and unwraps
+the user key again. Signing out closes the push socket and forgets them.
+
+## Live sync and the top bar
+
+`notify.go` holds the WebSocket notice listener: `{notifications}/hub?
+access_token=<jwt>`, SignalR's MessagePack protocol (the JSON handshake,
+records separated by 0x1e, a msgpack invocation `ReceiveMessage` with a
+`Type` and `Payload`). A notice asks for a sync (`beginSync`), debounced so
+a burst becomes one sync; a `LogOut` event signs out. The socket pings
+every 15 seconds and reconnects with backoff; a refresh of the access
+token is picked up on the next dial.
+
+The top bar shows, for a server session, a dot that is green while the
+push socket is up and the sync state ("Synced 20:09", "Syncing…") with the
+server's host on hover. The user's menu's Sync now (⌘R) syncs at once.
 
 ## The window
 

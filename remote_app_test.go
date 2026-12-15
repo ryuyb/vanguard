@@ -1,0 +1,599 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// fakeServer is a minimal Vaultwarden: enough of the API and the hub to
+// drive the app through a log-in, a sync and every write. It holds
+// encrypted wire objects, so it stands where a real server would.
+type fakeServer struct {
+	t   *testing.T
+	srv *httptest.Server
+
+	mu      sync.Mutex
+	userID  string
+	email   string
+	hash    string
+	key     string // wrapped user key
+	privKey string
+	access  string
+	refresh string
+	kdfIter int
+	folders []wireFolder
+	ciphers []wireCipher
+
+	// requests logged the auth header of each /api call.
+	requests []string
+}
+
+const (
+	fakeEmail    = "fake@example.com"
+	fakePassword = "Vanguard-e2e-pass-2026!"
+)
+
+func newFakeServer(t *testing.T) *fakeServer {
+	f := &fakeServer{t: t, userID: "user-1", email: fakeEmail, kdfIter: minimumPBKDF2, access: "access-1", refresh: "refresh-1"}
+	// The key the client's master password derives is computed when it
+	// registers; the fake server is seeded by the test through setKeys.
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/config", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"environment":{"api":"%s/api","identity":"%s/identity","notifications":"%s/notifications"}}`, f.url(), f.url(), f.url())
+	})
+	mux.HandleFunc("/identity/accounts/prelogin", f.prelogin)
+	mux.HandleFunc("/identity/connect/token", f.token)
+	mux.HandleFunc("/identity/accounts/register/send-verification-email", f.registerToken)
+	mux.HandleFunc("/identity/accounts/register/finish", f.registerFinish)
+	mux.HandleFunc("/api/sync", f.handle(f.sync))
+	mux.HandleFunc("/api/ciphers", f.handle(f.ciphersHandler))
+	mux.HandleFunc("/api/ciphers/", f.handle(f.cipherByID))
+	mux.HandleFunc("/api/folders", f.handle(f.foldersHandler))
+	mux.HandleFunc("/api/folders/", f.handle(f.folderByID))
+	mux.HandleFunc("/api/accounts/profile", f.handle(f.profile))
+	f.srv = httptest.NewServer(mux)
+	return f
+}
+
+func (f *fakeServer) url() string { return f.srv.URL }
+func (f *fakeServer) close()      { f.srv.Close() }
+
+// setKeys stores the account's wrapped user key and password hash as the
+// client's registration sent them.
+func (f *fakeServer) setKeys(wrapped, hash, privKey string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.key, f.hash, f.privKey = wrapped, hash, privKey
+}
+
+// auth checks the bearer token and records it.
+func (f *fakeServer) auth(w http.ResponseWriter, r *http.Request) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.requests = append(f.requests, r.Header.Get("Authorization"))
+	if r.Header.Get("Authorization") != "Bearer "+f.access {
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"message":"Invalid token"}`))
+		return false
+	}
+	return true
+}
+
+// handle wraps a handler with auth.
+func (f *fakeServer) handle(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !f.auth(w, r) {
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (f *fakeServer) prelogin(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	iter := f.kdfIter
+	f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"kdf":0,"kdfIterations":%d,"kdfMemory":null,"kdfParallelism":null,"kdfSettings":{"kdfType":0,"iterations":%d},"salt":null}`, iter, iter)
+}
+
+func (f *fakeServer) token(w http.ResponseWriter, r *http.Request) {
+	_ = r.ParseForm()
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if r.FormValue("grant_type") == "refresh_token" {
+		if r.FormValue("refresh_token") != f.refresh {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(`{"error":"invalid_grant"}`))
+			return
+		}
+		f.access = "access-2"
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"access_token":%q,"expires_in":3600,"token_type":"Bearer","refresh_token":%q}`, f.access, f.refresh)
+		return
+	}
+	if r.FormValue("password") != f.hash {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Write([]byte(`{"message":"Username or password is incorrect. Try again","errorModel":{"object":"error"}}`))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"access_token":%q,"expires_in":3600,"token_type":"Bearer","refresh_token":%q,"Key":%q,"PrivateKey":%q,"Kdf":0,"KdfIterations":%d,"UserDecryptionOptions":{"hasMasterPassword":true,"masterPasswordUnlock":{"kdf":{"kdfType":0,"iterations":%d},"masterKeyEncryptedUserKey":%q,"masterKeyWrappedUserKey":%q,"salt":%q}}}`,
+		f.access, f.refresh, f.key, f.privKey, f.kdfIter, f.kdfIter, f.key, f.key, f.email)
+}
+
+func (f *fakeServer) registerToken(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`"reg-token"`))
+}
+
+func (f *fakeServer) registerFinish(w http.ResponseWriter, r *http.Request) {
+	var body registerRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		return
+	}
+	f.mu.Lock()
+	f.key, f.hash, f.privKey = body.Key, body.MasterPasswordHash, body.Keys.EncryptedPrivateKey
+	f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"object":"registerFinish"}`))
+}
+
+func (f *fakeServer) sync(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	payload := map[string]any{
+		"profile": map[string]any{"id": f.userID, "email": f.email, "name": "Fake User", "key": f.key, "privateKey": f.privKey},
+		"folders": f.folders,
+		"ciphers": f.ciphers,
+		"object":  "sync",
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(payload)
+}
+
+func (f *fakeServer) ciphersHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		f.sync(w, r)
+		return
+	}
+	var body map[string]any
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		return
+	}
+	// Vaultwarden 2026.6 needs encryptedFor.
+	if body["encryptedFor"] != f.userID {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		return
+	}
+	wc := wireFromBody(body)
+	wc.ID = randomID()
+	f.mu.Lock()
+	f.ciphers = append(f.ciphers, wc)
+	f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(wc)
+}
+
+func (f *fakeServer) cipherByID(w http.ResponseWriter, r *http.Request) {
+	rest := strings.TrimPrefix(r.URL.Path, "/api/ciphers/")
+	parts := strings.Split(rest, "/")
+	id := parts[0]
+	action := ""
+	if len(parts) > 1 {
+		action = parts[1]
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	idx := -1
+	for i, c := range f.ciphers {
+		if c.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	switch {
+	case r.Method == http.MethodPut && action == "":
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		wc := wireFromBody(body)
+		wc.ID = id
+		wc.CreationDate = f.ciphers[idx].CreationDate
+		wc.RevisionDate = formatWireTime(time.Now())
+		f.ciphers[idx] = wc
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(wc)
+	case r.Method == http.MethodPut && action == "partial":
+		var body struct {
+			FolderID *string `json:"folderId"`
+			Favorite bool    `json:"favorite"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		c := f.ciphers[idx]
+		if body.FolderID != nil && *body.FolderID != "" {
+			c.FolderID = body.FolderID
+		} else {
+			c.FolderID = nil
+		}
+		c.Favorite = body.Favorite
+		f.ciphers[idx] = c
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(c)
+	case r.Method == http.MethodPut && action == "delete":
+		t := formatWireTime(time.Now())
+		f.ciphers[idx].DeletedDate = &t
+		w.WriteHeader(http.StatusOK)
+	case r.Method == http.MethodPut && action == "restore":
+		c := f.ciphers[idx]
+		c.DeletedDate = nil
+		f.ciphers[idx] = c
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(c)
+	case r.Method == http.MethodDelete:
+		f.ciphers = append(f.ciphers[:idx], f.ciphers[idx+1:]...)
+		w.WriteHeader(http.StatusOK)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (f *fakeServer) foldersHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost {
+		var body struct {
+			Name string `json:"name"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		wf := wireFolder{ID: randomID(), Name: body.Name, RevisionDate: formatWireTime(time.Now()), Object: "folder"}
+		f.mu.Lock()
+		f.folders = append(f.folders, wf)
+		f.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(wf)
+		return
+	}
+	w.WriteHeader(http.StatusMethodNotAllowed)
+}
+
+func (f *fakeServer) folderByID(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimPrefix(r.URL.Path, "/api/folders/")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	idx := -1
+	for i, fo := range f.folders {
+		if fo.ID == id {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	switch r.Method {
+	case http.MethodPut:
+		var body struct {
+			Name string `json:"name"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		f.folders[idx].Name = body.Name
+		f.folders[idx].RevisionDate = formatWireTime(time.Now())
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(f.folders[idx])
+	case http.MethodDelete:
+		f.folders = append(f.folders[:idx], f.folders[idx+1:]...)
+		w.WriteHeader(http.StatusOK)
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}
+}
+
+func (f *fakeServer) profile(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{"object":"profile"}`))
+}
+
+// wireFromBody turns a cipher request body back into the wire shape: the
+// fake server stores what it was sent, as Vaultwarden does.
+func wireFromBody(body map[string]any) wireCipher {
+	raw, _ := json.Marshal(body)
+	var wc wireCipher
+	// The request has the same keys as the response except for the dates.
+	var req struct {
+		Type     int           `json:"type"`
+		Name     string        `json:"name"`
+		Notes    *string       `json:"notes"`
+		FolderID *string       `json:"folderId"`
+		Favorite bool          `json:"favorite"`
+		Reprompt int           `json:"reprompt"`
+		Fields   []wireField   `json:"fields"`
+		Login    *wireLogin    `json:"login"`
+		Card     *wireCard     `json:"card"`
+		Identity *wireIdentity `json:"identity"`
+		SSHKey   *wireSSHKey   `json:"sshKey"`
+	}
+	_ = json.Unmarshal(raw, &req)
+	wc.Type, wc.Name, wc.Notes, wc.FolderID = req.Type, req.Name, req.Notes, req.FolderID
+	wc.Favorite, wc.Reprompt, wc.Fields = req.Favorite, req.Reprompt, req.Fields
+	wc.Login, wc.Card, wc.Identity, wc.SSHKey = req.Login, req.Card, req.Identity, req.SSHKey
+	now := formatWireTime(time.Now())
+	wc.CreationDate, wc.RevisionDate = now, now
+	return wc
+}
+
+// A logged-in app on the fake server: the UI form does the log-in, and the
+// vault view shows the server's ciphers decrypted.
+func TestRemoteAppLoginAndCRUD(t *testing.T) {
+	f := newFakeServer(t)
+	defer f.close()
+
+	// Seed the account's keys by deriving them from the same password the
+	// fake server's token endpoint expects.
+	a := newApp()
+	a.online = true
+	ctx := context.Background()
+	// First, register on the fake server so its key/hash are set.
+	sess, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, "")
+	if err != nil {
+		t.Fatalf("registerAccount: %v", err)
+	}
+	sess.api = nil
+	// Open the app logged in on the same account, with a session that
+	// talks to the fake server.
+	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: kdfParams{Type: kdfPBKDF2, Iterations: minimumPBKDF2},
+		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
+	a.session.api.setTokens(f.access, f.refresh)
+	a.session.wireClient()
+	a.session.userID = f.userID
+	if err := a.session.unlockWith(fakePassword); err != nil {
+		t.Fatalf("unlock: %v", err)
+	}
+	a.account = account{Name: "Fake User", Email: fakeEmail, Server: f.url()}
+	a.user = user{Name: "Fake User", Email: fakeEmail}
+	a.screen.Set(screenVault)
+	a.ctx = nil
+	// Sync once: the fake server starts empty, so the seeded vault is
+	// replaced by its answer.
+	a.applySyncedVault(vault{})
+	tt := ui.NewTester(a.view, 1080, 680)
+	// New item goes to the server and lands in the vault.
+	if err := tt.Click("New item"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Type("Remote Login")
+	clickLabel(t, tt, "Username")
+	tt.Type("me@x.com")
+	clickLabel(t, tt, "Password")
+	tt.Type("secret")
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, func() bool { return len(a.vault.Peek().ciphers) == 1 })
+	tt.Frame()
+	c := a.vault.Peek().ciphers[0]
+	if c.Name != "Remote Login" || c.Login.Username != "me@x.com" || c.Login.Password != "secret" {
+		t.Fatalf("stored cipher = %+v login=%+v", c, c.Login)
+	}
+	if c.ID == "" || c.ID == "1" {
+		t.Errorf("cipher id = %q, want the server's UUID", c.ID)
+	}
+	if !tt.HasText("Remote Login") {
+		t.Errorf("the item does not show: %q", tt.Texts())
+	}
+
+	// Favorite goes through the partial endpoint.
+	a.toggleFavorite(c)
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).Favorite })
+	tt.Frame()
+	if !a.vault.Peek().byID(c.ID).Favorite {
+		t.Error("the favorite did not stick")
+	}
+
+	// A folder goes to the server; the item can move into it by editing.
+	a.folderDialog.Set(&folderRequest{})
+	tt.Frame()
+	clickLabel(t, tt, "Name")
+	tt.Type("Remote/Dev")
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, func() bool { return len(a.vault.Peek().folders) == 2 })
+	tt.Frame()
+	if _, ok := a.vault.Peek().folderByPath("Remote"); !ok {
+		t.Errorf("the parent folder was not made: %+v", a.vault.Peek().folders)
+	}
+	if _, ok := a.vault.Peek().folderByPath("Remote/Dev"); !ok {
+		t.Errorf("the nested folder was not made: %+v", a.vault.Peek().folders)
+	}
+
+	// Edit: rename the item, saved to the server.
+	a.editCipher(a.vault.Peek().byID(c.ID))
+	tt.Frame()
+	clickLabel(t, tt, "Name")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("Remote Renamed")
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).Name == "Remote Renamed" })
+	tt.Frame()
+	if got := a.vault.Peek().byID(c.ID).Name; got != "Remote Renamed" {
+		t.Fatalf("name = %q after edit", got)
+	}
+
+	// Trash, then restore, then delete for good.
+	a.trashCipher(a.vault.Peek().byID(c.ID), true)
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).DeletedAt != nil })
+	a.trashCipher(a.vault.Peek().byID(c.ID), false)
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).DeletedAt == nil })
+	if a.vault.Peek().byID(c.ID).ID == "" {
+		t.Fatal("the item vanished on restore")
+	}
+
+	// Delete permanently.
+	a.deleteForever(a.vault.Peek().byID(c.ID))
+	tt.Frame()
+	if err := tt.Click("Delete"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).ID == "" })
+	if a.vault.Peek().byID(c.ID).ID != "" {
+		t.Fatal("the item was not deleted")
+	}
+}
+
+// waitFor runs frames until cond holds or a deadline passes: a posted
+// result runs on the next frame, so the tester drives them.
+func waitFor(t *testing.T, tt *ui.Tester, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		tt.Frame()
+		if cond() {
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatal("condition never held")
+}
+
+// The log-in form logs in on the server: the form's submit derives the
+// keys, trades the hash for tokens, syncs, and shows the vault.
+func TestRemoteLoginForm(t *testing.T) {
+	f := newFakeServer(t)
+	defer f.close()
+
+	// Make the account exist on the fake server: its wrapped key and hash
+	// for the password.
+	ctx := context.Background()
+	if _, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
+		t.Fatalf("seed account: %v", err)
+	}
+
+	a := newApp()
+	a.online = true
+	// No window in the tester: the form's remote call posts through the
+	// app, which in this test with ctx nil runs the goroutine's result in
+	// waitFor's frames; give it a context via the tester's First frame.
+	tt := ui.NewTester(a.view, 1080, 680)
+	clickLabel(t, tt, "Server address")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(f.url())
+	clickLabel(t, tt, "Email address")
+	tt.Type(fakeEmail)
+	clickLabel(t, tt, "Master password")
+	tt.Type(fakePassword)
+	if err := tt.Click("Log in"); err != nil {
+		t.Fatal(err)
+	}
+	// The remote log-in runs in a goroutine; its result is posted to the
+	// window's context, which the tester's frames run.
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && a.screen.Peek() != screenVault {
+		tt.Frame()
+		time.Sleep(5 * time.Millisecond)
+	}
+	if a.screen.Peek() != screenVault {
+		t.Fatalf("screen = %v after the remote log-in; texts %q", a.screen.Peek(), tt.Texts())
+	}
+	if a.session == nil || a.session.locked() {
+		t.Fatalf("no open session after log-in")
+	}
+	if a.user.Email != fakeEmail {
+		t.Errorf("user = %+v", a.user)
+	}
+	tt.Frame()
+	if !tt.HasText("All items") {
+		t.Errorf("no vault after log-in: %q", tt.Texts())
+	}
+
+	// A wrong password shows an error under the form and stays on it.
+	a.signOut()
+	tt.Frame()
+	clickLabel(t, tt, "Email address")
+	tt.Type(fakeEmail)
+	clickLabel(t, tt, "Master password")
+	tt.Type("wrong password")
+	if err := tt.Click("Log in"); err != nil {
+		t.Fatal(err)
+	}
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && a.authErr.Peek() == "" {
+		tt.Frame()
+		time.Sleep(5 * time.Millisecond)
+	}
+	if a.screen.Peek() != screenLogin {
+		t.Fatalf("screen = %v after a wrong password", a.screen.Peek())
+	}
+	if got := a.authErr.Peek(); got != "Incorrect email or master password." {
+		t.Errorf("auth error = %q", got)
+	}
+}
+
+// A push notice asks the app to sync: scheduleSync runs a sync that pulls
+// the server's newer copy, and the vault view shows it.
+func TestPushTriggersSync(t *testing.T) {
+	f := newFakeServer(t)
+	defer f.close()
+
+	ctx := context.Background()
+	if _, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
+		t.Fatal(err)
+	}
+	a := newApp()
+	key, _ := newUserKey()
+	enc, err := encryptString("Pushed Login", key[:32], key[32:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = enc
+	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: kdfParams{Type: kdfPBKDF2, Iterations: minimumPBKDF2},
+		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
+	a.session.api.setTokens(f.access, f.refresh)
+	if err := a.session.unlockWith(fakePassword); err != nil {
+		t.Fatal(err)
+	}
+	a.session.userID = f.userID
+	a.ctx = nil
+	a.screen.Set(screenVault)
+	a.applySyncedVault(vault{})
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	// Another device creates a cipher: the server's vault changes, and a
+	// push notice arrives.
+	encName, _ := a.session.enc("Pushed Login")
+	f.mu.Lock()
+	f.ciphers = append(f.ciphers, wireCipher{ID: "pushed-1", Type: 2, Name: encName,
+		CreationDate: formatWireTime(time.Now()), RevisionDate: formatWireTime(time.Now())})
+	f.mu.Unlock()
+	ev := pushEvent{Type: updateSyncCipherCreate, Payload: map[string]any{"Id": "pushed-1"}}
+	if !ev.needsSync() || !ev.isCipher() {
+		t.Fatal("the event should ask for a sync")
+	}
+	// The event's handler calls scheduleSync, which with ctx nil runs the
+	// sync at once.
+	a.scheduleSync()
+	waitFor(t, tt, func() bool { return a.vault.Peek().byID("pushed-1").ID != "" })
+	tt.Frame()
+	if got := a.vault.Peek().byID("pushed-1").Name; got != "Pushed Login" {
+		t.Fatalf("pushed cipher name = %q", got)
+	}
+	if !tt.HasText("Pushed Login") {
+		t.Errorf("the pushed item does not show: %q", tt.Texts())
+	}
+}

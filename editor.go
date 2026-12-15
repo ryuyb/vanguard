@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"time"
@@ -98,7 +99,13 @@ func (a *app) dialogs() {
 
 // commit saves a cipher: an existing one is replaced, a new one is added
 // and chosen. It returns the cipher as stored, its ID and times set.
+// With a server session the write goes to the server and the vault takes
+// what it answers; the local vault is the path the tests run on.
 func (a *app) commit(c cipher, existing bool) cipher {
+	if a.session != nil {
+		a.remoteCommit(c, existing)
+		return c
+	}
 	var stored cipher
 	a.vault.Update(func(v vault) vault {
 		if existing {
@@ -113,6 +120,29 @@ func (a *app) commit(c cipher, existing bool) cipher {
 		a.selected.Set(stored.ID)
 	}
 	return stored
+}
+
+// remoteCommit sends a cipher create or update to the server and stores
+// what it answers, choosing a new item.
+func (a *app) remoteCommit(c cipher, existing bool) {
+	if !a.ensureSessionReady() {
+		return
+	}
+	sess := a.session
+	runRemote(a, func(ctx context.Context) (cipher, error) {
+		if existing {
+			return sess.updateCipher(ctx, c)
+		}
+		return sess.createCipher(ctx, c)
+	}, func(stored cipher) {
+		a.vault.Update(func(v vault) vault { return v.upsert(stored) })
+		if !existing {
+			a.selected.Set(stored.ID)
+			a.showNew(stored)
+		}
+		a.editing.Set(nil)
+		a.newOpen.Set(false)
+	})
 }
 
 // commitFolder saves the folder dialog: adding a folder of name (under the
@@ -135,6 +165,10 @@ func (a *app) commitFolder(req *folderRequest, name string) {
 			}
 		}
 	}
+	if a.session != nil {
+		a.remoteCommitFolder(req, path, name)
+		return
+	}
 	a.vault.Update(func(v vault) vault {
 		if req.ID != "" {
 			return v.renameFolder(req.ID, name)
@@ -154,6 +188,61 @@ func (a *app) commitFolder(req *folderRequest, name string) {
 	a.folderDialog.Set(nil)
 }
 
+// remoteCommitFolder creates or renames a folder on the server. Vaultwarden
+// keeps a folder's whole path in its name ("Work/Dev"), so the path is
+// what is sent, and what comes back replaces the folder in the vault.
+func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
+	if !a.ensureSessionReady() {
+		return
+	}
+	sess := a.session
+	a.folderDialog.Set(nil)
+	if req.ID != "" {
+		runRemote(a, func(ctx context.Context) (folder, error) {
+			return sess.updateFolder(ctx, req.ID, name)
+		}, func(f folder) {
+			a.vault.Update(func(v vault) vault { return v.upsertFolder(f) })
+		})
+		return
+	}
+	if path == "" {
+		return
+	}
+	// Vaultwarden keeps a folder's whole path in its name, so "Work/Dev"
+	// is one folder unless Work exists too: the missing levels are made
+	// above it first, as the local vault's addFolder does.
+	levels := folderSegments(path)
+	runRemote(a, func(ctx context.Context) ([]folder, error) {
+		var made []folder
+		for i := range levels {
+			p := strings.Join(levels[:i+1], "/")
+			if _, ok := a.vault.Peek().folderByPath(p); ok {
+				continue
+			}
+			f, err := sess.createFolder(ctx, p)
+			if err != nil {
+				return made, err
+			}
+			made = append(made, f)
+		}
+		return made, nil
+	}, func(made []folder) {
+		a.vault.Update(func(v vault) vault {
+			for _, f := range made {
+				v = v.upsertFolder(f)
+			}
+			return v
+		})
+		for _, f := range made {
+			if parent := folderParent(f.Name); parent != "" {
+				if p, ok := a.vault.Peek().folderByPath(parent); ok {
+					a.expanded.Add(p.ID)
+				}
+			}
+		}
+	})
+}
+
 // ask asks about an irreversible action, over the dimmed window.
 func (a *app) ask(title, message string, do func()) {
 	a.confirmTitle.Set(title)
@@ -165,6 +254,16 @@ func (a *app) ask(title, message string, do func()) {
 // deleteForever asks to remove a cipher from the vault for good.
 func (a *app) deleteForever(c cipher) {
 	a.ask("Delete “"+c.Name+"”?", "This removes the item from the vault for good. You can’t undo this.", func() {
+		if a.session != nil {
+			if !a.ensureSessionReady() {
+				return
+			}
+			sess := a.session
+			id := c.ID
+			runRemoteVoid(a, func(ctx context.Context) error {
+				return sess.deleteCipher(ctx, id)
+			})
+		}
 		a.vault.Update(func(v vault) vault { return v.remove(c.ID) })
 		if a.selected.Peek() == c.ID {
 			a.selected.Set("")
@@ -178,6 +277,16 @@ func (a *app) deleteForever(c cipher) {
 func (a *app) removeFolder(f folder) {
 	a.ask("Delete folder “"+f.Name+"”?", "Its items stay in the vault, without a folder.", func() {
 		drop := a.vault.Peek().folderSet(f.ID)
+		if a.session != nil {
+			if !a.ensureSessionReady() {
+				return
+			}
+			sess := a.session
+			id := f.ID
+			runRemoteVoid(a, func(ctx context.Context) error {
+				return sess.deleteFolder(ctx, id)
+			})
+		}
 		a.vault.Update(func(v vault) vault { return v.removeFolder(f.ID) })
 		if cur := a.folder.Peek(); cur != "" && drop[cur] {
 			a.folder.Set("")
@@ -191,15 +300,43 @@ func (a *app) removeFolder(f folder) {
 // trashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
 func (a *app) trashCipher(c cipher, to bool) {
+	if a.session != nil {
+		if !a.ensureSessionReady() {
+			return
+		}
+		sess := a.session
+		id := c.ID
+		runRemoteVoid(a, func(ctx context.Context) error {
+			return sess.trashCipher(ctx, id, to)
+		})
+	}
 	a.vault.Update(func(v vault) vault { return v.trash(c.ID, to) })
 	if a.selected.Peek() == c.ID {
 		a.selected.Set("")
 	}
 }
 
-// toggleFavorite flips c's favorite flag, which the list orders by.
+// toggleFavorite flips c's favorite flag, which the list orders by. On a
+// server session the flag is saved through the partial update, which
+// changes nothing but the folder and the flag.
 func (a *app) toggleFavorite(c cipher) {
-	a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, !c.Favorite) })
+	want := !c.Favorite
+	if a.session != nil {
+		if !a.ensureSessionReady() {
+			return
+		}
+		sess := a.session
+		id, folderID := c.ID, c.FolderID
+		// Show the change at once; the server's answer confirms it.
+		a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, want) })
+		runRemote(a, func(ctx context.Context) (cipher, error) {
+			return sess.partialCipher(ctx, id, folderID, want)
+		}, func(stored cipher) {
+			a.vault.Update(func(v vault) vault { return v.upsert(stored) })
+		})
+		return
+	}
+	a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, want) })
 }
 
 // newItem opens the new-item dialog.

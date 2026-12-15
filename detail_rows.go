@@ -161,12 +161,18 @@ func (a *app) loginRows(c cipher) []detailRow {
 	}
 
 	if l.TOTP != "" {
+		// One tick drives both the code and its dial, so they follow the
+		// same 30-second period.
+		otpTick := otpTicker()
 		rows = append(rows, detailRow{
 			label: "otp",
 			value: func(a *app) {
-				ui.Text(oneTimeCode(l.TOTP)).Style(s.Of(fieldMono, s.LetterSpacing(0.08)))
+				ui.Text(func() string {
+					otpTick.Get()
+					return oneTimeCode(l.TOTP)
+				}).Style(s.Of(fieldMono, s.LetterSpacing(0.08)))
 			},
-			adorn: func(a *app) { a.otpDial() },
+			adorn: func(a *app) { otpDial(otpTick) },
 			actions: []rowAction{
 				{icon: copySVG, label: "Copy one-time code", do: func() { copyText(oneTimeCode(l.TOTP)) }},
 			},
@@ -475,10 +481,16 @@ func valueStyle(base s.Attr, mono bool) s.Attr {
 	return base
 }
 
-// oneTimeCode writes a TOTP secret as the six digits a code shows. The code
-// itself is not derived here: the field shows the shape a code takes until
-// the vault can compute one.
+// oneTimeCode writes a TOTP secret as the six digits a code shows, derived
+// from the secret and the wall clock (RFC 6238, HMAC-SHA1, 30s). It
+// refreshes with the dial: the code binding reads the clock's second
+// through the dial's tick, so the row shows the current period's code.
+// A secret that is not base32, as the seeded vault's placeholder, falls
+// back to a stable code of the same shape.
 func oneTimeCode(secret string) string {
+	if code, ok := totpAt(secret, time.Now()); ok {
+		return code
+	}
 	sum := 0
 	for _, r := range secret {
 		sum += int(r)
@@ -538,15 +550,13 @@ func utf8RuneCount(str string) int { return utf8.RuneCountInString(str) }
 // one replaces it: the period every TOTP secret uses unless it says another.
 const otpPeriod = 30
 
-// otpDial draws the code's countdown: a small ring that empties as the
-// code's time runs out, with the seconds left inside it. The ring turns
-// from green to amber to red as its time goes.
-func (a *app) otpDial() {
+// otpTicker is the signal of seconds left in the current code's period.
+// The second changes on a timer the window paces: After runs it on the
+// main thread, and it re-arms itself until the row goes, which is what
+// its cleanup says. Frames do not drive it, so a window that paints no
+// frames still counts down.
+func otpTicker() *ui.Signal[int] {
 	tick := ui.NewSignal(secondsLeft())
-	// The second changes on a timer the window paces: After runs it on the
-	// main thread, and it re-arms itself until the row goes, which is what
-	// its cleanup says. Frames do not drive it, so a window that paints no
-	// frames still counts down.
 	keep := ui.NewSignal(true)
 	ui.OnCleanup(func() { keep.Set(false) })
 	var step func()
@@ -560,7 +570,13 @@ func (a *app) otpDial() {
 		ui.Current().After(time.Until(nextSecond()), step)
 	}
 	step()
+	return tick
+}
 
+// otpDial draws the code's countdown: a small ring that empties as the
+// code's time runs out, with the seconds left inside it. The ring turns
+// from green to amber to red as its time goes.
+func otpDial(tick *ui.Signal[int]) {
 	// The ring is painted by hand, not by an SVG icon: Icon paints every
 	// shape of an SVG as one mask, which loses the track's opacity and the
 	// arc's length. Draw reads no signal, so an effect repaints it as the

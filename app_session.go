@@ -1,0 +1,372 @@
+package main
+
+import (
+	"context"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The app talks to a real Vaultwarden server through a session (session.go):
+// logging in derives its keys, a sync fills the vault, every edit goes to
+// the server and every push notification pulls the vault again. A vault
+// opened without a session — the tests' seeded one — keeps the local
+// in-memory behaviour.
+
+// toast shows a short message near the bottom of the window. Outside a
+// window (in tests) it only logs.
+func (a *app) toast(title, description, kind string) {
+	if a.ctx == nil {
+		log.Printf("%s: %s", title, description)
+		return
+	}
+	ui.Current().AddToast(ui.Toast{Title: title, Description: description, Type: kind})
+}
+
+// post runs fn on the window's thread: from a goroutine it posts to the
+// view's context, and in a test with no window it runs at once.
+func (a *app) post(fn func()) {
+	if a.ctx == nil {
+		fn()
+		return
+	}
+	ctx := a.ctx
+	ctx.Post(fn)
+}
+
+// beginSync asks the server for the vault in the background and replaces
+// the app's copy when it arrives. It does nothing while locked or signed
+// out.
+func (a *app) beginSync() {
+	sess := a.session
+	if sess == nil || sess.locked() {
+		return
+	}
+	if !a.syncing.CompareAndSwap(false, true) {
+		return
+	}
+	a.syncingSig.Set(true)
+	a.syncStatus.Set("Syncing…")
+	ctx := context.Background()
+	go func() {
+		defer a.syncing.Store(false)
+		if err := sess.ensureToken(ctx); err != nil {
+			a.post(func() {
+				a.syncingSig.Set(false)
+				a.syncStatus.Set("Not synced")
+				a.toast("Could not sync", errorMessage(err), "error")
+			})
+			return
+		}
+		v, err := sess.sync(ctx)
+		if err != nil {
+			a.post(func() {
+				a.syncingSig.Set(false)
+				a.syncStatus.Set("Not synced")
+				a.toast("Could not sync", errorMessage(err), "error")
+			})
+			return
+		}
+		a.post(func() {
+			a.applySyncedVault(v)
+			a.syncingSig.Set(false)
+			a.syncStatus.Set("Synced " + time.Now().Format("15:04"))
+		})
+	}()
+}
+
+// applySyncedVault replaces the vault with a fresh sync, keeping the choice
+// when the chosen cipher still exists. A cipher chosen is refreshed from
+// the new vault: an edit dialog holds its own copy.
+func (a *app) applySyncedVault(v vault) {
+	a.vault.Set(v)
+	if id := a.selected.Peek(); id != "" && v.byID(id).ID == "" {
+		a.selected.Set("")
+	}
+	if id := a.folder.Peek(); id != "" {
+		if _, ok := v.folderByID(id); !ok {
+			a.folder.Set("")
+		}
+	}
+}
+
+// startPush opens the WebSocket that tells the app when another device
+// changed the vault, and syncs on every notice, coalesced while one sync is
+// already running.
+func (a *app) startPush() {
+	sess := a.session
+	if sess == nil {
+		return
+	}
+	a.stopPush()
+	ctx, cancel := context.WithCancel(context.Background())
+	a.pushCancel = cancel
+	a.notifier = startNotifier(ctx, sess.api.ep.Notifications, func() string {
+		sess.mu.Lock()
+		defer sess.mu.Unlock()
+		return sess.accessToken
+	},
+		func(ev pushEvent) {
+			if ev.Type == updateLogOut {
+				a.post(func() { a.signOut() })
+				return
+			}
+			if !ev.needsSync() {
+				return
+			}
+			a.post(func() { a.scheduleSync() })
+		},
+		func(up bool) {
+			a.post(func() { a.pushConnected.Set(up) })
+		})
+}
+
+// stopPush closes the WebSocket and forgets it.
+func (a *app) stopPush() {
+	if a.pushCancel != nil {
+		a.pushCancel()
+		a.pushCancel = nil
+	}
+	if a.notifier != nil {
+		a.notifier.stop()
+		a.notifier = nil
+	}
+	a.pushConnected.Set(false)
+}
+
+// scheduleSync asks for a sync from a push notice, debounced: a burst of
+// pushes (an import, a bulk move) becomes one sync shortly after.
+func (a *app) scheduleSync() {
+	if a.session == nil || a.session.locked() {
+		return
+	}
+	if a.syncTimer != nil {
+		a.syncTimer()
+	}
+	a.syncTimer = a.after(300*time.Millisecond, func() {
+		a.syncTimer = nil
+		a.beginSync()
+	})
+}
+
+// after runs fn after d on the window's clock; in tests with no window it
+// runs at once, so a test does not wait on wall time.
+func (a *app) after(d time.Duration, fn func()) func() {
+	if a.ctx == nil {
+		fn()
+		return func() {}
+	}
+	ctx := a.ctx
+	return ctx.After(d, fn)
+}
+
+// syncNow is the menu's Sync now: a fresh sync, reporting its outcome.
+func (a *app) syncNow() {
+	if a.session == nil {
+		a.toast("Not connected", "This vault is not connected to a server.", "")
+		return
+	}
+	a.beginSync()
+}
+
+/* remote writes: each one goes to the server and applies what it answered */
+
+func (a *app) remote() bool { return a.session != nil }
+
+// ensureSessionReady refreshes the token before a write when it is close
+// to expiring, and reports a locked or missing session.
+func (a *app) ensureSessionReady() bool {
+	s := a.session
+	if s == nil {
+		return false
+	}
+	if s.locked() {
+		a.toast("The vault is locked", "Unlock it to make changes.", "error")
+		return false
+	}
+	return true
+}
+
+// runRemote runs one server call on a goroutine. On success apply runs on
+// the window's thread with the answer; on failure an error toast shows and
+// failed runs too.
+func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply func(T)) {
+	go func() {
+		ctx := context.Background()
+		sess := a.session
+		if sess == nil {
+			return
+		}
+		if err := sess.ensureToken(ctx); err != nil {
+			a.post(func() { a.toast("Server error", errorMessage(err), "error") })
+			return
+		}
+		out, err := call(ctx)
+		if err != nil {
+			a.post(func() { a.toast("Could not save", errorMessage(err), "error") })
+			return
+		}
+		a.post(func() { apply(out) })
+	}()
+}
+
+// runRemoteVoid is runRemote for calls that answer nothing.
+func runRemoteVoid(a *app, call func(ctx context.Context) error) {
+	go func() {
+		ctx := context.Background()
+		sess := a.session
+		if sess == nil {
+			return
+		}
+		if err := sess.ensureToken(ctx); err != nil {
+			a.post(func() { a.toast("Server error", errorMessage(err), "error") })
+			return
+		}
+		if err := call(ctx); err != nil {
+			a.post(func() { a.toast("Could not save", errorMessage(err), "error") })
+		}
+	}()
+}
+
+// vault.upsert stores a cipher the server answered with, replacing the one
+// of the same ID or adding it.
+func (v vault) upsert(c cipher) vault {
+	ciphers := append([]cipher(nil), v.ciphers...)
+	for i := range ciphers {
+		if ciphers[i].ID == c.ID {
+			ciphers[i] = c
+			return vault{ciphers: ciphers, folders: v.folders}
+		}
+	}
+	ciphers = append(ciphers, c)
+	return vault{ciphers: ciphers, folders: v.folders}
+}
+
+// upsertFolder stores a folder the server answered with.
+func (v vault) upsertFolder(f folder) vault {
+	folders := append([]folder(nil), v.folders...)
+	for i := range folders {
+		if folders[i].ID == f.ID {
+			folders[i] = f
+			return vault{ciphers: v.ciphers, folders: folders}
+		}
+	}
+	folders = append(folders, f)
+	return vault{ciphers: v.ciphers, folders: folders}
+}
+
+// openRemoteSession opens the vault view for a server session that has
+// just logged in and synced: the account details come from the session.
+func (a *app) openRemoteSession(sess *session, v vault) {
+	a.session = sess
+	a.account = account{Name: sess.name, Email: sess.email, Hint: sess.hint, Server: sess.api.server}
+	if a.account.Name == "" {
+		a.account.Name = displayName(sess.email)
+	}
+	a.user = user{Name: a.account.Name, Email: sess.email}
+	a.locked.Set(false)
+	a.screen.Set(screenVault)
+	a.resetVaultView()
+	a.applySyncedVault(v)
+	a.startPush()
+	a.syncStatus.Set("Synced " + time.Now().Format("15:04"))
+}
+
+// remoteSignIn logs in on the server in the background: prelogin for the
+// KDF, derive the keys, trade the password hash for tokens, sync the
+// vault, then open the vault view. A failure shows under the form and
+// leaves the form as it was.
+func (a *app) remoteSignIn(email, password, server string) {
+	if a.loggingIn.Peek() {
+		return
+	}
+	a.loggingIn.Set(true)
+	ctx := context.Background()
+	go func() {
+		sess, err := openSession(ctx, server, email, password)
+		if err != nil {
+			a.post(func() {
+				a.loggingIn.Set(false)
+				a.authErr.Set(friendlyAuthError(err))
+			})
+			return
+		}
+		v, err := sess.sync(ctx)
+		if err != nil {
+			a.post(func() {
+				a.loggingIn.Set(false)
+				a.authErr.Set(friendlyAuthError(err))
+			})
+			return
+		}
+		a.post(func() {
+			a.loggingIn.Set(false)
+			a.authErr.Set("")
+			a.rememberEmailAndServer(email, server)
+			a.openRemoteSession(sess, v)
+		})
+	}()
+}
+
+// remoteRegister creates the account on the server in the background and
+// then logs it in, as the sign-up form promises. The form waits in the
+// same loggingIn state as the log-in form.
+func (a *app) remoteRegister(name, email, password, hint, server string) {
+	if a.loggingIn.Peek() {
+		return
+	}
+	a.loggingIn.Set(true)
+	ctx := context.Background()
+	go func() {
+		sess, err := registerAccount(ctx, server, name, email, password, hint)
+		if err != nil {
+			a.post(func() {
+				a.loggingIn.Set(false)
+				a.authErr.Set(friendlyAuthError(err))
+			})
+			return
+		}
+		sess.name = name
+		sess.hint = hint
+		v, err := sess.sync(ctx)
+		if err != nil {
+			a.post(func() {
+				a.loggingIn.Set(false)
+				a.authErr.Set(friendlyAuthError(err))
+			})
+			return
+		}
+		a.post(func() {
+			a.loggingIn.Set(false)
+			a.authErr.Set("")
+			a.rememberEmailAndServer("", server)
+			a.openRemoteSession(sess, v)
+		})
+	}()
+}
+
+// rememberEmailAndServer keeps the server address (and the email when the
+// log-in form asked to remember it) for the next form.
+func (a *app) rememberEmailAndServer(email, server string) {
+	a.rememberServer(server)
+}
+
+// friendlyAuthError turns a server error into the line the form shows:
+// the server's own message when it sent one, a network one when it could
+// not be reached.
+func friendlyAuthError(err error) string {
+	msg := errorMessage(err)
+	lower := strings.ToLower(msg)
+	switch {
+	case strings.Contains(lower, "incorrect") || strings.Contains(lower, "invalid password") || strings.Contains(lower, "username or password is incorrect"):
+		return "Incorrect email or master password."
+	case strings.Contains(lower, "user already exists") || strings.Contains(lower, "registration not allowed"):
+		return "That email address already has an account."
+	}
+	if msg == "" {
+		return "Could not reach the server."
+	}
+	return msg
+}

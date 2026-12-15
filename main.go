@@ -1,8 +1,11 @@
 package main
 
 import (
+	"context"
 	"log"
 	"reflect"
+	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -88,6 +91,35 @@ type app struct {
 	confirmMessage *ui.Signal[string]
 	confirmDo      func()
 
+	// session is the connection to the Vaultwarden server: its keys and
+	// client. nil while the app runs on the seeded local vault (the
+	// tests) or after signing out.
+	session *session
+	// ctx is the window's context, taken when the view is made, so a
+	// goroutine can post its results back; nil in tests without a window.
+	ctx *ui.Context
+	// syncing guards one sync at a time; syncing, syncStatus and
+	// pushConnected are what the top bar shows.
+	syncing       atomic.Bool
+	syncingSig    *ui.Signal[bool]
+	syncStatus    *ui.Signal[string]
+	pushConnected *ui.Signal[bool]
+	// pushCancel and notifier are the live WebSocket notice listener.
+	pushCancel context.CancelFunc
+	notifier   *notifier
+	syncTimer  func()
+	// remoteMu serialises remote writes from the editor.
+	remoteMu sync.Mutex
+
+	// loggingIn is true while the log-in or sign-up form waits on the
+	// server; authErr is the message under the form when it failed.
+	loggingIn *ui.Signal[bool]
+	authErr   *ui.Signal[string]
+	// online makes the auth forms log in on a server. It is set by main
+	// when the real app runs; the tests leave it off, on the seeded
+	// in-memory vault, so the views work without a network.
+	online bool
+
 	tray     *mygo.Tray
 	win      *mygo.Window
 	quick    *launcher
@@ -122,6 +154,12 @@ func newApp() *app {
 		expanded:  ui.NewSet[string](),
 		railWidth: ui.NewSignal[float32](186),
 		listWidth: ui.NewSignal[float32](262),
+
+		syncingSig:    ui.NewSignal(false),
+		syncStatus:    ui.NewSignal(""),
+		pushConnected: ui.NewSignal(false),
+		loggingIn:     ui.NewSignal(false),
+		authErr:       ui.NewSignal(""),
 	}
 	a.shown = ui.NewMemoFunc(func() []cipher {
 		v := a.vault.Get()
@@ -218,10 +256,9 @@ func openURL(url string) {
 	}
 }
 
-/* the user's menu's actions: the vault is a skeleton, so each says what it
-would do rather than doing it */
+/* the user's menu's actions */
 
-func (a *app) sync()        { log.Print("sync: the vault is not connected yet") }
+func (a *app) sync()        { a.syncNow() }
 func (a *app) preferences() { log.Print("preferences: not built yet") }
 func (a *app) about()       { log.Print("vanguard 0.1.0") }
 
@@ -328,6 +365,7 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 
 func main() {
 	a := newApp()
+	a.online = true
 	mygo.App.SetName("vanguard")
 	mygo.App.WhenReady(a.ready)
 	if err := mygo.App.Run(); err != nil {

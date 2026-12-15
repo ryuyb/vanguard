@@ -341,6 +341,9 @@ var (
 // view makes the window's interface: the bar over everything, then the
 // sections, the items of the chosen one, and the chosen item's fields.
 func (a *app) view() {
+	// Remember the window's context, so a goroutine that finishes a
+	// request can post its result back to the window.
+	a.ctx = ui.Current()
 	// The screen follows the session: the log-in and sign-up forms, the
 	// vault's columns, or the unlock form while the vault is locked. Each
 	// branch is made anew as the screen changes, so the vault's shortcuts
@@ -400,6 +403,7 @@ func (a *app) topBar() {
 		).Children(func() {
 			a.globalField()
 		})
+		a.syncIndicator()
 		a.userChip()
 		// On Windows the minimize, maximize and close buttons sit over the
 		// top-right corner, so the bar keeps their room after the user
@@ -408,6 +412,38 @@ func (a *app) topBar() {
 		ui.Box().Style(s.Dynamic(func() s.Attr {
 			return s.Of(s.Width(bar.Get().Right+8), s.NoShrink(true))
 		}))
+	})
+}
+
+// syncIndicator is the small status beside the user chip shown for a
+// server session: a dot that is green while the push socket is up, the
+// sync state, and the server's host. The local vault shows nothing.
+func (a *app) syncIndicator() {
+	ui.Show(func() bool { return a.session != nil }, func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
+			s.Padding(2, 6, 2, 6), s.Radius(99)).Tooltip(func() string {
+			if a.pushConnected.Get() {
+				return "Connected to " + serverHost(a.account.Server)
+			}
+			return "Not receiving live updates"
+		}).Children(func() {
+			ui.Box().Style(s.Dynamic(func() s.Attr {
+				base := s.Of(s.Width(6), s.Height(6), s.Radius(3))
+				if a.pushConnected.Get() {
+					return s.Of(base, s.Background(s.Palette.Success))
+				}
+				return s.Of(base, s.Background(s.Palette.TextMuted.Alpha(0.5)))
+			}))
+			ui.Text(func() string {
+				if a.syncingSig.Get() {
+					return "Syncing…"
+				}
+				if st := a.syncStatus.Get(); st != "" {
+					return st
+				}
+				return serverHost(a.account.Server)
+			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+		})
 	})
 }
 
@@ -607,6 +643,9 @@ func (a *app) userMenu(panel ui.Element) {
 				if a.locked.Get() {
 					return "Locked"
 				}
+				if a.session != nil && a.syncStatus.Get() != "" {
+					return "Unlocked · " + a.syncStatus.Get()
+				}
 				return "Unlocked"
 			})
 		})
@@ -651,17 +690,17 @@ func (a *app) rail() {
 		})
 		a.railEntry(scopeAll, "All items")
 		a.railEntry(scopeFavorites, "Favorites")
-		ui.Show(func() bool { return len(a.vault.Get().folders) > 0 }, func() {
-			ui.Row().Style(railSectionRow).Children(func() {
-				ui.Text("Folders").Style(railSectionText)
-				a.railButton("New folder", plusSVG, a.newFolder)
-			})
-			ui.Column().Style(railTree).Children(func() {
-				ui.For(func() []folderNode { return a.vault.Get().folderTree() }, func(n folderNode) string {
-					return n.Folder.ID
-				}, func(n folderNode) {
-					a.folderBranch(n)
-				})
+		// The Folders section shows even while it is empty, so a new
+		// vault can make its first one.
+		ui.Row().Style(railSectionRow).Children(func() {
+			ui.Text("Folders").Style(railSectionText)
+			a.railButton("New folder", plusSVG, a.newFolder)
+		})
+		ui.Column().Style(railTree).Children(func() {
+			ui.For(func() []folderNode { return a.vault.Get().folderTree() }, func(n folderNode) string {
+				return n.Folder.ID
+			}, func(n folderNode) {
+				a.folderBranch(n)
 			})
 		})
 		ui.Box().Style(s.Grow(1), s.Basis(0))

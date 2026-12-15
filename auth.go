@@ -64,9 +64,10 @@ func (a *app) authKey() int {
 	return keyVault
 }
 
-// signIn opens the vault for the account: the window shows the vault's
-// columns, unlocked, at All items with nothing chosen. server is the
-// address the form entered; empty keeps the default.
+// signIn opens the vault for the account on the local seeded vault: the
+// window shows the vault's columns, unlocked, at All items with nothing
+// chosen. server is the address the form entered; empty keeps the default.
+// The server-backed log-in is remoteSignIn.
 func (a *app) signIn(name, email, password, hint, server string) {
 	server = a.rememberServer(server)
 	a.account = account{Name: name, Email: email, MasterPassword: password, Hint: hint, Server: server}
@@ -95,7 +96,9 @@ func (a *app) resetVaultView() {
 }
 
 // lock closes the vault behind the unlock form: the master password opens
-// it again, and the secrets that were revealed are hidden.
+// it again, and the secrets that were revealed are hidden. A server
+// session forgets its keys too, so nothing can be decrypted until the
+// master password derives them again.
 func (a *app) lock() {
 	if a.screen.Peek() != screenVault {
 		return
@@ -107,12 +110,24 @@ func (a *app) lock() {
 	a.folderDialog.Set(nil)
 	a.confirmOpen.Set(false)
 	a.revealed = map[string]*ui.Signal[bool]{}
+	if a.session != nil {
+		a.session.dropKeys()
+	}
 	a.locked.Set(true)
 }
 
 // unlock opens the vault again when password is the account's master
-// password.
+// password. A server session re-derives the master key and unwraps the
+// user key with it; the local mock compares the password it kept.
 func (a *app) unlock(password string) bool {
+	if a.session != nil {
+		if err := a.session.unlockWith(password); err != nil {
+			return false
+		}
+		a.locked.Set(false)
+		a.beginSync()
+		return true
+	}
 	if password != a.account.MasterPassword {
 		return false
 	}
@@ -122,8 +137,13 @@ func (a *app) unlock(password string) bool {
 
 // signOut closes the vault and returns to the log-in form. What was
 // revealed is forgotten, so opening the vault again starts with secrets
-// hidden.
+// hidden; a server session's push socket is closed and its keys dropped.
 func (a *app) signOut() {
+	a.stopPush()
+	if a.session != nil {
+		a.session.dropKeys()
+		a.session = nil
+	}
 	a.locked.Set(false)
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
@@ -341,12 +361,12 @@ var (
 		s.Width(s.Fill), s.Height(38), s.Radius(8),
 		s.FontSize(13.5), s.FontWeight(s.Medium),
 	)
-	authForm    = s.Of(s.Gap(10))
-	authAlt     = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(4))
-	authMuted   = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	authTerms   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.45), s.TextAlign(s.Center))
-	authFooter  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center))
-	authAvatar  = s.Of(
+	authForm   = s.Of(s.Gap(10))
+	authAlt    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(4))
+	authMuted  = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	authTerms  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.45), s.TextAlign(s.Center))
+	authFooter = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center))
+	authAvatar = s.Of(
 		s.Width(60), s.Height(60), s.Radius(30), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.Background(s.Palette.Accent.Alpha(0.12)),
@@ -540,7 +560,12 @@ func (a *app) loginView() {
 		} else {
 			a.savedEmail = ""
 		}
-		a.signIn(displayName(e), e, pw, "", srv)
+		if !a.online {
+			a.signIn(displayName(e), e, pw, "", srv)
+			return
+		}
+		a.authErr.Set("")
+		a.remoteSignIn(e, pw, srv)
 	}
 
 	a.authShell(400, func() {
@@ -558,7 +583,17 @@ func (a *app) loginView() {
 				pwEl = a.passwordField("Master password", password, "Master password", pwErr, show, false, submit)
 				ui.Checkbox(remember, "Remember my email").Style(s.FontSize(12))
 			})
-			ui.PrimaryButton("Log in").Style(authSubmit).OnClick(submit)
+			a.authErrorLine()
+			ui.PrimaryButton(func() string {
+				if a.loggingIn.Get() {
+					return "Logging in…"
+				}
+				return "Log in"
+			}).Style(authSubmit).OnClick(func() {
+				if !a.loggingIn.Peek() {
+					submit()
+				}
+			})
 			ui.Row().Style(authAlt).Children(func() {
 				ui.Text("New to vanguard?").Style(authMuted)
 				ui.Link("Create an account", "").OnClick(func() { a.screen.Set(screenRegister) }).
@@ -644,7 +679,12 @@ func (a *app) registerView() {
 		}
 		a.rememberEmail = false
 		a.savedEmail = ""
-		a.signIn(n, e, pw, strings.TrimSpace(hint.Peek()), srv)
+		if !a.online {
+			a.signIn(n, e, pw, strings.TrimSpace(hint.Peek()), srv)
+			return
+		}
+		a.authErr.Set("")
+		a.remoteRegister(n, e, pw, strings.TrimSpace(hint.Peek()), srv)
 	}
 
 	a.authShell(400, func() {
@@ -670,7 +710,17 @@ func (a *app) registerView() {
 				a.strengthMeter(password)
 				a.authField("Master password hint (optional)", hint, "A hint that helps you remember", nil, false, nil)
 			})
-			ui.PrimaryButton("Create account").Style(authSubmit).OnClick(submit)
+			a.authErrorLine()
+			ui.PrimaryButton(func() string {
+				if a.loggingIn.Get() {
+					return "Creating account…"
+				}
+				return "Create account"
+			}).Style(authSubmit).OnClick(func() {
+				if !a.loggingIn.Peek() {
+					submit()
+				}
+			})
 			ui.Text("By creating an account, you agree to the Terms of Service and Privacy Policy.").Style(authTerms)
 			ui.Row().Style(authAlt).Children(func() {
 				ui.Text("Already have an account?").Style(authMuted)
@@ -678,6 +728,16 @@ func (a *app) registerView() {
 					Style(s.FontSize(12), s.FontWeight(s.Medium))
 			})
 		})
+	})
+}
+
+// authErrorLine is the server's error under the form, shown only when
+// there is one.
+func (a *app) authErrorLine() {
+	ui.Show(func() bool { return a.authErr.Get() != "" }, func() {
+		ui.Text(func() string { return a.authErr.Get() }).Style(
+			s.FontSize(12), s.TextColor(s.Palette.Danger), s.LineHeight(1.4),
+		)
 	})
 }
 

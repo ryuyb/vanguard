@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -107,6 +108,10 @@ type login struct {
 	// a password. A passkey's private key never leaves the device, so what
 	// is kept is when it was made.
 	Passkeys []passkey
+
+	// fido2 is the encrypted fido2Credentials array as the server keeps it:
+	// carried back on save so another client's passkeys survive an edit.
+	fido2 json.RawMessage
 }
 
 // passkey is one credential a login holds: the site it signs in to, and when
@@ -185,6 +190,10 @@ type cipher struct {
 	SSHKey   *sshKey
 
 	Fields []field
+
+	// passwordHistory is the encrypted password history as the server
+	// keeps it, carried back on save.
+	passwordHistory json.RawMessage
 }
 
 // folder is a vault folder: a group its owner made, which holds any type.
