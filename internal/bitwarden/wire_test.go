@@ -1,4 +1,4 @@
-package main
+package bitwarden
 
 import (
 	"context"
@@ -17,13 +17,13 @@ import (
 
 // encSession is a session with a fresh random user key, enough to encrypt
 // and decrypt without a server.
-func encSession(t *testing.T, userID string) *session {
+func encSession(t *testing.T, userID string) *Session {
 	t.Helper()
 	key, err := crypto.NewUserKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &session{userID: userID, userKey: key, encKey: key[:32], macKey: key[32:]}
+	return &Session{UserID: userID, userKey: key, encKey: key[:32], macKey: key[32:]}
 }
 
 // A cipher of every type survives encryptCipher -> decryptCipher.
@@ -81,7 +81,7 @@ func TestCipherWireRoundTrip(t *testing.T) {
 		if want.Notes != "" && strings.Contains(check.Notes, want.Notes) {
 			t.Errorf("%s: the request leaks the plaintext notes", want.Name)
 		}
-		var wire wireCipher
+		var wire WireCipher
 		if err := json.Unmarshal(raw, &wire); err != nil {
 			t.Fatalf("%s: unmarshal: %v", want.Name, err)
 		}
@@ -144,7 +144,7 @@ func TestDecodeSync(t *testing.T) {
 	s := encSession(t, "u")
 	enc := func(v string) string {
 		t.Helper()
-		e, err := s.enc(v)
+		e, err := s.Enc(v)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -155,17 +155,17 @@ func TestDecodeSync(t *testing.T) {
 	pw := enc("secret")
 	org := "org-1"
 	resp := &syncResponse{
-		Folders: []wireFolder{{ID: "f1", Name: name}},
-		Ciphers: []wireCipher{
+		Folders: []WireFolder{{ID: "f1", Name: name}},
+		Ciphers: []WireCipher{
 			{
 				ID: "c1", Type: 1, Name: enc("Site"), Favorite: true, FolderID: strPtr("f1"),
 				CreationDate: "2026-01-02T03:04:05.000000Z", RevisionDate: "2026-01-02T03:04:05.000000Z",
-				Login:  &wireLogin{Username: login, Password: pw, URIs: []wireURI{{URI: enc("https://site.com")}}},
-				Fields: []wireField{{Name: enc("PIN"), Value: strPtr(enc("1234")), Type: 1}},
+				Login:  &WireLogin{Username: login, Password: pw, URIs: []WireURI{{URI: enc("https://site.com")}}},
+				Fields: []WireField{{Name: enc("PIN"), Value: strPtr(enc("1234")), Type: 1}},
 			},
 			{
 				ID: "c2", Type: 1, Name: enc("Org item"), OrganizationID: &org,
-				Login: &wireLogin{Username: login, Password: pw},
+				Login: &WireLogin{Username: login, Password: pw},
 			},
 			{
 				ID: "c3", Type: 2, Name: enc("Trashed"), Notes: strPtr(enc("bye")),
@@ -218,7 +218,7 @@ func TestParseRecord(t *testing.T) {
 		t.Fatalf("parseRecord = %+v, %v", events, err)
 	}
 	ev := events[0]
-	if ev.Type != updateSyncCipherCreate || ev.ID() != "abc" || !ev.isCipher() || ev.isFolder() || !ev.needsSync() {
+	if ev.Type != UpdateSyncCipherCreate || ev.ID() != "abc" || !ev.IsCipher() || ev.isFolder() || !ev.NeedsSync() {
 		t.Fatalf("event = %+v", ev)
 	}
 	// A record that is not a ReceiveMessage invocation is ignored.
@@ -231,7 +231,7 @@ func TestParseRecord(t *testing.T) {
 		map[string]any{"ContextId": "dev", "Type": 3, "Payload": map[string]any{"Id": "f-1"}},
 	}})
 	events, err = parseRecord(append([]byte{byte(len(folder))}, folder...))
-	if err != nil || len(events) != 1 || !events[0].isFolder() || events[0].isCipher() || events[0].ID() != "f-1" {
+	if err != nil || len(events) != 1 || !events[0].isFolder() || events[0].IsCipher() || events[0].ID() != "f-1" {
 		t.Fatalf("folder event = %+v, %v", events, err)
 	}
 	// A logout event does not ask for a sync.
@@ -239,7 +239,7 @@ func TestParseRecord(t *testing.T) {
 		map[string]any{"Type": 11, "Payload": map[string]any{}},
 	}})
 	events, _ = parseRecord(append([]byte{byte(len(logout))}, logout...))
-	if len(events) != 1 || events[0].needsSync() {
+	if len(events) != 1 || events[0].NeedsSync() {
 		t.Fatalf("logout event = %+v", events)
 	}
 }
@@ -281,7 +281,7 @@ func TestClientHTTP(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	c := newClient(srv.URL)
+	c := NewClient(srv.URL)
 	ctx := context.Background()
 	c.initEndpoints(ctx)
 	if c.ep.API != "https://a.example/api" {
@@ -293,7 +293,7 @@ func TestClientHTTP(t *testing.T) {
 	}
 
 	// A 400 answers with the server's message.
-	c.setTokens("bad", "r")
+	c.SetTokens("bad", "r")
 	if err := c.do(ctx, http.MethodGet, srv.URL+"/api/sync", nil, nil, nil); err == nil {
 		t.Fatal("no error on 401")
 	} else if unauthorized != 1 {
@@ -302,7 +302,7 @@ func TestClientHTTP(t *testing.T) {
 
 	// The session's ensureToken would refresh, but here just check that a
 	// good token passes.
-	c.setTokens("good", "r")
+	c.SetTokens("good", "r")
 	var out syncResponse
 	if err := c.do(ctx, http.MethodGet, srv.URL+"/api/sync", nil, nil, &out); err != nil {
 		t.Fatalf("sync: %v", err)

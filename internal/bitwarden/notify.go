@@ -1,4 +1,4 @@
-package main
+package bitwarden
 
 import (
 	"context"
@@ -26,7 +26,7 @@ import (
 // UpdateType values, as Vaultwarden's src/api/mod.rs numbers them.
 const (
 	updateSyncCipherUpdate = 0
-	updateSyncCipherCreate = 1
+	UpdateSyncCipherCreate = 1
 	updateSyncLoginDelete  = 2
 	updateSyncFolderDelete = 3
 	updateSyncCiphers      = 4
@@ -35,7 +35,7 @@ const (
 	updateSyncFolderCreate = 7
 	updateSyncFolderUpdate = 8
 	updateSyncSettings     = 10
-	updateLogOut           = 11
+	UpdateLogOut           = 11
 	updateSyncSendCreate   = 12
 	updateSyncSendUpdate   = 13
 	updateSyncSendDelete   = 14
@@ -45,16 +45,16 @@ const (
 
 const recordSeparator = 0x1e
 
-// pushEvent is one change notification from the server: its type and the
+// PushEvent is one change notification from the server: its type and the
 // payload, whose IDs are enough to tell whether another device changed
 // something.
-type pushEvent struct {
+type PushEvent struct {
 	Type    int
 	Payload map[string]any
 }
 
 // ID is the cipher or folder the event names, empty for a vault-wide one.
-func (e pushEvent) ID() string {
+func (e PushEvent) ID() string {
 	for _, key := range []string{"Id", "id"} {
 		if v, ok := e.Payload[key]; ok {
 			if s, ok := v.(string); ok {
@@ -65,16 +65,16 @@ func (e pushEvent) ID() string {
 	return ""
 }
 
-// isCipher and isFolder say what kind of change the event names.
-func (e pushEvent) isCipher() bool {
+// IsCipher and isFolder say what kind of change the event names.
+func (e PushEvent) IsCipher() bool {
 	switch e.Type {
-	case updateSyncCipherCreate, updateSyncCipherUpdate, updateSyncLoginDelete:
+	case UpdateSyncCipherCreate, updateSyncCipherUpdate, updateSyncLoginDelete:
 		return true
 	}
 	return false
 }
 
-func (e pushEvent) isFolder() bool {
+func (e PushEvent) isFolder() bool {
 	switch e.Type {
 	case updateSyncFolderCreate, updateSyncFolderUpdate, updateSyncFolderDelete:
 		return true
@@ -82,11 +82,11 @@ func (e pushEvent) isFolder() bool {
 	return false
 }
 
-// needsSync reports whether the event asks for the vault to be fetched
+// NeedsSync reports whether the event asks for the vault to be fetched
 // again: any change to what the vault holds, or a vault-wide sync.
-func (e pushEvent) needsSync() bool {
+func (e PushEvent) NeedsSync() bool {
 	switch e.Type {
-	case updateLogOut:
+	case UpdateLogOut:
 		return false
 	case updateSyncOrgKeys, updateSyncSettings:
 		return false
@@ -97,7 +97,7 @@ func (e pushEvent) needsSync() bool {
 // parseRecord decodes one SignalR MessagePack record: its bytes have a
 // varint length prefix, then the msgpack array. A record that is not an
 // invocation with a ReceiveMessage target returns nil, nil.
-func parseRecord(data []byte) ([]pushEvent, error) {
+func parseRecord(data []byte) ([]PushEvent, error) {
 	if len(data) == 0 {
 		return nil, nil
 	}
@@ -121,13 +121,13 @@ func parseRecord(data []byte) ([]pushEvent, error) {
 	if !ok {
 		return nil, nil
 	}
-	var events []pushEvent
+	var events []PushEvent
 	for _, arg := range args {
 		m, ok := arg.(map[string]any)
 		if !ok {
 			continue
 		}
-		ev := pushEvent{}
+		ev := PushEvent{}
 		if n, ok := m["Type"]; ok {
 			ev.Type = int(asInt(n))
 		}
@@ -183,15 +183,15 @@ func asInt(v any) int64 {
 // time.Time; this app only uses the event's type and ID and syncs for
 // the content.
 
-// notifier keeps one account's WebSocket connected: it connects, sends the
+// Notifier keeps one account's WebSocket connected: it connects, sends the
 // SignalR handshake, reads updates, and reconnects with backoff until it is
 // stopped. Every update is handed to onEvent on its own goroutine.
-type notifier struct {
+type Notifier struct {
 	// url builds the hub address from the access token: the token can be
 	// refreshed while the notifier runs, so each dial asks again.
 	url     func(token string) string
 	token   func() string
-	onEvent func(pushEvent)
+	onEvent func(PushEvent)
 
 	mu      sync.Mutex
 	conn    *websocket.Conn
@@ -217,11 +217,11 @@ func notificationsURL(base, accessToken string) string {
 	return u + "/hub?access_token=" + accessToken
 }
 
-// startNotifier connects and keeps the connection up until stop is called
+// StartNotifier connects and keeps the connection up until stop is called
 // or the context ends. token returns the session's current access token,
 // so a reconnect after a refresh uses the new one.
-func startNotifier(ctx context.Context, base string, token func() string, onEvent func(pushEvent), connected func(bool)) *notifier {
-	n := &notifier{
+func StartNotifier(ctx context.Context, base string, token func() string, onEvent func(PushEvent), connected func(bool)) *Notifier {
+	n := &Notifier{
 		url:       func(t string) string { return notificationsURL(base, t) },
 		token:     token,
 		onEvent:   onEvent,
@@ -232,8 +232,8 @@ func startNotifier(ctx context.Context, base string, token func() string, onEven
 	return n
 }
 
-// stop closes the socket and stops reconnecting.
-func (n *notifier) stop() {
+// Stop closes the socket and stops reconnecting.
+func (n *Notifier) Stop() {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	if n.stopped {
@@ -248,7 +248,7 @@ func (n *notifier) stop() {
 
 // run is the reconnect loop: dial, read, and when the connection drops wait
 // and dial again, up to a cap.
-func (n *notifier) run(ctx context.Context) {
+func (n *Notifier) run(ctx context.Context) {
 	wait := 2 * time.Second
 	for {
 		select {
@@ -300,7 +300,7 @@ func (n *notifier) run(ctx context.Context) {
 }
 
 // sleep waits for d or until the notifier stops.
-func (n *notifier) sleep(d time.Duration) {
+func (n *Notifier) sleep(d time.Duration) {
 	t := time.NewTimer(d)
 	defer t.Stop()
 	select {
@@ -312,7 +312,7 @@ func (n *notifier) sleep(d time.Duration) {
 // readLoop reads messages from the socket until it closes: a binary message
 // is a SignalR record, and a ping frame (the server sends them every 15s to
 // keep the connection alive) is answered by the websocket library itself.
-func (n *notifier) readLoop(ctx context.Context, conn *websocket.Conn) {
+func (n *Notifier) readLoop(ctx context.Context, conn *websocket.Conn) {
 	conn.SetReadLimit(8 << 20)
 	// The server expects the client to answer, or at least send something,
 	// within 30 seconds; its own pings are answered by the library, and an
@@ -360,7 +360,7 @@ func (n *notifier) readLoop(ctx context.Context, conn *websocket.Conn) {
 	}
 }
 
-func (n *notifier) setState(up bool) {
+func (n *Notifier) setState(up bool) {
 	if n.connected != nil {
 		n.connected(up)
 	}

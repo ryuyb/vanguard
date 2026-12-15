@@ -1109,14 +1109,14 @@ func (a *app) favButton(c vault.Cipher) {
 // star mark, so the menu does not repeat it.
 func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 	if c.Deleted() {
-		m.Item("Restore").OnClick(func() { a.trashCipher(c, false) })
+		m.Item("Restore").OnClick(func() { a.TrashCipher(c, false) })
 		m.Separator()
 		m.Item("Delete permanently").Danger().OnClick(func() { a.deleteForever(c) })
 		return
 	}
 	m.Item("Edit item").OnClick(func() { a.editCipher(c) })
 	m.Separator()
-	m.Item("Move to trash").Danger().OnClick(func() { a.trashCipher(c, true) })
+	m.Item("Move to trash").Danger().OnClick(func() { a.TrashCipher(c, true) })
 }
 
 func (a *app) actionMenu(c vault.Cipher) {

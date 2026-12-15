@@ -1,4 +1,4 @@
-package main
+package bitwarden
 
 import (
 	"bytes"
@@ -38,9 +38,9 @@ func defaultEndpoints(server string) endpoints {
 	}
 }
 
-// apiError is an error the server answered with: its HTTP status and the
+// APIError is an error the server answered with: its HTTP status and the
 // message it put in the body.
-type apiError struct {
+type APIError struct {
 	Status  int
 	Message string
 	// Code is the `error` field of a token error, as "invalid_grant", and
@@ -49,7 +49,7 @@ type apiError struct {
 	TwoFactor []string
 }
 
-func (e *apiError) Error() string {
+func (e *APIError) Error() string {
 	if e.Message != "" {
 		return e.Message
 	}
@@ -59,17 +59,17 @@ func (e *apiError) Error() string {
 	return fmt.Sprintf("server answered %d", e.Status)
 }
 
-// errorMessage is the text an error is shown as.
-func errorMessage(err error) string {
+// ErrorMessage is the text an error is shown as.
+func ErrorMessage(err error) string {
 	if err == nil {
 		return ""
 	}
 	return err.Error()
 }
 
-// client talks to one server for one session: the tokens it adds to
+// Client talks to one server for one session: the tokens it adds to
 // requests, the device it says it is, and the base URLs it calls.
-type client struct {
+type Client struct {
 	server   string
 	ep       endpoints
 	http     *http.Client
@@ -84,8 +84,8 @@ type client struct {
 	onUnauthorized func()
 }
 
-// setTokens stores the tokens a log-in or refresh answered with.
-func (c *client) setTokens(access, refresh string) {
+// SetTokens stores the tokens a log-in or refresh answered with.
+func (c *Client) SetTokens(access, refresh string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if access != "" {
@@ -97,14 +97,14 @@ func (c *client) setTokens(access, refresh string) {
 }
 
 // currentAccess is the access token to send.
-func (c *client) currentAccess() string {
+func (c *Client) currentAccess() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.access
 }
 
-func newClient(server string) *client {
-	return &client{
+func NewClient(server string) *Client {
+	return &Client{
 		server:   server,
 		ep:       defaultEndpoints(server),
 		http:     &http.Client{Timeout: 30 * time.Second},
@@ -114,7 +114,7 @@ func newClient(server string) *client {
 
 // initEndpoints reads the server's config for the URLs it answers on; a
 // server that does not answer leaves the default paths.
-func (c *client) initEndpoints(ctx context.Context) {
+func (c *Client) initEndpoints(ctx context.Context) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.server+"/api/config", nil)
 	if err != nil {
 		return
@@ -161,7 +161,7 @@ func deviceType() int {
 
 // do sends a request and decodes a JSON answer into out. A non-2xx answer
 // becomes an *apiError carrying the server's message.
-func (c *client) do(ctx context.Context, method, rawURL string, body any, headers map[string]string, out any) error {
+func (c *Client) do(ctx context.Context, method, rawURL string, body any, headers map[string]string, out any) error {
 	var reader io.Reader
 	if body != nil {
 		b, err := json.Marshal(body)
@@ -215,8 +215,8 @@ func (c *client) do(ctx context.Context, method, rawURL string, body any, header
 
 // parseAPIError turns an error body into an *apiError: Vaultwarden answers
 // with a message, validationErrors, or a token error's error_description.
-func parseAPIError(status int, data []byte) *apiError {
-	e := &apiError{Status: status}
+func parseAPIError(status int, data []byte) *APIError {
+	e := &APIError{Status: status}
 	var body struct {
 		Message          string              `json:"message"`
 		Error            string              `json:"error"`
@@ -251,8 +251,8 @@ func parseAPIError(status int, data []byte) *apiError {
 }
 
 // needTwoFactor reports whether the log-in answer asks for a second step.
-func needTwoFactor(err error) (*apiError, bool) {
-	var ae *apiError
+func needTwoFactor(err error) (*APIError, bool) {
+	var ae *APIError
 	if errors.As(err, &ae) && ae.Code == "invalid_grant" && len(ae.TwoFactor) > 0 {
 		return ae, true
 	}
@@ -288,7 +288,7 @@ func (p preloginResponse) params() crypto.KDFParams {
 	return k
 }
 
-func (c *client) prelogin(ctx context.Context, email string) (crypto.KDFParams, error) {
+func (c *Client) prelogin(ctx context.Context, email string) (crypto.KDFParams, error) {
 	var resp preloginResponse
 	body := map[string]string{"email": email}
 	if err := c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/prelogin", body, nil, &resp); err != nil {
@@ -349,7 +349,7 @@ type loginForm struct {
 
 // login exchanges the email and master password hash for tokens. The
 // device claims and scope are required by the token endpoint.
-func (c *client) login(ctx context.Context, email, hash string) (*tokenResponse, error) {
+func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse, error) {
 	form := url.Values{}
 	form.Set("grant_type", "password")
 	form.Set("username", email)
@@ -383,12 +383,12 @@ func (c *client) login(ctx context.Context, email, hash string) (*tokenResponse,
 	if err := json.Unmarshal(data, &out); err != nil {
 		return nil, fmt.Errorf("unexpected server answer: %w", err)
 	}
-	c.setTokens(out.AccessToken, out.RefreshToken)
+	c.SetTokens(out.AccessToken, out.RefreshToken)
 	return &out, nil
 }
 
 // refreshToken trades the refresh token for a fresh access token.
-func (c *client) refreshToken(ctx context.Context) (*tokenResponse, error) {
+func (c *Client) refreshToken(ctx context.Context) (*tokenResponse, error) {
 	form := url.Values{}
 	form.Set("grant_type", "refresh_token")
 	form.Set("refresh_token", c.refresh)
@@ -416,14 +416,14 @@ func (c *client) refreshToken(ctx context.Context) (*tokenResponse, error) {
 	if err := json.Unmarshal(data, &out); err != nil {
 		return nil, fmt.Errorf("unexpected server answer: %w", err)
 	}
-	c.setTokens(out.AccessToken, out.RefreshToken)
+	c.SetTokens(out.AccessToken, out.RefreshToken)
 	return &out, nil
 }
 
-// registerRequest is the old-format registration body Vaultwarden accepts
+// RegisterRequest is the old-format registration body Vaultwarden accepts
 // for a new account: the wrapped user key, the master password hash and the
 // RSA key pair the user key wraps.
-type registerRequest struct {
+type RegisterRequest struct {
 	Email              string `json:"email"`
 	KDF                int    `json:"kdf"`
 	KDFIterations      int    `json:"kdfIterations"`
@@ -442,7 +442,7 @@ type registerRequest struct {
 // registrationToken asks the server for the token a registration finishes
 // with. When the server verifies email by mail it answers 204 and the link
 // must be opened; a server without mail answers the token itself.
-func (c *client) registrationToken(ctx context.Context, email, name string) (string, error) {
+func (c *Client) registrationToken(ctx context.Context, email, name string) (string, error) {
 	var token string
 	headers := map[string]string{"Accept": "application/json"}
 	body := map[string]any{"email": email, "name": name}
@@ -453,7 +453,7 @@ func (c *client) registrationToken(ctx context.Context, email, name string) (str
 }
 
 // register finishes the sign-up with the account's keys.
-func (c *client) register(ctx context.Context, req registerRequest) error {
+func (c *Client) register(ctx context.Context, req RegisterRequest) error {
 	return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/finish", req, nil, nil)
 }
 
@@ -466,12 +466,12 @@ type syncResponse struct {
 		Key        string `json:"key"`
 		PrivateKey string `json:"privateKey"`
 	} `json:"profile"`
-	Folders []wireFolder `json:"folders"`
-	Ciphers []wireCipher `json:"ciphers"`
+	Folders []WireFolder `json:"folders"`
+	Ciphers []WireCipher `json:"ciphers"`
 }
 
 // sync fetches the whole vault.
-func (c *client) sync(ctx context.Context) (*syncResponse, error) {
+func (c *Client) sync(ctx context.Context) (*syncResponse, error) {
 	var out syncResponse
 	if err := c.do(ctx, http.MethodGet, c.ep.API+"/sync", nil, nil, &out); err != nil {
 		return nil, err

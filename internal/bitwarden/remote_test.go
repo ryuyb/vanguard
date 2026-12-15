@@ -1,4 +1,4 @@
-package main
+package bitwarden
 
 import (
 	"context"
@@ -30,18 +30,18 @@ func TestRemoteRoundTrip(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	sess, err := openSession(ctx, server, email, password)
+	sess, err := OpenSession(ctx, server, email, password)
 	if err != nil {
 		t.Fatalf("openSession: %v", err)
 	}
-	v, err := sess.sync(ctx)
+	v, err := sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync: %v", err)
 	}
 	t.Logf("synced %d ciphers, %d folders", len(v.Ciphers), len(v.Folders))
 
 	// Folder round trip.
-	f, err := sess.createFolder(ctx, "Vanguard/E2E Test")
+	f, err := sess.CreateFolder(ctx, "Vanguard/E2E Test")
 	if err != nil {
 		t.Fatalf("createFolder: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 			{Name: "Agree", Value: "true", Type: vault.FieldBoolean},
 		},
 	}
-	stored, err := sess.createCipher(ctx, c)
+	stored, err := sess.CreateCipher(ctx, c)
 	if err != nil {
 		t.Fatalf("createCipher: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 	c2.Name = "E2E Login Renamed"
 	c2.FolderID = ""
 	c2.Login.Password = "new-password"
-	updated, err := sess.updateCipher(ctx, c2)
+	updated, err := sess.UpdateCipher(ctx, c2)
 	if err != nil {
 		t.Fatalf("updateCipher: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 	}
 
 	// Partial: favorite off and back to the folder.
-	part, err := sess.partialCipher(ctx, stored.ID, f.ID, false)
+	part, err := sess.PartialCipher(ctx, stored.ID, f.ID, false)
 	if err != nil {
 		t.Fatalf("partialCipher: %v", err)
 	}
@@ -113,20 +113,20 @@ func TestRemoteRoundTrip(t *testing.T) {
 	}
 
 	// Trash and restore.
-	if err := sess.trashCipher(ctx, stored.ID, true); err != nil {
+	if err := sess.TrashCipher(ctx, stored.ID, true); err != nil {
 		t.Fatalf("trash: %v", err)
 	}
-	v, err = sess.sync(ctx)
+	v, err = sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync after trash: %v", err)
 	}
 	if got := v.ByID(stored.ID); got.DeletedAt == nil {
 		t.Fatalf("cipher not in trash after trash")
 	}
-	if err := sess.trashCipher(ctx, stored.ID, false); err != nil {
+	if err := sess.TrashCipher(ctx, stored.ID, false); err != nil {
 		t.Fatalf("restore: %v", err)
 	}
-	v, err = sess.sync(ctx)
+	v, err = sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync after restore: %v", err)
 	}
@@ -135,10 +135,10 @@ func TestRemoteRoundTrip(t *testing.T) {
 	}
 
 	// Delete forever.
-	if err := sess.deleteCipher(ctx, stored.ID); err != nil {
+	if err := sess.DeleteCipher(ctx, stored.ID); err != nil {
 		t.Fatalf("delete: %v", err)
 	}
-	if err := sess.deleteFolder(ctx, f.ID); err != nil {
+	if err := sess.DeleteFolder(ctx, f.ID); err != nil {
 		t.Fatalf("deleteFolder: %v", err)
 	}
 }
@@ -151,10 +151,10 @@ func TestRemotePush(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	got := make(chan pushEvent, 4)
+	got := make(chan PushEvent, 4)
 	up := make(chan bool, 4)
-	n := startNotifier(ctx, server+"/notifications", func() string { return access }, func(ev pushEvent) { got <- ev }, func(ok bool) { up <- ok })
-	defer n.stop()
+	n := StartNotifier(ctx, server+"/notifications", func() string { return access }, func(ev PushEvent) { got <- ev }, func(ok bool) { up <- ok })
+	defer n.Stop()
 	deadline := time.After(20 * time.Second)
 	for {
 		select {

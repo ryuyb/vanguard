@@ -112,7 +112,7 @@ func (a *app) lock() {
 	a.confirmOpen.Set(false)
 	a.revealed = map[string]*ui.Signal[bool]{}
 	if a.session != nil {
-		a.session.dropKeys()
+		a.session.DropKeys()
 	}
 	a.locked.Set(true)
 }
@@ -122,7 +122,7 @@ func (a *app) lock() {
 // user key with it; the local mock compares the password it kept.
 func (a *app) unlock(password string) bool {
 	if a.session != nil {
-		if err := a.session.unlockWith(password); err != nil {
+		if err := a.session.UnlockWith(password); err != nil {
 			return false
 		}
 		a.locked.Set(false)
@@ -142,7 +142,7 @@ func (a *app) unlock(password string) bool {
 func (a *app) signOut() {
 	a.stopPush()
 	if a.session != nil {
-		a.session.dropKeys()
+		a.session.DropKeys()
 		a.session = nil
 	}
 	a.locked.Set(false)

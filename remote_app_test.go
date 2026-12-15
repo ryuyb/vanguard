@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo/ui"
@@ -33,8 +34,8 @@ type fakeServer struct {
 	access  string
 	refresh string
 	kdfIter int
-	folders []wireFolder
-	ciphers []wireCipher
+	folders []bitwarden.WireFolder
+	ciphers []bitwarden.WireCipher
 
 	// requests logged the auth header of each /api call.
 	requests []string
@@ -46,7 +47,7 @@ const (
 )
 
 func newFakeServer(t *testing.T) *fakeServer {
-	f := &fakeServer{t: t, userID: "user-1", email: fakeEmail, kdfIter: minimumPBKDF2, access: "access-1", refresh: "refresh-1"}
+	f := &fakeServer{t: t, userID: "user-1", email: fakeEmail, kdfIter: bitwarden.MinimumPBKDF2, access: "access-1", refresh: "refresh-1"}
 	// The key the client's master password derives is computed when it
 	// registers; the fake server is seeded by the test through setKeys.
 	mux := http.NewServeMux()
@@ -140,7 +141,7 @@ func (f *fakeServer) registerToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f *fakeServer) registerFinish(w http.ResponseWriter, r *http.Request) {
-	var body registerRequest
+	var body bitwarden.RegisterRequest
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 		return
@@ -217,7 +218,7 @@ func (f *fakeServer) cipherByID(w http.ResponseWriter, r *http.Request) {
 		wc := wireFromBody(body)
 		wc.ID = id
 		wc.CreationDate = f.ciphers[idx].CreationDate
-		wc.RevisionDate = formatWireTime(time.Now())
+		wc.RevisionDate = bitwarden.FormatWireTime(time.Now())
 		f.ciphers[idx] = wc
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(wc)
@@ -238,7 +239,7 @@ func (f *fakeServer) cipherByID(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(c)
 	case r.Method == http.MethodPut && action == "delete":
-		t := formatWireTime(time.Now())
+		t := bitwarden.FormatWireTime(time.Now())
 		f.ciphers[idx].DeletedDate = &t
 		w.WriteHeader(http.StatusOK)
 	case r.Method == http.MethodPut && action == "restore":
@@ -261,7 +262,7 @@ func (f *fakeServer) foldersHandler(w http.ResponseWriter, r *http.Request) {
 			Name string `json:"name"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		wf := wireFolder{ID: crypto.RandomID(), Name: body.Name, RevisionDate: formatWireTime(time.Now()), Object: "folder"}
+		wf := bitwarden.WireFolder{ID: crypto.RandomID(), Name: body.Name, RevisionDate: bitwarden.FormatWireTime(time.Now()), Object: "folder"}
 		f.mu.Lock()
 		f.folders = append(f.folders, wf)
 		f.mu.Unlock()
@@ -294,7 +295,7 @@ func (f *fakeServer) folderByID(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		f.folders[idx].Name = body.Name
-		f.folders[idx].RevisionDate = formatWireTime(time.Now())
+		f.folders[idx].RevisionDate = bitwarden.FormatWireTime(time.Now())
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(f.folders[idx])
 	case http.MethodDelete:
@@ -312,28 +313,28 @@ func (f *fakeServer) profile(w http.ResponseWriter, r *http.Request) {
 
 // wireFromBody turns a cipher request body back into the wire shape: the
 // fake server stores what it was sent, as Vaultwarden does.
-func wireFromBody(body map[string]any) wireCipher {
+func wireFromBody(body map[string]any) bitwarden.WireCipher {
 	raw, _ := json.Marshal(body)
-	var wc wireCipher
+	var wc bitwarden.WireCipher
 	// The request has the same keys as the response except for the dates.
 	var req struct {
-		Type     int           `json:"type"`
-		Name     string        `json:"name"`
-		Notes    *string       `json:"notes"`
-		FolderID *string       `json:"folderId"`
-		Favorite bool          `json:"favorite"`
-		Reprompt int           `json:"reprompt"`
-		Fields   []wireField   `json:"fields"`
-		Login    *wireLogin    `json:"login"`
-		Card     *wireCard     `json:"card"`
-		Identity *wireIdentity `json:"identity"`
-		SSHKey   *wireSSHKey   `json:"sshKey"`
+		Type     int                     `json:"type"`
+		Name     string                  `json:"name"`
+		Notes    *string                 `json:"notes"`
+		FolderID *string                 `json:"folderId"`
+		Favorite bool                    `json:"favorite"`
+		Reprompt int                     `json:"reprompt"`
+		Fields   []bitwarden.WireField   `json:"fields"`
+		Login    *bitwarden.WireLogin    `json:"login"`
+		Card     *bitwarden.WireCard     `json:"card"`
+		Identity *bitwarden.WireIdentity `json:"identity"`
+		SSHKey   *bitwarden.WireSSHKey   `json:"sshKey"`
 	}
 	_ = json.Unmarshal(raw, &req)
 	wc.Type, wc.Name, wc.Notes, wc.FolderID = req.Type, req.Name, req.Notes, req.FolderID
 	wc.Favorite, wc.Reprompt, wc.Fields = req.Favorite, req.Reprompt, req.Fields
 	wc.Login, wc.Card, wc.Identity, wc.SSHKey = req.Login, req.Card, req.Identity, req.SSHKey
-	now := formatWireTime(time.Now())
+	now := bitwarden.FormatWireTime(time.Now())
 	wc.CreationDate, wc.RevisionDate = now, now
 	return wc
 }
@@ -350,19 +351,17 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	a.online = true
 	ctx := context.Background()
 	// First, register on the fake server so its key/hash are set.
-	sess, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, "")
+	sess, err := bitwarden.RegisterAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, "")
 	if err != nil {
 		t.Fatalf("registerAccount: %v", err)
 	}
-	sess.api = nil
+	_ = sess
 	// Open the app logged in on the same account, with a session that
 	// talks to the fake server.
-	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: minimumPBKDF2},
-		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
-	a.session.api.setTokens(f.access, f.refresh)
-	a.session.wireClient()
-	a.session.userID = f.userID
-	if err := a.session.unlockWith(fakePassword); err != nil {
+	a.session = bitwarden.NewSession(bitwarden.NewClient(f.url()), fakeEmail,
+		crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: bitwarden.MinimumPBKDF2},
+		f.key, f.access, f.refresh, f.userID)
+	if err := a.session.UnlockWith(fakePassword); err != nil {
 		t.Fatalf("unlock: %v", err)
 	}
 	a.account = account{Name: "Fake User", Email: fakeEmail, Server: f.url()}
@@ -440,9 +439,9 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	}
 
 	// Trash, then restore, then delete for good.
-	a.trashCipher(a.vault.Peek().ByID(c.ID), true)
+	a.TrashCipher(a.vault.Peek().ByID(c.ID), true)
 	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).DeletedAt != nil })
-	a.trashCipher(a.vault.Peek().ByID(c.ID), false)
+	a.TrashCipher(a.vault.Peek().ByID(c.ID), false)
 	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).DeletedAt == nil })
 	if a.vault.Peek().ByID(c.ID).ID == "" {
 		t.Fatal("the item vanished on restore")
@@ -484,7 +483,7 @@ func TestRemoteLoginForm(t *testing.T) {
 	// Make the account exist on the fake server: its wrapped key and hash
 	// for the password.
 	ctx := context.Background()
-	if _, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
+	if _, err := bitwarden.RegisterAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
 		t.Fatalf("seed account: %v", err)
 	}
 
@@ -514,7 +513,7 @@ func TestRemoteLoginForm(t *testing.T) {
 	if a.screen.Peek() != screenVault {
 		t.Fatalf("screen = %v after the remote log-in; texts %q", a.screen.Peek(), tt.Texts())
 	}
-	if a.session == nil || a.session.locked() {
+	if a.session == nil || a.session.Locked() {
 		t.Fatalf("no open session after log-in")
 	}
 	if a.user.Email != fakeEmail {
@@ -555,7 +554,7 @@ func TestPushTriggersSync(t *testing.T) {
 	defer f.close()
 
 	ctx := context.Background()
-	if _, err := registerAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
+	if _, err := bitwarden.RegisterAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, ""); err != nil {
 		t.Fatal(err)
 	}
 	a := newApp()
@@ -565,13 +564,12 @@ func TestPushTriggersSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = enc
-	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: minimumPBKDF2},
-		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
-	a.session.api.setTokens(f.access, f.refresh)
-	if err := a.session.unlockWith(fakePassword); err != nil {
+	a.session = bitwarden.NewSession(bitwarden.NewClient(f.url()), fakeEmail,
+		crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: bitwarden.MinimumPBKDF2},
+		f.key, f.access, f.refresh, f.userID)
+	if err := a.session.UnlockWith(fakePassword); err != nil {
 		t.Fatal(err)
 	}
-	a.session.userID = f.userID
 	a.ctx = nil
 	a.screen.Set(screenVault)
 	a.applySyncedVault(vault.Vault{})
@@ -579,13 +577,13 @@ func TestPushTriggersSync(t *testing.T) {
 
 	// Another device creates a cipher: the server's vault changes, and a
 	// push notice arrives.
-	encName, _ := a.session.enc("Pushed Login")
+	encName, _ := a.session.Enc("Pushed Login")
 	f.mu.Lock()
-	f.ciphers = append(f.ciphers, wireCipher{ID: "pushed-1", Type: 2, Name: encName,
-		CreationDate: formatWireTime(time.Now()), RevisionDate: formatWireTime(time.Now())})
+	f.ciphers = append(f.ciphers, bitwarden.WireCipher{ID: "pushed-1", Type: 2, Name: encName,
+		CreationDate: bitwarden.FormatWireTime(time.Now()), RevisionDate: bitwarden.FormatWireTime(time.Now())})
 	f.mu.Unlock()
-	ev := pushEvent{Type: updateSyncCipherCreate, Payload: map[string]any{"Id": "pushed-1"}}
-	if !ev.needsSync() || !ev.isCipher() {
+	ev := bitwarden.PushEvent{Type: bitwarden.UpdateSyncCipherCreate, Payload: map[string]any{"Id": "pushed-1"}}
+	if !ev.NeedsSync() || !ev.IsCipher() {
 		t.Fatal("the event should ask for a sync")
 	}
 	// The event's handler calls scheduleSync, which with ctx nil runs the

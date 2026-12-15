@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sync"
 	"sync/atomic"
+	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
@@ -95,7 +96,7 @@ type app struct {
 	// session is the connection to the Vaultwarden server: its keys and
 	// client. nil while the app runs on the seeded local vault (the
 	// tests) or after signing out.
-	session *session
+	session *bitwarden.Session
 	// ctx is the window's context, taken when the view is made, so a
 	// goroutine can post its results back; nil in tests without a window.
 	ctx *ui.Context
@@ -107,7 +108,7 @@ type app struct {
 	pushConnected *ui.Signal[bool]
 	// pushCancel and notifier are the live WebSocket notice listener.
 	pushCancel context.CancelFunc
-	notifier   *notifier
+	notifier   *bitwarden.Notifier
 	syncTimer  func()
 	// remoteMu serialises remote writes from the editor.
 	remoteMu sync.Mutex

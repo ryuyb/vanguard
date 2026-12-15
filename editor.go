@@ -132,9 +132,9 @@ func (a *app) remoteCommit(c vault.Cipher, existing bool) {
 	sess := a.session
 	runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
 		if existing {
-			return sess.updateCipher(ctx, c)
+			return sess.UpdateCipher(ctx, c)
 		}
-		return sess.createCipher(ctx, c)
+		return sess.CreateCipher(ctx, c)
 	}, func(stored vault.Cipher) {
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		if !existing {
@@ -200,7 +200,7 @@ func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
 	a.folderDialog.Set(nil)
 	if req.ID != "" {
 		runRemote(a, func(ctx context.Context) (vault.Folder, error) {
-			return sess.updateFolder(ctx, req.ID, name)
+			return sess.UpdateFolder(ctx, req.ID, name)
 		}, func(f vault.Folder) {
 			a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertFolder(f) })
 		})
@@ -220,7 +220,7 @@ func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
 			if _, ok := a.vault.Peek().FolderByPath(p); ok {
 				continue
 			}
-			f, err := sess.createFolder(ctx, p)
+			f, err := sess.CreateFolder(ctx, p)
 			if err != nil {
 				return made, err
 			}
@@ -262,7 +262,7 @@ func (a *app) deleteForever(c vault.Cipher) {
 			sess := a.session
 			id := c.ID
 			runRemoteVoid(a, func(ctx context.Context) error {
-				return sess.deleteCipher(ctx, id)
+				return sess.DeleteCipher(ctx, id)
 			})
 		}
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Remove(c.ID) })
@@ -285,7 +285,7 @@ func (a *app) removeFolder(f vault.Folder) {
 			sess := a.session
 			id := f.ID
 			runRemoteVoid(a, func(ctx context.Context) error {
-				return sess.deleteFolder(ctx, id)
+				return sess.DeleteFolder(ctx, id)
 			})
 		}
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveFolder(f.ID) })
@@ -298,9 +298,9 @@ func (a *app) removeFolder(f vault.Folder) {
 	})
 }
 
-// trashCipher moves c to the trash, or restores it when it is there. The
+// TrashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
-func (a *app) trashCipher(c vault.Cipher, to bool) {
+func (a *app) TrashCipher(c vault.Cipher, to bool) {
 	if a.session != nil {
 		if !a.ensureSessionReady() {
 			return
@@ -308,7 +308,7 @@ func (a *app) trashCipher(c vault.Cipher, to bool) {
 		sess := a.session
 		id := c.ID
 		runRemoteVoid(a, func(ctx context.Context) error {
-			return sess.trashCipher(ctx, id, to)
+			return sess.TrashCipher(ctx, id, to)
 		})
 	}
 	a.vault.Update(func(v vault.Vault) vault.Vault { return v.Trash(c.ID, to) })
@@ -331,7 +331,7 @@ func (a *app) toggleFavorite(c vault.Cipher) {
 		// Show the change at once; the server's answer confirms it.
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
 		runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
-			return sess.partialCipher(ctx, id, folderID, want)
+			return sess.PartialCipher(ctx, id, folderID, want)
 		}, func(stored vault.Cipher) {
 			a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		})

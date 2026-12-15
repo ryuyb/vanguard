@@ -5,6 +5,7 @@ import (
 	"log"
 	"strings"
 	"time"
+	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo/ui"
@@ -42,7 +43,7 @@ func (a *app) post(fn func()) {
 // out.
 func (a *app) beginSync() {
 	sess := a.session
-	if sess == nil || sess.locked() {
+	if sess == nil || sess.Locked() {
 		return
 	}
 	if !a.syncing.CompareAndSwap(false, true) {
@@ -53,20 +54,20 @@ func (a *app) beginSync() {
 	ctx := context.Background()
 	go func() {
 		defer a.syncing.Store(false)
-		if err := sess.ensureToken(ctx); err != nil {
+		if err := sess.EnsureToken(ctx); err != nil {
 			a.post(func() {
 				a.syncingSig.Set(false)
 				a.syncStatus.Set("Not synced")
-				a.toast("Could not sync", errorMessage(err), "error")
+				a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
 			})
 			return
 		}
-		v, err := sess.sync(ctx)
+		v, err := sess.Sync(ctx)
 		if err != nil {
 			a.post(func() {
 				a.syncingSig.Set(false)
 				a.syncStatus.Set("Not synced")
-				a.toast("Could not sync", errorMessage(err), "error")
+				a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
 			})
 			return
 		}
@@ -104,17 +105,13 @@ func (a *app) startPush() {
 	a.stopPush()
 	ctx, cancel := context.WithCancel(context.Background())
 	a.pushCancel = cancel
-	a.notifier = startNotifier(ctx, sess.api.ep.Notifications, func() string {
-		sess.mu.Lock()
-		defer sess.mu.Unlock()
-		return sess.accessToken
-	},
-		func(ev pushEvent) {
-			if ev.Type == updateLogOut {
+	a.notifier = bitwarden.StartNotifier(ctx, sess.NotificationsURL(), sess.Token,
+		func(ev bitwarden.PushEvent) {
+			if ev.Type == bitwarden.UpdateLogOut {
 				a.post(func() { a.signOut() })
 				return
 			}
-			if !ev.needsSync() {
+			if !ev.NeedsSync() {
 				return
 			}
 			a.post(func() { a.scheduleSync() })
@@ -131,7 +128,7 @@ func (a *app) stopPush() {
 		a.pushCancel = nil
 	}
 	if a.notifier != nil {
-		a.notifier.stop()
+		a.notifier.Stop()
 		a.notifier = nil
 	}
 	a.pushConnected.Set(false)
@@ -140,7 +137,7 @@ func (a *app) stopPush() {
 // scheduleSync asks for a sync from a push notice, debounced: a burst of
 // pushes (an import, a bulk move) becomes one sync shortly after.
 func (a *app) scheduleSync() {
-	if a.session == nil || a.session.locked() {
+	if a.session == nil || a.session.Locked() {
 		return
 	}
 	if a.syncTimer != nil {
@@ -183,7 +180,7 @@ func (a *app) ensureSessionReady() bool {
 	if s == nil {
 		return false
 	}
-	if s.locked() {
+	if s.Locked() {
 		a.toast("The vault is locked", "Unlock it to make changes.", "error")
 		return false
 	}
@@ -200,13 +197,13 @@ func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply f
 		if sess == nil {
 			return
 		}
-		if err := sess.ensureToken(ctx); err != nil {
-			a.post(func() { a.toast("Server error", errorMessage(err), "error") })
+		if err := sess.EnsureToken(ctx); err != nil {
+			a.post(func() { a.toast("Server error", bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		out, err := call(ctx)
 		if err != nil {
-			a.post(func() { a.toast("Could not save", errorMessage(err), "error") })
+			a.post(func() { a.toast("Could not save", bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		a.post(func() { apply(out) })
@@ -221,25 +218,25 @@ func runRemoteVoid(a *app, call func(ctx context.Context) error) {
 		if sess == nil {
 			return
 		}
-		if err := sess.ensureToken(ctx); err != nil {
-			a.post(func() { a.toast("Server error", errorMessage(err), "error") })
+		if err := sess.EnsureToken(ctx); err != nil {
+			a.post(func() { a.toast("Server error", bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		if err := call(ctx); err != nil {
-			a.post(func() { a.toast("Could not save", errorMessage(err), "error") })
+			a.post(func() { a.toast("Could not save", bitwarden.ErrorMessage(err), "error") })
 		}
 	}()
 }
 
 // openRemoteSession opens the vault view for a server session that has
 // just logged in and synced: the account details come from the session.
-func (a *app) openRemoteSession(sess *session, v vault.Vault) {
+func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.session = sess
-	a.account = account{Name: sess.name, Email: sess.email, Hint: sess.hint, Server: sess.api.server}
+	a.account = account{Name: sess.Name, Email: sess.Email, Hint: sess.Hint, Server: sess.Server()}
 	if a.account.Name == "" {
-		a.account.Name = displayName(sess.email)
+		a.account.Name = displayName(sess.Email)
 	}
-	a.user = user{Name: a.account.Name, Email: sess.email}
+	a.user = user{Name: a.account.Name, Email: sess.Email}
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
@@ -259,7 +256,7 @@ func (a *app) remoteSignIn(email, password, server string) {
 	a.loggingIn.Set(true)
 	ctx := context.Background()
 	go func() {
-		sess, err := openSession(ctx, server, email, password)
+		sess, err := bitwarden.OpenSession(ctx, server, email, password)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -267,7 +264,7 @@ func (a *app) remoteSignIn(email, password, server string) {
 			})
 			return
 		}
-		v, err := sess.sync(ctx)
+		v, err := sess.Sync(ctx)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -294,7 +291,7 @@ func (a *app) remoteRegister(name, email, password, hint, server string) {
 	a.loggingIn.Set(true)
 	ctx := context.Background()
 	go func() {
-		sess, err := registerAccount(ctx, server, name, email, password, hint)
+		sess, err := bitwarden.RegisterAccount(ctx, server, name, email, password, hint)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -302,9 +299,9 @@ func (a *app) remoteRegister(name, email, password, hint, server string) {
 			})
 			return
 		}
-		sess.name = name
-		sess.hint = hint
-		v, err := sess.sync(ctx)
+		sess.Name = name
+		sess.Hint = hint
+		v, err := sess.Sync(ctx)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -331,7 +328,7 @@ func (a *app) rememberEmailAndServer(email, server string) {
 // the server's own message when it sent one, a network one when it could
 // not be reached.
 func friendlyAuthError(err error) string {
-	msg := errorMessage(err)
+	msg := bitwarden.ErrorMessage(err)
 	lower := strings.ToLower(msg)
 	switch {
 	case strings.Contains(lower, "incorrect") || strings.Contains(lower, "invalid password") || strings.Contains(lower, "username or password is incorrect"):
