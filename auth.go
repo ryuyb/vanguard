@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -80,9 +81,9 @@ func (a *app) signIn(name, email, password, hint, server string) {
 // resetVaultView puts the vault's filters and dialogs back where a fresh
 // visit to the vault starts.
 func (a *app) resetVaultView() {
-	a.scope.Set(scopeAll)
+	a.scope.Set(vault.ScopeAll)
 	a.folder.Set("")
-	a.kind.Set(cipherType(0))
+	a.kind.Set(vault.CipherType(0))
 	a.query.Set("")
 	a.selected.Set("")
 	a.globalQuery.Set("")

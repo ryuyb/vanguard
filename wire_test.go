@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"vanguard/internal/vault"
 
 	"github.com/vmihailenco/msgpack/v5"
 
@@ -28,36 +29,36 @@ func encSession(t *testing.T, userID string) *session {
 // A cipher of every type survives encryptCipher -> decryptCipher.
 func TestCipherWireRoundTrip(t *testing.T) {
 	s := encSession(t, "user-1")
-	exact := matchExact
+	exact := vault.MatchExact
 	rev := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
-	cases := []cipher{
+	cases := []vault.Cipher{
 		{
-			Type: typeLogin, Name: "Login", FolderID: "folder-1", Favorite: true, Reprompt: 1, Notes: "notes",
+			Type: vault.TypeLogin, Name: "Login", FolderID: "folder-1", Favorite: true, Reprompt: 1, Notes: "notes",
 			CreatedAt: rev, UpdatedAt: rev,
-			Login: &login{
+			Login: &vault.Login{
 				Username: "u@x.com", Password: "pw", TOTP: "JBSWY3DPEHPK3PXP",
 				PasswordRevisionDate: rev,
-				URIs:                 []loginURI{{URI: "https://x.com", Match: &exact}, {URI: "https://y.com"}},
+				URIs:                 []vault.LoginURI{{URI: "https://x.com", Match: &exact}, {URI: "https://y.com"}},
 			},
-			Fields: []field{
-				{Name: "Text", Value: "v", Type: fieldText},
-				{Name: "Hidden", Value: "h", Type: fieldHidden},
-				{Name: "Bool", Value: "true", Type: fieldBoolean},
+			Fields: []vault.Field{
+				{Name: "Text", Value: "v", Type: vault.FieldText},
+				{Name: "Hidden", Value: "h", Type: vault.FieldHidden},
+				{Name: "Bool", Value: "true", Type: vault.FieldBoolean},
 			},
 		},
 		{
-			Type: typeCard, Name: "Card",
-			Card: &card{CardholderName: "A B", Brand: "Visa", Number: "4111", ExpMonth: "01", ExpYear: "2030", Code: "123"},
+			Type: vault.TypeCard, Name: "Card",
+			Card: &vault.Card{CardholderName: "A B", Brand: "Visa", Number: "4111", ExpMonth: "01", ExpYear: "2030", Code: "123"},
 		},
 		{
-			Type: typeIdentity, Name: "Identity",
-			Identity: &identity{Title: "Mr.", FirstName: "Ada", LastName: "Lovelace", Address1: "1 St", City: "London", Country: "UK", Email: "ada@x.com"},
+			Type: vault.TypeIdentity, Name: "Identity",
+			Identity: &vault.Identity{Title: "Mr.", FirstName: "Ada", LastName: "Lovelace", Address1: "1 St", City: "London", Country: "UK", Email: "ada@x.com"},
 		},
 		{
-			Type: typeSSHKey, Name: "SSH",
-			SSHKey: &sshKey{PrivateKey: "PRIV", PublicKey: "ssh-ed25519 AAAA", KeyFingerprint: "SHA256:abc"},
+			Type: vault.TypeSSHKey, Name: "SSH",
+			SSHKey: &vault.SSHKey{PrivateKey: "PRIV", PublicKey: "ssh-ed25519 AAAA", KeyFingerprint: "SHA256:abc"},
 		},
-		{Type: typeNote, Name: "Note", Notes: "the note text"},
+		{Type: vault.TypeNote, Name: "Note", Notes: "the note text"},
 	}
 	for _, want := range cases {
 		body, err := s.encryptCipher(want)
@@ -93,30 +94,30 @@ func TestCipherWireRoundTrip(t *testing.T) {
 			t.Errorf("%s: got name %q type %d notes %q", want.Name, got.Name, got.Type, got.Notes)
 		}
 		switch want.Type {
-		case typeLogin:
+		case vault.TypeLogin:
 			if got.Login.Username != want.Login.Username || got.Login.Password != want.Login.Password ||
 				got.Login.TOTP != want.Login.TOTP {
 				t.Errorf("login = %+v", got.Login)
 			}
-			if len(got.Login.URIs) != 2 || got.Login.URIs[0].Match == nil || *got.Login.URIs[0].Match != matchExact ||
+			if len(got.Login.URIs) != 2 || got.Login.URIs[0].Match == nil || *got.Login.URIs[0].Match != vault.MatchExact ||
 				got.Login.URIs[1].Match != nil {
 				t.Errorf("uris = %+v", got.Login.URIs)
 			}
 			if !got.Login.PasswordRevisionDate.Equal(rev) {
 				t.Errorf("password revision = %v", got.Login.PasswordRevisionDate)
 			}
-			if len(got.Fields) != 3 || got.Fields[1].Type != fieldHidden || got.Fields[2].Type != fieldBoolean {
+			if len(got.Fields) != 3 || got.Fields[1].Type != vault.FieldHidden || got.Fields[2].Type != vault.FieldBoolean {
 				t.Errorf("fields = %+v", got.Fields)
 			}
-		case typeCard:
+		case vault.TypeCard:
 			if *got.Card != *want.Card {
 				t.Errorf("card = %+v", got.Card)
 			}
-		case typeIdentity:
+		case vault.TypeIdentity:
 			if *got.Identity != *want.Identity {
 				t.Errorf("identity = %+v", got.Identity)
 			}
-		case typeSSHKey:
+		case vault.TypeSSHKey:
 			if *got.SSHKey != *want.SSHKey {
 				t.Errorf("ssh = %+v", got.SSHKey)
 			}
@@ -128,7 +129,7 @@ func TestCipherWireRoundTrip(t *testing.T) {
 // without it.
 func TestCipherEncryptedFor(t *testing.T) {
 	s := encSession(t, "user-abc")
-	body, err := s.encryptCipher(cipher{Type: typeNote, Name: "N"})
+	body, err := s.encryptCipher(vault.Cipher{Type: vault.TypeNote, Name: "N"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,23 +177,23 @@ func TestDecodeSync(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(v.folders) != 1 || v.folders[0].Name != "Work" {
-		t.Fatalf("folders = %+v", v.folders)
+	if len(v.Folders) != 1 || v.Folders[0].Name != "Work" {
+		t.Fatalf("folders = %+v", v.Folders)
 	}
-	if len(v.ciphers) != 2 {
-		t.Fatalf("ciphers = %d, want 2 (org item skipped): %+v", len(v.ciphers), v.ciphers)
+	if len(v.Ciphers) != 2 {
+		t.Fatalf("ciphers = %d, want 2 (org item skipped): %+v", len(v.Ciphers), v.Ciphers)
 	}
-	c := v.byID("c1")
+	c := v.ByID("c1")
 	if c.Name != "Site" || !c.Favorite || c.FolderID != "f1" || c.Login.Username != "me" || c.Login.Password != "secret" {
 		t.Fatalf("c1 = %+v login=%+v", c, c.Login)
 	}
-	if len(c.Fields) != 1 || c.Fields[0].Name != "PIN" || c.Fields[0].Value != "1234" || c.Fields[0].Type != fieldHidden {
+	if len(c.Fields) != 1 || c.Fields[0].Name != "PIN" || c.Fields[0].Value != "1234" || c.Fields[0].Type != vault.FieldHidden {
 		t.Errorf("fields = %+v", c.Fields)
 	}
 	if c.DeletedAt != nil {
 		t.Error("c1 is not trashed")
 	}
-	if v.byID("c3").DeletedAt == nil {
+	if v.ByID("c3").DeletedAt == nil {
 		t.Error("c3 should be in the trash")
 	}
 }

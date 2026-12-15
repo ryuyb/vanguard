@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -38,7 +39,7 @@ type detailRow struct {
 }
 
 // cardRows are the cipher's own fields: those the bordered card holds.
-func (a *app) cardRows(c cipher) []detailRow {
+func (a *app) cardRows(c vault.Cipher) []detailRow {
 	switch {
 	case c.Login != nil:
 		return a.loginRows(c)
@@ -48,7 +49,7 @@ func (a *app) cardRows(c cipher) []detailRow {
 		return a.identityRows(c)
 	case c.SSHKey != nil:
 		return a.sshRows(c)
-	case c.Type == typeNote:
+	case c.Type == vault.TypeNote:
 		return a.noteRows(c)
 	}
 	return nil
@@ -56,7 +57,7 @@ func (a *app) cardRows(c cipher) []detailRow {
 
 // looseRows are the fields under the card: the websites of a login, its
 // passkeys, its custom fields, and every cipher's notes.
-func (a *app) looseRows(c cipher) []detailRow {
+func (a *app) looseRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 	var uris []detailRow
 	if c.Login != nil {
@@ -80,8 +81,8 @@ func (a *app) looseRows(c cipher) []detailRow {
 
 // notesRows is the cipher's notes as a row of their own, for every type but
 // a secure note, whose text is its one field in the card.
-func (a *app) notesRows(c cipher) []detailRow {
-	if c.Notes == "" || c.Type == typeNote {
+func (a *app) notesRows(c vault.Cipher) []detailRow {
+	if c.Notes == "" || c.Type == vault.TypeNote {
 		return nil
 	}
 	notes := c.Notes
@@ -98,7 +99,7 @@ func (a *app) notesRows(c cipher) []detailRow {
 
 // loginRows are a login's credentials: its username, its password, its
 // passkeys, and its verification code, in Bitwarden's order.
-func (a *app) loginRows(c cipher) []detailRow {
+func (a *app) loginRows(c vault.Cipher) []detailRow {
 	l := c.Login
 	var rows []detailRow
 
@@ -185,7 +186,7 @@ func (a *app) loginRows(c cipher) []detailRow {
 
 // uriRows are a login's websites, one row each: the first carries the
 // label, the rest leave it blank so they read as one group.
-func (a *app) uriRows(c cipher) []detailRow {
+func (a *app) uriRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 	for i, u := range c.Login.URIs {
 		u := u
@@ -193,7 +194,7 @@ func (a *app) uriRows(c cipher) []detailRow {
 		if i == 0 {
 			label = "website"
 		}
-		match := u.Match.label()
+		match := u.Match.Label()
 		rows = append(rows, detailRow{
 			label: label,
 			value: func(a *app) {
@@ -224,7 +225,7 @@ func (a *app) uriRows(c cipher) []detailRow {
 }
 
 // cardRowsOf are a card's own fields.
-func (a *app) cardRowsOf(c cipher) []detailRow {
+func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 	k := c.Card
 	var rows []detailRow
 
@@ -300,7 +301,7 @@ func (a *app) cardRowsOf(c cipher) []detailRow {
 // identityRows are an identity's own fields, in Bitwarden's order: who one
 // is, what proves it, how to reach one, and where one lives. The parts are
 // not titled, so they read as one list of what the item holds.
-func (a *app) identityRows(c cipher) []detailRow {
+func (a *app) identityRows(c vault.Cipher) []detailRow {
 	v := c.Identity
 	var rows []detailRow
 
@@ -366,7 +367,7 @@ func identityActions(value string, secret bool, shown *ui.Signal[bool]) []rowAct
 }
 
 // sshRows are an SSH key's fields, private key first.
-func (a *app) sshRows(c cipher) []detailRow {
+func (a *app) sshRows(c vault.Cipher) []detailRow {
 	k := c.SSHKey
 	var rows []detailRow
 
@@ -424,7 +425,7 @@ func (a *app) sshRows(c cipher) []detailRow {
 }
 
 // noteRows are a note's own field: its text, which is the whole of it.
-func (a *app) noteRows(c cipher) []detailRow {
+func (a *app) noteRows(c vault.Cipher) []detailRow {
 	if c.Notes == "" {
 		return nil
 	}
@@ -442,7 +443,7 @@ func (a *app) noteRows(c cipher) []detailRow {
 
 // customRows are the cipher's custom fields, each as a row of its own: a
 // hidden one shows as dots until it is revealed.
-func (a *app) customRows(c cipher) []detailRow {
+func (a *app) customRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 	for _, f := range c.Fields {
 		f := f
@@ -451,15 +452,15 @@ func (a *app) customRows(c cipher) []detailRow {
 			label: strings.ToLower(f.Name),
 			value: func(a *app) {
 				ui.Text(func() string {
-					if f.Type == fieldHidden && !shown.Get() {
+					if f.Type == vault.FieldHidden && !shown.Get() {
 						return masked(f.Value)
 					}
 					return f.Value
-				}).Style(valueStyle(fieldValueSm, f.Type == fieldHidden))
+				}).Style(valueStyle(fieldValueSm, f.Type == vault.FieldHidden))
 			},
 			actions: func() []rowAction {
 				out := []rowAction{}
-				if f.Type == fieldHidden {
+				if f.Type == vault.FieldHidden {
 					out = append(out, rowAction{
 						icon: eyeSVG, label: "Show " + f.Name,
 						do: func() { shown.Update(func(v bool) bool { return !v }) },

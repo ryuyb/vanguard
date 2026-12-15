@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -67,7 +68,7 @@ var (
 // the edit form, the folder form, and the confirmations of what cannot be
 // undone. It is called from view, after the three columns.
 func (a *app) dialogs() {
-	ui.DialogFor(a.editing, func(c *cipher, panel ui.Element) {
+	ui.DialogFor(a.editing, func(c *vault.Cipher, panel ui.Element) {
 		panel.Label("Edit item")
 		a.itemEditor(panel, *c)
 	})
@@ -101,19 +102,19 @@ func (a *app) dialogs() {
 // and chosen. It returns the cipher as stored, its ID and times set.
 // With a server session the write goes to the server and the vault takes
 // what it answers; the local vault is the path the tests run on.
-func (a *app) commit(c cipher, existing bool) cipher {
+func (a *app) commit(c vault.Cipher, existing bool) vault.Cipher {
 	if a.session != nil {
 		a.remoteCommit(c, existing)
 		return c
 	}
-	var stored cipher
-	a.vault.Update(func(v vault) vault {
+	var stored vault.Cipher
+	a.vault.Update(func(v vault.Vault) vault.Vault {
 		if existing {
-			v = v.put(c)
-			stored = v.byID(c.ID)
+			v = v.Put(c)
+			stored = v.ByID(c.ID)
 			return v
 		}
-		v, stored = v.add(c)
+		v, stored = v.Add(c)
 		return v
 	})
 	if !existing {
@@ -124,18 +125,18 @@ func (a *app) commit(c cipher, existing bool) cipher {
 
 // remoteCommit sends a cipher create or update to the server and stores
 // what it answers, choosing a new item.
-func (a *app) remoteCommit(c cipher, existing bool) {
+func (a *app) remoteCommit(c vault.Cipher, existing bool) {
 	if !a.ensureSessionReady() {
 		return
 	}
 	sess := a.session
-	runRemote(a, func(ctx context.Context) (cipher, error) {
+	runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
 		if existing {
 			return sess.updateCipher(ctx, c)
 		}
 		return sess.createCipher(ctx, c)
-	}, func(stored cipher) {
-		a.vault.Update(func(v vault) vault { return v.upsert(stored) })
+	}, func(stored vault.Cipher) {
+		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		if !existing {
 			a.selected.Set(stored.ID)
 			a.showNew(stored)
@@ -154,13 +155,13 @@ func (a *app) commitFolder(req *folderRequest, name string) {
 	// itself for a top-level folder.
 	path := ""
 	if req.ID == "" {
-		p, ok := folderPath(name)
+		p, ok := vault.FolderPath(name)
 		if !ok {
 			return
 		}
 		path = p
 		if parent := req.Parent; parent != "" {
-			if f, ok := a.vault.Peek().folderByID(parent); ok {
+			if f, ok := a.vault.Peek().FolderByID(parent); ok {
 				path = f.Name + "/" + p
 			}
 		}
@@ -169,18 +170,18 @@ func (a *app) commitFolder(req *folderRequest, name string) {
 		a.remoteCommitFolder(req, path, name)
 		return
 	}
-	a.vault.Update(func(v vault) vault {
+	a.vault.Update(func(v vault.Vault) vault.Vault {
 		if req.ID != "" {
-			return v.renameFolder(req.ID, name)
+			return v.RenameFolder(req.ID, name)
 		}
-		return v.addFolder(path)
+		return v.AddFolder(path)
 	})
 	if path != "" {
 		// Expand the ancestors, so the folder just made shows where it is.
 		parts := strings.Split(path, "/")
 		for i := 1; i < len(parts); i++ {
 			prefix := strings.Join(parts[:i], "/")
-			if f, ok := a.vault.Peek().folderByPath(prefix); ok {
+			if f, ok := a.vault.Peek().FolderByPath(prefix); ok {
 				a.expanded.Add(f.ID)
 			}
 		}
@@ -198,10 +199,10 @@ func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
 	sess := a.session
 	a.folderDialog.Set(nil)
 	if req.ID != "" {
-		runRemote(a, func(ctx context.Context) (folder, error) {
+		runRemote(a, func(ctx context.Context) (vault.Folder, error) {
 			return sess.updateFolder(ctx, req.ID, name)
-		}, func(f folder) {
-			a.vault.Update(func(v vault) vault { return v.upsertFolder(f) })
+		}, func(f vault.Folder) {
+			a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertFolder(f) })
 		})
 		return
 	}
@@ -211,12 +212,12 @@ func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
 	// Vaultwarden keeps a folder's whole path in its name, so "Work/Dev"
 	// is one folder unless Work exists too: the missing levels are made
 	// above it first, as the local vault's addFolder does.
-	levels := folderSegments(path)
-	runRemote(a, func(ctx context.Context) ([]folder, error) {
-		var made []folder
+	levels := vault.FolderSegments(path)
+	runRemote(a, func(ctx context.Context) ([]vault.Folder, error) {
+		var made []vault.Folder
 		for i := range levels {
 			p := strings.Join(levels[:i+1], "/")
-			if _, ok := a.vault.Peek().folderByPath(p); ok {
+			if _, ok := a.vault.Peek().FolderByPath(p); ok {
 				continue
 			}
 			f, err := sess.createFolder(ctx, p)
@@ -226,16 +227,16 @@ func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
 			made = append(made, f)
 		}
 		return made, nil
-	}, func(made []folder) {
-		a.vault.Update(func(v vault) vault {
+	}, func(made []vault.Folder) {
+		a.vault.Update(func(v vault.Vault) vault.Vault {
 			for _, f := range made {
-				v = v.upsertFolder(f)
+				v = v.UpsertFolder(f)
 			}
 			return v
 		})
 		for _, f := range made {
-			if parent := folderParent(f.Name); parent != "" {
-				if p, ok := a.vault.Peek().folderByPath(parent); ok {
+			if parent := vault.FolderParent(f.Name); parent != "" {
+				if p, ok := a.vault.Peek().FolderByPath(parent); ok {
 					a.expanded.Add(p.ID)
 				}
 			}
@@ -252,7 +253,7 @@ func (a *app) ask(title, message string, do func()) {
 }
 
 // deleteForever asks to remove a cipher from the vault for good.
-func (a *app) deleteForever(c cipher) {
+func (a *app) deleteForever(c vault.Cipher) {
 	a.ask("Delete “"+c.Name+"”?", "This removes the item from the vault for good. You can’t undo this.", func() {
 		if a.session != nil {
 			if !a.ensureSessionReady() {
@@ -264,7 +265,7 @@ func (a *app) deleteForever(c cipher) {
 				return sess.deleteCipher(ctx, id)
 			})
 		}
-		a.vault.Update(func(v vault) vault { return v.remove(c.ID) })
+		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Remove(c.ID) })
 		if a.selected.Peek() == c.ID {
 			a.selected.Set("")
 		}
@@ -274,9 +275,9 @@ func (a *app) deleteForever(c cipher) {
 // removeFolder asks to remove a folder; its items stay, without a folder.
 // Deleting a folder deletes the folders under it too, so a choice inside
 // one of them is cleared as well.
-func (a *app) removeFolder(f folder) {
+func (a *app) removeFolder(f vault.Folder) {
 	a.ask("Delete folder “"+f.Name+"”?", "Its items stay in the vault, without a folder.", func() {
-		drop := a.vault.Peek().folderSet(f.ID)
+		drop := a.vault.Peek().FolderSet(f.ID)
 		if a.session != nil {
 			if !a.ensureSessionReady() {
 				return
@@ -287,7 +288,7 @@ func (a *app) removeFolder(f folder) {
 				return sess.deleteFolder(ctx, id)
 			})
 		}
-		a.vault.Update(func(v vault) vault { return v.removeFolder(f.ID) })
+		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveFolder(f.ID) })
 		if cur := a.folder.Peek(); cur != "" && drop[cur] {
 			a.folder.Set("")
 		}
@@ -299,7 +300,7 @@ func (a *app) removeFolder(f folder) {
 
 // trashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
-func (a *app) trashCipher(c cipher, to bool) {
+func (a *app) trashCipher(c vault.Cipher, to bool) {
 	if a.session != nil {
 		if !a.ensureSessionReady() {
 			return
@@ -310,7 +311,7 @@ func (a *app) trashCipher(c cipher, to bool) {
 			return sess.trashCipher(ctx, id, to)
 		})
 	}
-	a.vault.Update(func(v vault) vault { return v.trash(c.ID, to) })
+	a.vault.Update(func(v vault.Vault) vault.Vault { return v.Trash(c.ID, to) })
 	if a.selected.Peek() == c.ID {
 		a.selected.Set("")
 	}
@@ -319,7 +320,7 @@ func (a *app) trashCipher(c cipher, to bool) {
 // toggleFavorite flips c's favorite flag, which the list orders by. On a
 // server session the flag is saved through the partial update, which
 // changes nothing but the folder and the flag.
-func (a *app) toggleFavorite(c cipher) {
+func (a *app) toggleFavorite(c vault.Cipher) {
 	want := !c.Favorite
 	if a.session != nil {
 		if !a.ensureSessionReady() {
@@ -328,15 +329,15 @@ func (a *app) toggleFavorite(c cipher) {
 		sess := a.session
 		id, folderID := c.ID, c.FolderID
 		// Show the change at once; the server's answer confirms it.
-		a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, want) })
-		runRemote(a, func(ctx context.Context) (cipher, error) {
+		a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
+		runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
 			return sess.partialCipher(ctx, id, folderID, want)
-		}, func(stored cipher) {
-			a.vault.Update(func(v vault) vault { return v.upsert(stored) })
+		}, func(stored vault.Cipher) {
+			a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		})
 		return
 	}
-	a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, want) })
+	a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
 }
 
 // newItem opens the new-item dialog.
@@ -350,20 +351,20 @@ func (a *app) edit() {
 }
 
 // editCipher opens the edit dialog for c, from the list's menu.
-func (a *app) editCipher(c cipher) {
+func (a *app) editCipher(c vault.Cipher) {
 	a.editing.Set(&c)
 }
 
 // showNew clears the filter that would hide a just-made item: the trash,
 // a type or folder it does not match, or a search.
-func (a *app) showNew(c cipher) {
-	if a.scope.Peek() == scopeTrash {
-		a.scope.Set(scopeAll)
+func (a *app) showNew(c vault.Cipher) {
+	if a.scope.Peek() == vault.ScopeTrash {
+		a.scope.Set(vault.ScopeAll)
 	}
 	if k := a.kind.Peek(); k != 0 && k != c.Type {
 		a.kind.Set(0)
 	}
-	if f := a.folder.Peek(); f != "" && !a.vault.Peek().folderSet(f)[c.FolderID] {
+	if f := a.folder.Peek(); f != "" && !a.vault.Peek().FolderSet(f)[c.FolderID] {
 		a.folder.Set("")
 	}
 	if a.query.Peek() != "" {
@@ -377,7 +378,7 @@ func (a *app) showNew(c cipher) {
 // newItemEditor is the new-item form: a type picker, a name field, the
 // folder, and the fields of the chosen type.
 func (a *app) newItemEditor(panel ui.Element) {
-	d := newDraft(cipher{Type: typeLogin, FolderID: a.folder.Peek()})
+	d := newDraft(vault.Cipher{Type: vault.TypeLogin, FolderID: a.folder.Peek()})
 	a.editorForm(panel, "New item", d, true, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = ""
@@ -389,9 +390,9 @@ func (a *app) newItemEditor(panel ui.Element) {
 
 // itemEditor is the edit form for the cipher orig: the fields of its type
 // starting from what the item holds, and its name, folder, and notes.
-func (a *app) itemEditor(panel ui.Element, orig cipher) {
+func (a *app) itemEditor(panel ui.Element, orig vault.Cipher) {
 	d := newDraft(orig)
-	a.editorForm(panel, "Edit "+orig.Type.noun(), d, false, func(d *draft, name string) {
+	a.editorForm(panel, "Edit "+orig.Type.Noun(), d, false, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = orig.ID
 		c.CreatedAt = orig.CreatedAt
@@ -405,7 +406,7 @@ func (a *app) itemEditor(panel ui.Element, orig cipher) {
 func (a *app) newFolder() { a.folderDialog.Set(&folderRequest{}) }
 
 // renameFolder opens the folder dialog on the existing folder f.
-func (a *app) renameFolder(f folder) {
+func (a *app) renameFolder(f vault.Folder) {
 	a.folderDialog.Set(&folderRequest{ID: f.ID, Name: f.Name})
 }
 
@@ -422,7 +423,7 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 	} else if req.Parent != "" {
 		title = "New subfolder"
 		placeholder = "e.g. Dev"
-		if f, ok := a.vault.Peek().folderByID(req.Parent); ok {
+		if f, ok := a.vault.Peek().FolderByID(req.Parent); ok {
 			parentPath = f.Name
 		}
 	}
@@ -432,7 +433,7 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 			err.Set("Enter a name for the folder.")
 			return
 		}
-		if _, ok := folderPath(n); !ok {
+		if _, ok := vault.FolderPath(n); !ok {
 			err.Set("Enter a name for the folder.")
 			return
 		}
@@ -460,8 +461,8 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 // cipher being edited (or a blank one of its type), and cipher() reads it
 // back as the cipher to store.
 type draft struct {
-	orig cipher
-	kind *ui.Signal[cipherType] // the type being created, nil while editing
+	orig vault.Cipher
+	kind *ui.Signal[vault.CipherType] // the type being created, nil while editing
 
 	name, folder, notes *ui.Signal[string]
 
@@ -506,12 +507,12 @@ func fieldKindLabel(kind string) string {
 }
 
 // newEditField makes a form row from a stored field.
-func newEditField(f field) *editField {
+func newEditField(f vault.Field) *editField {
 	kind := "text"
 	switch f.Type {
-	case fieldHidden:
+	case vault.FieldHidden:
 		kind = "hidden"
-	case fieldBoolean:
+	case vault.FieldBoolean:
 		kind = "boolean"
 	}
 	return &editField{
@@ -524,18 +525,18 @@ func newEditField(f field) *editField {
 
 // field reads the row back as the field to store; a row with no name is
 // no field at all.
-func (ef *editField) field() (field, bool) {
+func (ef *editField) field() (vault.Field, bool) {
 	name := strings.TrimSpace(ef.name.Peek())
 	if name == "" {
-		return field{}, false
+		return vault.Field{}, false
 	}
 	kind := ef.kind.Peek()
-	f := field{Name: name, Value: ef.value.Peek(), Type: fieldText}
+	f := vault.Field{Name: name, Value: ef.value.Peek(), Type: vault.FieldText}
 	switch kind {
 	case "hidden":
-		f.Type = fieldHidden
+		f.Type = vault.FieldHidden
 	case "boolean":
-		f.Type = fieldBoolean
+		f.Type = vault.FieldBoolean
 		if ef.flag.Peek() {
 			f.Value = "true"
 		} else {
@@ -560,9 +561,9 @@ func sameEditFields(a, b []*editField) bool {
 
 // newDraft makes a form's draft from orig: every field holds orig's value,
 // and its type is the type being created or the item's.
-func newDraft(orig cipher) *draft {
+func newDraft(orig vault.Cipher) *draft {
 	if orig.Type == 0 {
-		orig.Type = typeLogin
+		orig.Type = vault.TypeLogin
 	}
 	d := &draft{
 		orig: orig,
@@ -578,21 +579,21 @@ func newDraft(orig cipher) *draft {
 		rows = append(rows, newEditField(f))
 	}
 	d.fields = ui.NewSignalFunc(rows, sameEditFields)
-	var l login
+	var l vault.Login
 	if orig.Login != nil {
 		l = *orig.Login
 	}
 	d.username, d.password, d.totp = ui.NewSignal(l.Username), ui.NewSignal(l.Password), ui.NewSignal(l.TOTP)
 	d.websites = ui.NewSignal(joinURIs(l.URIs))
 
-	var k card
+	var k vault.Card
 	if orig.Card != nil {
 		k = *orig.Card
 	}
 	d.cardholder, d.brand, d.number = ui.NewSignal(k.CardholderName), ui.NewSignal(k.Brand), ui.NewSignal(k.Number)
 	d.expMonth, d.expYear, d.code = ui.NewSignal(k.ExpMonth), ui.NewSignal(k.ExpYear), ui.NewSignal(k.Code)
 
-	var i identity
+	var i vault.Identity
 	if orig.Identity != nil {
 		i = *orig.Identity
 	}
@@ -602,7 +603,7 @@ func newDraft(orig cipher) *draft {
 	d.postal, d.country, d.ssn = ui.NewSignal(i.PostalCode), ui.NewSignal(i.Country), ui.NewSignal(i.SSN)
 	d.passport, d.lic = ui.NewSignal(i.PassportNumber), ui.NewSignal(i.LicenseNumber)
 
-	var sk sshKey
+	var sk vault.SSHKey
 	if orig.SSHKey != nil {
 		sk = *orig.SSHKey
 	}
@@ -613,7 +614,7 @@ func newDraft(orig cipher) *draft {
 // cipher reads the form back as the cipher to store: its fields from the
 // signals, everything the form does not show (a passkey, a URI's match,
 // an unshown field) from orig.
-func (d *draft) cipher(name string) cipher {
+func (d *draft) cipher(name string) vault.Cipher {
 	c := d.orig
 	c.Name = name
 	c.FolderID = d.folder.Peek()
@@ -634,8 +635,8 @@ func (d *draft) cipher(name string) cipher {
 	}
 	now := time.Now()
 	switch c.Type {
-	case typeLogin:
-		l := login{}
+	case vault.TypeLogin:
+		l := vault.Login{}
 		if d.orig.Login != nil {
 			l = *d.orig.Login
 		}
@@ -648,8 +649,8 @@ func (d *draft) cipher(name string) cipher {
 		}
 		c.Login = &l
 		c.Card, c.Identity, c.SSHKey = nil, nil, nil
-	case typeCard:
-		k := card{}
+	case vault.TypeCard:
+		k := vault.Card{}
 		if d.orig.Card != nil {
 			k = *d.orig.Card
 		}
@@ -657,8 +658,8 @@ func (d *draft) cipher(name string) cipher {
 		k.ExpMonth, k.ExpYear, k.Code = d.expMonth.Peek(), d.expYear.Peek(), d.code.Peek()
 		c.Card = &k
 		c.Login, c.Identity, c.SSHKey = nil, nil, nil
-	case typeIdentity:
-		i := identity{}
+	case vault.TypeIdentity:
+		i := vault.Identity{}
 		if d.orig.Identity != nil {
 			i = *d.orig.Identity
 		}
@@ -669,11 +670,11 @@ func (d *draft) cipher(name string) cipher {
 		i.PassportNumber, i.LicenseNumber = d.passport.Peek(), d.lic.Peek()
 		c.Identity = &i
 		c.Login, c.Card, c.SSHKey = nil, nil, nil
-	case typeSSHKey:
-		sk := sshKey{PrivateKey: d.priv.Peek(), PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
+	case vault.TypeSSHKey:
+		sk := vault.SSHKey{PrivateKey: d.priv.Peek(), PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
 		c.SSHKey = &sk
 		c.Login, c.Card, c.Identity = nil, nil, nil
-	case typeNote:
+	case vault.TypeNote:
 		c.Login, c.Card, c.Identity, c.SSHKey = nil, nil, nil, nil
 	}
 	return c
@@ -704,19 +705,19 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 			a.folderField(d.folder)
 			ui.Dynamic(func() {
 				switch d.kind.Get() {
-				case typeLogin:
+				case vault.TypeLogin:
 					a.loginFields(d)
-				case typeCard:
+				case vault.TypeCard:
 					a.cardFields(d)
-				case typeIdentity:
+				case vault.TypeIdentity:
 					a.identityFields(d)
-				case typeSSHKey:
+				case vault.TypeSSHKey:
 					a.sshFields(d)
-				case typeNote:
+				case vault.TypeNote:
 					a.notesArea(d, "Notes", "Write your note…")
 				}
 			})
-			ui.Show(func() bool { return d.kind.Get() != typeNote }, func() {
+			ui.Show(func() bool { return d.kind.Get() != vault.TypeNote }, func() {
 				a.notesArea(d, "Notes", "Optional notes")
 			})
 			a.customFields(d.fields)
@@ -752,10 +753,10 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 		ui.Text("Folder").Style(dlgLabel)
 		options := func() []string {
 			v := a.vault.Get()
-			ids := make([]string, 0, len(v.folders)+1)
+			ids := make([]string, 0, len(v.Folders)+1)
 			ids = append(ids, "")
-			folders := slices.Clone(v.folders)
-			slices.SortFunc(folders, func(a, b folder) int {
+			folders := slices.Clone(v.Folders)
+			slices.SortFunc(folders, func(a, b vault.Folder) int {
 				return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 			})
 			for _, f := range folders {
@@ -767,7 +768,7 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 			if id == "" {
 				return "No folder"
 			}
-			if name := a.vault.Get().folderName(id); name != "" {
+			if name := a.vault.Get().FolderName(id); name != "" {
 				return name
 			}
 			return "No folder"
@@ -776,19 +777,19 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 }
 
 // typePicker is the row of type buttons of the new-item form.
-func (a *app) typePicker(kind *ui.Signal[cipherType]) {
+func (a *app) typePicker(kind *ui.Signal[vault.CipherType]) {
 	ui.Row().Style(typeTrack).Children(func() {
-		for _, t := range []cipherType{typeLogin, typeNote, typeCard, typeIdentity, typeSSHKey} {
+		for _, t := range []vault.CipherType{vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey} {
 			t := t
 			ui.Row().Style(s.Dynamic(func() s.Attr {
 				if kind.Get() == t {
 					return typePickOn
 				}
 				return typePick
-			})).Role(ui.RoleButton).Label(t.noun()).Focusable().
+			})).Role(ui.RoleButton).Label(t.Noun()).Focusable().
 				OnClick(func() { kind.Set(t) }).Children(func() {
 				ui.Icon(typeIcon(t)).Style(s.Width(14), s.Height(14), s.TextColor(typeColor(t)))
-				ui.Text(t.label()).Style(s.SingleLine(true))
+				ui.Text(t.Label()).Style(s.SingleLine(true))
 			})
 		}
 	})
@@ -821,7 +822,7 @@ func (a *app) customFields(fields *ui.Signal[[]*editField]) {
 			ui.Text("Add field").Style(dlgLink).Role(ui.RoleButton).Label("Add field").Focusable().
 				OnClick(func() {
 					fields.Update(func(rows []*editField) []*editField {
-						return append(slices.Clone(rows), newEditField(field{}))
+						return append(slices.Clone(rows), newEditField(vault.Field{}))
 					})
 				})
 		})
@@ -971,7 +972,7 @@ func (a *app) sshFields(d *draft) {
 
 // joinURIs writes a login's websites as one per line, as the form edits
 // them.
-func joinURIs(uris []loginURI) string {
+func joinURIs(uris []vault.LoginURI) string {
 	lines := make([]string, len(uris))
 	for i, u := range uris {
 		lines[i] = u.URI
@@ -981,8 +982,8 @@ func joinURIs(uris []loginURI) string {
 
 // parseURIs reads the websites the form holds, one URI per line, keeping
 // the match of each line that was there before.
-func parseURIs(text string, prev []loginURI) []loginURI {
-	var out []loginURI
+func parseURIs(text string, prev []vault.LoginURI) []vault.LoginURI {
+	var out []vault.LoginURI
 	seen := map[string]bool{}
 	for _, line := range strings.Split(text, "\n") {
 		uri := strings.TrimSpace(line)
@@ -990,7 +991,7 @@ func parseURIs(text string, prev []loginURI) []loginURI {
 			continue
 		}
 		seen[uri] = true
-		u := loginURI{URI: uri}
+		u := vault.LoginURI{URI: uri}
 		for _, p := range prev {
 			if p.URI == uri {
 				u.Match = p.Match

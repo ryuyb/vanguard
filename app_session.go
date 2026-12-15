@@ -5,6 +5,7 @@ import (
 	"log"
 	"strings"
 	"time"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -80,13 +81,13 @@ func (a *app) beginSync() {
 // applySyncedVault replaces the vault with a fresh sync, keeping the choice
 // when the chosen cipher still exists. A cipher chosen is refreshed from
 // the new vault: an edit dialog holds its own copy.
-func (a *app) applySyncedVault(v vault) {
+func (a *app) applySyncedVault(v vault.Vault) {
 	a.vault.Set(v)
-	if id := a.selected.Peek(); id != "" && v.byID(id).ID == "" {
+	if id := a.selected.Peek(); id != "" && v.ByID(id).ID == "" {
 		a.selected.Set("")
 	}
 	if id := a.folder.Peek(); id != "" {
-		if _, ok := v.folderByID(id); !ok {
+		if _, ok := v.FolderByID(id); !ok {
 			a.folder.Set("")
 		}
 	}
@@ -230,36 +231,9 @@ func runRemoteVoid(a *app, call func(ctx context.Context) error) {
 	}()
 }
 
-// vault.upsert stores a cipher the server answered with, replacing the one
-// of the same ID or adding it.
-func (v vault) upsert(c cipher) vault {
-	ciphers := append([]cipher(nil), v.ciphers...)
-	for i := range ciphers {
-		if ciphers[i].ID == c.ID {
-			ciphers[i] = c
-			return vault{ciphers: ciphers, folders: v.folders}
-		}
-	}
-	ciphers = append(ciphers, c)
-	return vault{ciphers: ciphers, folders: v.folders}
-}
-
-// upsertFolder stores a folder the server answered with.
-func (v vault) upsertFolder(f folder) vault {
-	folders := append([]folder(nil), v.folders...)
-	for i := range folders {
-		if folders[i].ID == f.ID {
-			folders[i] = f
-			return vault{ciphers: v.ciphers, folders: folders}
-		}
-	}
-	folders = append(folders, f)
-	return vault{ciphers: v.ciphers, folders: folders}
-}
-
 // openRemoteSession opens the vault view for a server session that has
 // just logged in and synced: the account details come from the session.
-func (a *app) openRemoteSession(sess *session, v vault) {
+func (a *app) openRemoteSession(sess *session, v vault.Vault) {
 	a.session = sess
 	a.account = account{Name: sess.name, Email: sess.email, Hint: sess.hint, Server: sess.api.server}
 	if a.account.Name == "" {

@@ -1,5 +1,7 @@
 package main
 
+import "vanguard/internal/vault"
+
 import "github.com/egoist/mygo/ui"
 
 // The icons the window draws. Each is a stroke SVG in the current color,
@@ -69,28 +71,28 @@ var (
 )
 
 // categoryIcon is the icon of a rail section, by its name.
-func scopeIcon(sc scope) *ui.SVG {
+func scopeIcon(sc vault.Scope) *ui.SVG {
 	switch sc {
-	case scopeFavorites:
+	case vault.ScopeFavorites:
 		return starSVG
-	case scopeTrash:
+	case vault.ScopeTrash:
 		return trashSVG
 	}
 	return allSVG
 }
 
 // typeIcon is the icon of a type: the list's rows, and the detail's header.
-func typeIcon(t cipherType) *ui.SVG {
+func typeIcon(t vault.CipherType) *ui.SVG {
 	switch t {
-	case typeLogin:
+	case vault.TypeLogin:
 		return loginSVG
-	case typeCard:
+	case vault.TypeCard:
 		return cardSVG
-	case typeIdentity:
+	case vault.TypeIdentity:
 		return identitySVG
-	case typeSSHKey:
+	case vault.TypeSSHKey:
 		return sshSVG
-	case typeNote:
+	case vault.TypeNote:
 		return noteSVG
 	}
 	return allSVG

@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sync"
 	"sync/atomic"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -21,7 +22,7 @@ type user struct {
 // them change as they do. Its view is in app_view.go, its field rows in
 // detail_rows.go, and its dialogs in editor.go.
 type app struct {
-	vault *ui.Signal[vault]
+	vault *ui.Signal[vault.Vault]
 	user  user
 
 	// screen is which screen the window shows: the log-in form, the
@@ -40,9 +41,9 @@ type app struct {
 	// scope, folder and kind are the filter: what the rail chose, the
 	// folder under it, and the type it narrows to. They are independent,
 	// so a folder's logins is a folder and a type at once.
-	scope  *ui.Signal[scope]
+	scope  *ui.Signal[vault.Scope]
 	folder *ui.Signal[string]
-	kind   *ui.Signal[cipherType]
+	kind   *ui.Signal[vault.CipherType]
 
 	// query filters within the list; globalQuery looks through the whole
 	// vault, whatever the filter is.
@@ -52,15 +53,15 @@ type app struct {
 	// button that opens it; globalResults are the ciphers it found, shown
 	// in a panel under the field, globalCursor the one ↑ and ↓ chose.
 	globalOpen    *ui.Signal[bool]
-	globalResults *ui.Memo[[]cipher]
+	globalResults *ui.Memo[[]vault.Cipher]
 	globalCursor  *ui.Signal[int]
 	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
 	// selected is the chosen cipher's ID.
 	selected     *ui.Signal[string]
-	shown        *ui.Memo[[]cipher]
-	chosenCipher *ui.Memo[cipher]
+	shown        *ui.Memo[[]vault.Cipher]
+	chosenCipher *ui.Memo[vault.Cipher]
 
 	// expanded holds the folders whose subfolders show in the rail's tree.
 	expanded *ui.Set[string]
@@ -81,7 +82,7 @@ type app struct {
 	// cipher being edited, nil when none; folderDialog holds the folder
 	// being added or renamed, its ID empty while it is new.
 	newOpen      *ui.Signal[bool]
-	editing      *ui.Signal[*cipher]
+	editing      *ui.Signal[*vault.Cipher]
 	folderDialog *ui.Signal[*folderRequest]
 	// confirmOpen asks about an irreversible action, whose title and
 	// message are confirmTitle and confirmMessage and whose action is
@@ -128,12 +129,12 @@ type app struct {
 
 func newApp() *app {
 	a := &app{
-		vault:    ui.NewSignalFunc(seededVault(), sameVault),
+		vault:    ui.NewSignalFunc(vault.SeededVault(), sameVault),
 		user:     user{Name: "Ryuyb", Email: "ryuyb@example.com"},
 		screen:   ui.NewSignal(screenLogin),
-		scope:    ui.NewSignal(scopeAll),
+		scope:    ui.NewSignal(vault.ScopeAll),
 		folder:   ui.NewSignal(""),
-		kind:     ui.NewSignal[cipherType](0),
+		kind:     ui.NewSignal[vault.CipherType](0),
 		query:    ui.NewSignal(""),
 		selected: ui.NewSignal(""),
 
@@ -144,7 +145,7 @@ func newApp() *app {
 		locked:       ui.NewSignal(false),
 
 		newOpen:        ui.NewSignal(false),
-		editing:        ui.NewSignal[*cipher](nil),
+		editing:        ui.NewSignal[*vault.Cipher](nil),
 		folderDialog:   ui.NewSignal[*folderRequest](nil),
 		confirmOpen:    ui.NewSignal(false),
 		confirmTitle:   ui.NewSignal(""),
@@ -161,14 +162,14 @@ func newApp() *app {
 		loggingIn:     ui.NewSignal(false),
 		authErr:       ui.NewSignal(""),
 	}
-	a.shown = ui.NewMemoFunc(func() []cipher {
+	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.vault.Get()
 		// The global search narrows the list too, so typing in the bar
 		// shows what it found without the filter changing.
 		if q := a.globalQuery.Get(); q != "" {
-			return v.searchAll(q)
+			return v.SearchAll(q)
 		}
-		return v.matching(filter{
+		return v.Matching(vault.Filter{
 			Scope:  a.scope.Get(),
 			Folder: a.folder.Get(),
 			Type:   a.kind.Get(),
@@ -176,16 +177,16 @@ func newApp() *app {
 		})
 	}, sameCiphers)
 
-	a.chosenCipher = ui.NewMemoFunc(func() cipher {
-		return a.vault.Get().byID(a.selected.Get())
+	a.chosenCipher = ui.NewMemoFunc(func() vault.Cipher {
+		return a.vault.Get().ByID(a.selected.Get())
 	}, sameCipherValue)
 
-	a.globalResults = ui.NewMemoFunc(func() []cipher {
+	a.globalResults = ui.NewMemoFunc(func() []vault.Cipher {
 		q := a.globalQuery.Get()
 		if q == "" {
 			return nil
 		}
-		return a.vault.Get().searchAll(q)
+		return a.vault.Get().SearchAll(q)
 	}, sameCiphers)
 
 	return a
@@ -194,17 +195,17 @@ func newApp() *app {
 // sameVault reports whether two vaults hold the same folders and ciphers.
 // The vault signal notifies on every write, and the memos reading it
 // decide what actually changed.
-func sameVault(x, y vault) bool {
-	if len(x.folders) != len(y.folders) || len(x.ciphers) != len(y.ciphers) {
+func sameVault(x, y vault.Vault) bool {
+	if len(x.Folders) != len(y.Folders) || len(x.Ciphers) != len(y.Ciphers) {
 		return false
 	}
-	for i := range x.folders {
-		if x.folders[i] != y.folders[i] {
+	for i := range x.Folders {
+		if x.Folders[i] != y.Folders[i] {
 			return false
 		}
 	}
-	for i := range x.ciphers {
-		if !reflect.DeepEqual(x.ciphers[i], y.ciphers[i]) {
+	for i := range x.Ciphers {
+		if !reflect.DeepEqual(x.Ciphers[i], y.Ciphers[i]) {
 			return false
 		}
 	}
@@ -214,7 +215,7 @@ func sameVault(x, y vault) bool {
 // sameCiphers reports whether two lists of ciphers are the same items with
 // the same contents: a cipher holds slices and pointers, so == does not
 // compare it.
-func sameCiphers(x, y []cipher) bool {
+func sameCiphers(x, y []vault.Cipher) bool {
 	if len(x) != len(y) {
 		return false
 	}
@@ -228,7 +229,7 @@ func sameCiphers(x, y []cipher) bool {
 
 // sameCipherValue reports whether two ciphers are the same item with the
 // same contents, as sameCiphers compares one.
-func sameCipherValue(x, y cipher) bool {
+func sameCipherValue(x, y vault.Cipher) bool {
 	return reflect.DeepEqual(x, y)
 }
 

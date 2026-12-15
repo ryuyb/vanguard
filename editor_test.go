@@ -2,6 +2,7 @@ package main
 
 import (
 	"testing"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -31,11 +32,11 @@ func TestNewItem(t *testing.T) {
 	tt.Frame()
 
 	v := a.vault.Peek()
-	if len(v.ciphers) != 9 {
-		t.Fatalf("ciphers = %d, want 9", len(v.ciphers))
+	if len(v.Ciphers) != 9 {
+		t.Fatalf("ciphers = %d, want 9", len(v.Ciphers))
 	}
-	c := v.byID(a.selected.Peek())
-	if c.Name != "Example" || c.Type != typeLogin || c.Login == nil {
+	c := v.ByID(a.selected.Peek())
+	if c.Name != "Example" || c.Type != vault.TypeLogin || c.Login == nil {
 		t.Fatalf("new cipher = %+v", c)
 	}
 	if c.Login.Username != "me" || c.Login.Password != "secret" {
@@ -58,7 +59,7 @@ func TestEditItem(t *testing.T) {
 	tt := ui.NewTester(a.view, 1080, 680)
 	a.selected.Set("1")
 	tt.Frame()
-	before := a.vault.Peek().byID("1")
+	before := a.vault.Peek().ByID("1")
 	if err := tt.Click("Edit item"); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +75,7 @@ func TestEditItem(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	after := a.vault.Peek().byID("1")
+	after := a.vault.Peek().ByID("1")
 	if after.Name != "GitHub Work" {
 		t.Errorf("name = %q, want GitHub Work", after.Name)
 	}
@@ -101,10 +102,10 @@ func TestTrashAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if got := len(a.vault.Peek().matching(filter{Scope: scopeAll})); got != 7 {
+	if got := len(a.vault.Peek().Matching(vault.Filter{Scope: vault.ScopeAll})); got != 7 {
 		t.Errorf("items after trash = %d, want 7", got)
 	}
-	a.scope.Set(scopeTrash)
+	a.scope.Set(vault.ScopeTrash)
 	tt.Frame()
 	if err := tt.RightClick("GitHub"); err != nil {
 		t.Fatal(err)
@@ -113,11 +114,11 @@ func TestTrashAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.vault.Peek().byID("1").DeletedAt != nil {
+	if a.vault.Peek().ByID("1").DeletedAt != nil {
 		t.Error("restore left the item in the trash")
 	}
 	// Trash again, then delete for good through the confirm.
-	a.vault.Update(func(v vault) vault { return v.trash("1", true) })
+	a.vault.Update(func(v vault.Vault) vault.Vault { return v.Trash("1", true) })
 	tt.Frame()
 	if err := tt.RightClick("GitHub"); err != nil {
 		t.Fatal(err)
@@ -133,7 +134,7 @@ func TestTrashAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.vault.Peek().byID("1").ID != "" {
+	if a.vault.Peek().ByID("1").ID != "" {
 		t.Error("the item was not deleted")
 	}
 }
@@ -153,8 +154,8 @@ func TestFolderDialogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.vault.Peek().folderName("finance") != "Finance" {
-		t.Errorf("folders = %+v", a.vault.Peek().folders)
+	if a.vault.Peek().FolderName("finance") != "Finance" {
+		t.Errorf("folders = %+v", a.vault.Peek().Folders)
 	}
 	if !tt.HasText("Finance") {
 		t.Errorf("the new folder does not show: %q", tt.Texts())
@@ -174,8 +175,8 @@ func TestFolderDialogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.vault.Peek().folderName("finance") != "Bills" {
-		t.Errorf("folder name = %q", a.vault.Peek().folderName("finance"))
+	if a.vault.Peek().FolderName("finance") != "Bills" {
+		t.Errorf("folder name = %q", a.vault.Peek().FolderName("finance"))
 	}
 
 	if err := tt.RightClick("Bills"); err != nil {
@@ -189,7 +190,7 @@ func TestFolderDialogs(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.vault.Peek().folderName("finance") != "" {
+	if a.vault.Peek().FolderName("finance") != "" {
 		t.Error("the folder was not deleted")
 	}
 }
@@ -217,7 +218,7 @@ func TestFavoriteToggle(t *testing.T) {
 	}
 	tt.ClickAt(info.Bounds.Center())
 	tt.Frame()
-	if !a.vault.Peek().byID("5").Favorite {
+	if !a.vault.Peek().ByID("5").Favorite {
 		t.Fatal("the star did not add the item to favorites")
 	}
 	// The menu no longer holds the star: the list's context menu offers
@@ -241,7 +242,7 @@ func TestFavoriteToggle(t *testing.T) {
 	}
 	tt.ClickAt(info.Bounds.Center())
 	tt.Frame()
-	if a.vault.Peek().byID("5").Favorite {
+	if a.vault.Peek().ByID("5").Favorite {
 		t.Error("the star did not remove the item from favorites")
 	}
 
@@ -259,7 +260,7 @@ func TestFavoriteToggle(t *testing.T) {
 	if !found {
 		t.Fatalf("no row star for Alma: %q", tt.Texts())
 	}
-	if !a.vault.Peek().byID("5").Favorite {
+	if !a.vault.Peek().ByID("5").Favorite {
 		t.Error("the row's star did not toggle the favorite")
 	}
 }
@@ -284,20 +285,20 @@ func TestFolderHierarchy(t *testing.T) {
 	tt.Frame()
 
 	v := a.vault.Peek()
-	dev, ok := v.folderByPath("Work/Dev")
+	dev, ok := v.FolderByPath("Work/Dev")
 	if !ok {
-		t.Fatalf("Work/Dev was not added: %+v", v.folders)
+		t.Fatalf("Work/Dev was not added: %+v", v.Folders)
 	}
-	if _, ok := v.folderByPath("Work"); !ok {
-		t.Fatalf("the parent Work did not survive: %+v", v.folders)
+	if _, ok := v.FolderByPath("Work"); !ok {
+		t.Fatalf("the parent Work did not survive: %+v", v.Folders)
 	}
 	// The tree nests Dev under Work: the root holds Work only, and Work
 	// holds Dev.
-	roots := v.folderTree()
+	roots := v.FolderTree()
 	if len(roots) != 2 {
 		t.Fatalf("roots = %d, want Work and Personal: %+v", len(roots), roots)
 	}
-	var work folderNode
+	var work vault.FolderNode
 	for _, n := range roots {
 		if n.Folder.Name == "Work" {
 			work = n
@@ -328,10 +329,10 @@ func TestFolderHierarchy(t *testing.T) {
 
 	// Put an item in Work/Dev: choosing Work then shows it, as Work covers
 	// its subfolders.
-	a.vault.Update(func(v vault) vault {
-		c := v.byID("1")
+	a.vault.Update(func(v vault.Vault) vault.Vault {
+		c := v.ByID("1")
 		c.FolderID = dev.ID
-		return v.put(c)
+		return v.Put(c)
 	})
 	a.folder.Set("work")
 	tt.Frame()
@@ -348,18 +349,18 @@ func TestFolderHierarchy(t *testing.T) {
 	}
 
 	// Renaming Work to Job renames the subfolder too.
-	a.vault.Update(func(v vault) vault { return v.renameFolder("work", "Job") })
+	a.vault.Update(func(v vault.Vault) vault.Vault { return v.RenameFolder("work", "Job") })
 	tt.Frame()
 	v = a.vault.Peek()
-	if _, ok := v.folderByPath("Job"); !ok {
-		t.Errorf("Work was not renamed: %+v", v.folders)
+	if _, ok := v.FolderByPath("Job"); !ok {
+		t.Errorf("Work was not renamed: %+v", v.Folders)
 	}
-	if _, ok := v.folderByPath("Job/Dev"); !ok {
-		t.Errorf("the subfolder did not follow the rename: %+v", v.folders)
+	if _, ok := v.FolderByPath("Job/Dev"); !ok {
+		t.Errorf("the subfolder did not follow the rename: %+v", v.Folders)
 	}
 
 	// Deleting Job deletes Job/Dev; its items stay, unfiled.
-	f, _ := v.folderByID("work")
+	f, _ := v.FolderByID("work")
 	a.removeFolder(f)
 	tt.Frame()
 	if err := tt.Click("Delete"); err != nil {
@@ -367,10 +368,10 @@ func TestFolderHierarchy(t *testing.T) {
 	}
 	tt.Frame()
 	v = a.vault.Peek()
-	if len(v.folders) != 1 || v.folders[0].Name != "Personal" {
-		t.Errorf("folders after delete = %+v, want Personal only", v.folders)
+	if len(v.Folders) != 1 || v.Folders[0].Name != "Personal" {
+		t.Errorf("folders after delete = %+v, want Personal only", v.Folders)
 	}
-	if c := v.byID("1"); c.FolderID != "" {
+	if c := v.ByID("1"); c.FolderID != "" {
 		t.Errorf("the item kept folder %q", c.FolderID)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
@@ -401,11 +402,11 @@ func TestNewSubfolder(t *testing.T) {
 	}
 	tt.Frame()
 	v := a.vault.Peek()
-	if _, ok := v.folderByPath("Work/Client"); !ok {
-		t.Fatalf("Work/Client missing: %+v", v.folders)
+	if _, ok := v.FolderByPath("Work/Client"); !ok {
+		t.Fatalf("Work/Client missing: %+v", v.Folders)
 	}
-	if _, ok := v.folderByPath("Work/Client/Web"); !ok {
-		t.Fatalf("the \\ level was not made a level: %+v", v.folders)
+	if _, ok := v.FolderByPath("Work/Client/Web"); !ok {
+		t.Fatalf("the \\ level was not made a level: %+v", v.Folders)
 	}
 	if !tt.HasText("Web") {
 		t.Errorf("the new subfolder does not show: %q", tt.Texts())
@@ -450,11 +451,11 @@ func TestEditCustomFields(t *testing.T) {
 	}
 	tt.Frame()
 
-	c := a.vault.Peek().byID("5")
+	c := a.vault.Peek().ByID("5")
 	if len(c.Fields) != 1 || c.Fields[0].Name != "Account number" || c.Fields[0].Value != "A-1234" {
 		t.Fatalf("fields = %+v", c.Fields)
 	}
-	if c.Fields[0].Type != fieldText {
+	if c.Fields[0].Type != vault.FieldText {
 		t.Errorf("field type = %v, want text", c.Fields[0].Type)
 	}
 	if c.Reprompt != 1 {
@@ -488,7 +489,7 @@ func TestEditCustomFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	c = a.vault.Peek().byID("5")
+	c = a.vault.Peek().ByID("5")
 	if len(c.Fields) != 0 {
 		t.Errorf("fields after removing = %+v", c.Fields)
 	}
@@ -528,8 +529,8 @@ func TestHiddenCustomField(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	c := a.vault.Peek().byID("5")
-	if len(c.Fields) != 1 || c.Fields[0].Type != fieldHidden || c.Fields[0].Value != "4321" {
+	c := a.vault.Peek().ByID("5")
+	if len(c.Fields) != 1 || c.Fields[0].Type != vault.FieldHidden || c.Fields[0].Value != "4321" {
 		t.Fatalf("fields = %+v", c.Fields)
 	}
 }

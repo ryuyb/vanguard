@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -58,20 +59,20 @@ func TestFolderAndTypeFilter(t *testing.T) {
 	}
 
 	// A type narrows the folder, not replaces it.
-	a.kind.Set(typeLogin)
+	a.kind.Set(vault.TypeLogin)
 	tt.Frame()
 	shown := a.shown.Peek()
 	if len(shown) != 3 {
 		t.Fatalf("work's logins = %+v, want 3", shown)
 	}
 	for _, c := range shown {
-		if c.Type != typeLogin || c.FolderID != "work" {
+		if c.Type != vault.TypeLogin || c.FolderID != "work" {
 			t.Errorf("%q is not a work login", c.Name)
 		}
 	}
 
 	// The counts agree with what the list shows.
-	if got := a.vault.Peek().count(filter{Scope: scopeAll, Folder: "work", Type: typeLogin}); got != 3 {
+	if got := a.vault.Peek().Count(vault.Filter{Scope: vault.ScopeAll, Folder: "work", Type: vault.TypeLogin}); got != 3 {
 		t.Errorf("count = %d, want 3", got)
 	}
 
@@ -239,16 +240,16 @@ func TestNoteShowsOnce(t *testing.T) {
 // A filter's counts agree with the list it leaves: a badge and its items
 // tell the same number.
 func TestCount(t *testing.T) {
-	v := seededVault()
-	for _, f := range []filter{
-		{Scope: scopeAll},
-		{Scope: scopeAll, Type: typeLogin},
-		{Scope: scopeAll, Folder: "work"},
-		{Scope: scopeAll, Folder: "work", Type: typeLogin},
-		{Scope: scopeFavorites},
-		{Scope: scopeTrash},
+	v := vault.SeededVault()
+	for _, f := range []vault.Filter{
+		{Scope: vault.ScopeAll},
+		{Scope: vault.ScopeAll, Type: vault.TypeLogin},
+		{Scope: vault.ScopeAll, Folder: "work"},
+		{Scope: vault.ScopeAll, Folder: "work", Type: vault.TypeLogin},
+		{Scope: vault.ScopeFavorites},
+		{Scope: vault.ScopeTrash},
 	} {
-		if got, want := v.count(f), len(v.matching(f)); got != want {
+		if got, want := v.Count(f), len(v.Matching(f)); got != want {
 			t.Errorf("count(%+v) = %d, matching = %d", f, got, want)
 		}
 	}
@@ -256,19 +257,19 @@ func TestCount(t *testing.T) {
 
 // The trash holds what is deleted, and the sections leave it out.
 func TestTrash(t *testing.T) {
-	v := seededVault()
-	gone := v.ciphers[0]
-	when := day(2026, time.December, 1)
+	v := vault.SeededVault()
+	gone := v.Ciphers[0]
+	when := vault.Day(2026, time.December, 1)
 	gone.DeletedAt = &when
-	v.ciphers[0] = gone
+	v.Ciphers[0] = gone
 
-	if got := len(v.matching(filter{Scope: scopeAll})); got != len(v.ciphers)-1 {
-		t.Errorf("the vault shows %d ciphers, want %d", got, len(v.ciphers)-1)
+	if got := len(v.Matching(vault.Filter{Scope: vault.ScopeAll})); got != len(v.Ciphers)-1 {
+		t.Errorf("the vault shows %d ciphers, want %d", got, len(v.Ciphers)-1)
 	}
-	if got := len(v.matching(filter{Scope: scopeTrash})); got != 1 {
+	if got := len(v.Matching(vault.Filter{Scope: vault.ScopeTrash})); got != 1 {
 		t.Errorf("the trash holds %d ciphers, want 1", got)
 	}
-	if got := v.searchAll("github"); got != nil {
+	if got := v.SearchAll("github"); got != nil {
 		t.Errorf("the global search found a deleted cipher: %+v", got)
 	}
 }

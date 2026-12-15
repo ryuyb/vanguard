@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -19,17 +20,17 @@ var (
 
 // typeColor is the color of a type: its icon in the list and the detail
 // header, and the tint of its tile.
-func typeColor(t cipherType) s.Color {
+func typeColor(t vault.CipherType) s.Color {
 	switch t {
-	case typeLogin:
+	case vault.TypeLogin:
 		return s.Palette.Accent
-	case typeCard:
+	case vault.TypeCard:
 		return s.Palette.Warning
-	case typeIdentity:
+	case vault.TypeIdentity:
 		return s.Palette.Success
-	case typeSSHKey:
+	case vault.TypeSSHKey:
 		return sshKeyColor
-	case typeNote:
+	case vault.TypeNote:
 		return noteColor
 	}
 	return s.Palette.TextMuted
@@ -533,7 +534,7 @@ func (a *app) globalPanel(panel ui.Element) {
 			ui.Text("Use ↑ ↓ to move, Enter to open").Style(globalHintLine)
 		})
 		ui.Column().Style(s.Gap(1)).Children(func() {
-			ui.For(a.globalResults, func(c cipher) string { return c.ID }, func(c cipher) {
+			ui.For(a.globalResults, func(c vault.Cipher) string { return c.ID }, func(c vault.Cipher) {
 				cursor := func() int {
 					cur := a.globalCursor.Get()
 					if n := len(a.globalResults.Get()); cur >= n {
@@ -562,7 +563,7 @@ func (a *app) globalPanel(panel ui.Element) {
 					})
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 						ui.Text(c.Name).Style(globalResultName)
-						ui.Text(func() string { return c.describe(a.vault.Get()) }).Style(globalResultSub)
+						ui.Text(func() string { return vault.Describe(c, a.vault.Get()) }).Style(globalResultSub)
 					})
 				})
 			})
@@ -590,10 +591,10 @@ func (a *app) moveGlobal(delta int) {
 
 // globalChosen is the cipher the cursor is on, or the zero cipher when
 // there are no results.
-func (a *app) globalChosen() cipher {
+func (a *app) globalChosen() vault.Cipher {
 	res := a.globalResults.Peek()
 	if len(res) == 0 {
-		return cipher{}
+		return vault.Cipher{}
 	}
 	cur := a.globalCursor.Peek()
 	if cur >= len(res) {
@@ -603,7 +604,7 @@ func (a *app) globalChosen() cipher {
 }
 
 // chooseGlobal opens c and closes the search.
-func (a *app) chooseGlobal(c cipher) {
+func (a *app) chooseGlobal(c vault.Cipher) {
 	a.selected.Set(c.ID)
 	a.closeGlobal()
 }
@@ -688,8 +689,8 @@ func (a *app) rail() {
 			ui.Text("Vault").Style(railSectionText)
 			a.railButton("New item", plusSVG, a.newItem)
 		})
-		a.railEntry(scopeAll, "All items")
-		a.railEntry(scopeFavorites, "Favorites")
+		a.railEntry(vault.ScopeAll, "All items")
+		a.railEntry(vault.ScopeFavorites, "Favorites")
 		// The Folders section shows even while it is empty, so a new
 		// vault can make its first one.
 		ui.Row().Style(railSectionRow).Children(func() {
@@ -697,15 +698,15 @@ func (a *app) rail() {
 			a.railButton("New folder", plusSVG, a.newFolder)
 		})
 		ui.Column().Style(railTree).Children(func() {
-			ui.For(func() []folderNode { return a.vault.Get().folderTree() }, func(n folderNode) string {
+			ui.For(func() []vault.FolderNode { return a.vault.Get().FolderTree() }, func(n vault.FolderNode) string {
 				return n.Folder.ID
-			}, func(n folderNode) {
+			}, func(n vault.FolderNode) {
 				a.folderBranch(n)
 			})
 		})
 		ui.Box().Style(s.Grow(1), s.Basis(0))
 		ui.Divider().Style(s.Margin(0, 8, 6, 8))
-		a.railEntry(scopeTrash, "Trash")
+		a.railEntry(vault.ScopeTrash, "Trash")
 	})
 }
 
@@ -720,7 +721,7 @@ func (a *app) railButton(label string, icon *ui.SVG, do func()) {
 
 // railEntry is one section of the rail: its icon, its name, and how many
 // ciphers it holds with the type filter's choice.
-func (a *app) railEntry(sc scope, label string) {
+func (a *app) railEntry(sc vault.Scope, label string) {
 	chosen := func() bool {
 		return a.scope.Get() == sc && a.folder.Get() == ""
 	}
@@ -749,10 +750,10 @@ func (a *app) railEntry(sc scope, label string) {
 		// The count follows the type filter, and nothing else here reads a
 		// signal outside a binding.
 		ui.Show(func() bool {
-			return a.vault.Get().count(filter{Scope: sc, Type: a.kind.Get()}) > 0
+			return a.vault.Get().Count(vault.Filter{Scope: sc, Type: a.kind.Get()}) > 0
 		}, func() {
 			ui.Text(func() string {
-				return fmt.Sprint(a.vault.Get().count(filter{Scope: sc, Type: a.kind.Get()}))
+				return fmt.Sprint(a.vault.Get().Count(vault.Filter{Scope: sc, Type: a.kind.Get()}))
 			}).Style(s.Dynamic(func() s.Attr {
 				if chosen() {
 					return railCountOn
@@ -766,7 +767,7 @@ func (a *app) railEntry(sc scope, label string) {
 // folderBranch is one node of the rail's folder tree: the folder's row,
 // then its subfolders when it is open. A leaf has no chevron; a folder
 // with subfolders can be closed and opened without choosing it.
-func (a *app) folderBranch(n folderNode) {
+func (a *app) folderBranch(n vault.FolderNode) {
 	depth := strings.Count(n.Folder.Name, "/")
 	chosen := func() bool {
 		return a.folder.Get() == n.Folder.ID
@@ -793,9 +794,9 @@ func (a *app) folderBranch(n folderNode) {
 			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(
 				func() string {
 					if a.expanded.Has(n.Folder.ID) {
-						return "Collapse " + folderBase(n.Folder.Name)
+						return "Collapse " + vault.FolderBase(n.Folder.Name)
 					}
-					return "Expand " + folderBase(n.Folder.Name)
+					return "Expand " + vault.FolderBase(n.Folder.Name)
 				}).Focusable().OnClick(func() {
 				a.expanded.Toggle(n.Folder.ID)
 			}).Children(func() {
@@ -821,14 +822,14 @@ func (a *app) folderBranch(n folderNode) {
 			}
 			return s.Of(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 		}), s.NoShrink(true))
-		ui.Text(folderBase(n.Folder.Name)).Style(s.Dynamic(func() s.Attr {
+		ui.Text(vault.FolderBase(n.Folder.Name)).Style(s.Dynamic(func() s.Attr {
 			if chosen() {
 				return railLabelOn
 			}
 			return railLabel
 		}), s.Grow(1), s.SingleLine(true))
 		count := func() int {
-			return a.vault.Get().count(filter{
+			return a.vault.Get().Count(vault.Filter{
 				Scope: a.scope.Get(), Folder: n.Folder.ID, Type: a.kind.Get(),
 			})
 		}
@@ -845,7 +846,7 @@ func (a *app) folderBranch(n folderNode) {
 	if hasChildren {
 		ui.Show(func() bool { return a.expanded.Has(n.Folder.ID) }, func() {
 			ui.Column().Style(railTree).Children(func() {
-				ui.For(n.Children, func(c folderNode) string { return c.Folder.ID }, func(c folderNode) {
+				ui.For(n.Children, func(c vault.FolderNode) string { return c.Folder.ID }, func(c vault.FolderNode) {
 					a.folderBranch(c)
 				})
 			})
@@ -889,11 +890,11 @@ func (a *app) items() {
 // drop-down and shows every choice at once.
 func (a *app) typeChips() {
 	ui.Row().Style(chipTrack).Children(func() {
-		for _, t := range []cipherType{0, typeLogin, typeCard, typeNote, typeIdentity, typeSSHKey} {
+		for _, t := range []vault.CipherType{0, vault.TypeLogin, vault.TypeCard, vault.TypeNote, vault.TypeIdentity, vault.TypeSSHKey} {
 			t := t
 			name := "All types"
 			if t != 0 {
-				name = t.label()
+				name = t.Label()
 			}
 			chosen := func() bool { return a.kind.Get() == t }
 			ui.Box().Style(s.Dynamic(func() s.Attr {
@@ -916,14 +917,14 @@ func (a *app) typeChips() {
 // It reads its signals through Get, so a binding calling it follows them.
 func (a *app) where() string {
 	if id := a.folder.Get(); id != "" {
-		if name := a.vault.Get().folderName(id); name != "" {
+		if name := a.vault.Get().FolderName(id); name != "" {
 			return name
 		}
 	}
 	switch a.scope.Get() {
-	case scopeFavorites:
+	case vault.ScopeFavorites:
 		return "Favorites"
-	case scopeTrash:
+	case vault.ScopeTrash:
 		return "Trash"
 	}
 	return "All items"
@@ -935,12 +936,12 @@ func (a *app) itemList() {
 	ui.Box().Style(listBox).Children(func() {
 		found := func() bool { return len(a.shown.Get()) > 0 }
 		ui.Show(found, func() {
-			ui.List(a.shown, func(c cipher) string { return c.ID }, a.itemRow).
+			ui.List(a.shown, func(c vault.Cipher) string { return c.ID }, a.itemRow).
 				Select(a.selected).
-				RowLabel(func(c cipher) string { return c.Name }).
+				RowLabel(func(c vault.Cipher) string { return c.Name }).
 				RowStyle(s.Of(s.Padding(0), s.Radius(8))).
 				SelectionColor(s.Transparent).
-				OnActivate(func(c cipher) { a.editCipher(c) }).
+				OnActivate(func(c vault.Cipher) { a.editCipher(c) }).
 				Style(s.Grow(1), s.Background(s.Transparent))
 		})
 		ui.Show(func() bool { return !found() }, func() {
@@ -955,7 +956,7 @@ func (a *app) itemList() {
 // itemRow is one cipher in the list: its type's tinted tile, its name, and
 // the line under it. The row paints its own chosen look, so that hovering
 // it does not cover the tint.
-func (a *app) itemRow(c cipher, r ui.ListRow) {
+func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 	fg := typeColor(c.Type)
 	ui.Row().Group().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
@@ -970,7 +971,7 @@ func (a *app) itemRow(c cipher, r ui.ListRow) {
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 			ui.Text(c.Name).Style(rowName)
-			ui.Text(c.subtitle()).Style(rowSub)
+			ui.Text(c.Subtitle()).Style(rowSub)
 		})
 		// The row's star toggles the favorite: a click adds the item to
 		// favorites or takes it out without a menu in the way.
@@ -1005,9 +1006,9 @@ func (a *app) itemRow(c cipher, r ui.ListRow) {
 // one. The cipher changes under the pane as the choice moves, so ui.For
 // makes its fields anew for each, keyed by ID.
 func (a *app) detailPane() {
-	chosen := func() []cipher {
+	chosen := func() []vault.Cipher {
 		if c := a.chosenCipher.Get(); c.ID != "" {
-			return []cipher{c}
+			return []vault.Cipher{c}
 		}
 		return nil
 	}
@@ -1023,13 +1024,13 @@ func (a *app) detailPane() {
 				}).Style(mutedText)
 			})
 		})
-		ui.For(chosen, func(c cipher) string { return c.ID }, a.detailView)
+		ui.For(chosen, func(c vault.Cipher) string { return c.ID }, a.detailView)
 	})
 }
 
 // detailView is one cipher: its hero, a card per group of fields, and the
 // times it changed.
-func (a *app) detailView(c cipher) {
+func (a *app) detailView(c vault.Cipher) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		a.hero(c)
 		// The fields scroll; the hero stays over them, and the times under
@@ -1050,7 +1051,7 @@ func (a *app) detailView(c cipher) {
 }
 
 // hero is the cipher's icon and name, with its kind and folder under them.
-func (a *app) hero(c cipher) {
+func (a *app) hero(c vault.Cipher) {
 	fg := typeColor(c.Type)
 	ui.Row().Style(hero).Children(func() {
 		ui.Box().Style(heroTile, s.Background(fg.Alpha(0.13))).Children(func() {
@@ -1058,7 +1059,7 @@ func (a *app) hero(c cipher) {
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(heroTitle, s.SingleLine(true))
-			ui.Text(func() string { return c.describe(a.vault.Get()) }).Style(heroSub, s.SingleLine(true))
+			ui.Text(func() string { return vault.Describe(c, a.vault.Get()) }).Style(heroSub, s.SingleLine(true))
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			a.favButton(c)
@@ -1075,7 +1076,7 @@ func (a *app) hero(c cipher) {
 // favButton is the hero's star: a click adds the item to favorites or
 // takes it out, without a menu in the way. Its fill says which state it is
 // in, and the item moves to the top of its section as it changes.
-func (a *app) favButton(c cipher) {
+func (a *app) favButton(c vault.Cipher) {
 	ui.Box().Style(s.Dynamic(func() s.Attr {
 		if c.Favorite {
 			return favButtonOn
@@ -1106,8 +1107,8 @@ func (a *app) favButton(c cipher) {
 // itemMenu is the item's actions, shared by the hero's ⋯ button and the
 // list's context menu. The star is the hero's own button and the list's
 // star mark, so the menu does not repeat it.
-func (a *app) itemMenu(c cipher, m *ui.Menu) {
-	if c.deleted() {
+func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
+	if c.Deleted() {
 		m.Item("Restore").OnClick(func() { a.trashCipher(c, false) })
 		m.Separator()
 		m.Item("Delete permanently").Danger().OnClick(func() { a.deleteForever(c) })
@@ -1118,7 +1119,7 @@ func (a *app) itemMenu(c cipher, m *ui.Menu) {
 	m.Item("Move to trash").Danger().OnClick(func() { a.trashCipher(c, true) })
 }
 
-func (a *app) actionMenu(c cipher) {
+func (a *app) actionMenu(c vault.Cipher) {
 	ui.Box().Style(actionButton, s.NoShrink(true)).Tooltip("More actions").Label("More actions").
 		Role(ui.RoleButton).Focusable().
 		PopoverMenuButton(func(m *ui.Menu) {
@@ -1133,7 +1134,7 @@ func (a *app) actionMenu(c cipher) {
 // fieldCard is the cipher's own fields, in the bordered card. It holds the
 // first group of every type: the credentials of a login, the numbers of a
 // card, the name of an identity, the key of an SSH key.
-func (a *app) fieldCard(c cipher) {
+func (a *app) fieldCard(c vault.Cipher) {
 	rows := a.cardRows(c)
 	if len(rows) == 0 {
 		return
@@ -1185,7 +1186,7 @@ func (a *app) card(rows []detailRow) {
 // looseFields are the cipher's other fields, under the first card: its
 // websites, its custom fields, and its notes. Each group of rows is a card
 // of its own, rows of the same group sharing one.
-func (a *app) looseFields(c cipher) {
+func (a *app) looseFields(c vault.Cipher) {
 	var group string
 	var run []detailRow
 	flush := func() {
@@ -1207,7 +1208,7 @@ func (a *app) looseFields(c cipher) {
 }
 
 // meta is the times of the cipher, centered under its fields.
-func (a *app) meta(c cipher) {
+func (a *app) meta(c vault.Cipher) {
 	ui.Text(func() string {
 		parts := []string{
 			"Edited " + stamp(c.UpdatedAt),
@@ -1234,16 +1235,6 @@ func stamp(t time.Time) string {
 		return "—"
 	}
 	return t.Format("Jan 2, 2006")
-}
-
-// describe names what the cipher is: its type, and its folder, as the
-// header under its name says.
-func (c cipher) describe(v vault) string {
-	kind := c.Type.noun()
-	if name := v.folderName(c.FolderID); name != "" {
-		return kind + " · " + name
-	}
-	return kind
 }
 
 // masked is a secret as dots, of the same length. Repeat counts runes, so a

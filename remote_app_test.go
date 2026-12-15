@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo/ui"
 
@@ -370,7 +371,7 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	a.ctx = nil
 	// Sync once: the fake server starts empty, so the seeded vault is
 	// replaced by its answer.
-	a.applySyncedVault(vault{})
+	a.applySyncedVault(vault.Vault{})
 	tt := ui.NewTester(a.view, 1080, 680)
 	// New item goes to the server and lands in the vault.
 	if err := tt.Click("New item"); err != nil {
@@ -385,9 +386,9 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, tt, func() bool { return len(a.vault.Peek().ciphers) == 1 })
+	waitFor(t, tt, func() bool { return len(a.vault.Peek().Ciphers) == 1 })
 	tt.Frame()
-	c := a.vault.Peek().ciphers[0]
+	c := a.vault.Peek().Ciphers[0]
 	if c.Name != "Remote Login" || c.Login.Username != "me@x.com" || c.Login.Password != "secret" {
 		t.Fatalf("stored cipher = %+v login=%+v", c, c.Login)
 	}
@@ -400,9 +401,9 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 
 	// Favorite goes through the partial endpoint.
 	a.toggleFavorite(c)
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).Favorite })
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).Favorite })
 	tt.Frame()
-	if !a.vault.Peek().byID(c.ID).Favorite {
+	if !a.vault.Peek().ByID(c.ID).Favorite {
 		t.Error("the favorite did not stick")
 	}
 
@@ -414,17 +415,17 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, tt, func() bool { return len(a.vault.Peek().folders) == 2 })
+	waitFor(t, tt, func() bool { return len(a.vault.Peek().Folders) == 2 })
 	tt.Frame()
-	if _, ok := a.vault.Peek().folderByPath("Remote"); !ok {
-		t.Errorf("the parent folder was not made: %+v", a.vault.Peek().folders)
+	if _, ok := a.vault.Peek().FolderByPath("Remote"); !ok {
+		t.Errorf("the parent folder was not made: %+v", a.vault.Peek().Folders)
 	}
-	if _, ok := a.vault.Peek().folderByPath("Remote/Dev"); !ok {
-		t.Errorf("the nested folder was not made: %+v", a.vault.Peek().folders)
+	if _, ok := a.vault.Peek().FolderByPath("Remote/Dev"); !ok {
+		t.Errorf("the nested folder was not made: %+v", a.vault.Peek().Folders)
 	}
 
 	// Edit: rename the item, saved to the server.
-	a.editCipher(a.vault.Peek().byID(c.ID))
+	a.editCipher(a.vault.Peek().ByID(c.ID))
 	tt.Frame()
 	clickLabel(t, tt, "Name")
 	tt.Key(ui.Cmd, ui.KeyA)
@@ -432,29 +433,29 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	if err := tt.Click("Save"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).Name == "Remote Renamed" })
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).Name == "Remote Renamed" })
 	tt.Frame()
-	if got := a.vault.Peek().byID(c.ID).Name; got != "Remote Renamed" {
+	if got := a.vault.Peek().ByID(c.ID).Name; got != "Remote Renamed" {
 		t.Fatalf("name = %q after edit", got)
 	}
 
 	// Trash, then restore, then delete for good.
-	a.trashCipher(a.vault.Peek().byID(c.ID), true)
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).DeletedAt != nil })
-	a.trashCipher(a.vault.Peek().byID(c.ID), false)
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).DeletedAt == nil })
-	if a.vault.Peek().byID(c.ID).ID == "" {
+	a.trashCipher(a.vault.Peek().ByID(c.ID), true)
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).DeletedAt != nil })
+	a.trashCipher(a.vault.Peek().ByID(c.ID), false)
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).DeletedAt == nil })
+	if a.vault.Peek().ByID(c.ID).ID == "" {
 		t.Fatal("the item vanished on restore")
 	}
 
 	// Delete permanently.
-	a.deleteForever(a.vault.Peek().byID(c.ID))
+	a.deleteForever(a.vault.Peek().ByID(c.ID))
 	tt.Frame()
 	if err := tt.Click("Delete"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID(c.ID).ID == "" })
-	if a.vault.Peek().byID(c.ID).ID != "" {
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID(c.ID).ID == "" })
+	if a.vault.Peek().ByID(c.ID).ID != "" {
 		t.Fatal("the item was not deleted")
 	}
 }
@@ -573,7 +574,7 @@ func TestPushTriggersSync(t *testing.T) {
 	a.session.userID = f.userID
 	a.ctx = nil
 	a.screen.Set(screenVault)
-	a.applySyncedVault(vault{})
+	a.applySyncedVault(vault.Vault{})
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	// Another device creates a cipher: the server's vault changes, and a
@@ -590,9 +591,9 @@ func TestPushTriggersSync(t *testing.T) {
 	// The event's handler calls scheduleSync, which with ctx nil runs the
 	// sync at once.
 	a.scheduleSync()
-	waitFor(t, tt, func() bool { return a.vault.Peek().byID("pushed-1").ID != "" })
+	waitFor(t, tt, func() bool { return a.vault.Peek().ByID("pushed-1").ID != "" })
 	tt.Frame()
-	if got := a.vault.Peek().byID("pushed-1").Name; got != "Pushed Login" {
+	if got := a.vault.Peek().ByID("pushed-1").Name; got != "Pushed Login" {
 		t.Fatalf("pushed cipher name = %q", got)
 	}
 	if !tt.HasText("Pushed Login") {

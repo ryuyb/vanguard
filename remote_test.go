@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 	"time"
+	"vanguard/internal/vault"
 )
 
 // The integration tests below run against a real Vaultwarden server when
@@ -37,7 +38,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sync: %v", err)
 	}
-	t.Logf("synced %d ciphers, %d folders", len(v.ciphers), len(v.folders))
+	t.Logf("synced %d ciphers, %d folders", len(v.Ciphers), len(v.Folders))
 
 	// Folder round trip.
 	f, err := sess.createFolder(ctx, "Vanguard/E2E Test")
@@ -52,22 +53,22 @@ func TestRemoteRoundTrip(t *testing.T) {
 
 	// Cipher create + read back.
 	rev := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	uriMatchExact := matchExact
-	c := cipher{
-		Type: typeLogin, Name: "E2E Login", FolderID: f.ID, Favorite: true, Reprompt: 1,
+	uriMatchExact := vault.MatchExact
+	c := vault.Cipher{
+		Type: vault.TypeLogin, Name: "E2E Login", FolderID: f.ID, Favorite: true, Reprompt: 1,
 		Notes: "note text",
-		Login: &login{
+		Login: &vault.Login{
 			Username: "u@example.com", Password: "p@ss w0rd", TOTP: "JBSWY3DPEHPK3PXP",
 			PasswordRevisionDate: rev,
-			URIs: []loginURI{
+			URIs: []vault.LoginURI{
 				{URI: "https://example.com", Match: &uriMatchExact},
 				{URI: "https://example.org"},
 			},
 		},
-		Fields: []field{
-			{Name: "Recovery", Value: "yes", Type: fieldText},
-			{Name: "PIN", Value: "1234", Type: fieldHidden},
-			{Name: "Agree", Value: "true", Type: fieldBoolean},
+		Fields: []vault.Field{
+			{Name: "Recovery", Value: "yes", Type: vault.FieldText},
+			{Name: "PIN", Value: "1234", Type: vault.FieldHidden},
+			{Name: "Agree", Value: "true", Type: vault.FieldBoolean},
 		},
 	}
 	stored, err := sess.createCipher(ctx, c)
@@ -79,10 +80,10 @@ func TestRemoteRoundTrip(t *testing.T) {
 		stored.Login.Password != c.Login.Password || stored.Login.TOTP != c.Login.TOTP {
 		t.Fatalf("stored = %+v login=%+v", stored, stored.Login)
 	}
-	if len(stored.Login.URIs) != 2 || stored.Login.URIs[0].Match == nil || *stored.Login.URIs[0].Match != matchExact {
+	if len(stored.Login.URIs) != 2 || stored.Login.URIs[0].Match == nil || *stored.Login.URIs[0].Match != vault.MatchExact {
 		t.Fatalf("uris = %+v", stored.Login.URIs)
 	}
-	if len(stored.Fields) != 3 || stored.Fields[1].Type != fieldHidden || stored.Fields[2].Type != fieldBoolean {
+	if len(stored.Fields) != 3 || stored.Fields[1].Type != vault.FieldHidden || stored.Fields[2].Type != vault.FieldBoolean {
 		t.Fatalf("fields = %+v", stored.Fields)
 	}
 	if !stored.Favorite || stored.Reprompt != 1 || stored.FolderID != f.ID {
@@ -119,7 +120,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sync after trash: %v", err)
 	}
-	if got := v.byID(stored.ID); got.DeletedAt == nil {
+	if got := v.ByID(stored.ID); got.DeletedAt == nil {
 		t.Fatalf("cipher not in trash after trash")
 	}
 	if err := sess.trashCipher(ctx, stored.ID, false); err != nil {
@@ -129,7 +130,7 @@ func TestRemoteRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sync after restore: %v", err)
 	}
-	if got := v.byID(stored.ID); got.DeletedAt != nil {
+	if got := v.ByID(stored.ID); got.DeletedAt != nil {
 		t.Fatalf("cipher still trashed after restore")
 	}
 

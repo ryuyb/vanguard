@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"vanguard/internal/vault"
 
 	"vanguard/internal/crypto"
 )
@@ -234,10 +235,10 @@ const minimumPBKDF2 = 600000
 
 // sync pulls the vault from the server and replaces the app's vault with
 // it: folders and ciphers decrypted with the session's user key.
-func (s *session) sync(ctx context.Context) (vault, error) {
+func (s *session) sync(ctx context.Context) (vault.Vault, error) {
 	resp, err := s.api.sync(ctx)
 	if err != nil {
-		return vault{}, err
+		return vault.Vault{}, err
 	}
 	if s.userID == "" {
 		s.userID = resp.Profile.ID
@@ -250,50 +251,50 @@ func (s *session) sync(ctx context.Context) (vault, error) {
 	}
 	folders, err := s.decryptFolders(resp.Folders)
 	if err != nil {
-		return vault{}, err
+		return vault.Vault{}, err
 	}
 	ciphers, err := s.decryptCiphers(resp.Ciphers)
 	if err != nil {
-		return vault{}, err
+		return vault.Vault{}, err
 	}
-	return vault{ciphers: ciphers, folders: folders}, nil
+	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
 }
 
 /* cipher and folder requests: the server answers with the stored object,
    which the session decrypts back into the vault's shape */
 
-func (s *session) createCipher(ctx context.Context, c cipher) (cipher, error) {
+func (s *session) createCipher(ctx context.Context, c vault.Cipher) (vault.Cipher, error) {
 	body, err := s.encryptCipher(c)
 	if err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	var w wireCipher
 	if err := s.api.do(ctx, "POST", s.api.ep.API+"/ciphers", body, nil, &w); err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	return s.decryptCipher(w)
 }
 
-func (s *session) updateCipher(ctx context.Context, c cipher) (cipher, error) {
+func (s *session) updateCipher(ctx context.Context, c vault.Cipher) (vault.Cipher, error) {
 	body, err := s.encryptCipher(c)
 	if err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	var w wireCipher
 	if err := s.api.do(ctx, "PUT", s.api.ep.API+"/ciphers/"+c.ID, body, nil, &w); err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	return s.decryptCipher(w)
 }
 
-func (s *session) partialCipher(ctx context.Context, id, folderID string, favorite bool) (cipher, error) {
+func (s *session) partialCipher(ctx context.Context, id, folderID string, favorite bool) (vault.Cipher, error) {
 	body := map[string]any{"folderId": folderID, "favorite": favorite}
 	if folderID == "" {
 		body["folderId"] = nil
 	}
 	var w wireCipher
 	if err := s.api.do(ctx, "PUT", s.api.ep.API+"/ciphers/"+id+"/partial", body, nil, &w); err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	return s.decryptCipher(w)
 }
@@ -309,36 +310,36 @@ func (s *session) deleteCipher(ctx context.Context, id string) error {
 	return s.api.do(ctx, "DELETE", s.api.ep.API+"/ciphers/"+id, nil, nil, nil)
 }
 
-func (s *session) createFolder(ctx context.Context, name string) (folder, error) {
+func (s *session) createFolder(ctx context.Context, name string) (vault.Folder, error) {
 	enc, err := s.enc(name)
 	if err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
 	var w wireFolder
 	if err := s.api.do(ctx, "POST", s.api.ep.API+"/folders", map[string]any{"name": enc}, nil, &w); err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
 	decoded, err := s.dec(w.Name)
 	if err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
-	return folder{ID: w.ID, Name: decoded}, nil
+	return vault.Folder{ID: w.ID, Name: decoded}, nil
 }
 
-func (s *session) updateFolder(ctx context.Context, id, name string) (folder, error) {
+func (s *session) updateFolder(ctx context.Context, id, name string) (vault.Folder, error) {
 	enc, err := s.enc(name)
 	if err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
 	var w wireFolder
 	if err := s.api.do(ctx, "PUT", s.api.ep.API+"/folders/"+id, map[string]any{"name": enc}, nil, &w); err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
 	decoded, err := s.dec(w.Name)
 	if err != nil {
-		return folder{}, err
+		return vault.Folder{}, err
 	}
-	return folder{ID: w.ID, Name: decoded}, nil
+	return vault.Folder{ID: w.ID, Name: decoded}, nil
 }
 
 func (s *session) deleteFolder(ctx context.Context, id string) error {
@@ -357,14 +358,14 @@ func (s *session) updateProfile(ctx context.Context, name string) error {
 
 // decodeSync returns the vault a sync response describes, decoded with the
 // session's user key.
-func decodeSync(resp *syncResponse, s *session) (vault, error) {
+func decodeSync(resp *syncResponse, s *session) (vault.Vault, error) {
 	folders, err := s.decryptFolders(resp.Folders)
 	if err != nil {
-		return vault{}, err
+		return vault.Vault{}, err
 	}
 	ciphers, err := s.decryptCiphers(resp.Ciphers)
 	if err != nil {
-		return vault{}, err
+		return vault.Vault{}, err
 	}
-	return vault{ciphers: ciphers, folders: folders}, nil
+	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
 }

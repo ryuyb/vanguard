@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"time"
+	"vanguard/internal/vault"
 
 	"vanguard/internal/crypto"
 )
@@ -167,14 +168,14 @@ func (s *session) encPtr(v string, keepEmpty bool) (*string, error) {
 
 // decryptFolders turns the wire folders into the vault's: names are
 // decrypted, and a folder whose name cannot be decrypted is left out.
-func (s *session) decryptFolders(wires []wireFolder) ([]folder, error) {
-	out := make([]folder, 0, len(wires))
+func (s *session) decryptFolders(wires []wireFolder) ([]vault.Folder, error) {
+	out := make([]vault.Folder, 0, len(wires))
 	for _, w := range wires {
 		name, err := s.dec(w.Name)
 		if err != nil {
 			return nil, fmt.Errorf("folder %s: %w", w.ID, err)
 		}
-		out = append(out, folder{ID: w.ID, Name: name})
+		out = append(out, vault.Folder{ID: w.ID, Name: name})
 	}
 	return out, nil
 }
@@ -183,8 +184,8 @@ func (s *session) decryptFolders(wires []wireFolder) ([]folder, error) {
 // belong to an organization cannot be decrypted without the organization's
 // key, so they are skipped; a cipher whose content fails to decrypt is
 // reported as an error rather than shown as garbage.
-func (s *session) decryptCiphers(wires []wireCipher) ([]cipher, error) {
-	out := make([]cipher, 0, len(wires))
+func (s *session) decryptCiphers(wires []wireCipher) ([]vault.Cipher, error) {
+	out := make([]vault.Cipher, 0, len(wires))
 	for _, w := range wires {
 		if w.OrganizationID != nil && *w.OrganizationID != "" {
 			continue
@@ -198,10 +199,10 @@ func (s *session) decryptCiphers(wires []wireCipher) ([]cipher, error) {
 	return out, nil
 }
 
-func (s *session) decryptCipher(w wireCipher) (cipher, error) {
-	c := cipher{
+func (s *session) decryptCipher(w wireCipher) (vault.Cipher, error) {
+	c := vault.Cipher{
 		ID:        w.ID,
-		Type:      cipherType(w.Type),
+		Type:      vault.CipherType(w.Type),
 		Favorite:  w.Favorite,
 		Reprompt:  w.Reprompt,
 		CreatedAt: parseWireTime(w.CreationDate),
@@ -210,52 +211,52 @@ func (s *session) decryptCipher(w wireCipher) (cipher, error) {
 	}
 	name, err := s.dec(w.Name)
 	if err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	c.Name = name
 	if c.Notes, err = s.decOpt(w.Notes); err != nil {
-		return cipher{}, err
+		return vault.Cipher{}, err
 	}
 	if w.DeletedDate != nil && *w.DeletedDate != "" {
 		t := parseWireTime(*w.DeletedDate)
 		c.DeletedAt = &t
 	}
 	if len(w.PasswordHistory) > 0 && string(w.PasswordHistory) != "null" {
-		c.passwordHistory = append(json.RawMessage(nil), w.PasswordHistory...)
+		c.PasswordHistory = append(json.RawMessage(nil), w.PasswordHistory...)
 	}
 	if len(w.Fields) > 0 {
-		c.Fields = make([]field, 0, len(w.Fields))
+		c.Fields = make([]vault.Field, 0, len(w.Fields))
 		for _, f := range w.Fields {
 			fn, err := s.dec(f.Name)
 			if err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			fv, err := s.decOpt(f.Value)
 			if err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
-			ft := fieldText
+			ft := vault.FieldText
 			switch f.Type {
 			case 1:
-				ft = fieldHidden
+				ft = vault.FieldHidden
 			case 2:
-				ft = fieldBoolean
+				ft = vault.FieldBoolean
 			}
-			c.Fields = append(c.Fields, field{Name: fn, Value: fv, Type: ft})
+			c.Fields = append(c.Fields, vault.Field{Name: fn, Value: fv, Type: ft})
 		}
 	}
 	switch c.Type {
-	case typeLogin:
+	case vault.TypeLogin:
 		if w.Login != nil {
-			l := &login{}
+			l := &vault.Login{}
 			if l.Username, err = s.dec(w.Login.Username); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if l.Password, err = s.dec(w.Login.Password); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if l.TOTP, err = s.decOpt(w.Login.Totp); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if w.Login.PasswordRevisionDate != nil {
 				l.PasswordRevisionDate = parseWireTime(*w.Login.PasswordRevisionDate)
@@ -263,21 +264,21 @@ func (s *session) decryptCipher(w wireCipher) (cipher, error) {
 			for _, u := range w.Login.URIs {
 				uri, err := s.dec(u.URI)
 				if err != nil {
-					return cipher{}, err
+					return vault.Cipher{}, err
 				}
-				lu := loginURI{URI: uri}
+				lu := vault.LoginURI{URI: uri}
 				if u.Match != nil {
-					m := uriMatch(*u.Match)
+					m := vault.URIMatch(*u.Match)
 					lu.Match = &m
 				}
 				l.URIs = append(l.URIs, lu)
 			}
 			if len(w.Login.Fido2Credentials) > 0 && string(w.Login.Fido2Credentials) != "null" {
-				l.fido2 = append(json.RawMessage(nil), w.Login.Fido2Credentials...)
+				l.Fido2 = append(json.RawMessage(nil), w.Login.Fido2Credentials...)
 				var passkeys []wireFido2
 				if json.Unmarshal(w.Login.Fido2Credentials, &passkeys) == nil {
 					for _, p := range passkeys {
-						l.Passkeys = append(l.Passkeys, passkey{
+						l.Passkeys = append(l.Passkeys, vault.Passkey{
 							RpID:      p.RpID,
 							UserName:  p.UserName,
 							CreatedAt: parseWireTime(p.CreationDate),
@@ -287,32 +288,32 @@ func (s *session) decryptCipher(w wireCipher) (cipher, error) {
 			}
 			c.Login = l
 		}
-	case typeCard:
+	case vault.TypeCard:
 		if w.Card != nil {
-			k := &card{}
+			k := &vault.Card{}
 			if k.CardholderName, err = s.dec(w.Card.CardholderName); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if k.Brand, err = s.dec(w.Card.Brand); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if k.Number, err = s.dec(w.Card.Number); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if k.ExpMonth, err = s.dec(w.Card.ExpMonth); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if k.ExpYear, err = s.dec(w.Card.ExpYear); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if k.Code, err = s.dec(w.Card.Code); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			c.Card = k
 		}
-	case typeIdentity:
+	case vault.TypeIdentity:
 		if w.Identity != nil {
-			i := &identity{}
+			i := &vault.Identity{}
 			for _, pair := range []struct {
 				dst *string
 				src string
@@ -329,23 +330,23 @@ func (s *session) decryptCipher(w wireCipher) (cipher, error) {
 			} {
 				v, err := s.dec(pair.src)
 				if err != nil {
-					return cipher{}, err
+					return vault.Cipher{}, err
 				}
 				*pair.dst = v
 			}
 			c.Identity = i
 		}
-	case typeSSHKey:
+	case vault.TypeSSHKey:
 		if w.SSHKey != nil {
-			sk := &sshKey{}
+			sk := &vault.SSHKey{}
 			if sk.PrivateKey, err = s.dec(w.SSHKey.PrivateKey); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if sk.PublicKey, err = s.dec(w.SSHKey.PublicKey); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			if sk.KeyFingerprint, err = s.dec(w.SSHKey.KeyFingerprint); err != nil {
-				return cipher{}, err
+				return vault.Cipher{}, err
 			}
 			c.SSHKey = sk
 		}
@@ -356,9 +357,9 @@ func (s *session) decryptCipher(w wireCipher) (cipher, error) {
 // encryptCipher builds the JSON body the server stores: the common fields
 // encrypted, and the type's own object encrypted under its key ("login",
 // "card", "identity", "sshKey", "secureNote").
-func (s *session) encryptCipher(c cipher) (map[string]any, error) {
+func (s *session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if c.Type == 0 {
-		c.Type = typeLogin
+		c.Type = vault.TypeLogin
 	}
 	name, err := s.enc(c.Name)
 	if err != nil {
@@ -405,23 +406,23 @@ func (s *session) encryptCipher(c cipher) (map[string]any, error) {
 			}
 			ft := 0
 			switch f.Type {
-			case fieldHidden:
+			case vault.FieldHidden:
 				ft = 1
-			case fieldBoolean:
+			case vault.FieldBoolean:
 				ft = 2
 			}
 			fields = append(fields, map[string]any{"name": fn, "value": *fv, "type": ft})
 		}
 		body["fields"] = fields
 	}
-	if len(c.passwordHistory) > 0 {
-		body["passwordHistory"] = json.RawMessage(c.passwordHistory)
+	if len(c.PasswordHistory) > 0 {
+		body["passwordHistory"] = json.RawMessage(c.PasswordHistory)
 	}
 	switch c.Type {
-	case typeLogin:
+	case vault.TypeLogin:
 		l := c.Login
 		if l == nil {
-			l = &login{}
+			l = &vault.Login{}
 		}
 		username, err := s.enc(l.Username)
 		if err != nil {
@@ -459,16 +460,16 @@ func (s *session) encryptCipher(c cipher) (map[string]any, error) {
 			uris = append(uris, m)
 		}
 		data["uris"] = uris
-		if len(l.fido2) > 0 {
-			data["fido2Credentials"] = json.RawMessage(l.fido2)
+		if len(l.Fido2) > 0 {
+			data["fido2Credentials"] = json.RawMessage(l.Fido2)
 		}
 		body["login"] = data
-	case typeNote:
+	case vault.TypeNote:
 		body["secureNote"] = map[string]any{"type": 0}
-	case typeCard:
+	case vault.TypeCard:
 		k := c.Card
 		if k == nil {
-			k = &card{}
+			k = &vault.Card{}
 		}
 		data := map[string]any{}
 		for _, pair := range []struct {
@@ -485,10 +486,10 @@ func (s *session) encryptCipher(c cipher) (map[string]any, error) {
 			data[pair.key] = enc
 		}
 		body["card"] = data
-	case typeIdentity:
+	case vault.TypeIdentity:
 		i := c.Identity
 		if i == nil {
-			i = &identity{}
+			i = &vault.Identity{}
 		}
 		data := map[string]any{}
 		for _, pair := range []struct {
@@ -509,10 +510,10 @@ func (s *session) encryptCipher(c cipher) (map[string]any, error) {
 			data[pair.key] = enc
 		}
 		body["identity"] = data
-	case typeSSHKey:
+	case vault.TypeSSHKey:
 		sk := c.SSHKey
 		if sk == nil {
-			sk = &sshKey{}
+			sk = &vault.SSHKey{}
 		}
 		data := map[string]any{}
 		for _, pair := range []struct {
@@ -536,10 +537,10 @@ func (s *session) encryptCipher(c cipher) (map[string]any, error) {
 
 // uriMatchFromWire maps the server's number to the app's match, nil for
 // the default.
-func uriMatchFromWire(m *int) *uriMatch {
+func uriMatchFromWire(m *int) *vault.URIMatch {
 	if m == nil {
 		return nil
 	}
-	v := uriMatch(*m)
+	v := vault.URIMatch(*m)
 	return &v
 }
