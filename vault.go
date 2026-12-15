@@ -2,8 +2,10 @@ package main
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // cipherType is what a cipher holds, as Bitwarden numbers it: the one field
@@ -212,8 +214,10 @@ type filter struct {
 	Query  string
 }
 
-// keeps reports whether the filter shows c.
-func (f filter) keeps(c cipher) bool {
+// keeps reports whether the filter shows c. folders is the filter's folder
+// and the folders under it (vault.folderSet): a folder's choice shows what
+// its subfolders hold too.
+func (f filter) keeps(c cipher, folders map[string]bool) bool {
 	switch f.Scope {
 	case scopeFavorites:
 		if !c.Favorite || c.DeletedAt != nil {
@@ -228,7 +232,7 @@ func (f filter) keeps(c cipher) bool {
 			return false
 		}
 	}
-	if f.Folder != "" && c.FolderID != f.Folder {
+	if f.Folder != "" && !folders[c.FolderID] {
 		return false
 	}
 	if f.Type != 0 && c.Type != f.Type {
@@ -291,14 +295,137 @@ type vault struct {
 	folders []folder
 }
 
-// folderName is the name of a folder, for the detail header.
-func (v vault) folderName(id string) string {
+// folderByID returns the folder with id and whether there is one.
+func (v vault) folderByID(id string) (folder, bool) {
 	for _, f := range v.folders {
 		if f.ID == id {
-			return f.Name
+			return f, true
 		}
 	}
+	return folder{}, false
+}
+
+// folderName is the name of a folder, for the detail header: its path, as
+// Vaultwarden stores a folder's levels in the name itself.
+func (v vault) folderName(id string) string {
+	if f, ok := v.folderByID(id); ok {
+		return f.Name
+	}
 	return ""
+}
+
+// folderSet returns the folder IDs that a folder choice at id covers: the
+// folder itself and every folder under it, as choosing Work shows what is
+// in Work/Dev too. A choice that names no folder covers itself alone.
+func (v vault) folderSet(id string) map[string]bool {
+	out := map[string]bool{}
+	if id == "" {
+		return out
+	}
+	root, ok := v.folderByID(id)
+	if !ok {
+		out[id] = true
+		return out
+	}
+	prefix := root.Name
+	for _, f := range v.folders {
+		if f.ID == id || f.Name == prefix || strings.HasPrefix(f.Name, prefix+"/") {
+			out[f.ID] = true
+		}
+	}
+	return out
+}
+
+// folderTree is the vault's folders as a tree: the levels come from the
+// slashes in each folder's name, top-level folders first, each level
+// sorted by name.
+func (v vault) folderTree() []folderNode {
+	byPath := make(map[string]folder, len(v.folders))
+	for _, f := range v.folders {
+		byPath[f.Name] = f
+	}
+	children := map[string][]folder{}
+	for _, f := range v.folders {
+		parent := folderParent(f.Name)
+		if parent != "" {
+			if _, ok := byPath[parent]; !ok {
+				// A name whose parent is missing shows at the top level.
+				parent = ""
+			}
+		}
+		children[parent] = append(children[parent], f)
+	}
+	var build func(path string) []folderNode
+	build = func(path string) []folderNode {
+		kids := slices.Clone(children[path])
+		slices.SortFunc(kids, func(a, b folder) int {
+			return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		})
+		out := make([]folderNode, len(kids))
+		for i, f := range kids {
+			out[i] = folderNode{Folder: f, Children: build(f.Name)}
+		}
+		return out
+	}
+	return build("")
+}
+
+// folderNode is one folder in the rail's tree, with the folders under it.
+type folderNode struct {
+	Folder   folder
+	Children []folderNode
+}
+
+// folderBase is the folder's own name: the last level of its path.
+func folderBase(name string) string {
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		return name[i+1:]
+	}
+	return name
+}
+
+// folderParent is the path of a folder's parent, or "" for a top-level
+// folder.
+func folderParent(name string) string {
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		return name[:i]
+	}
+	return ""
+}
+
+// folderSegments splits a folder name into its levels: a forward or a back
+// slash separates them, as Vaultwarden stores them, and spaces around a
+// level are trimmed. Empty levels are dropped.
+func folderSegments(name string) []string {
+	name = strings.ReplaceAll(name, "\\", "/")
+	var out []string
+	for _, part := range strings.Split(name, "/") {
+		if p := strings.TrimSpace(part); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// folderPath normalizes a folder name to its levels joined by a forward
+// slash; ok is false when the name has no level at all.
+func folderPath(name string) (string, bool) {
+	parts := folderSegments(name)
+	if len(parts) == 0 {
+		return "", false
+	}
+	return strings.Join(parts, "/"), true
+}
+
+// folderByPath returns the folder with the normalized path, and whether
+// there is one.
+func (v vault) folderByPath(path string) (folder, bool) {
+	for _, f := range v.folders {
+		if f.Name == path {
+			return f, true
+		}
+	}
+	return folder{}, false
 }
 
 // matching returns the ciphers the filter shows, favorites first, then by
@@ -310,9 +437,10 @@ func (v vault) matching(f filter) []cipher {
 		c    cipher
 		name string
 	}
+	folders := v.folderSet(f.Folder)
 	var out []match
 	for _, c := range v.ciphers {
-		if !f.keeps(c) {
+		if !f.keeps(c, folders) {
 			continue
 		}
 		out = append(out, match{c, strings.ToLower(c.Name)})
@@ -338,9 +466,10 @@ func (v vault) matching(f filter) []cipher {
 // found.
 func (v vault) count(f filter) int {
 	f.Query = ""
+	folders := v.folderSet(f.Folder)
 	n := 0
 	for _, c := range v.ciphers {
-		if f.keeps(c) {
+		if f.keeps(c, folders) {
 			n++
 		}
 	}
@@ -382,6 +511,195 @@ func (v vault) searchAll(query string) []cipher {
 
 // deleted reports whether the cipher is in the trash.
 func (c cipher) deleted() bool { return c.DeletedAt != nil }
+
+// add returns the vault with c added and the cipher as it was stored, its
+// ID made if it has none and its times set: a new item starts at the top
+// of its section only when it is a favorite, so its place is its name's.
+func (v vault) add(c cipher) (vault, cipher) {
+	now := time.Now()
+	if c.ID == "" {
+		c.ID = v.nextID()
+	}
+	if c.CreatedAt.IsZero() {
+		c.CreatedAt = now
+	}
+	c.UpdatedAt = now
+	return vault{ciphers: append(slices.Clone(v.ciphers), c), folders: v.folders}, c
+}
+
+// put returns the vault with the cipher of ID replaced by c, its UpdatedAt
+// set; the item's CreatedAt and DeletedAt stay as they were. A cipher the
+// vault does not hold is left alone.
+func (v vault) put(c cipher) vault {
+	ciphers := slices.Clone(v.ciphers)
+	for i := range ciphers {
+		if ciphers[i].ID == c.ID {
+			c.CreatedAt = ciphers[i].CreatedAt
+			c.DeletedAt = ciphers[i].DeletedAt
+			c.UpdatedAt = time.Now()
+			ciphers[i] = c
+			return vault{ciphers: ciphers, folders: v.folders}
+		}
+	}
+	return v
+}
+
+// remove returns the vault without the cipher of ID: the trash's Delete
+// forever takes it out for good.
+func (v vault) remove(id string) vault {
+	ciphers := slices.Clone(v.ciphers)
+	ciphers = slices.DeleteFunc(ciphers, func(c cipher) bool { return c.ID == id })
+	return vault{ciphers: ciphers, folders: v.folders}
+}
+
+// trash puts the cipher of ID in the trash, or takes it out when back is
+// true. Its UpdatedAt stays where it was: moving to the trash is not an
+// edit of what the item holds.
+func (v vault) trash(id string, to bool) vault {
+	ciphers := slices.Clone(v.ciphers)
+	for i := range ciphers {
+		if ciphers[i].ID != id {
+			continue
+		}
+		ciphers[i].DeletedAt = nil
+		if to {
+			now := time.Now()
+			ciphers[i].DeletedAt = &now
+		}
+		break
+	}
+	return vault{ciphers: ciphers, folders: v.folders}
+}
+
+// setFavorite sets the favorite flag of the cipher of ID: the item's
+// UpdatedAt stays where it was, as the flag is not part of its content.
+func (v vault) setFavorite(id string, on bool) vault {
+	ciphers := slices.Clone(v.ciphers)
+	for i := range ciphers {
+		if ciphers[i].ID == id {
+			ciphers[i].Favorite = on
+			break
+		}
+	}
+	return vault{ciphers: ciphers, folders: v.folders}
+}
+
+// addFolder returns the vault with a folder of path added: the path's
+// levels, with any parent the vault does not hold yet added above it, as
+// Vaultwarden lets a folder be "Work/Dev" and makes its levels itself. A
+// path already in the vault changes nothing.
+func (v vault) addFolder(name string) vault {
+	levels := folderSegments(name)
+	if len(levels) == 0 {
+		return v
+	}
+	folders := slices.Clone(v.folders)
+	for i := range levels {
+		p := strings.Join(levels[:i+1], "/")
+		if _, exists := v.folderByPath(p); exists {
+			continue
+		}
+		base := slug(levels[i])
+		id := base
+		for n := 2; v.hasFolderID(id); n++ {
+			id = base + "-" + strconv.Itoa(n)
+		}
+		folders = append(folders, folder{ID: id, Name: p})
+	}
+	return vault{ciphers: v.ciphers, folders: folders}
+}
+
+// hasFolderID reports whether a folder already uses id.
+func (v vault) hasFolderID(id string) bool {
+	_, ok := v.folderByID(id)
+	return ok
+}
+
+// renameFolder returns the vault with the folder of ID renamed to name:
+// the levels below it move with it, so renaming Work to Job renames
+// Work/Dev to Job/Dev. A folder with no name keeps its name.
+func (v vault) renameFolder(id, name string) vault {
+	f, ok := v.folderByID(id)
+	if !ok {
+		return v
+	}
+	path, ok := folderPath(name)
+	if !ok {
+		return v
+	}
+	oldPath := f.Name
+	folders := slices.Clone(v.folders)
+	for i := range folders {
+		switch {
+		case folders[i].ID == id:
+			folders[i].Name = path
+		case strings.HasPrefix(folders[i].Name, oldPath+"/"):
+			folders[i].Name = path + folders[i].Name[len(oldPath):]
+		}
+	}
+	return vault{ciphers: v.ciphers, folders: folders}
+}
+
+// removeFolder returns the vault without the folder of ID and the folders
+// under it: their ciphers stay, with no folder, as removing a folder does
+// not delete what it held.
+func (v vault) removeFolder(id string) vault {
+	f, ok := v.folderByID(id)
+	if !ok {
+		return v
+	}
+	drop := map[string]bool{id: true}
+	for _, g := range v.folders {
+		if strings.HasPrefix(g.Name, f.Name+"/") {
+			drop[g.ID] = true
+		}
+	}
+	folders := slices.DeleteFunc(slices.Clone(v.folders), func(g folder) bool { return drop[g.ID] })
+	ciphers := slices.Clone(v.ciphers)
+	for i := range ciphers {
+		if drop[ciphers[i].FolderID] {
+			ciphers[i].FolderID = ""
+		}
+	}
+	return vault{ciphers: ciphers, folders: folders}
+}
+
+// nextID returns an ID no cipher has: one past the largest number the
+// seeded vault's IDs reach.
+func (v vault) nextID() string {
+	max := 0
+	for _, c := range v.ciphers {
+		if n, err := strconv.Atoi(c.ID); err == nil && n > max {
+			max = n
+		}
+	}
+	return strconv.Itoa(max + 1)
+}
+
+// slug makes a folder's ID from its name: the name lowered, every run of
+// characters that is not a letter or a digit joined by one hyphen, and the
+// hyphens trimmed off both ends. A name with none, as only symbols, gets
+// "folder".
+func slug(name string) string {
+	var b strings.Builder
+	hyphen := false
+	for _, r := range strings.ToLower(strings.TrimSpace(name)) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			b.WriteRune(r)
+			hyphen = false
+			continue
+		}
+		if !hyphen && b.Len() > 0 {
+			b.WriteByte('-')
+			hyphen = true
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if s == "" {
+		return "folder"
+	}
+	return s
+}
 
 // day is a date at noon, so that a time zone never moves it a day.
 func day(year int, month time.Month, d int) time.Time {

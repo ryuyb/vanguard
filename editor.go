@@ -1,0 +1,677 @@
+package main
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// folderRequest is the folder dialog's subject: the ID of the folder being
+// renamed, empty while the dialog adds a new one. Parent is the ID of the
+// folder a new one goes under, empty for the top level.
+type folderRequest struct {
+	ID     string
+	Name   string
+	Parent string
+}
+
+var (
+	dlgBody   = s.Of(s.Width(480), s.MaxWidth(s.Fill), s.Gap(12))
+	dlgTitle  = s.Of(s.FontSize(17), s.FontWeight(s.Semibold))
+	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(400))
+	dlgFields = s.Of(s.Width(s.Fill), s.Gap(10))
+	dlgField  = s.Of(s.Gap(4))
+	dlgLabel  = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.Text))
+	dlgInput  = s.Of(s.Height(30), s.FontSize(13), s.Padding(5, 8), s.Radius(7))
+	dlgArea   = s.Of(s.Height(64), s.FontSize(13), s.Padding(6, 8), s.Radius(7))
+	dlgRow    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))
+	dlgFoot   = s.Of(s.Direction(s.Horizontal), s.Justify(s.End), s.Gap(8), s.Padding(4, 0, 0, 0))
+	dlgError  = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.Danger))
+	dlgHint   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+
+	// The type picker of the new-item form: one button per type, the
+	// chosen one raised on the track.
+	typeTrack = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2),
+		s.Padding(2), s.Radius(8), s.Background(s.Palette.Surface),
+	)
+	typePick = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+		s.Height(26), s.Padding(0, 8), s.Radius(6), s.FontSize(12),
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.TextColor(s.Palette.Text)),
+	)
+	typePickOn = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+		s.Height(26), s.Padding(0, 8), s.Radius(6), s.FontSize(12),
+		s.Background(s.Palette.Background), s.FontWeight(s.Medium),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(0, 0, 0, 0.12)}),
+	)
+)
+
+// dialogs lays the window's dialogs over its content: the new-item form,
+// the edit form, the folder form, and the confirmations of what cannot be
+// undone. It is called from view, after the three columns.
+func (a *app) dialogs() {
+	ui.DialogFor(a.editing, func(c *cipher, panel ui.Element) {
+		panel.Label("Edit item")
+		a.itemEditor(panel, *c)
+	})
+	ui.Dialog(a.newOpen, func(panel ui.Element) {
+		panel.Label("New item")
+		a.newItemEditor(panel)
+	})
+	ui.DialogFor(a.folderDialog, func(req *folderRequest, panel ui.Element) {
+		if req.ID == "" {
+			panel.Label("New folder")
+		} else {
+			panel.Label("Rename folder")
+		}
+		a.folderEditor(panel, req)
+	})
+	ui.AlertDialog(a.confirmOpen, a.confirmTitle, a.confirmMessage,
+		ui.AlertButton{Label: "Cancel"},
+		ui.AlertButton{
+			Label:       "Delete",
+			Destructive: true,
+			OnClick: func() {
+				if a.confirmDo != nil {
+					a.confirmDo()
+				}
+			},
+		},
+	)
+}
+
+// commit saves a cipher: an existing one is replaced, a new one is added
+// and chosen. It returns the cipher as stored, its ID and times set.
+func (a *app) commit(c cipher, existing bool) cipher {
+	var stored cipher
+	a.vault.Update(func(v vault) vault {
+		if existing {
+			v = v.put(c)
+			stored = v.byID(c.ID)
+			return v
+		}
+		v, stored = v.add(c)
+		return v
+	})
+	if !existing {
+		a.selected.Set(stored.ID)
+	}
+	return stored
+}
+
+// commitFolder saves the folder dialog: adding a folder of name (under the
+// parent the dialog asked for), or renaming the one asked about. The
+// folder levels made on the way, as the parent of a new subfolder, open in
+// the rail after the save.
+func (a *app) commitFolder(req *folderRequest, name string) {
+	// The path being added: under the parent, as "Work/Dev", or the name
+	// itself for a top-level folder.
+	path := ""
+	if req.ID == "" {
+		p, ok := folderPath(name)
+		if !ok {
+			return
+		}
+		path = p
+		if parent := req.Parent; parent != "" {
+			if f, ok := a.vault.Peek().folderByID(parent); ok {
+				path = f.Name + "/" + p
+			}
+		}
+	}
+	a.vault.Update(func(v vault) vault {
+		if req.ID != "" {
+			return v.renameFolder(req.ID, name)
+		}
+		return v.addFolder(path)
+	})
+	if path != "" {
+		// Expand the ancestors, so the folder just made shows where it is.
+		parts := strings.Split(path, "/")
+		for i := 1; i < len(parts); i++ {
+			prefix := strings.Join(parts[:i], "/")
+			if f, ok := a.vault.Peek().folderByPath(prefix); ok {
+				a.expanded.Add(f.ID)
+			}
+		}
+	}
+	a.folderDialog.Set(nil)
+}
+
+// ask asks about an irreversible action, over the dimmed window.
+func (a *app) ask(title, message string, do func()) {
+	a.confirmTitle.Set(title)
+	a.confirmMessage.Set(message)
+	a.confirmDo = do
+	a.confirmOpen.Set(true)
+}
+
+// deleteForever asks to remove a cipher from the vault for good.
+func (a *app) deleteForever(c cipher) {
+	a.ask("Delete “"+c.Name+"”?", "This removes the item from the vault for good. You can’t undo this.", func() {
+		a.vault.Update(func(v vault) vault { return v.remove(c.ID) })
+		if a.selected.Peek() == c.ID {
+			a.selected.Set("")
+		}
+	})
+}
+
+// removeFolder asks to remove a folder; its items stay, without a folder.
+// Deleting a folder deletes the folders under it too, so a choice inside
+// one of them is cleared as well.
+func (a *app) removeFolder(f folder) {
+	a.ask("Delete folder “"+f.Name+"”?", "Its items stay in the vault, without a folder.", func() {
+		drop := a.vault.Peek().folderSet(f.ID)
+		a.vault.Update(func(v vault) vault { return v.removeFolder(f.ID) })
+		if cur := a.folder.Peek(); cur != "" && drop[cur] {
+			a.folder.Set("")
+		}
+		for id := range drop {
+			a.expanded.Delete(id)
+		}
+	})
+}
+
+// trashCipher moves c to the trash, or restores it when it is there. The
+// choice is cleared when it was the item acted on.
+func (a *app) trashCipher(c cipher, to bool) {
+	a.vault.Update(func(v vault) vault { return v.trash(c.ID, to) })
+	if a.selected.Peek() == c.ID {
+		a.selected.Set("")
+	}
+}
+
+// toggleFavorite flips c's favorite flag, which the list orders by.
+func (a *app) toggleFavorite(c cipher) {
+	a.vault.Update(func(v vault) vault { return v.setFavorite(c.ID, !c.Favorite) })
+}
+
+// newItem opens the new-item dialog.
+func (a *app) newItem() { a.newOpen.Set(true) }
+
+// edit opens the edit dialog for the chosen cipher.
+func (a *app) edit() {
+	if c := a.chosenCipher.Peek(); c.ID != "" {
+		a.editing.Set(&c)
+	}
+}
+
+// editCipher opens the edit dialog for c, from the list's menu.
+func (a *app) editCipher(c cipher) {
+	a.editing.Set(&c)
+}
+
+// showNew clears the filter that would hide a just-made item: the trash,
+// a type or folder it does not match, or a search.
+func (a *app) showNew(c cipher) {
+	if a.scope.Peek() == scopeTrash {
+		a.scope.Set(scopeAll)
+	}
+	if k := a.kind.Peek(); k != 0 && k != c.Type {
+		a.kind.Set(0)
+	}
+	if f := a.folder.Peek(); f != "" && !a.vault.Peek().folderSet(f)[c.FolderID] {
+		a.folder.Set("")
+	}
+	if a.query.Peek() != "" {
+		a.query.Set("")
+	}
+	if a.globalQuery.Peek() != "" {
+		a.globalQuery.Set("")
+	}
+}
+
+// newItemEditor is the new-item form: a type picker, a name field, the
+// folder, and the fields of the chosen type.
+func (a *app) newItemEditor(panel ui.Element) {
+	d := newDraft(cipher{Type: typeLogin, FolderID: a.folder.Peek()})
+	a.editorForm(panel, "New item", d, true, func(d *draft, name string) {
+		c := d.cipher(name)
+		c.ID = ""
+		stored := a.commit(c, false)
+		a.newOpen.Set(false)
+		a.showNew(stored)
+	})
+}
+
+// itemEditor is the edit form for the cipher orig: the fields of its type
+// starting from what the item holds, and its name, folder, and notes.
+func (a *app) itemEditor(panel ui.Element, orig cipher) {
+	d := newDraft(orig)
+	a.editorForm(panel, "Edit "+orig.Type.noun(), d, false, func(d *draft, name string) {
+		c := d.cipher(name)
+		c.ID = orig.ID
+		c.CreatedAt = orig.CreatedAt
+		c.DeletedAt = orig.DeletedAt
+		a.commit(c, true)
+		a.editing.Set(nil)
+	})
+}
+
+// newFolder opens the new-folder dialog.
+func (a *app) newFolder() { a.folderDialog.Set(&folderRequest{}) }
+
+// renameFolder opens the folder dialog on the existing folder f.
+func (a *app) renameFolder(f folder) {
+	a.folderDialog.Set(&folderRequest{ID: f.ID, Name: f.Name})
+}
+
+// folderEditor is the new-folder and rename-folder form: one name field.
+func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
+	name := ui.NewSignal(req.Name)
+	err := ui.NewSignal("")
+	title := "New folder"
+	placeholder := "e.g. Work or Work/Dev"
+	parentPath := ""
+	if req.ID != "" {
+		title = "Rename folder"
+		placeholder = "e.g. Work"
+	} else if req.Parent != "" {
+		title = "New subfolder"
+		placeholder = "e.g. Dev"
+		if f, ok := a.vault.Peek().folderByID(req.Parent); ok {
+			parentPath = f.Name
+		}
+	}
+	save := func() {
+		n := strings.TrimSpace(name.Peek())
+		if n == "" {
+			err.Set("Enter a name for the folder.")
+			return
+		}
+		if _, ok := folderPath(n); !ok {
+			err.Set("Enter a name for the folder.")
+			return
+		}
+		a.commitFolder(req, n)
+	}
+	panel.Style(dlgBody)
+	ui.Text(title).Style(dlgTitle)
+	if parentPath != "" {
+		ui.Text("Inside " + parentPath).Style(dlgHint)
+	}
+	a.textField("Name", name, placeholder, true)
+	ui.Show(func() bool { return err.Get() != "" }, func() {
+		ui.Text(err).Style(dlgError)
+	})
+	ui.Show(func() bool { return req.ID == "" }, func() {
+		ui.Text("Use / or \\ to nest levels, as Work/Dev.").Style(dlgHint)
+	})
+	ui.Row().Style(dlgFoot).Children(func() {
+		ui.Button("Cancel").OnClick(func() { a.folderDialog.Set(nil) })
+		ui.PrimaryButton("Save").OnClick(save)
+	})
+}
+
+// draft is the set of signals a cipher form edits. It starts from the
+// cipher being edited (or a blank one of its type), and cipher() reads it
+// back as the cipher to store.
+type draft struct {
+	orig cipher
+	kind *ui.Signal[cipherType] // the type being created, nil while editing
+
+	name, folder, notes *ui.Signal[string]
+
+	// login
+	username, password, totp, websites *ui.Signal[string]
+	// card
+	cardholder, brand, number, expMonth, expYear, code *ui.Signal[string]
+	// identity
+	title, first, middle, last          *ui.Signal[string]
+	company, email, phone, userName     *ui.Signal[string]
+	address1, address2, city, state     *ui.Signal[string]
+	postal, country, ssn, passport, lic *ui.Signal[string]
+	// ssh
+	priv, pub, fp *ui.Signal[string]
+}
+
+// newDraft makes a form's draft from orig: every field holds orig's value,
+// and its type is the type being created or the item's.
+func newDraft(orig cipher) *draft {
+	if orig.Type == 0 {
+		orig.Type = typeLogin
+	}
+	d := &draft{
+		orig: orig,
+		kind: ui.NewSignal(orig.Type),
+
+		name:   ui.NewSignal(orig.Name),
+		folder: ui.NewSignal(orig.FolderID),
+		notes:  ui.NewSignal(orig.Notes),
+	}
+	var l login
+	if orig.Login != nil {
+		l = *orig.Login
+	}
+	d.username, d.password, d.totp = ui.NewSignal(l.Username), ui.NewSignal(l.Password), ui.NewSignal(l.TOTP)
+	d.websites = ui.NewSignal(joinURIs(l.URIs))
+
+	var k card
+	if orig.Card != nil {
+		k = *orig.Card
+	}
+	d.cardholder, d.brand, d.number = ui.NewSignal(k.CardholderName), ui.NewSignal(k.Brand), ui.NewSignal(k.Number)
+	d.expMonth, d.expYear, d.code = ui.NewSignal(k.ExpMonth), ui.NewSignal(k.ExpYear), ui.NewSignal(k.Code)
+
+	var i identity
+	if orig.Identity != nil {
+		i = *orig.Identity
+	}
+	d.title, d.first, d.middle, d.last = ui.NewSignal(i.Title), ui.NewSignal(i.FirstName), ui.NewSignal(i.MiddleName), ui.NewSignal(i.LastName)
+	d.company, d.email, d.phone, d.userName = ui.NewSignal(i.Company), ui.NewSignal(i.Email), ui.NewSignal(i.Phone), ui.NewSignal(i.Username)
+	d.address1, d.address2, d.city, d.state = ui.NewSignal(i.Address1), ui.NewSignal(i.Address2), ui.NewSignal(i.City), ui.NewSignal(i.State)
+	d.postal, d.country, d.ssn = ui.NewSignal(i.PostalCode), ui.NewSignal(i.Country), ui.NewSignal(i.SSN)
+	d.passport, d.lic = ui.NewSignal(i.PassportNumber), ui.NewSignal(i.LicenseNumber)
+
+	var sk sshKey
+	if orig.SSHKey != nil {
+		sk = *orig.SSHKey
+	}
+	d.priv, d.pub, d.fp = ui.NewSignal(sk.PrivateKey), ui.NewSignal(sk.PublicKey), ui.NewSignal(sk.KeyFingerprint)
+	return d
+}
+
+// cipher reads the form back as the cipher to store: its fields from the
+// signals, everything the form does not show (a passkey, a URI's match,
+// an unshown field) from orig.
+func (d *draft) cipher(name string) cipher {
+	c := d.orig
+	c.Name = name
+	c.FolderID = d.folder.Peek()
+	c.Notes = d.notes.Peek()
+	if d.kind != nil {
+		c.Type = d.kind.Peek()
+	}
+	now := time.Now()
+	switch c.Type {
+	case typeLogin:
+		l := login{}
+		if d.orig.Login != nil {
+			l = *d.orig.Login
+		}
+		l.Username = d.username.Peek()
+		l.Password = d.password.Peek()
+		l.TOTP = d.totp.Peek()
+		l.URIs = parseURIs(d.websites.Peek(), l.URIs)
+		if d.orig.Login != nil && l.Password != d.orig.Login.Password {
+			l.PasswordRevisionDate = now
+		}
+		c.Login = &l
+		c.Card, c.Identity, c.SSHKey = nil, nil, nil
+	case typeCard:
+		k := card{}
+		if d.orig.Card != nil {
+			k = *d.orig.Card
+		}
+		k.CardholderName, k.Brand, k.Number = d.cardholder.Peek(), d.brand.Peek(), d.number.Peek()
+		k.ExpMonth, k.ExpYear, k.Code = d.expMonth.Peek(), d.expYear.Peek(), d.code.Peek()
+		c.Card = &k
+		c.Login, c.Identity, c.SSHKey = nil, nil, nil
+	case typeIdentity:
+		i := identity{}
+		if d.orig.Identity != nil {
+			i = *d.orig.Identity
+		}
+		i.Title, i.FirstName, i.MiddleName, i.LastName = d.title.Peek(), d.first.Peek(), d.middle.Peek(), d.last.Peek()
+		i.Company, i.Email, i.Phone, i.Username = d.company.Peek(), d.email.Peek(), d.phone.Peek(), d.userName.Peek()
+		i.Address1, i.Address2, i.City, i.State = d.address1.Peek(), d.address2.Peek(), d.city.Peek(), d.state.Peek()
+		i.PostalCode, i.Country, i.SSN = d.postal.Peek(), d.country.Peek(), d.ssn.Peek()
+		i.PassportNumber, i.LicenseNumber = d.passport.Peek(), d.lic.Peek()
+		c.Identity = &i
+		c.Login, c.Card, c.SSHKey = nil, nil, nil
+	case typeSSHKey:
+		sk := sshKey{PrivateKey: d.priv.Peek(), PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
+		c.SSHKey = &sk
+		c.Login, c.Card, c.Identity = nil, nil, nil
+	case typeNote:
+		c.Login, c.Card, c.Identity, c.SSHKey = nil, nil, nil, nil
+	}
+	return c
+}
+
+// editorForm is the item form shared by New item and Edit: title, name
+// field, folder picker, the fields of the type, and the footer. new says
+// whether the type may be chosen (only a new item).
+func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, save func(d *draft, name string)) {
+	nameErr := ui.NewSignal("")
+	saveIt := func() {
+		n := strings.TrimSpace(d.name.Peek())
+		if n == "" {
+			nameErr.Set("Give the item a name.")
+			return
+		}
+		save(d, n)
+	}
+
+	panel.Style(dlgBody)
+	ui.Text(title).Style(dlgTitle)
+	if isNew {
+		a.typePicker(d.kind)
+	}
+	ui.ScrollView().Style(dlgScroll).Children(func() {
+		ui.Column().Style(dlgFields).Children(func() {
+			a.nameField(d.name, nameErr)
+			a.folderField(d.folder)
+			ui.Dynamic(func() {
+				switch d.kind.Get() {
+				case typeLogin:
+					a.loginFields(d)
+				case typeCard:
+					a.cardFields(d)
+				case typeIdentity:
+					a.identityFields(d)
+				case typeSSHKey:
+					a.sshFields(d)
+				case typeNote:
+					a.notesArea(d, "Notes", "Write your note…")
+				}
+			})
+			ui.Show(func() bool { return d.kind.Get() != typeNote }, func() {
+				a.notesArea(d, "Notes", "Optional notes")
+			})
+		})
+	})
+
+	ui.Row().Style(dlgFoot).Children(func() {
+		ui.Button("Cancel").OnClick(func() {
+			a.editing.Set(nil)
+			a.newOpen.Set(false)
+		})
+		ui.PrimaryButton("Save").OnClick(saveIt)
+	})
+}
+
+// nameField is the name input of the item form, with its error under it.
+func (a *app) nameField(name, err *ui.Signal[string]) {
+	ui.Field("Name", func() {
+		ui.TextInput(name).Placeholder("e.g. GitHub").Style(dlgInput).AutoFocus()
+	}).Error(func() string {
+		if err.Get() == "" {
+			return ""
+		}
+		return "Give the item a name."
+	})
+}
+
+// folderField is the folder picker of the item form: None, or one of the
+// vault's folders.
+func (a *app) folderField(selected *ui.Signal[string]) {
+	ui.Column().Style(dlgField).Children(func() {
+		ui.Text("Folder").Style(dlgLabel)
+		options := func() []string {
+			v := a.vault.Get()
+			ids := make([]string, 0, len(v.folders)+1)
+			ids = append(ids, "")
+			folders := slices.Clone(v.folders)
+			slices.SortFunc(folders, func(a, b folder) int {
+				return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+			})
+			for _, f := range folders {
+				ids = append(ids, f.ID)
+			}
+			return ids
+		}
+		ui.SelectNamed(selected, options, func(id string) string {
+			if id == "" {
+				return "No folder"
+			}
+			if name := a.vault.Get().folderName(id); name != "" {
+				return name
+			}
+			return "No folder"
+		}).Label("Folder").Style(s.Width(s.Fill))
+	})
+}
+
+// typePicker is the row of type buttons of the new-item form.
+func (a *app) typePicker(kind *ui.Signal[cipherType]) {
+	ui.Row().Style(typeTrack).Children(func() {
+		for _, t := range []cipherType{typeLogin, typeNote, typeCard, typeIdentity, typeSSHKey} {
+			t := t
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if kind.Get() == t {
+					return typePickOn
+				}
+				return typePick
+			})).Role(ui.RoleButton).Label(t.noun()).Focusable().
+				OnClick(func() { kind.Set(t) }).Children(func() {
+				ui.Icon(typeIcon(t)).Style(s.Width(14), s.Height(14), s.TextColor(typeColor(t)))
+				ui.Text(t.label()).Style(s.SingleLine(true))
+			})
+		}
+	})
+}
+
+// textField is a labelled single-line input of a dialog.
+func (a *app) textField(label string, value *ui.Signal[string], placeholder string, focus bool) {
+	ui.Field(label, func() {
+		in := ui.TextInput(value).Placeholder(placeholder).Style(dlgInput)
+		if focus {
+			in.AutoFocus()
+		}
+	})
+}
+
+// notesArea is the notes field of the item form.
+func (a *app) notesArea(d *draft, label, placeholder string) {
+	ui.Field(label, func() {
+		ui.TextArea(d.notes).Placeholder(placeholder).Style(dlgArea)
+	})
+}
+
+// smallField is a labelled input in one cell of a row of fields.
+func (a *app) smallField(label string, value *ui.Signal[string], placeholder string) {
+	ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+		a.textField(label, value, placeholder, false)
+	})
+}
+
+// loginFields are a login's editable fields: username, password, one-time
+// code secret, and websites one per line.
+func (a *app) loginFields(d *draft) {
+	a.textField("Username", d.username, "you@example.com", false)
+	a.textField("Password", d.password, "Password", false)
+	a.textField("One-time code secret", d.totp, "Base32 secret, e.g. JBSWY3DPEHPK3PXP", false)
+	ui.Column().Style(dlgField).Children(func() {
+		ui.Text("Websites").Style(dlgLabel)
+		ui.TextArea(d.websites).Placeholder("https://example.com").Label("Websites").Style(dlgArea)
+		ui.Text("One URL per line.").Style(dlgHint)
+	})
+}
+
+// cardFields are a card's editable fields.
+func (a *app) cardFields(d *draft) {
+	a.textField("Cardholder name", d.cardholder, "Name on card", false)
+	a.textField("Brand", d.brand, "Visa", false)
+	a.textField("Number", d.number, "•••• •••• •••• ••••", false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Exp. month", d.expMonth, "09")
+		a.smallField("Exp. year", d.expYear, "2028")
+		a.smallField("Security code", d.code, "123")
+	})
+}
+
+// identityFields are an identity's editable fields: the person, the
+// contact details, and the papers.
+func (a *app) identityFields(d *draft) {
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Title", d.title, "Mr.")
+		a.smallField("First name", d.first, "First")
+		a.smallField("Middle name", d.middle, "")
+		a.smallField("Last name", d.last, "Last")
+	})
+	a.textField("Company", d.company, "Company", false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Email", d.email, "you@example.com")
+		a.smallField("Phone", d.phone, "+1 555 0100")
+	})
+	a.textField("Username", d.userName, "Username", false)
+	a.textField("Address", d.address1, "Street address", false)
+	a.textField("Address 2", d.address2, "Apt, suite", false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("City", d.city, "City")
+		a.smallField("State", d.state, "State")
+	})
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Postal code", d.postal, "00000")
+		a.smallField("Country", d.country, "Country")
+	})
+	a.textField("SSN", d.ssn, "000-00-0000", false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Passport number", d.passport, "Passport number")
+		a.smallField("License number", d.lic, "License number")
+	})
+}
+
+// sshFields are an SSH key's editable fields: the private key, the public
+// key, and the fingerprint.
+func (a *app) sshFields(d *draft) {
+	ui.Column().Style(dlgField).Children(func() {
+		ui.Text("Private key").Style(dlgLabel)
+		ui.TextArea(d.priv).Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").Label("Private key").Style(dlgArea)
+	})
+	ui.Column().Style(dlgField).Children(func() {
+		ui.Text("Public key").Style(dlgLabel)
+		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label("Public key").Style(dlgArea)
+	})
+	a.textField("Fingerprint", d.fp, "SHA256:…", false)
+}
+
+// joinURIs writes a login's websites as one per line, as the form edits
+// them.
+func joinURIs(uris []loginURI) string {
+	lines := make([]string, len(uris))
+	for i, u := range uris {
+		lines[i] = u.URI
+	}
+	return strings.Join(lines, "\n")
+}
+
+// parseURIs reads the websites the form holds, one URI per line, keeping
+// the match of each line that was there before.
+func parseURIs(text string, prev []loginURI) []loginURI {
+	var out []loginURI
+	seen := map[string]bool{}
+	for _, line := range strings.Split(text, "\n") {
+		uri := strings.TrimSpace(line)
+		if uri == "" || seen[uri] {
+			continue
+		}
+		seen[uri] = true
+		u := loginURI{URI: uri}
+		for _, p := range prev {
+			if p.URI == uri {
+				u.Match = p.Match
+				break
+			}
+		}
+		out = append(out, u)
+	}
+	return out
+}

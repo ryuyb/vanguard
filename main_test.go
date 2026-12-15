@@ -63,7 +63,7 @@ func TestFolderAndTypeFilter(t *testing.T) {
 	}
 
 	// The counts agree with what the list shows.
-	if got := a.vault.count(filter{Scope: scopeAll, Folder: "work", Type: typeLogin}); got != 3 {
+	if got := a.vault.Peek().count(filter{Scope: scopeAll, Folder: "work", Type: typeLogin}); got != 3 {
 		t.Errorf("count = %d, want 3", got)
 	}
 

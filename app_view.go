@@ -84,6 +84,20 @@ var (
 		s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted),
 		s.LetterSpacing(0.3), s.Padding(16, 12, 4, 12),
 	)
+	// railSectionRow heads a section that has an action, as Folders has.
+	railSectionRow = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+		s.Padding(16, 8, 4, 12),
+	)
+	railSectionText = s.Of(
+		s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted),
+		s.LetterSpacing(0.3),
+	)
+	railAction = s.Of(
+		s.Width(20), s.Height(20), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(5), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+	)
 	railItem = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
 		s.Height(30), s.Padding(6, 10), s.Margin(0, 8), s.Radius(7),
@@ -96,6 +110,14 @@ var (
 	railLabelOn = s.Of(railLabel, s.TextColor(s.Palette.AccentText), s.FontWeight(s.Medium))
 	railCount   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 	railCountOn = s.Of(railCount, s.TextColor(s.Palette.AccentText), s.Opacity(0.8))
+	// railTree holds a folder and its subfolders, each row indented by its
+	// depth; the chevron toggles a folder open or closed.
+	railTree      = s.Of(s.Direction(s.Vertical))
+	chevronButton = s.Of(
+		s.Width(16), s.Height(20), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(4), s.Hover(s.Background(s.Palette.SurfacePressed)),
+	)
+	chevronSpacer = s.Of(s.Width(16), s.Height(20), s.NoShrink(true))
 
 	/* the middle column */
 
@@ -148,6 +170,16 @@ var (
 	)
 	rowName = s.Of(s.FontSize(13), s.FontWeight(s.Medium), s.SingleLine(true))
 	rowSub  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	// rowStar is the row's favorite toggle: its star shows on the row's
+	// hover even while the item is not a favorite, so a click is one reach
+	// away.
+	rowStar = s.Of(
+		s.Width(22), s.Height(22), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(5), s.Hover(s.Background(s.Palette.SurfacePressed)),
+	)
+	// rowStarIdle is the star of an item that is not a favorite: it shows
+	// as the row is hovered, so the row stays clean until then.
+	rowStarIdle = s.Of(rowStar, s.Opacity(0), s.GroupHover(s.Opacity(1)))
 
 	listBox = s.Of(s.Grow(1), s.Basis(0), s.Padding(0, 6, 8, 6))
 
@@ -247,6 +279,15 @@ var (
 		s.Background(s.Palette.Background),
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
+	// favButton is the hero's star: a click adds the item to favorites or
+	// takes it out. A favorite's star is filled in the warning color.
+	favButton = s.Of(
+		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(7), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+	)
+	favButtonOn = s.Of(favButton, s.TextColor(s.Palette.Warning),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Warning)))
 
 	metaLine = s.Of(
 		s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center),
@@ -276,8 +317,10 @@ var (
 // view makes the window's interface: the bar over everything, then the
 // sections, the items of the chosen one, and the chosen item's fields.
 func (a *app) view() {
-	// ⌘K opens the vault-wide search, from anywhere in the window.
+	// ⌘K opens the vault-wide search, from anywhere in the window; ⌘N
+	// starts a new item.
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() { a.globalOpen.Set(true) })
+	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.newItem() })
 
 	ui.Column().Style(root).Children(func() {
 		a.topBar()
@@ -290,6 +333,7 @@ func (a *app) view() {
 				Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
+	a.dialogs()
 }
 
 // topBar draws the window's bar: the room the traffic lights take, a global
@@ -415,18 +459,37 @@ func (a *app) menuEntry(label, key string, icon *ui.SVG, do func(), danger bool)
 // again, so a folder's logins is both.
 func (a *app) rail() {
 	ui.Column().Style(rail).Children(func() {
-		ui.Text("Vault").Style(railSection)
+		ui.Row().Style(railSectionRow).Children(func() {
+			ui.Text("Vault").Style(railSectionText)
+			a.railButton("New item", plusSVG, a.newItem)
+		})
 		a.railEntry(scopeAll, "All items")
 		a.railEntry(scopeFavorites, "Favorites")
-		if len(a.vault.folders) > 0 {
-			ui.Text("Folders").Style(railSection)
-			for _, f := range a.vault.folders {
-				a.folderEntry(f)
-			}
-		}
+		ui.Show(func() bool { return len(a.vault.Get().folders) > 0 }, func() {
+			ui.Row().Style(railSectionRow).Children(func() {
+				ui.Text("Folders").Style(railSectionText)
+				a.railButton("New folder", plusSVG, a.newFolder)
+			})
+			ui.Column().Style(railTree).Children(func() {
+				ui.For(func() []folderNode { return a.vault.Get().folderTree() }, func(n folderNode) string {
+					return n.Folder.ID
+				}, func(n folderNode) {
+					a.folderBranch(n)
+				})
+			})
+		})
 		ui.Box().Style(s.Grow(1), s.Basis(0))
 		ui.Divider().Style(s.Margin(0, 8, 6, 8))
 		a.railEntry(scopeTrash, "Trash")
+	})
+}
+
+// railButton is a small icon button on a section header, as the plus that
+// adds an item or a folder.
+func (a *app) railButton(label string, icon *ui.SVG, do func()) {
+	ui.Box().Style(railAction).Tooltip(label).Label(label).Role(ui.RoleButton).Focusable().
+		OnClick(do).Children(func() {
+		ui.Icon(icon).Style(s.Width(13), s.Height(13))
 	})
 }
 
@@ -461,10 +524,10 @@ func (a *app) railEntry(sc scope, label string) {
 		// The count follows the type filter, and nothing else here reads a
 		// signal outside a binding.
 		ui.Show(func() bool {
-			return a.vault.count(filter{Scope: sc, Type: a.kind.Get()}) > 0
+			return a.vault.Get().count(filter{Scope: sc, Type: a.kind.Get()}) > 0
 		}, func() {
 			ui.Text(func() string {
-				return fmt.Sprint(a.vault.count(filter{Scope: sc, Type: a.kind.Get()}))
+				return fmt.Sprint(a.vault.Get().count(filter{Scope: sc, Type: a.kind.Get()}))
 			}).Style(s.Dynamic(func() s.Attr {
 				if chosen() {
 					return railCountOn
@@ -475,36 +538,73 @@ func (a *app) railEntry(sc scope, label string) {
 	})
 }
 
-// folderEntry is one folder: as a section's entry, but it chooses a folder
-// within the section chosen, not the section itself.
-func (a *app) folderEntry(f folder) {
+// folderBranch is one node of the rail's folder tree: the folder's row,
+// then its subfolders when it is open. A leaf has no chevron; a folder
+// with subfolders can be closed and opened without choosing it.
+func (a *app) folderBranch(n folderNode) {
+	depth := strings.Count(n.Folder.Name, "/")
 	chosen := func() bool {
-		return a.folder.Get() == f.ID
+		return a.folder.Get() == n.Folder.ID
 	}
+	hasChildren := len(n.Children) > 0
+
 	ui.Row().Style(s.Dynamic(func() s.Attr {
 		if chosen() {
 			return railItemOn
 		}
 		return railItem
-	})).OnClick(func() {
-		a.folder.Set(f.ID)
+	}), s.PaddingLeft(float32(10+depth*14))).OnClick(func() {
+		a.folder.Set(n.Folder.ID)
 		a.selected.Set("")
+	}).ContextMenu(func(m *ui.Menu) {
+		f := n.Folder
+		m.Item("New subfolder").OnClick(func() {
+			a.folderDialog.Set(&folderRequest{Parent: f.ID})
+		})
+		m.Item("Rename folder").OnClick(func() { a.renameFolder(f) })
+		m.Item("Delete folder").Danger().OnClick(func() { a.removeFolder(f) })
 	}).Children(func() {
+		if hasChildren {
+			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(
+				func() string {
+					if a.expanded.Has(n.Folder.ID) {
+						return "Collapse " + folderBase(n.Folder.Name)
+					}
+					return "Expand " + folderBase(n.Folder.Name)
+				}).Focusable().OnClick(func() {
+				a.expanded.Toggle(n.Folder.ID)
+			}).Children(func() {
+				ui.Icon(chevronSVG).Style(s.Width(11), s.Height(11), s.Dynamic(func() s.Attr {
+					rot := func() float32 {
+						if a.expanded.Has(n.Folder.ID) {
+							return 0
+						}
+						return -90
+					}
+					if chosen() {
+						return s.Of(s.TextColor(s.Palette.AccentText), s.Rotate(rot))
+					}
+					return s.Of(s.TextColor(s.Palette.TextMuted), s.Rotate(rot))
+				}))
+			})
+		} else {
+			ui.Box().Style(chevronSpacer)
+		}
 		ui.Icon(folderSVG).Style(s.Dynamic(func() s.Attr {
 			if chosen() {
 				return s.Of(s.Width(16), s.Height(16), s.TextColor(s.Palette.AccentText))
 			}
 			return s.Of(s.Width(16), s.Height(16), s.TextColor(s.Palette.TextMuted))
 		}), s.NoShrink(true))
-		ui.Text(f.Name).Style(s.Dynamic(func() s.Attr {
+		ui.Text(folderBase(n.Folder.Name)).Style(s.Dynamic(func() s.Attr {
 			if chosen() {
 				return railLabelOn
 			}
 			return railLabel
-		}), s.Grow(1))
+		}), s.Grow(1), s.SingleLine(true))
 		count := func() int {
-			return a.vault.count(filter{
-				Scope: a.scope.Get(), Folder: f.ID, Type: a.kind.Get(),
+			return a.vault.Get().count(filter{
+				Scope: a.scope.Get(), Folder: n.Folder.ID, Type: a.kind.Get(),
 			})
 		}
 		ui.Show(func() bool { return count() > 0 }, func() {
@@ -516,6 +616,16 @@ func (a *app) folderEntry(f folder) {
 			}))
 		})
 	})
+
+	if hasChildren {
+		ui.Show(func() bool { return a.expanded.Has(n.Folder.ID) }, func() {
+			ui.Column().Style(railTree).Children(func() {
+				ui.For(n.Children, func(c folderNode) string { return c.Folder.ID }, func(c folderNode) {
+					a.folderBranch(c)
+				})
+			})
+		})
+	}
 }
 
 // items is the second column: the filter's field and type, the heading,
@@ -531,13 +641,19 @@ func (a *app) items() {
 		a.typeChips()
 		ui.Row().Style(listHead).Children(func() {
 			ui.Text(func() string { return a.where() }).Style(listTitle)
-			ui.Text(func() string {
-				n := len(a.shown.Get())
-				if n == 1 {
-					return "1 item"
-				}
-				return fmt.Sprintf("%d items", n)
-			}).Style(listCount)
+			ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Text(func() string {
+					n := len(a.shown.Get())
+					if n == 1 {
+						return "1 item"
+					}
+					return fmt.Sprintf("%d items", n)
+				}).Style(listCount)
+				ui.Box().Style(railAction).Tooltip("New item").Label("New item").Role(ui.RoleButton).Focusable().
+					OnClick(a.newItem).Children(func() {
+					ui.Icon(plusSVG).Style(s.Width(13), s.Height(13))
+				})
+			})
 		})
 		a.itemList()
 	})
@@ -575,7 +691,7 @@ func (a *app) typeChips() {
 // It reads its signals through Get, so a binding calling it follows them.
 func (a *app) where() string {
 	if id := a.folder.Get(); id != "" {
-		if name := a.vault.folderName(id); name != "" {
+		if name := a.vault.Get().folderName(id); name != "" {
 			return name
 		}
 	}
@@ -599,6 +715,7 @@ func (a *app) itemList() {
 				RowLabel(func(c cipher) string { return c.Name }).
 				RowStyle(s.Of(s.Padding(0), s.Radius(8))).
 				SelectionColor(s.Transparent).
+				OnActivate(func(c cipher) { a.editCipher(c) }).
 				Style(s.Grow(1), s.Background(s.Transparent))
 		})
 		ui.Show(func() bool { return !found() }, func() {
@@ -615,12 +732,14 @@ func (a *app) itemList() {
 // it does not cover the tint.
 func (a *app) itemRow(c cipher, r ui.ListRow) {
 	fg := typeColor(c.Type)
-	ui.Row().Style(s.Dynamic(func() s.Attr {
+	ui.Row().Group().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
 			return rowOn
 		}
 		return rowBase
-	})).Children(func() {
+	})).ContextMenu(func(m *ui.Menu) {
+		a.itemMenu(c, m)
+	}).Children(func() {
 		ui.Box().Style(rowTile, s.Background(fg.Alpha(0.13))).Children(func() {
 			ui.Icon(typeIcon(c.Type)).Style(s.Width(15), s.Height(15), s.TextColor(fg))
 		})
@@ -628,11 +747,32 @@ func (a *app) itemRow(c cipher, r ui.ListRow) {
 			ui.Text(c.Name).Style(rowName)
 			ui.Text(c.subtitle()).Style(rowSub)
 		})
-		if c.Favorite {
-			ui.Icon(starFilledSVG).Style(
-				s.Width(11), s.Height(11), s.TextColor(s.Palette.Warning), s.NoShrink(true),
-			)
-		}
+		// The row's star toggles the favorite: a click adds the item to
+		// favorites or takes it out without a menu in the way.
+		ui.Box().Style(s.Dynamic(func() s.Attr {
+			if c.Favorite {
+				return rowStar
+			}
+			return rowStarIdle
+		})).Tooltip(func() string {
+			if c.Favorite {
+				return "Remove from favorites"
+			}
+			return "Add to favorites"
+		}).Label(func() string {
+			if c.Favorite {
+				return "Remove from favorites"
+			}
+			return "Add to favorites"
+		}).Role(ui.RoleButton).Focusable().OnClick(func() {
+			a.toggleFavorite(c)
+		}).Children(func() {
+			if c.Favorite {
+				ui.Icon(starFilledSVG).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Warning))
+			} else {
+				ui.Icon(starSVG).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.TextMuted))
+			}
+		})
 	})
 }
 
@@ -691,15 +831,75 @@ func (a *app) hero(c cipher) {
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(heroTitle, s.SingleLine(true))
-			ui.Text(c.describe(a.vault)).Style(heroSub, s.SingleLine(true))
+			ui.Text(func() string { return c.describe(a.vault.Get()) }).Style(heroSub, s.SingleLine(true))
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-			ui.Row().Style(heroButton).Tooltip("Edit item").OnClick(a.edit).Children(func() {
+			a.favButton(c)
+			ui.Row().Style(heroButton).Tooltip("Edit item").Label("Edit item").Role(ui.RoleButton).Focusable().
+				OnClick(func() { a.editCipher(c) }).Children(func() {
 				ui.Icon(editSVG).Style(s.Width(13), s.Height(13))
 				ui.Text("Edit")
 			})
-			a.action(moreSVG, "More", func() {})
+			a.actionMenu(c)
 		})
+	})
+}
+
+// favButton is the hero's star: a click adds the item to favorites or
+// takes it out, without a menu in the way. Its fill says which state it is
+// in, and the item moves to the top of its section as it changes.
+func (a *app) favButton(c cipher) {
+	ui.Box().Style(s.Dynamic(func() s.Attr {
+		if c.Favorite {
+			return favButtonOn
+		}
+		return favButton
+	})).Tooltip(func() string {
+		if c.Favorite {
+			return "Remove from favorites"
+		}
+		return "Add to favorites"
+	}).Label(func() string {
+		if c.Favorite {
+			return "Remove from favorites"
+		}
+		return "Add to favorites"
+	}).Role(ui.RoleButton).Focusable().OnClick(func() {
+		a.toggleFavorite(c)
+	}).Children(func() {
+		ui.Icon(func() *ui.SVG {
+			if c.Favorite {
+				return starFilledSVG
+			}
+			return starSVG
+		}).Style(s.Width(16), s.Height(16))
+	})
+}
+
+// itemMenu is the item's actions, shared by the hero's ⋯ button and the
+// list's context menu. The star is the hero's own button and the list's
+// star mark, so the menu does not repeat it.
+func (a *app) itemMenu(c cipher, m *ui.Menu) {
+	if c.deleted() {
+		m.Item("Restore").OnClick(func() { a.trashCipher(c, false) })
+		m.Separator()
+		m.Item("Delete permanently").Danger().OnClick(func() { a.deleteForever(c) })
+		return
+	}
+	m.Item("Edit item").OnClick(func() { a.editCipher(c) })
+	m.Separator()
+	m.Item("Move to trash").Danger().OnClick(func() { a.trashCipher(c, true) })
+}
+
+func (a *app) actionMenu(c cipher) {
+	ui.Box().Style(actionButton, s.NoShrink(true)).Tooltip("More actions").Label("More actions").
+		Role(ui.RoleButton).Focusable().
+		PopoverMenuButton(func(m *ui.Menu) {
+			a.itemMenu(c, m)
+		}, ui.PopoverMenuButtonOptions{
+			Placement: ui.Placement{Side: ui.SideBottom, Align: s.End},
+		}).Children(func() {
+		ui.Icon(moreSVG).Style(s.Width(15), s.Height(15))
 	})
 }
 

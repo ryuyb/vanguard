@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"reflect"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -15,9 +16,9 @@ type user struct {
 
 // app is the vault the window shows, in signals: the elements that show
 // them change as they do. Its view is in app_view.go, its field rows in
-// detail_rows.go.
+// detail_rows.go, and its dialogs in editor.go.
 type app struct {
-	vault vault
+	vault *ui.Signal[vault]
 	user  user
 
 	// scope, folder and kind are the filter: what the rail chose, the
@@ -42,6 +43,9 @@ type app struct {
 	shown        *ui.Memo[[]cipher]
 	chosenCipher *ui.Memo[cipher]
 
+	// expanded holds the folders whose subfolders show in the rail's tree.
+	expanded *ui.Set[string]
+
 	// locked says whether the vault asks for the master password. The menu
 	// says so, and Lock and Sign out change it.
 	locked *ui.Signal[bool]
@@ -54,6 +58,20 @@ type app struct {
 	railWidth *ui.Signal[float32]
 	listWidth *ui.Signal[float32]
 
+	// The dialogs: newOpen shows the new-item dialog; editing holds the
+	// cipher being edited, nil when none; folderDialog holds the folder
+	// being added or renamed, its ID empty while it is new.
+	newOpen      *ui.Signal[bool]
+	editing      *ui.Signal[*cipher]
+	folderDialog *ui.Signal[*folderRequest]
+	// confirmOpen asks about an irreversible action, whose title and
+	// message are confirmTitle and confirmMessage and whose action is
+	// confirmDo.
+	confirmOpen    *ui.Signal[bool]
+	confirmTitle   *ui.Signal[string]
+	confirmMessage *ui.Signal[string]
+	confirmDo      func()
+
 	tray     *mygo.Tray
 	win      *mygo.Window
 	quick    *launcher
@@ -62,7 +80,7 @@ type app struct {
 
 func newApp() *app {
 	a := &app{
-		vault:    seededVault(),
+		vault:    ui.NewSignalFunc(seededVault(), sameVault),
 		user:     user{Name: "Ryuyb", Email: "ryuyb@example.com"},
 		scope:    ui.NewSignal(scopeAll),
 		folder:   ui.NewSignal(""),
@@ -75,17 +93,26 @@ func newApp() *app {
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
 
+		newOpen:        ui.NewSignal(false),
+		editing:        ui.NewSignal[*cipher](nil),
+		folderDialog:   ui.NewSignal[*folderRequest](nil),
+		confirmOpen:    ui.NewSignal(false),
+		confirmTitle:   ui.NewSignal(""),
+		confirmMessage: ui.NewSignal(""),
+
 		revealed:  map[string]*ui.Signal[bool]{},
+		expanded:  ui.NewSet[string](),
 		railWidth: ui.NewSignal[float32](186),
 		listWidth: ui.NewSignal[float32](262),
 	}
 	a.shown = ui.NewMemoFunc(func() []cipher {
+		v := a.vault.Get()
 		// The global search narrows the list too, so typing in the bar
 		// shows what it found without the filter changing.
 		if q := a.globalQuery.Get(); q != "" {
-			return a.vault.searchAll(q)
+			return v.searchAll(q)
 		}
-		return a.vault.matching(filter{
+		return v.matching(filter{
 			Scope:  a.scope.Get(),
 			Folder: a.folder.Get(),
 			Type:   a.kind.Get(),
@@ -94,24 +121,51 @@ func newApp() *app {
 	}, sameCiphers)
 
 	a.chosenCipher = ui.NewMemoFunc(func() cipher {
-		return a.vault.byID(a.selected.Get())
-	}, func(x, y cipher) bool { return x.ID == y.ID && x.UpdatedAt.Equal(y.UpdatedAt) })
+		return a.vault.Get().byID(a.selected.Get())
+	}, sameCipherValue)
 
 	return a
 }
 
-// sameCiphers reports whether two lists of ciphers are the same items, by
-// ID: a cipher holds slices, so == does not compare it.
+// sameVault reports whether two vaults hold the same folders and ciphers.
+// The vault signal notifies on every write, and the memos reading it
+// decide what actually changed.
+func sameVault(x, y vault) bool {
+	if len(x.folders) != len(y.folders) || len(x.ciphers) != len(y.ciphers) {
+		return false
+	}
+	for i := range x.folders {
+		if x.folders[i] != y.folders[i] {
+			return false
+		}
+	}
+	for i := range x.ciphers {
+		if !reflect.DeepEqual(x.ciphers[i], y.ciphers[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// sameCiphers reports whether two lists of ciphers are the same items with
+// the same contents: a cipher holds slices and pointers, so == does not
+// compare it.
 func sameCiphers(x, y []cipher) bool {
 	if len(x) != len(y) {
 		return false
 	}
 	for i := range x {
-		if x[i].ID != y[i].ID {
+		if !reflect.DeepEqual(x[i], y[i]) {
 			return false
 		}
 	}
 	return true
+}
+
+// sameCipherValue reports whether two ciphers are the same item with the
+// same contents, as sameCiphers compares one.
+func sameCipherValue(x, y cipher) bool {
+	return reflect.DeepEqual(x, y)
 }
 
 // reveal returns the signal that says whether a secret shows, making it the
@@ -146,7 +200,6 @@ func (a *app) sync()        { log.Print("sync: the vault is not connected yet") 
 func (a *app) preferences() { log.Print("preferences: not built yet") }
 func (a *app) about()       { log.Print("vanguard 0.1.0") }
 func (a *app) signOut()     { a.locked.Set(true) }
-func (a *app) edit()        { log.Print("edit: not built yet") }
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {
