@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"vanguard/internal/crypto"
 )
 
 // clientVersion is the version this app tells the server it is. Vaultwarden
@@ -106,7 +108,7 @@ func newClient(server string) *client {
 		server:   server,
 		ep:       defaultEndpoints(server),
 		http:     &http.Client{Timeout: 30 * time.Second},
-		deviceID: randomID(),
+		deviceID: crypto.RandomID(),
 	}
 }
 
@@ -273,10 +275,10 @@ type preloginSettings struct {
 	Parallelism int
 }
 
-func (p preloginResponse) params() kdfParams {
-	k := kdfParams{Type: p.KDF, Iterations: p.KDFIterations, Memory: p.KDFMemory, Parallelism: p.KDFParallelism}
+func (p preloginResponse) params() crypto.KDFParams {
+	k := crypto.KDFParams{Type: p.KDF, Iterations: p.KDFIterations, Memory: p.KDFMemory, Parallelism: p.KDFParallelism}
 	if k.Iterations == 0 && p.KDFSettings != nil {
-		k = kdfParams{
+		k = crypto.KDFParams{
 			Type:        p.KDFSettings.KDF,
 			Iterations:  p.KDFSettings.Iterations,
 			Memory:      p.KDFSettings.Memory,
@@ -286,11 +288,11 @@ func (p preloginResponse) params() kdfParams {
 	return k
 }
 
-func (c *client) prelogin(ctx context.Context, email string) (kdfParams, error) {
+func (c *client) prelogin(ctx context.Context, email string) (crypto.KDFParams, error) {
 	var resp preloginResponse
 	body := map[string]string{"email": email}
 	if err := c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/prelogin", body, nil, &resp); err != nil {
-		return kdfParams{}, err
+		return crypto.KDFParams{}, err
 	}
 	return resp.params(), nil
 }

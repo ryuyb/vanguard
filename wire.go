@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"vanguard/internal/crypto"
 )
 
 // The wire shapes are what Vaultwarden's /sync and cipher endpoints answer
@@ -133,7 +135,7 @@ func (s *session) dec(v string) (string, error) {
 	if v == "" {
 		return "", nil
 	}
-	return decryptString(v, s.encKey, s.macKey)
+	return crypto.DecryptString(v, s.encKey, s.macKey)
 }
 
 // decOpt decrypts an optional encrypted string: absent or empty is empty.
@@ -141,13 +143,13 @@ func (s *session) decOpt(v *string) (string, error) {
 	if v == nil || *v == "" {
 		return "", nil
 	}
-	return decryptString(*v, s.encKey, s.macKey)
+	return crypto.DecryptString(*v, s.encKey, s.macKey)
 }
 
 // enc encrypts a string; empty stays empty unless keep is true, in which
 // case it is encrypted as a value of its own.
 func (s *session) enc(v string) (string, error) {
-	return encryptString(v, s.encKey, s.macKey)
+	return crypto.EncryptString(v, s.encKey, s.macKey)
 }
 
 // encPtr returns an encrypted pointer for a value that may be empty, or

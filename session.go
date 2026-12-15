@@ -7,6 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"vanguard/internal/crypto"
 )
 
 // platformOS names the system this runs on, for the device type header.
@@ -24,7 +26,7 @@ type session struct {
 	// kdf is what the server said the account's master key uses, and
 	// encryptedUserKey is the user key wrapped with the stretched master
 	// key: unlocking re-derives the master key and unwraps it.
-	kdf              kdfParams
+	kdf              crypto.KDFParams
 	encryptedUserKey string
 	privateKey       string
 
@@ -101,16 +103,16 @@ func (s *session) dropKeys() {
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
 }
 
-// deriveMasterKey derives the master key and its stretched half from a
+// crypto.DeriveMasterKey derives the master key and its stretched half from a
 // master password, and verifies it by unwrapping the user key. A wrong
 // password fails the MAC check of the wrapped key.
 func (s *session) unlockWith(password string) error {
-	mk, err := deriveMasterKey(password, s.email, s.kdf)
+	mk, err := crypto.DeriveMasterKey(password, s.email, s.kdf)
 	if err != nil {
 		return err
 	}
-	enc, mac := stretchMasterKey(mk)
-	userKey, err := decryptBytes(s.encryptedUserKey, enc, mac)
+	enc, mac := crypto.StretchMasterKey(mk)
+	userKey, err := crypto.DecryptBytes(s.encryptedUserKey, enc, mac)
 	if err != nil || len(userKey) != 64 {
 		return errors.New("incorrect master password")
 	}
@@ -130,11 +132,11 @@ func openSession(ctx context.Context, server, email, password string) (*session,
 	if err != nil {
 		return nil, err
 	}
-	mk, err := deriveMasterKey(password, email, kdf)
+	mk, err := crypto.DeriveMasterKey(password, email, kdf)
 	if err != nil {
 		return nil, err
 	}
-	hash := masterPasswordHash(mk, password)
+	hash := crypto.MasterPasswordHash(mk, password)
 	tok, err := api.login(ctx, email, hash)
 	if err != nil {
 		return nil, err
@@ -144,15 +146,15 @@ func openSession(ctx context.Context, server, email, password string) (*session,
 	}
 	s := &session{api: api, email: email, kdf: kdf, encryptedUserKey: tok.encryptedUserKey(), privateKey: tok.PrivateKey,
 		accessToken: tok.AccessToken, refreshToken: tok.RefreshToken}
-	s.userID = jwtSubject(tok.AccessToken)
+	s.userID = crypto.JWTSubject(tok.AccessToken)
 	s.wireClient()
 	if tok.ExpiresIn > 0 {
 		s.tokenExpiry = time.Now().Add(time.Duration(tok.ExpiresIn) * time.Second)
 	}
 	// The master key is already derived: stretch it and unwrap the user
 	// key without running the KDF again.
-	enc, mac := stretchMasterKey(mk)
-	userKey, err := decryptBytes(s.encryptedUserKey, enc, mac)
+	enc, mac := crypto.StretchMasterKey(mk)
+	userKey, err := crypto.DecryptBytes(s.encryptedUserKey, enc, mac)
 	if err != nil || len(userKey) != 64 {
 		return nil, errors.New("could not unlock the vault with the master password")
 	}
@@ -173,23 +175,23 @@ func registerAccount(ctx context.Context, server, name, email, password, hint st
 	if err != nil {
 		return nil, err
 	}
-	if kdf.Type == kdfPBKDF2 && kdf.Iterations < minimumPBKDF2 {
+	if kdf.Type == crypto.KDFPBKDF2 && kdf.Iterations < minimumPBKDF2 {
 		kdf.Iterations = minimumPBKDF2
 	}
-	mk, err := deriveMasterKey(password, email, kdf)
+	mk, err := crypto.DeriveMasterKey(password, email, kdf)
 	if err != nil {
 		return nil, err
 	}
-	stretchEnc, stretchMac := stretchMasterKey(mk)
-	userKey, err := newUserKey()
+	stretchEnc, stretchMac := crypto.StretchMasterKey(mk)
+	userKey, err := crypto.NewUserKey()
 	if err != nil {
 		return nil, err
 	}
-	wrappedKey, err := encryptBytes(userKey, stretchEnc, stretchMac)
+	wrappedKey, err := crypto.EncryptBytes(userKey, stretchEnc, stretchMac)
 	if err != nil {
 		return nil, err
 	}
-	encryptedPrivateKey, publicKey, err := newAccountKeys(userKey)
+	encryptedPrivateKey, publicKey, err := crypto.NewAccountKeys(userKey)
 	if err != nil {
 		return nil, err
 	}
@@ -202,10 +204,10 @@ func registerAccount(ctx context.Context, server, name, email, password, hint st
 		KDF:                    kdf.Type,
 		KDFIterations:          kdf.Iterations,
 		Key:                    wrappedKey,
-		MasterPasswordHash:     masterPasswordHash(mk, password),
+		MasterPasswordHash:     crypto.MasterPasswordHash(mk, password),
 		EmailVerificationToken: token,
 	}
-	if kdf.Type == kdfArgon2id {
+	if kdf.Type == crypto.KDFArgon2id {
 		req.KDFMemory = &kdf.Memory
 		req.KDFParallelism = &kdf.Parallelism
 	}

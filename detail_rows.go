@@ -9,6 +9,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"vanguard/internal/crypto"
 )
 
 // rowAction is one action of a field's row: the icon it shows, its name for
@@ -488,15 +490,7 @@ func valueStyle(base s.Attr, mono bool) s.Attr {
 // A secret that is not base32, as the seeded vault's placeholder, falls
 // back to a stable code of the same shape.
 func oneTimeCode(secret string) string {
-	if code, ok := totpAt(secret, time.Now()); ok {
-		return code
-	}
-	sum := 0
-	for _, r := range secret {
-		sum += int(r)
-	}
-	code := fmt.Sprintf("%06d", sum*7919%1000000)
-	return code[:3] + " " + code[3:]
+	return crypto.TOTPCode(secret, time.Now())
 }
 
 // groupDigits writes a number in groups, as a card's is written.

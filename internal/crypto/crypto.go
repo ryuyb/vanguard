@@ -1,4 +1,4 @@
-package main
+package crypto
 
 import (
 	"crypto/aes"
@@ -34,29 +34,29 @@ import (
 // See https://bitwarden.com/help/what-encryption-is-used/
 
 const (
-	kdfPBKDF2   = 0
-	kdfArgon2id = 1
+	KDFPBKDF2   = 0
+	KDFArgon2id = 1
 )
 
-// kdfParams is how the server says a master key is derived.
-type kdfParams struct {
+// KDFParams is how the server says a master key is derived.
+type KDFParams struct {
 	Type        int
 	Iterations  int
 	Memory      int
 	Parallelism int
 }
 
-// deriveMasterKey turns the master password into the 32-byte master key.
+// DeriveMasterKey turns the master password into the 32-byte master key.
 // The salt is the email address, trimmed and lowered.
-func deriveMasterKey(password, email string, k kdfParams) ([]byte, error) {
+func DeriveMasterKey(password, email string, k KDFParams) ([]byte, error) {
 	salt := []byte(strings.ToLower(strings.TrimSpace(email)))
 	switch k.Type {
-	case kdfPBKDF2:
+	case KDFPBKDF2:
 		if k.Iterations <= 0 {
 			return nil, errors.New("invalid PBKDF2 iterations")
 		}
 		return pbkdf2.Key([]byte(password), salt, k.Iterations, 32, sha256.New), nil
-	case kdfArgon2id:
+	case KDFArgon2id:
 		if k.Iterations <= 0 || k.Memory <= 0 || k.Parallelism <= 0 {
 			return nil, errors.New("invalid Argon2 parameters")
 		}
@@ -65,16 +65,16 @@ func deriveMasterKey(password, email string, k kdfParams) ([]byte, error) {
 	return nil, fmt.Errorf("unsupported KDF type %d", k.Type)
 }
 
-// masterPasswordHash is the value the client sends to the server to log in:
+// MasterPasswordHash is the value the client sends to the server to log in:
 // base64(PBKDF2-SHA256(masterKey, password, 1)).
-func masterPasswordHash(masterKey []byte, password string) string {
+func MasterPasswordHash(masterKey []byte, password string) string {
 	sum := pbkdf2.Key(masterKey, []byte(password), 1, 32, sha256.New)
 	return base64.StdEncoding.EncodeToString(sum)
 }
 
-// stretchMasterKey derives the 32-byte encrypt key and 32-byte MAC key from
+// StretchMasterKey derives the 32-byte encrypt key and 32-byte MAC key from
 // the master key with HKDF-SHA256.
-func stretchMasterKey(masterKey []byte) (encKey, macKey []byte) {
+func StretchMasterKey(masterKey []byte) (encKey, macKey []byte) {
 	expand := func(info string) []byte {
 		out := make([]byte, 32)
 		if _, err := io.ReadFull(hkdf.Expand(sha256.New, masterKey, []byte(info)), out); err != nil {
@@ -97,9 +97,9 @@ func b64(data []byte) string { return base64.StdEncoding.EncodeToString(data) }
 
 func unb64(s string) ([]byte, error) { return base64.StdEncoding.DecodeString(s) }
 
-// encryptBytes encrypts plaintext as a type 2 EncString with the 32-byte
+// EncryptBytes encrypts plaintext as a type 2 EncString with the 32-byte
 // encrypt key and 32-byte MAC key.
-func encryptBytes(plain []byte, encKey, macKey []byte) (string, error) {
+func EncryptBytes(plain []byte, encKey, macKey []byte) (string, error) {
 	if len(encKey) != 32 || len(macKey) != 32 {
 		return "", errors.New("encrypt keys must be 32 bytes")
 	}
@@ -126,9 +126,9 @@ func encryptBytes(plain []byte, encKey, macKey []byte) (string, error) {
 	return "2." + b64(iv) + "|" + b64(ct) + "|" + b64(mac.Sum(nil)), nil
 }
 
-// decryptBytes decrypts a type 0 or type 2 EncString, checking the MAC of
+// DecryptBytes decrypts a type 0 or type 2 EncString, checking the MAC of
 // type 2 and the padding of the plaintext.
-func decryptBytes(s string, encKey, macKey []byte) ([]byte, error) {
+func DecryptBytes(s string, encKey, macKey []byte) ([]byte, error) {
 	dot := strings.IndexByte(s, '.')
 	if dot < 0 {
 		return nil, errors.New("not an EncString")
@@ -186,21 +186,21 @@ func decryptBytes(s string, encKey, macKey []byte) ([]byte, error) {
 	return plain[:len(plain)-pad], nil
 }
 
-func encryptString(plain string, encKey, macKey []byte) (string, error) {
-	return encryptBytes([]byte(plain), encKey, macKey)
+func EncryptString(plain string, encKey, macKey []byte) (string, error) {
+	return EncryptBytes([]byte(plain), encKey, macKey)
 }
 
-func decryptString(s string, encKey, macKey []byte) (string, error) {
-	b, err := decryptBytes(s, encKey, macKey)
+func DecryptString(s string, encKey, macKey []byte) (string, error) {
+	b, err := DecryptBytes(s, encKey, macKey)
 	if err != nil {
 		return "", err
 	}
 	return string(b), nil
 }
 
-// newUserKey makes the 64-byte user key: 32 bytes to encrypt with and 32 to
+// NewUserKey makes the 64-byte user key: 32 bytes to encrypt with and 32 to
 // compute the MAC with.
-func newUserKey() ([]byte, error) {
+func NewUserKey() ([]byte, error) {
 	key := make([]byte, 64)
 	if _, err := rand.Read(key); err != nil {
 		return nil, err
@@ -208,10 +208,10 @@ func newUserKey() ([]byte, error) {
 	return key, nil
 }
 
-// newAccountKeys makes the RSA-2048 key pair a new account registers with:
+// NewAccountKeys makes the RSA-2048 key pair a new account registers with:
 // the private key (PKCS#8) encrypted by the user key, and the public key in
 // SPKI DER, base64 encoded.
-func newAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err error) {
+func NewAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err error) {
 	if len(userKey) != 64 {
 		return "", "", errors.New("user key must be 64 bytes")
 	}
@@ -223,7 +223,7 @@ func newAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err 
 	if err != nil {
 		return "", "", err
 	}
-	encryptedPrivateKey, err = encryptBytes(pkcs8, userKey[:32], userKey[32:])
+	encryptedPrivateKey, err = EncryptBytes(pkcs8, userKey[:32], userKey[32:])
 	if err != nil {
 		return "", "", err
 	}
@@ -234,8 +234,8 @@ func newAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err 
 	return encryptedPrivateKey, b64(spki), nil
 }
 
-// randomID makes a random UUIDv4 for the device identifier.
-func randomID() string {
+// RandomID makes a random UUIDv4 for the device identifier.
+func RandomID() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
 		panic(err)
@@ -245,20 +245,35 @@ func randomID() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-// totpCode computes the current six-digit code from a TOTP secret as the
+// TOTPCode computes the current six-digit code from a TOTP secret as the
 // detail pane shows it: RFC 6238 with HMAC-SHA1, a 30-second period and
 // six digits, which is what Bitwarden's authenticator codes use. A secret
 // that is not base32 falls back to the placeholder the mock vault uses.
-func totpCode(secret string, now time.Time) string {
-	code, ok := totpAt(secret, now)
+func TOTPCode(secret string, now time.Time) string {
+	code, ok := TOTPAt(secret, now)
 	if !ok {
-		return oneTimeCode(secret)
+		return placeholderCode(secret)
 	}
 	return code
 }
 
-// totpAt computes the code for the period containing t.
-func totpAt(secret string, t time.Time) (string, bool) {
+// placeholderCode is the stable code of the same shape a secret that is not
+// base32 gets, as the seeded vault's placeholder uses.
+func placeholderCode(secret string) string {
+	sum := 0
+	for _, r := range secret {
+		sum += int(r)
+	}
+	code := fmt.Sprintf("%06d", sum*7919%1000000)
+	return code[:3] + " " + code[3:]
+}
+
+// otpPeriod is how long a one-time code stands, in seconds, before the next
+// one replaces it: the period every TOTP secret uses unless it says another.
+const otpPeriod = 30
+
+// TOTPAt computes the code for the period containing t.
+func TOTPAt(secret string, t time.Time) (string, bool) {
 	secret = strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(secret), " ", ""))
 	secret = strings.TrimRight(secret, "=")
 	if secret == "" {
@@ -280,13 +295,13 @@ func totpAt(secret string, t time.Time) (string, bool) {
 	return code[:3] + " " + code[3:], true
 }
 
-// constTimeEqual compares two byte strings in constant time.
-func constTimeEqual(a, b []byte) bool { return subtle.ConstantTimeCompare(a, b) == 1 }
+// ConstTimeEqual compares two byte strings in constant time.
+func ConstTimeEqual(a, b []byte) bool { return subtle.ConstantTimeCompare(a, b) == 1 }
 
-// jwtSubject reads the `sub` claim of a JWT without checking its signature:
+// JWTSubject reads the `sub` claim of a JWT without checking its signature:
 // the token comes from the server we just spoke to, and the claim is only
 // the account's ID for the encryptedFor field.
-func jwtSubject(token string) string {
+func JWTSubject(token string) string {
 	parts := strings.Split(token, ".")
 	if len(parts) < 2 {
 		return ""

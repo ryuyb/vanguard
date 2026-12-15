@@ -10,13 +10,15 @@ import (
 	"time"
 
 	"github.com/vmihailenco/msgpack/v5"
+
+	"vanguard/internal/crypto"
 )
 
 // encSession is a session with a fresh random user key, enough to encrypt
 // and decrypt without a server.
 func encSession(t *testing.T, userID string) *session {
 	t.Helper()
-	key, err := newUserKey()
+	key, err := crypto.NewUserKey()
 	if err != nil {
 		t.Fatal(err)
 	}

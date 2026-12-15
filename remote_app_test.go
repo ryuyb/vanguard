@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"vanguard/internal/crypto"
 )
 
 // fakeServer is a minimal Vaultwarden: enough of the API and the hub to
@@ -178,7 +180,7 @@ func (f *fakeServer) ciphersHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wc := wireFromBody(body)
-	wc.ID = randomID()
+	wc.ID = crypto.RandomID()
 	f.mu.Lock()
 	f.ciphers = append(f.ciphers, wc)
 	f.mu.Unlock()
@@ -258,7 +260,7 @@ func (f *fakeServer) foldersHandler(w http.ResponseWriter, r *http.Request) {
 			Name string `json:"name"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&body)
-		wf := wireFolder{ID: randomID(), Name: body.Name, RevisionDate: formatWireTime(time.Now()), Object: "folder"}
+		wf := wireFolder{ID: crypto.RandomID(), Name: body.Name, RevisionDate: formatWireTime(time.Now()), Object: "folder"}
 		f.mu.Lock()
 		f.folders = append(f.folders, wf)
 		f.mu.Unlock()
@@ -354,7 +356,7 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	sess.api = nil
 	// Open the app logged in on the same account, with a session that
 	// talks to the fake server.
-	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: kdfParams{Type: kdfPBKDF2, Iterations: minimumPBKDF2},
+	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: minimumPBKDF2},
 		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
 	a.session.api.setTokens(f.access, f.refresh)
 	a.session.wireClient()
@@ -556,13 +558,13 @@ func TestPushTriggersSync(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := newApp()
-	key, _ := newUserKey()
-	enc, err := encryptString("Pushed Login", key[:32], key[32:])
+	key, _ := crypto.NewUserKey()
+	enc, err := crypto.EncryptString("Pushed Login", key[:32], key[32:])
 	if err != nil {
 		t.Fatal(err)
 	}
 	_ = enc
-	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: kdfParams{Type: kdfPBKDF2, Iterations: minimumPBKDF2},
+	a.session = &session{api: newClient(f.url()), email: fakeEmail, kdf: crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: minimumPBKDF2},
 		encryptedUserKey: f.key, accessToken: f.access, refreshToken: f.refresh}
 	a.session.api.setTokens(f.access, f.refresh)
 	if err := a.session.unlockWith(fakePassword); err != nil {

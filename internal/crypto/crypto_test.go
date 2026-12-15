@@ -1,4 +1,4 @@
-package main
+package crypto
 
 import (
 	"testing"
@@ -17,16 +17,16 @@ func TestMasterKeyVector(t *testing.T) {
 		wrappedKey = "2.tl+DrZdn+fVyBVu+0c/Gvg==|9ivOLNtKbvirNaUnkGsEtysp9de53ibTSu88HLkDOGLig3t8nhvK5JIqxSY1/ukcr2Y/Ly9OJ12tXUGjIlJ/PtIEIdYj3gZDwhAflPUwtW8=|FD5WuIvviib3yWYcI3slmqBSqMf38Z0CMwttPG1w5DY="
 		wantKey    = "49LghK4AVIybWSZFikb4nAn/BofxxBIoXv83EJWOP4taVMbR5XCfrbF2m/eUmfZdeFW7VybPYSGT/bmv5eeMBg=="
 	)
-	kdf := kdfParams{Type: kdfPBKDF2, Iterations: 5000}
-	mk, err := deriveMasterKey(password, email, kdf)
+	kdf := KDFParams{Type: KDFPBKDF2, Iterations: 5000}
+	mk, err := DeriveMasterKey(password, email, kdf)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := masterPasswordHash(mk, password); got != wantHash {
+	if got := MasterPasswordHash(mk, password); got != wantHash {
 		t.Fatalf("master password hash = %q, want %q", got, wantHash)
 	}
-	enc, mac := stretchMasterKey(mk)
-	userKey, err := decryptBytes(wrappedKey, enc, mac)
+	enc, mac := StretchMasterKey(mk)
+	userKey, err := DecryptBytes(wrappedKey, enc, mac)
 	if err != nil {
 		t.Fatalf("unwrap user key: %v", err)
 	}
@@ -34,8 +34,8 @@ func TestMasterKeyVector(t *testing.T) {
 		t.Fatalf("user key = %q, want %q", b64(userKey), wantKey)
 	}
 	// The email's case and spaces do not change the salt.
-	mk2, err := deriveMasterKey(password, "  "+uppercase(email)+" ", kdf)
-	if err != nil || !constTimeEqual(mk, mk2) {
+	mk2, err := DeriveMasterKey(password, "  "+uppercase(email)+" ", kdf)
+	if err != nil || !ConstTimeEqual(mk, mk2) {
 		t.Errorf("the salt did not normalize the email")
 	}
 }
@@ -60,21 +60,21 @@ func TestEncStringRoundTrip(t *testing.T) {
 		macKey[i] = byte(i + 32)
 	}
 	for _, plain := range []string{"", "hello", "密码 with unicode", "a line\nand another"} {
-		s, err := encryptString(plain, encKey, macKey)
+		s, err := EncryptString(plain, encKey, macKey)
 		if err != nil {
 			t.Fatalf("encrypt %q: %v", plain, err)
 		}
-		if got, err := decryptString(s, encKey, macKey); err != nil || got != plain {
+		if got, err := DecryptString(s, encKey, macKey); err != nil || got != plain {
 			t.Errorf("roundtrip %q = %q, %v", plain, got, err)
 		}
 		// Flip a byte of the ciphertext: the MAC fails.
 		bad := []byte(s)
 		bad[len(bad)-30] ^= 1
-		if _, err := decryptString(string(bad), encKey, macKey); err == nil {
+		if _, err := DecryptString(string(bad), encKey, macKey); err == nil {
 			t.Errorf("tampered %q decrypted", plain)
 		}
 		// The wrong MAC key fails.
-		if _, err := decryptString(s, encKey, make([]byte, 32)); err == nil {
+		if _, err := DecryptString(s, encKey, make([]byte, 32)); err == nil {
 			t.Errorf("wrong mac key decrypted %q", plain)
 		}
 	}
@@ -85,14 +85,14 @@ func TestEncStringRoundTrip(t *testing.T) {
 func TestEncStringType0(t *testing.T) {
 	encKey := make([]byte, 32)
 	macKey := make([]byte, 32)
-	s, err := encryptString("legacy", encKey, macKey)
+	s, err := EncryptString("legacy", encKey, macKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Rewrite it as type 0: drop the MAC.
 	parts := splitEnc(s)
 	typ0 := "0." + parts[0] + "|" + parts[1]
-	got, err := decryptString(typ0, encKey, macKey)
+	got, err := DecryptString(typ0, encKey, macKey)
 	if err != nil || got != "legacy" {
 		t.Fatalf("type 0 = %q, %v", got, err)
 	}
@@ -116,21 +116,21 @@ func splitEnc(s string) [2]string {
 	return out
 }
 
-// newAccountKeys makes an RSA key pair the server accepts: the private key
+// NewAccountKeys makes an RSA key pair the server accepts: the private key
 // is wrapped by the user key and the public key is base64 SPKI.
 func TestNewAccountKeys(t *testing.T) {
-	userKey, err := newUserKey()
+	userKey, err := NewUserKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	encPriv, pub, err := newAccountKeys(userKey)
+	encPriv, pub, err := NewAccountKeys(userKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, err := unb64(pub); err != nil {
 		t.Fatalf("public key not base64: %v", err)
 	}
-	if _, err := decryptBytes(encPriv, userKey[:32], userKey[32:]); err != nil {
+	if _, err := DecryptBytes(encPriv, userKey[:32], userKey[32:]); err != nil {
 		t.Fatalf("private key does not unwrap: %v", err)
 	}
 }
@@ -140,29 +140,29 @@ func TestNewAccountKeys(t *testing.T) {
 func TestTOTP(t *testing.T) {
 	const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" // "12345678901234567890" in base32
 	// RFC 6238 appendix B, T = 59s: 8 digits 94287082 -> 6 digits 287082.
-	got, ok := totpAt(secret, time.Unix(59, 0))
+	got, ok := TOTPAt(secret, time.Unix(59, 0))
 	if !ok {
-		t.Fatal("totpAt failed")
+		t.Fatal("TOTPAt failed")
 	}
 	if got != "287 082" {
 		t.Errorf("code at T=59 = %q, want %q", got, "287 082")
 	}
 	// A secret that is not base32 falls back to the placeholder shape.
-	if code := totpCode("JBSWY3DPEHPK3PXP", time.Unix(0, 0)); len(code) != 7 || code[3] != ' ' {
+	if code := TOTPCode("JBSWY3DPEHPK3PXP", time.Unix(0, 0)); len(code) != 7 || code[3] != ' ' {
 		t.Errorf("placeholder code = %q", code)
 	}
 }
 
-// jwtSubject reads the account ID out of an access token's payload.
+// JWTSubject reads the account ID out of an access token's payload.
 func TestJWTSubject(t *testing.T) {
 	// header {"alg":"HS256"}, payload {"sub":"abc-123","name":"N"}
 	tok := "eyJhbGciOiJIUzI1NiJ9." +
 		"eyJzdWIiOiJhYmMtMTIzIiwibmFtZSI6Ik4ifQ" +
 		".sig"
-	if got := jwtSubject(tok); got != "abc-123" {
-		t.Errorf("jwtSubject = %q", got)
+	if got := JWTSubject(tok); got != "abc-123" {
+		t.Errorf("JWTSubject = %q", got)
 	}
-	if got := jwtSubject("not-a-jwt"); got != "" {
-		t.Errorf("jwtSubject(bad) = %q", got)
+	if got := JWTSubject("not-a-jwt"); got != "" {
+		t.Errorf("JWTSubject(bad) = %q", got)
 	}
 }
