@@ -7,6 +7,8 @@ import (
 	"vanguard/internal/keys"
 	"vanguard/internal/vault"
 
+	"vanguard/internal/theme"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -25,7 +27,7 @@ func (a *app) detailPane() {
 		ui.Show(func() bool { return a.chosenCipher.Get().ID == "" }, func() {
 			ui.Column().Style(emptyState).Children(func() {
 				ui.Box().Style(emptyTile).Children(func() {
-					ui.Icon(allSVG).Style(s.Width(30), s.Height(30), s.TextColor(s.Palette.TextMuted))
+					ui.Icon(theme.AllIcon).Style(s.Width(30), s.Height(30), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Text("Choose an item to see its fields").Style(emptyTitle)
 				ui.Text(func() string {
@@ -61,10 +63,10 @@ func (a *app) detailView(c vault.Cipher) {
 
 // hero is the cipher's icon and name, with its kind and folder under them.
 func (a *app) hero(c vault.Cipher) {
-	fg := typeColor(c.Type)
+	fg := theme.TypeColor(c.Type)
 	ui.Row().Style(hero).Children(func() {
 		ui.Box().Style(heroTile, s.Background(fg.Alpha(0.13))).Children(func() {
-			ui.Icon(typeIcon(c.Type)).Style(s.Width(26), s.Height(26), s.TextColor(fg))
+			ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(26), s.Height(26), s.TextColor(fg))
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(heroTitle, s.SingleLine(true))

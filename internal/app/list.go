@@ -5,6 +5,8 @@ import (
 
 	"vanguard/internal/vault"
 
+	"vanguard/internal/theme"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -62,7 +64,7 @@ func (a *app) typeChips() {
 					a.kind.Set(t)
 					a.selected.Set("")
 				}).Children(func() {
-				ui.Icon(typeIcon(t)).Style(s.Width(15), s.Height(15))
+				ui.Icon(theme.TypeIcon(t)).Style(s.Width(15), s.Height(15))
 			})
 		}
 	})
@@ -112,7 +114,7 @@ func (a *app) itemList() {
 // the line under it. The row paints its own chosen look, so that hovering
 // it does not cover the tint.
 func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
-	fg := typeColor(c.Type)
+	fg := theme.TypeColor(c.Type)
 	ui.Row().Group().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
 			return rowOn
@@ -122,7 +124,7 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 		a.itemMenu(c, m)
 	}).Children(func() {
 		ui.Box().Style(rowTile, s.Background(fg.Alpha(0.13))).Children(func() {
-			ui.Icon(typeIcon(c.Type)).Style(s.Width(15), s.Height(15), s.TextColor(fg))
+			ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(15), s.Height(15), s.TextColor(fg))
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 			ui.Text(c.Name).Style(rowName)

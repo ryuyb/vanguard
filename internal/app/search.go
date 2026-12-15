@@ -4,6 +4,8 @@ import (
 	"vanguard/internal/keys"
 	"vanguard/internal/vault"
 
+	"vanguard/internal/theme"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -117,9 +119,9 @@ func (a *app) globalPanel(panel ui.Element) {
 					return globalResult
 				})).Role(ui.RoleButton).Label(c.Name).Focusable().
 					OnClick(func() { a.chooseGlobal(c) }).Children(func() {
-					fg := typeColor(c.Type)
+					fg := theme.TypeColor(c.Type)
 					ui.Box().Style(globalResultTile, s.Background(fg.Alpha(0.13))).Children(func() {
-						ui.Icon(typeIcon(c.Type)).Style(s.Width(13), s.Height(13), s.TextColor(fg))
+						ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(13), s.Height(13), s.TextColor(fg))
 					})
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 						ui.Text(c.Name).Style(globalResultName)

@@ -2,53 +2,49 @@ package launcher
 
 import (
 	"log"
-	"slices"
-	"time"
+
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
 
 // Launcher is the quick-access panel the shortcut summons: a search field
-// over the apps the user opens most. Summoned with nothing typed, it shows
-// what was used last, as Spotlight does before a search.
+// over the vault. Summoned with nothing typed, it shows the items opened
+// last; typing searches every item's name, username, websites and notes.
 //
-// The view is in launcher_view.go, the search in launcher_search.go, the
-// apps used last in launcher_store.go, and the icons in launcher_icon.go.
+// The view is in view.go, the search in search.go, and the items used last
+// in store.go.
 type Launcher struct {
 	win   *mygo.Window
 	input ui.Element
 
-	apps    *ui.Signal[[]mygo.InstalledApp]
-	query   *ui.Signal[string]
-	loading *ui.Signal[bool]
-	results *ui.Memo[[]mygo.InstalledApp]
-	chosen  *ui.Signal[string]
-	list    *ui.ListElement[mygo.InstalledApp, string]
-	icons   map[string]*ui.Bitmap
+	vault   *ui.Signal[vault.Vault]
+	enabled func() bool
+	choose  func(vault.Cipher)
 
-	// recent are the paths of the apps opened last, newest first, as the
-	// disk keeps them. It is a signal: find reads it, and a launch changes
-	// the rows without the app list changing.
+	query   *ui.Signal[string]
+	results *ui.Memo[[]vault.Cipher]
+	chosen  *ui.Signal[string]
+	list    *ui.ListElement[vault.Cipher, string]
+
+	// recent are the IDs of the items opened last, newest first, as the
+	// disk keeps them. It is a signal: find reads it, and choosing an item
+	// changes the rows without the vault changing.
 	recent *ui.Signal[[]string]
-	// appsAt is when the installed apps were last read, so that summoning
-	// the panel again need not read the disk again.
-	appsAt time.Time
 	// size steps the panel's height to its rows.
 	size *sizer
 	// Quitting is set while the app quits, when the panel closes rather
 	// than hides.
 	Quitting bool
 
-	// launch opens an app, and hide hides the panel: the system's and the
-	// window's, but in tests.
-	launch func(mygo.InstalledApp) error
-	hide   func()
+	// hide hides the panel: the window's, but in tests.
+	hide func()
 }
 
 const (
 	Shortcut = "CmdOrCtrl+Shift+Space"
-	// recentLimit is how many apps the panel shows before a search.
+	// recentLimit is how many items the panel shows before a search.
 	recentLimit = 8
 	iconSize    = 26 // DIPs
 
@@ -69,27 +65,45 @@ const (
 	// and they change with it.
 	chromeHeight = 79 + 33 + 16
 	rowHeight    = 46
-	// sectionHeight is the rule and label above the apps used last, which
+	// sectionHeight is the rule and label above the items used last, which
 	// a search does not show.
 	sectionHeight = 29
 )
 
-func New() *Launcher {
+// New makes the panel over v: enabled reports whether the vault can be
+// searched (it is open and unlocked), and choose opens the item picked.
+func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Cipher)) *Launcher {
 	l := &Launcher{
-		apps:    ui.NewSignalFunc[[]mygo.InstalledApp](nil, nil),
+		vault:   v,
+		enabled: enabled,
+		choose:  choose,
 		query:   ui.NewSignal(""),
-		loading: ui.NewSignal(false),
 		chosen:  ui.NewSignal(""),
-		recent:  ui.NewSignalFunc[[]string](nil, slices.Equal),
-		icons:   map[string]*ui.Bitmap{},
-		launch:  mygo.Shell.LaunchApp,
+		recent:  ui.NewSignalFunc[[]string](nil, sameStrings),
 	}
-	l.hide = func() { l.win.Hide() }
+	l.hide = func() {
+		if l.win != nil {
+			l.win.Hide()
+		}
+	}
 	return l
 }
 
-// HeightFor is the panel's HeightFor for n rows: as tall as them, and no taller
-// than maxHeight, where a longer list scrolls within it.
+func sameStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// HeightFor is the panel's height for n rows: as tall as them, and no
+// taller than maxHeight, where a longer list scrolls within it. cols > 0
+// keeps the heading's room above the recent items.
 func HeightFor(rows, cols int) int {
 	h := chromeHeight + rows*rowHeight
 	if cols > 0 {
@@ -105,11 +119,11 @@ func (l *Launcher) Fit() {
 	if l.size == nil {
 		return
 	}
-	rows, cols := l.results.Peek(), 0
+	rows, cols := len(l.results.Peek()), 0
 	if l.query.Peek() == "" {
-		cols = 1 // the recent apps keep their heading
+		cols = 1 // the recent items keep their heading
 	}
-	l.size.Want(HeightFor(len(rows), cols))
+	l.size.Want(HeightFor(rows, cols))
 }
 
 // Show puts the panel on the display the pointer is on, a third of the way
@@ -120,8 +134,8 @@ func (l *Launcher) Show() {
 	// at its size rather than growing to it from the last one.
 	l.size.Stop()
 	l.query.Set("")
-	l.load()
-	h := HeightFor(len(l.recent.Peek()), 1)
+	l.loadRecent()
+	h := HeightFor(len(l.results.Peek()), 1)
 	l.win.SetBounds(mygo.Rectangle{
 		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,

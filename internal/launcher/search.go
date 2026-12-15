@@ -2,70 +2,131 @@ package launcher
 
 import (
 	"cmp"
-	"log"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
-	"github.com/egoist/mygo"
+	"vanguard/internal/vault"
 )
 
-// find returns the apps to show: those matching the query, or the ones used
-// last when it is empty.
-func (l *Launcher) find() []mygo.InstalledApp {
-	apps := l.apps.Get()
+// find returns the ciphers to show: those matching the query, or the items
+// used last (then favorites, then the latest changed) when it is empty.
+func (l *Launcher) find() []vault.Cipher {
+	// Nothing to search while the vault is locked or closed: the note
+	// says to unlock it.
+	if l.enabled != nil && !l.enabled() {
+		return nil
+	}
+	v := l.vault.Get()
 	if q := strings.TrimSpace(l.query.Get()); q != "" {
-		return filterApps(apps, q)
+		return filterCiphers(v, q)
 	}
-	byPath := make(map[string]mygo.InstalledApp, len(apps))
-	for _, app := range apps {
-		byPath[app.Path] = app
-	}
-	var out []mygo.InstalledApp
-	for _, path := range l.recent.Get() {
-		if app, ok := byPath[path]; ok {
-			out = append(out, app)
-			if len(out) == recentLimit {
-				break
-			}
+	return recentCiphers(v, l.recent.Get())
+}
+
+// recentCiphers is the default list before a search: the items used last,
+// newest first, then favorites, then the latest changed, up to recentLimit.
+// Items in the trash are left out.
+func recentCiphers(v vault.Vault, recent []string) []vault.Cipher {
+	var out []vault.Cipher
+	seen := map[string]bool{}
+	add := func(c vault.Cipher) {
+		if len(out) == recentLimit || c.ID == "" || c.Deleted() || seen[c.ID] {
+			return
 		}
+		seen[c.ID] = true
+		out = append(out, c)
+	}
+	for _, id := range recent {
+		add(v.ByID(id))
+	}
+	favs := make([]vault.Cipher, 0, len(v.Ciphers))
+	for _, c := range v.Ciphers {
+		if c.Favorite && !c.Deleted() && !seen[c.ID] {
+			favs = append(favs, c)
+		}
+	}
+	slices.SortStableFunc(favs, func(a, b vault.Cipher) int {
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	for _, c := range favs {
+		add(c)
+	}
+	latest := make([]vault.Cipher, 0, len(v.Ciphers))
+	for _, c := range v.Ciphers {
+		if !c.Deleted() && !seen[c.ID] {
+			latest = append(latest, c)
+		}
+	}
+	slices.SortStableFunc(latest, func(a, b vault.Cipher) int {
+		if !a.UpdatedAt.Equal(b.UpdatedAt) {
+			if a.UpdatedAt.After(b.UpdatedAt) {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	for _, c := range latest {
+		add(c)
 	}
 	return out
 }
 
-// filter ranks the apps matching the query: names starting with it first,
-// then those with a word starting with it, those containing it, and those
-// with its letters in order, as "vsc" finds Visual Studio Code.
-func filterApps(apps []mygo.InstalledApp, query string) []mygo.InstalledApp {
-	q := strings.ToLower(query)
+// filterCiphers ranks the vault's items that match the query: names
+// starting with it first, then names with a word starting with it, names
+// containing it, names with its letters in order, and finally items whose
+// username, websites, notes or identity details hold it.
+func filterCiphers(v vault.Vault, query string) []vault.Cipher {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return nil
+	}
 	type ranked struct {
-		app  mygo.InstalledApp
+		c    vault.Cipher
 		rank int
+		name string
 	}
 	var found []ranked
-	for _, app := range apps {
-		if r := rank(strings.ToLower(app.Name), q); r >= 0 {
-			found = append(found, ranked{app, r})
+	for _, c := range v.Ciphers {
+		if c.Deleted() {
+			continue
 		}
+		name := strings.ToLower(c.Name)
+		r := rank(name, q)
+		if r < 0 {
+			if !c.Holds(q) {
+				continue
+			}
+			r = 4
+		}
+		found = append(found, ranked{c, r, name})
 	}
-	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(a.rank, b.rank) })
-	out := make([]mygo.InstalledApp, 0, len(found))
-	for _, f := range found {
-		out = append(out, f.app)
+	slices.SortStableFunc(found, func(a, b ranked) int {
+		if a.rank != b.rank {
+			return cmp.Compare(a.rank, b.rank)
+		}
+		return strings.Compare(a.name, b.name)
+	})
+	out := make([]vault.Cipher, len(found))
+	for i, f := range found {
+		out[i] = f.c
 	}
 	return out
 }
 
+// rank scores a name against the lowercased query: 0 for a prefix, 1 for a
+// word starting with it, 2 for containing it, 3 for its letters in order,
+// and -1 for no match.
 func rank(name, q string) int {
 	switch {
 	case q == "" || strings.HasPrefix(name, q):
 		return 0
-	case strings.Contains(name, " "+q) || strings.Contains(name, "-"+q):
+	case strings.Contains(name, " "+q) || strings.Contains(name, "-"+q) || strings.Contains(name, "_"+q):
 		return 1
 	case strings.Contains(name, q):
 		return 2
 	}
-	// Its letters in order, as "vsc" finds Visual Studio Code.
 	rest := name
 	for _, r := range q {
 		i := strings.IndexRune(rest, r)
@@ -88,38 +149,36 @@ func (l *Launcher) move(by int) {
 	}
 	// The list wraps: Down past the last row is the first, Up past the
 	// first is the last.
-	i := slices.IndexFunc(results, func(a mygo.InstalledApp) bool { return a.Path == l.chosen.Peek() })
+	i := slices.IndexFunc(results, func(c vault.Cipher) bool { return c.ID == l.chosen.Peek() })
 	if i < 0 {
 		i = 0
 	} else {
 		i = ((i+by)%n + n) % n
 	}
-	l.chosen.Set(results[i].Path)
+	l.chosen.Set(results[i].ID)
 	if l.list != nil {
 		l.list.ScrollTo(i, 0)
 	}
 }
 
-// open launches the chosen app, notes it as used, and hides the panel: the
-// keyboard goes back to the app the user was in before the launched one
-// takes it.
+// open chooses the chosen cipher, notes it as used, and hides the panel.
 func (l *Launcher) open() {
 	results := l.results.Peek()
-	i := slices.IndexFunc(results, func(a mygo.InstalledApp) bool { return a.Path == l.chosen.Peek() })
+	i := slices.IndexFunc(results, func(c vault.Cipher) bool { return c.ID == l.chosen.Peek() })
 	if i < 0 {
 		return
 	}
-	app := results[i]
+	c := results[i]
 	l.hide()
-	l.used(app.Path)
-	if err := l.launch(app); err != nil {
-		log.Printf("launching %s: %v", app.Name, err)
+	l.used(c.ID)
+	if l.choose != nil {
+		l.choose(c)
 	}
 }
 
-// used puts a path first among those used last, and saves them.
-func (l *Launcher) used(path string) {
-	recent := append([]string{path}, slices.DeleteFunc(slices.Clone(l.recent.Peek()), func(p string) bool { return p == path })...)
+// used puts an ID first among those used last, and saves them.
+func (l *Launcher) used(id string) {
+	recent := append([]string{id}, slices.DeleteFunc(slices.Clone(l.recent.Peek()), func(p string) bool { return p == id })...)
 	if len(recent) > recentLimit {
 		recent = recent[:recentLimit]
 	}

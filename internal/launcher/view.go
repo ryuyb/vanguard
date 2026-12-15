@@ -1,8 +1,9 @@
 package launcher
 
 import (
-	"slices"
 	"vanguard/internal/keys"
+	"vanguard/internal/theme"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -24,10 +25,14 @@ var (
 	empty  = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(10), s.Width(s.Fill))
 	rowSel = s.Of(row, s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
-	icon   = s.Of(s.Width(iconSize), s.Height(iconSize), s.NoShrink(true))
 	names  = s.Of(s.Grow(1), s.Gap(2))
 	name   = s.SingleLine(true)
-	place  = s.Of(s.FontSize(11), s.SingleLine(true), s.Opacity(0.7))
+	// title is the item's name with its type; place is the username or
+	// folder it belongs to, under it.
+	title  = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.SingleLine(true))
+	place  = s.Of(s.FontSize(11), s.Opacity(0.7), s.SingleLine(true))
+	tile   = s.Of(s.Width(iconSize), s.Height(iconSize), s.NoShrink(true), s.Radius(8), s.Align(s.Center), s.Justify(s.Center))
+	glyph  = s.Of(s.Width(15), s.Height(15))
 	footer = s.Of(s.Direction(s.Horizontal), s.Padding(12, 20), s.Gap(16), s.Align(s.Center))
 	hint   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
 	// section labels the list before a search.
@@ -37,7 +42,7 @@ var (
 // view makes the panel's interface, once at creation.
 func (l *Launcher) view() {
 	c := ui.Current()
-	l.results = ui.NewMemoFunc(func() []mygo.InstalledApp { return l.find() }, slices.Equal)
+	l.results = ui.NewMemoFunc(func() []vault.Cipher { return l.find() }, sameCiphers)
 	// The sizer steps the height as the rows change. Its frame loop belongs
 	// to this view, so it is made here, and closes with the window.
 	l.size = newSizer(l.win, c)
@@ -61,14 +66,28 @@ func (l *Launcher) view() {
 	})
 }
 
+func sameCiphers(a, b []vault.Cipher) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].ID != b[i].ID || a[i].Name != b[i].Name || a[i].Type != b[i].Type ||
+			a[i].Notes != b[i].Notes || a[i].Favorite != b[i].Favorite || a[i].FolderID != b[i].FolderID ||
+			!a[i].UpdatedAt.Equal(b[i].UpdatedAt) {
+			return false
+		}
+	}
+	return true
+}
+
 // watchResults keeps the choice, the scroll and the height with the rows:
 // the first row is chosen as they change, so that Enter opens it at once,
 // and a new set of rows starts at its top, since the list would otherwise
 // scroll along with the row that was at the top.
 func (l *Launcher) watchResults() {
-	ui.WatchFunc(l.results.Get, func(r, _ []mygo.InstalledApp) {
+	ui.WatchFunc(l.results.Get, func(r, _ []vault.Cipher) {
 		if len(r) > 0 {
-			l.chosen.Set(r[0].Path)
+			l.chosen.Set(r[0].ID)
 		} else {
 			l.chosen.Set("")
 		}
@@ -76,7 +95,7 @@ func (l *Launcher) watchResults() {
 			l.list.ScrollTo(0, s.Start)
 		}
 		l.Fit()
-	}, slices.Equal)
+	}, sameCiphers)
 }
 
 // bindKeys binds the panel's keys. Escape clears the query first, then
@@ -99,8 +118,8 @@ func (l *Launcher) bindKeys() {
 func (l *Launcher) searchRow() {
 	ui.Row().Style(search).Children(func() {
 		ui.Icon(searchIcon).Style(glass)
-		l.input = ui.TextInput(l.query).Placeholder("Search apps and commands").OnSubmit(l.open).
-			Label("Search apps").Style(input)
+		l.input = ui.TextInput(l.query).Placeholder("Search vault").OnSubmit(l.open).
+			Label("Search vault").Style(input)
 	})
 }
 
@@ -109,7 +128,7 @@ func (l *Launcher) resultsPane() {
 	ui.Box().Style(results).Children(func() {
 		found := func() bool { return len(l.results.Get()) > 0 }
 		// The heading says what the rows are only before a search: the
-		// apps used last. A search's results speak for themselves.
+		// items used last. A search's results speak for themselves.
 		ui.Show(func() bool { return l.query.Get() == "" && found() }, func() {
 			ui.Text("Recent").Style(section)
 		})
@@ -120,25 +139,26 @@ func (l *Launcher) resultsPane() {
 	})
 }
 
-// rows is the list of apps, with the chosen row in the accent.
+// rows is the list of ciphers, with the chosen row in the accent.
 func (l *Launcher) rows() {
-	l.list = ui.List(l.results, func(a mygo.InstalledApp) string { return a.Path }, l.row).
-		Select(l.chosen).RowLabel(func(a mygo.InstalledApp) string { return a.Name }).
+	l.list = ui.List(l.results, func(c vault.Cipher) string { return c.ID }, l.row).
+		Select(l.chosen).
+		RowLabel(func(c vault.Cipher) string { return c.Name }).
 		RowStyle(s.Of(s.Padding(0), s.Background(s.Transparent))).
-		OnActivate(func(mygo.InstalledApp) { l.open() }).Style(list)
+		OnActivate(func(vault.Cipher) { l.open() }).Style(list)
 }
 
-// note says why no row shows: the apps are still being found, none was
+// note says why no row shows: the vault is locked or closed, nothing was
 // used yet, or the query found nothing.
 func (l *Launcher) note() {
 	ui.Text(func() string {
-		if l.loading.Get() {
-			return "Finding apps…"
+		if l.enabled != nil && !l.enabled() {
+			return "Unlock the vault to search it."
 		}
 		if l.query.Get() == "" {
-			return "No apps used yet — search to open one."
+			return "No items yet — type to search the vault."
 		}
-		return "No apps found."
+		return "No items found."
 	}).Style(empty)
 }
 
@@ -150,22 +170,34 @@ func (l *Launcher) footer() {
 	})
 }
 
-// row shows an app with its icon, its name, and where it is.
-func (l *Launcher) row(app mygo.InstalledApp, r ui.ListRow) {
+// row shows a cipher with its type's tinted icon tile, its name, and the
+// line under it: its username, or where it lives.
+func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 	ui.Row().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
 			return rowSel
 		}
 		return row
 	})).Children(func() {
-		if bitmap := l.icon(app); bitmap != nil {
-			ui.Image(bitmap).Style(icon)
-		} else {
-			ui.Avatar(app.Name, nil).Style(icon) // its initial
-		}
+		l.tile(c)
 		ui.Column().Style(names).Children(func() {
-			ui.Text(app.Name).Style(name)
-			ui.Text(where(app)).Style(place)
+			ui.Text(c.Name).Style(title)
+			ui.Text(func() string { return subtitle(c) }).Style(place)
 		})
 	})
+}
+
+// tile draws the cipher's type icon on its tinted tile, as the main
+// window's list does.
+func (l *Launcher) tile(c vault.Cipher) {
+	fg := theme.TypeColor(c.Type)
+	ui.Box().Style(tile, s.Background(fg.Alpha(0.13))).Children(func() {
+		ui.Icon(theme.TypeIcon(c.Type)).Style(glyph, s.TextColor(fg))
+	})
+}
+
+// subtitle is the line under the item's name: its username for a login,
+// its holder for a card, its company for an identity, its type otherwise.
+func subtitle(c vault.Cipher) string {
+	return c.Subtitle()
 }

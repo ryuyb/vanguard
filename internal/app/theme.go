@@ -1,36 +1,8 @@
 package app
 
 import (
-	"vanguard/internal/vault"
-
 	s "github.com/egoist/mygo/style"
 )
-
-// sshKeyColor and noteColor name the accent of the two types the theme's
-// palette has no color for: an SSH key's violet and a note's teal, each a
-// pair for the light and the dark appearance.
-var (
-	sshKeyColor = s.LightDark(s.Hex("#7c3aed"), s.Hex("#a78bfa"))
-	noteColor   = s.LightDark(s.Hex("#0d9488"), s.Hex("#2dd4bf"))
-)
-
-// typeColor is the color of a type: its icon in the list and the detail
-// header, and the tint of its tile.
-func typeColor(t vault.CipherType) s.Color {
-	switch t {
-	case vault.TypeLogin:
-		return s.Palette.Accent
-	case vault.TypeCard:
-		return s.Palette.Warning
-	case vault.TypeIdentity:
-		return s.Palette.Success
-	case vault.TypeSSHKey:
-		return sshKeyColor
-	case vault.TypeNote:
-		return noteColor
-	}
-	return s.Palette.TextMuted
-}
 
 var (
 	root = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))

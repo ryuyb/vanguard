@@ -65,7 +65,7 @@ func TestNextHeight(t *testing.T) {
 }
 
 // A panel's height is as tall as its rows, within the bounds, and the rule
-// and label above the recent apps take room of their own.
+// and label above the recent items take room of their own.
 func TestHeight(t *testing.T) {
 	for _, c := range []struct {
 		rows, cols, want int

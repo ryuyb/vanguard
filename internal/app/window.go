@@ -3,6 +3,7 @@ package app
 import (
 	"log"
 	"vanguard/internal/launcher"
+	"vanguard/internal/vault"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -16,12 +17,18 @@ func (a *app) about()       { log.Print("vanguard 0.1.0") }
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {
+	if a.win == nil {
+		return
+	}
 	a.win.Hide()
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
 }
 
 // show shows the window and returns to the Dock.
 func (a *app) show() {
+	if a.win == nil {
+		return
+	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
 	a.win.Show()
 	a.win.Focus()
@@ -29,6 +36,9 @@ func (a *app) show() {
 
 // toggle shows the window, or hides it when it shows and has the focus.
 func (a *app) toggle() {
+	if a.win == nil {
+		return
+	}
 	if a.win.IsVisible() && mygo.App.IsActive() {
 		a.hide()
 		return
@@ -76,11 +86,35 @@ func (a *app) ready() {
 
 	tray.OnClick(a.toggle)
 
-	// Quick access, summoned from anywhere by the shortcut.
-	a.quick = launcher.New()
+	// Quick access, summoned from anywhere by the shortcut: it searches
+	// the vault, and choosing an item shows it in the window.
+	a.quick = launcher.New(a.vault, a.canSearchVault, a.revealCipher)
 	a.quick.Ready()
 	a.setUpMenu(tray)
 	a.setUpQuit(tray)
+}
+
+// canSearchVault reports whether the quick-access panel may search the
+// vault: it is only there while the vault screen is open and unlocked.
+func (a *app) canSearchVault() bool {
+	return a.screen.Get() == screenVault && !a.locked.Get()
+}
+
+// revealCipher opens the window on c, chosen, and closes what would hide
+// it: the quick-access panel, a filter that leaves it out, or a search.
+// Called from that panel's thread, so it posts to the window.
+func (a *app) revealCipher(c vault.Cipher) {
+	a.post(func() {
+		if a.screen.Peek() != screenVault {
+			return
+		}
+		if a.locked.Peek() {
+			return
+		}
+		a.showNew(c)
+		a.selected.Set(c.ID)
+		a.show()
+	})
 }
 
 // setUpMenu gives the tray icon its menu: the window, quick access, and quit.

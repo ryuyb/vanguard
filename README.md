@@ -9,12 +9,13 @@ main.go                  app.Run() and the e2e build tag's import
 internal/crypto/         Bitwarden KDF, EncString, RSA, TOTP
 internal/vault/          domain: Cipher, Folder, Vault, filters, folder tree, seed
 internal/bitwarden/      Vaultwarden client: HTTP, wire, session, SignalR push
-internal/launcher/       quick-access panel + window sizer
+internal/launcher/       quick-access panel over the vault + window sizer
 internal/keys/           platform accelerator spelling for keycaps
+internal/theme/          type colors and icons shared by the window and panel
 internal/app/            the window: theme, view, search, sidebar, list, detail, editor, auth
 ```
 
-Packages depend one way: `app` → `bitwarden` / `vault` / `launcher` → `crypto`.
+Packages depend one way: `app` → `bitwarden` / `vault` / `launcher` / `theme` → `crypto`.
 `vault`, `crypto` and `keys` depend on nothing in the module.
 
 ## Accounts and the lock
@@ -151,22 +152,29 @@ A panel summoned from anywhere with `Cmd+Shift+Space` (Ctrl+Shift+Space off
 macOS), or from the menu bar icon's menu, after
 [Spotlight and Raycast](https://mygo.run/zh/docs/launchers).
 
-Summoned with nothing typed it shows the apps opened last, as Spotlight does
-before a search; typing ranks the installed apps: names starting with the
-query, then words starting with it, then those containing it, then those
-with its letters in order (`vsc` finds Visual Studio Code).
+Summoned with nothing typed it shows the vault's items opened last (then
+favorites, then the latest changed), as Spotlight does before a search;
+typing searches the whole vault: names starting with the query sort first,
+then names with a word starting with it, then names containing it, then
+names with its letters in order (`gh` finds GitHub), and finally items
+whose username, websites, notes or identity details hold the query. The
+trash never shows. The panel only searches while the vault is open and
+unlocked; otherwise it says to unlock it.
 
 | Key | Does |
 | --- | --- |
-| Type | Search installed apps |
+| Type | Search the vault |
 | ↑ ↓ | Choose, wrapping around the ends |
-| Enter | Open the chosen app |
+| Enter | Show the chosen item in the window |
 | Esc | Clear the query, then hide |
+
+Choosing an item clears whatever filter would hide it and selects it, and
+shows the main window from the menu bar.
 
 The panel is as tall as its rows, and grows downwards: one result is a
 strip, and a long list stops at 520 DIPs and scrolls within that. `height`
 counts the chrome the rows do not take (search row, footer, list padding,
-and the recent apps' heading when it shows); the sizer keeps the top edge
+and the recent items' heading when it shows); the sizer keeps the top edge
 where it is as the height changes.
 
 A jump of several rows animates, stepped by a frame loop: `nextHeight` eases
@@ -183,11 +191,9 @@ takes the keyboard without stealing the active app's menu bar. It hides
 rather than closes on Esc, ⌘W or a click elsewhere, so summoning it again is
 instant.
 
-The apps opened last are kept in `recent-apps.json` under `PathUserData`,
-and read back at each summon. `Shell.InstalledApps` runs on a goroutine, as
-it reads the disk, and hands the list to the view through `Window.Update`;
-`Shell.FileIcon` draws each icon once, at the sharpest display's scale, and
-the panel keeps it by path.
+The item IDs opened last are kept in `recent-apps.json` under
+`PathUserData`, and read back at each summon. Each row draws the item's
+type tile and color from `internal/theme`, as the main window's list does.
 
 ## Automation
 
