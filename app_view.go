@@ -354,6 +354,13 @@ func (a *app) topBar() {
 			a.globalField()
 		})
 		a.userChip()
+		// On Windows the minimize, maximize and close buttons sit over the
+		// top-right corner, so the bar keeps their room after the user
+		// chip: it is zero on macOS and in full screen, where the controls
+		// are elsewhere or hidden.
+		ui.Box().Style(s.Dynamic(func() s.Attr {
+			return s.Of(s.Width(bar.Get().Right+8), s.NoShrink(true))
+		}))
 	})
 }
 
@@ -366,7 +373,7 @@ func (a *app) globalField() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				ui.Text("Search all items").Style(globalHint)
-				ui.Text("⌘K").Style(keycap)
+				ui.Text(keys("CmdOrCtrl+K")).Style(keycap)
 			})
 		})
 		ui.Show(a.globalOpen.Get, func() {
@@ -425,13 +432,13 @@ func (a *app) userMenu(panel ui.Element) {
 			})
 		})
 		ui.Divider()
-		a.menuEntry("Lock now", "⌘L", lockSVG, a.lock, false)
-		a.menuEntry("Sync now", "⌘R", syncSVG, a.sync, false)
+		a.menuEntry("Lock now", keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
+		a.menuEntry("Sync now", keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
 		ui.Divider()
-		a.menuEntry("Preferences…", "⌘,", settingsSVG, a.preferences, false)
+		a.menuEntry("Preferences…", keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
 		a.menuEntry("About vanguard", "", infoSVG, a.about, false)
 		ui.Divider()
-		a.menuEntry("Sign out", "⇧⌘Q", signOutSVG, a.signOut, true)
+		a.menuEntry("Sign out", keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
 	})
 }
 
@@ -793,7 +800,9 @@ func (a *app) detailPane() {
 					ui.Icon(allSVG).Style(s.Width(30), s.Height(30), s.TextColor(s.Palette.TextMuted))
 				})
 				ui.Text("Choose an item to see its fields").Style(emptyTitle)
-				ui.Text("Pick an item from the list, or press ⌘K to search the whole vault.").Style(mutedText)
+				ui.Text(func() string {
+					return "Pick an item from the list, or press " + keys("CmdOrCtrl+K") + " to search the whole vault."
+				}).Style(mutedText)
 			})
 		})
 		ui.For(chosen, func(c cipher) string { return c.ID }, a.detailView)

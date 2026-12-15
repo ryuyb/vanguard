@@ -300,3 +300,46 @@ func TestWhere(t *testing.T) {
 		}
 	}
 }
+
+// The top bar keeps clear of the window controls: the user chip stays left
+// of the minimize, maximize and close buttons Windows draws in the top-right
+// corner, and the rail's entries keep clear of the macOS traffic lights on
+// the left.
+func TestTopBarClearOfWindowControls(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	chip := func() ui.Rect {
+		t.Helper()
+		for _, n := range tt.AccessAll() {
+			if n.Name == "Ryuyb" && n.Bounds.Y < 44 && n.Bounds.W > 30 {
+				return n.Bounds
+			}
+		}
+		t.Fatalf("no user chip in the top bar")
+		return ui.Rect{}
+	}
+	if b := chip(); b.X+b.W > 1080 {
+		t.Errorf("the user chip runs off the window: %+v", b)
+	}
+
+	// Windows: the controls take the top-right corner (138 DIPs wide).
+	tt.SetTitleBar(ui.TitleBar{Height: 32, Right: 138, Bottom: 32})
+	tt.Frame()
+	if b := chip(); b.X+b.W > 1080-138 {
+		t.Errorf("the user chip is under the window controls: right edge %v, limit %v", b.X+b.W, 1080-138)
+	}
+
+	// macOS: the traffic lights take the top-left corner; the first rail
+	// row keeps below them.
+	tt.SetTitleBar(ui.TitleBar{Height: 28, Left: 78, Bottom: 28, ControlsLeft: 12})
+	tt.Frame()
+	for _, n := range tt.AccessAll() {
+		if n.Name == "All items" {
+			if n.Bounds.Y < 28 {
+				t.Errorf("the rail runs under the traffic lights: %+v", n.Bounds)
+			}
+			break
+		}
+	}
+}

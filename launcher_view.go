@@ -177,11 +177,20 @@ var keyGlyphs = strings.NewReplacer(
 	"Alt+", "⌥", "Shift+", "⇧",
 )
 
+// windowsKeys writes the modifiers the way Windows does: Ctrl+Shift+Space.
+var windowsKeys = strings.NewReplacer(
+	"CmdOrCtrl+", "Ctrl+", "Cmd+", "Win+", "Ctrl+", "Ctrl+",
+	"Alt+", "Alt+", "Shift+", "Shift+",
+)
+
 // keys spells the shortcut the way the platform writes it: ⌘⇧Space on
-// macOS, the plain accelerator elsewhere.
+// macOS, Ctrl+Shift+Space on Windows, and the plain accelerator elsewhere.
 func keys(acc string) string {
-	if runtime.GOOS != "darwin" {
-		return acc
+	switch runtime.GOOS {
+	case "darwin":
+		return keyGlyphs.Replace(acc)
+	case "windows":
+		return windowsKeys.Replace(acc)
 	}
-	return keyGlyphs.Replace(acc)
+	return acc
 }
