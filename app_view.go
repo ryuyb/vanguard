@@ -341,10 +341,33 @@ var (
 // view makes the window's interface: the bar over everything, then the
 // sections, the items of the chosen one, and the chosen item's fields.
 func (a *app) view() {
+	// The screen follows the session: the log-in and sign-up forms, the
+	// vault's columns, or the unlock form while the vault is locked. Each
+	// branch is made anew as the screen changes, so the vault's shortcuts
+	// and dialogs belong to the vault alone.
+	ui.DynamicOn(a.authKey, func(key int) {
+		switch key {
+		case keyLogin:
+			a.loginView()
+		case keyRegister:
+			a.registerView()
+		case keyLocked:
+			a.lockedView()
+		default:
+			a.vaultView()
+		}
+	})
+}
+
+// vaultView is the open vault: the top bar over the three columns, and
+// the dialogs over them.
+func (a *app) vaultView() {
 	// ⌘K opens the vault-wide search, from anywhere in the window; ⌘N
-	// starts a new item.
+	// starts a new item. ⌘L locks the vault, and ⇧⌘Q signs out.
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() { a.globalOpen.Set(true) })
 	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.newItem() })
+	ui.Shortcut(ui.Cmd, ui.KeyL, a.lock)
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyQ, a.signOut)
 
 	ui.Column().Style(root).Children(func() {
 		a.topBar()

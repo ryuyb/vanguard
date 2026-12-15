@@ -10,10 +10,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// openVault is the app with the vault open, as a log-in leaves it: the
+// tests of the vault's view start there.
+func openVault() *app {
+	a := newApp()
+	a.signIn("Ryuyb", "ryuyb@example.com", "master-password", "", "")
+	return a
+}
+
 // The window shows a vault's sections, the items of the chosen one, and the
 // chosen item's fields, and follows the choice.
 func TestVaultView(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	if !tt.HasText("All items") {
@@ -34,7 +42,7 @@ func TestVaultView(t *testing.T) {
 // Choosing a folder and a type narrows the items, and choosing an item shows
 // its fields: the two filters are independent, so Work's logins is both.
 func TestFolderAndTypeFilter(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	if err := tt.Click("Work"); err != nil {
@@ -84,7 +92,7 @@ func TestFolderAndTypeFilter(t *testing.T) {
 // The scoped search narrows the items of the filter, and shows a note when
 // nothing matches.
 func TestScopedSearch(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	a.query.Set("cloud")
@@ -110,7 +118,7 @@ func TestScopedSearch(t *testing.T) {
 // The global search looks through the whole vault, whatever the filter is,
 // so a cipher outside the chosen folder still shows.
 func TestGlobalSearch(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	// The window is on Work, where GitHub is.
@@ -141,7 +149,7 @@ func TestGlobalSearch(t *testing.T) {
 // A secret shows as dots until it is revealed, and dots again when it is
 // hidden again: each cipher's password is its own.
 func TestRevealPassword(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	a.selected.Set("2") // the card, whose code is three characters
@@ -182,7 +190,7 @@ func TestRevealPassword(t *testing.T) {
 // use: a login's websites come after its credentials, an SSH key's private
 // key first.
 func TestDetailByType(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	for _, c := range []struct {
@@ -207,7 +215,7 @@ func TestDetailByType(t *testing.T) {
 // A note's text is its own field in the card, and is not said again among
 // the loose ones: the pane shows it once.
 func TestNoteShowsOnce(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	a.selected.Set("7") // Recovery codes, a secure note
@@ -306,7 +314,7 @@ func TestWhere(t *testing.T) {
 // corner, and the rail's entries keep clear of the macOS traffic lights on
 // the left.
 func TestTopBarClearOfWindowControls(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	chip := func() ui.Rect {

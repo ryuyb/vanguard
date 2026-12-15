@@ -21,6 +21,19 @@ type app struct {
 	vault *ui.Signal[vault]
 	user  user
 
+	// screen is which screen the window shows: the log-in form, the
+	// sign-up form, or the vault. account is the session's account: the
+	// master password the unlock form asks for, which signing out
+	// forgets. savedEmail is what the log-in form's "remember my email"
+	// keeps, and rememberEmail whether it is kept.
+	screen        *ui.Signal[authScreen]
+	account       account
+	savedEmail    string
+	rememberEmail bool
+	// server is the server address the log-in and sign-up forms start
+	// with, kept from the last one used; empty means defaultServer.
+	server string
+
 	// scope, folder and kind are the filter: what the rail chose, the
 	// folder under it, and the type it narrows to. They are independent,
 	// so a folder's logins is a folder and a type at once.
@@ -85,6 +98,7 @@ func newApp() *app {
 	a := &app{
 		vault:    ui.NewSignalFunc(seededVault(), sameVault),
 		user:     user{Name: "Ryuyb", Email: "ryuyb@example.com"},
+		screen:   ui.NewSignal(screenLogin),
 		scope:    ui.NewSignal(scopeAll),
 		folder:   ui.NewSignal(""),
 		kind:     ui.NewSignal[cipherType](0),
@@ -207,11 +221,9 @@ func openURL(url string) {
 /* the user's menu's actions: the vault is a skeleton, so each says what it
 would do rather than doing it */
 
-func (a *app) lock()        { a.locked.Set(true) }
 func (a *app) sync()        { log.Print("sync: the vault is not connected yet") }
 func (a *app) preferences() { log.Print("preferences: not built yet") }
 func (a *app) about()       { log.Print("vanguard 0.1.0") }
-func (a *app) signOut()     { a.locked.Set(true) }
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {

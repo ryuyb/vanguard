@@ -9,7 +9,7 @@ import (
 // A new login made from the New item dialog lands in the vault, chosen,
 // and shows its fields in the detail pane.
 func TestNewItem(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	if err := tt.Click("New item"); err != nil {
@@ -54,7 +54,7 @@ func TestNewItem(t *testing.T) {
 
 // Edit changes the chosen item and keeps its ID and CreatedAt.
 func TestEditItem(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 	a.selected.Set("1")
 	tt.Frame()
@@ -92,7 +92,7 @@ func TestEditItem(t *testing.T) {
 // Trash from the list's menu, restore from the trash's, and delete for good
 // with the confirmation.
 func TestTrashAndDelete(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 	if err := tt.RightClick("GitHub"); err != nil {
 		t.Fatal(err)
@@ -140,7 +140,7 @@ func TestTrashAndDelete(t *testing.T) {
 
 // New folder, rename folder, delete folder: its items stay.
 func TestFolderDialogs(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	if err := tt.Click("New folder"); err != nil {
@@ -206,7 +206,7 @@ func clickLabel(t *testing.T, tt *ui.Tester, label string) {
 // A click on the hero's star adds the item to favorites or takes it out,
 // without opening a menu, and the list's order and the rail's count follow.
 func TestFavoriteToggle(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 	a.selected.Set("5") // Alma: not a favorite
 	tt.Frame()
@@ -268,7 +268,7 @@ func TestFavoriteToggle(t *testing.T) {
 // Work, shows nested in the rail once Work is open, and choosing Work shows
 // what its subfolder holds too.
 func TestFolderHierarchy(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	// Create "Work/Dev" through the New folder dialog.
@@ -381,7 +381,7 @@ func TestFolderHierarchy(t *testing.T) {
 // A subfolder made from a folder's context menu goes under it, with a \ or
 // / name normalized, and the folder opens to show it.
 func TestNewSubfolder(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	if err := tt.RightClick("Work"); err != nil {
@@ -415,7 +415,7 @@ func TestNewSubfolder(t *testing.T) {
 // The edit form edits an item's custom fields and its re-prompt switch,
 // and saves them with the rest of the item.
 func TestEditCustomFields(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 	a.selected.Set("5") // Alma: no custom fields yet
 	tt.Frame()
@@ -500,7 +500,7 @@ func TestEditCustomFields(t *testing.T) {
 // A hidden custom field is made from the kind picker, its value typed into
 // a password field, and it reads as text in the saved item.
 func TestHiddenCustomField(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 	a.selected.Set("5")
 	tt.Frame()
@@ -570,7 +570,7 @@ func scrollFormToFields(tt *ui.Tester) {
 // move the choice, Enter opens the chosen one and closes the panel, a
 // click on a row does the same, and Escape closes it and clears the query.
 func TestGlobalSearchPanel(t *testing.T) {
-	a := newApp()
+	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
 	a.globalOpen.Set(true)

@@ -29,7 +29,7 @@ func TestSnapshot(t *testing.T) {
 		items = []string{one}
 	}
 	for _, id := range items {
-		a := newApp()
+		a := openVault()
 		if id != "" {
 			a.selected.Set(id)
 		}

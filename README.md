@@ -2,6 +2,35 @@
 
 A password manager of native UI, built with [MyGo](https://mygo.run).
 
+## Accounts and the lock
+
+A new install opens on the log-in form: the server address first, then an
+email address and a master password, with a "remember my email" check box,
+and a link to create an account. The sign-up form starts with the same
+server field, then asks for a name, the email, the master password twice
+(with a strength meter that follows length and the kinds of characters),
+and an optional hint. Both are a mock: nothing leaves the app, and the
+master password is kept for the session only, which is what the unlock form
+checks.
+
+The server address defaults to `https://vault.bitwarden.com` and takes any
+Vaultwarden or Bitwarden server URL: it must be an http or https address
+with a host, trailing slashes are trimmed, and an invalid one is refused
+with a message under the field. The address the account used is remembered
+for the next log-in or sign-up form, and the unlock screen shows its host
+under the account's name.
+
+`auth.go` holds the three screens and the session they belong to. The
+window's view switches on a key (`view()`'s `ui.DynamicOn`): log-in,
+sign-up, the vault's three columns, or the unlock form, which shows while
+the vault is locked. Logging in or signing up opens the vault at All items;
+Lock now in the user's menu (or ⌘L) puts the unlock form in its place, with
+the account's hint under its name; Unlock takes the master password again,
+a wrong one says so and clears the field; Sign out (⇧⌘Q) and the unlock
+form's Log out return to the log-in form and forget what was revealed. A
+locked vault keeps its items in the vault; the sleight is only in what
+shows.
+
 ## The window
 
 Three columns, as vaults lay theirs out:
