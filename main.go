@@ -31,12 +31,10 @@ type app struct {
 	// vault, whatever the filter is.
 	query       *ui.Signal[string]
 	globalQuery *ui.Signal[string]
-	// searchOpen shows the scoped field in place of its icon; globalOpen
-	// does the same for the global one.
-	searchOpen *ui.Signal[bool]
+	// globalOpen shows the global search as the field in place of the
+	// button that opens it.
 	globalOpen *ui.Signal[bool]
-	// typeMenuOpen and userMenuOpen show the two drop-downs.
-	typeMenuOpen *ui.Signal[bool]
+	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
 	// selected is the chosen cipher's ID.
@@ -73,9 +71,7 @@ func newApp() *app {
 		selected: ui.NewSignal(""),
 
 		globalQuery:  ui.NewSignal(""),
-		searchOpen:   ui.NewSignal(false),
 		globalOpen:   ui.NewSignal(false),
-		typeMenuOpen: ui.NewSignal(false),
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
 

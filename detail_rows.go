@@ -24,6 +24,10 @@ type rowAction struct {
 // reads a signal that changes as it is revealed.
 type detailRow struct {
 	label string
+	// group gathers rows that belong together into one card below the
+	// first: a login's websites, its custom fields, its notes. Rows with
+	// the same group are drawn in the same card, one under the other.
+	group string
 	value func(a *app)
 	// adorn is drawn at the row's end, before its actions: a password's
 	// strength, a code's countdown.
@@ -52,25 +56,42 @@ func (a *app) cardRows(c cipher) []detailRow {
 // passkeys, its custom fields, and every cipher's notes.
 func (a *app) looseRows(c cipher) []detailRow {
 	var rows []detailRow
+	var uris []detailRow
 	if c.Login != nil {
-		rows = append(rows, a.uriRows(c)...)
+		uris = a.uriRows(c)
 	}
-	rows = append(rows, a.customRows(c)...)
-	// A note's text is its own field, in the card: it is not said again
-	// among the loose ones.
-	if c.Notes != "" && c.Type != typeNote {
-		notes := c.Notes
-		rows = append(rows, detailRow{
-			label: "notes",
-			value: func(a *app) {
-				ui.Text(notes).Style(fieldWrap, s.Wrap(true))
-			},
-			actions: []rowAction{
-				{icon: copySVG, label: "Copy notes", do: func() { copyText(notes) }},
-			},
-		})
+	for _, set := range []struct {
+		group string
+		rows  []detailRow
+	}{
+		{"website", uris},
+		{"custom fields", a.customRows(c)},
+		{"notes", a.notesRows(c)},
+	} {
+		for _, row := range set.rows {
+			row.group = set.group
+			rows = append(rows, row)
+		}
 	}
 	return rows
+}
+
+// notesRows is the cipher's notes as a row of their own, for every type but
+// a secure note, whose text is its one field in the card.
+func (a *app) notesRows(c cipher) []detailRow {
+	if c.Notes == "" || c.Type == typeNote {
+		return nil
+	}
+	notes := c.Notes
+	return []detailRow{{
+		label: "notes",
+		value: func(a *app) {
+			ui.Text(notes).Style(fieldWrap, s.Wrap(true))
+		},
+		actions: []rowAction{
+			{icon: copySVG, label: "Copy notes", do: func() { copyText(notes) }},
+		},
+	}}
 }
 
 // loginRows are a login's credentials: its username, its password, its
@@ -105,7 +126,7 @@ func (a *app) loginRows(c cipher) []detailRow {
 			},
 			adorn: func(a *app) {
 				ui.Row().Style(
-					s.Align(s.Center), s.Gap(7), s.Padding(19, 0, 0, 0), s.NoShrink(true),
+					s.Align(s.Center), s.Gap(7), s.NoShrink(true),
 				).Children(func() {
 					ui.Text("Fantastic").Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
 					ui.Box().Style(
@@ -132,7 +153,7 @@ func (a *app) loginRows(c cipher) []detailRow {
 				ui.Text("Created " + p.CreatedAt.Format("1/2/2006")).Style(fieldValueSm)
 			},
 			adorn: func(a *app) {
-				ui.Row().Style(s.Padding(15, 0, 0, 0)).Children(func() {
+				ui.Row().Children(func() {
 					ui.Icon(passkeySVG).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
 				})
 			},
@@ -177,7 +198,7 @@ func (a *app) uriRows(c cipher) []detailRow {
 				})
 			},
 			adorn: func(a *app) {
-				ui.Row().Style(s.Padding(15, 0, 0, 0)).Children(func() {
+				ui.Row().Children(func() {
 					ui.Text(match).Style(
 						s.FontSize(10), s.Padding(1, 6), s.Radius(99),
 						s.TextColor(s.Palette.TextMuted),
@@ -517,12 +538,9 @@ func utf8RuneCount(str string) int { return utf8.RuneCountInString(str) }
 // one replaces it: the period every TOTP secret uses unless it says another.
 const otpPeriod = 30
 
-// otpDial draws the code's countdown: a ring that empties as the code's
-// time runs out, with the seconds left inside it.
-//
-// The whole dial is one SVG, drawn anew each second: the ring's arc is its
-// dash offset, and the digit is a text in its middle, so neither needs a
-// second element on top of the first.
+// otpDial draws the code's countdown: a small ring that empties as the
+// code's time runs out, with the seconds left inside it. The ring turns
+// from green to amber to red as its time goes.
 func (a *app) otpDial() {
 	tick := ui.NewSignal(secondsLeft())
 	// The second changes on a timer the window paces: After runs it on the
@@ -543,41 +561,22 @@ func (a *app) otpDial() {
 	}
 	step()
 
-	// Neither the ring nor the digit is made anew as the second changes: a
-	// cached SVG for the ring, whose pointer the layout can compare, and a
-	// text reading the signal for the digit.
-	cached := map[int]*ui.SVG{}
-	ring := ui.NewMemoFunc(func() *ui.SVG {
-		left := tick.Get()
-		if svg, ok := cached[left]; ok {
-			return svg
-		}
-		svg := otpRing(left, otpPeriod)
-		cached[left] = svg
-		return svg
-	}, func(x, y *ui.SVG) bool { return x == y })
+	// The ring is painted by hand, not by an SVG icon: Icon paints every
+	// shape of an SVG as one mask, which loses the track's opacity and the
+	// arc's length. Draw reads no signal, so an effect repaints it as the
+	// second changes.
+	ring := ui.Box().Style(
+		s.Width(22), s.Height(22), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+	).Draw(func(p *ui.Painter, r ui.Rect) {
+		otpArc(p, r, tick.Peek(), otpPeriod)
+	})
+	ui.Effect(func() { tick.Get(); ring.Repaint() })
 
-	ui.Box().Style(
-		s.Width(32), s.Height(32), s.NoShrink(true), s.Margin(14, 0, 0, 0),
-	).Children(func() {
-		// The ring is the box; the digit sits at its center, over it, in a
-		// box of the same size so that it lines up without measuring.
-		ui.Box().Style(
-			s.Width(32), s.Height(32),
-			s.Position(s.Absolute), s.Left(0), s.Top(0),
-		).Children(func() {
-			ui.Icon(ring).Style(s.Width(32), s.Height(32))
-		})
-		ui.Box().Style(
-			s.Width(32), s.Height(32),
-			s.Align(s.Center), s.Justify(s.Center),
-			s.Position(s.Absolute), s.Left(0), s.Top(0),
-		).Children(func() {
-			ui.Text(func() string { return fmt.Sprint(tick.Get()) }).Style(
-				s.FontSize(10.5), s.FontWeight(s.Bold),
-				s.TextColor(s.Palette.TextMuted),
-			)
-		})
+	ring.Children(func() {
+		ui.Text(func() string { return fmt.Sprint(tick.Get()) }).Style(
+			s.FontSize(9.5), s.FontWeight(s.Bold),
+			s.TextColor(func() s.Color { return otpColor(tick.Get()) }),
+		)
 	})
 }
 
@@ -587,34 +586,57 @@ func nextSecond() time.Time {
 	return time.Now().Truncate(time.Second).Add(time.Second)
 }
 
-// otpRing is the dial of a code with left seconds of its period left: the
-// track, and the arc of the time left over it. The digit is an element of
-// its own, drawn over the ring, not a text inside the SVG: mygo's SVG text
-// asks the text system for a layout the frame then waits on, and a window
-// never settles.
-//
-// The arc starts at the top and runs clockwise, as a clock does: the whole
-// dial is turned a quarter turn back, which its own box does not show since
-// the ring is round.
-func otpRing(left, period int) *ui.SVG {
-	const size = 32
-	const radius = 13
-	const center = size / 2
-	circumference := 2 * math.Pi * radius
-	// How much of the ring is missing: the share of the period that went.
-	gap := circumference * (1 - float64(left)/float64(period))
+// otpColor is the ring's color for a code with left seconds left: the
+// theme's success, warning or danger as the time runs out.
+func otpColor(left int) s.Color {
+	switch {
+	case left <= 5:
+		return s.Palette.Danger
+	case left <= 10:
+		return s.Palette.Warning
+	}
+	return s.Palette.Success
+}
 
-	svg := fmt.Sprintf(
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %[1]d %[1]d" width="%[1]d" height="%[1]d">`+
-			`<g transform="rotate(-90 %[2]d %[2]d)">`+
-			`<circle cx="%[2]d" cy="%[2]d" r="%[3]d" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"/>`+
-			`<circle cx="%[2]d" cy="%[2]d" r="%[3]d" fill="none" stroke="currentColor" stroke-width="2.5" `+
-			`stroke-linecap="round" stroke-dasharray="%[4].2f" stroke-dashoffset="%[5].2f"/>`+
-			`</g>`+
-			`</svg>`,
-		size, center, radius, circumference, gap,
-	)
-	return ui.MustParseSVG([]byte(svg))
+// otpArc draws the countdown ring in r: the full track, and the share of
+// the period left as an arc starting at the top and running clockwise, as
+// a clock does, in the color the time left asks for.
+func otpArc(p *ui.Painter, r ui.Rect, left, period int) {
+	cx, cy := r.X+r.W/2, r.Y+r.H/2
+	radius := min(r.W, r.H)/2 - 1.25
+	const width = 2
+
+	var track ui.Path
+	track.Circle(cx, cy, radius)
+	p.StrokePath(&track, width, s.Palette.TextMuted.Alpha(0.25))
+
+	frac := float32(left) / float32(period)
+	if frac <= 0 {
+		return
+	}
+	if frac > 1 {
+		frac = 1
+	}
+	// A polyline along the circle is the arc: the path has no arc command,
+	// and this many steps is smooth at the dial's size.
+	const steps = 48
+	n := int(math.Ceil(float64(frac) * steps))
+	if n < 1 {
+		n = 1
+	}
+	sweep := float64(frac) * 2 * math.Pi
+	var arc ui.Path
+	for i := 0; i <= n; i++ {
+		angle := -math.Pi/2 + sweep*float64(i)/float64(n)
+		x := cx + radius*float32(math.Cos(angle))
+		y := cy + radius*float32(math.Sin(angle))
+		if i == 0 {
+			arc.MoveTo(x, y)
+		} else {
+			arc.LineTo(x, y)
+		}
+	}
+	p.StrokePath(&arc, width, otpColor(left))
 }
 
 // secondsLeft is how many seconds the current code has left.
