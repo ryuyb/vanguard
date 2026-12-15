@@ -1,8 +1,10 @@
 package app
 
-import "vanguard/internal/vault"
+import (
+	"vanguard/internal/vault"
 
-import "github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui"
+)
 
 // The icons the window draws. Each is a stroke SVG in the current color,
 // so the theme tints it as it tints text, in light and dark alike.
