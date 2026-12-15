@@ -33,8 +33,11 @@ type app struct {
 	query       *ui.Signal[string]
 	globalQuery *ui.Signal[string]
 	// globalOpen shows the global search as the field in place of the
-	// button that opens it.
-	globalOpen *ui.Signal[bool]
+	// button that opens it; globalResults are the ciphers it found, shown
+	// in a panel under the field, globalCursor the one ↑ and ↓ chose.
+	globalOpen    *ui.Signal[bool]
+	globalResults *ui.Memo[[]cipher]
+	globalCursor  *ui.Signal[int]
 	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
@@ -90,6 +93,7 @@ func newApp() *app {
 
 		globalQuery:  ui.NewSignal(""),
 		globalOpen:   ui.NewSignal(false),
+		globalCursor: ui.NewSignal(0),
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
 
@@ -123,6 +127,14 @@ func newApp() *app {
 	a.chosenCipher = ui.NewMemoFunc(func() cipher {
 		return a.vault.Get().byID(a.selected.Get())
 	}, sameCipherValue)
+
+	a.globalResults = ui.NewMemoFunc(func() []cipher {
+		q := a.globalQuery.Get()
+		if q == "" {
+			return nil
+		}
+		return a.vault.Get().searchAll(q)
+	}, sameCiphers)
 
 	return a
 }

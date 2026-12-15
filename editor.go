@@ -22,7 +22,7 @@ var (
 	dlgBody   = s.Of(s.Width(480), s.MaxWidth(s.Fill), s.Gap(12))
 	dlgTitle  = s.Of(s.FontSize(17), s.FontWeight(s.Semibold))
 	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(400))
-	dlgFields = s.Of(s.Width(s.Fill), s.Gap(10))
+	dlgFields = s.Of(s.Width(s.Fill), s.Gap(10), s.PaddingRight(10))
 	dlgField  = s.Of(s.Gap(4))
 	dlgLabel  = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.Text))
 	dlgInput  = s.Of(s.Height(30), s.FontSize(13), s.Padding(5, 8), s.Radius(7))
@@ -31,6 +31,16 @@ var (
 	dlgFoot   = s.Of(s.Direction(s.Horizontal), s.Justify(s.End), s.Gap(8), s.Padding(4, 0, 0, 0))
 	dlgError  = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.Danger))
 	dlgHint   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+	// The custom-field rows: a line of controls with the button taking
+	// the field out at its end.
+	dlgLink      = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.Accent), s.Radius(4), s.Hover(s.Underline(true)))
+	dlgFieldRows = s.Of(s.Gap(6))
+	dlgFieldRow  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))
+	dlgRowRemove = s.Of(
+		s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(5), s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+	)
 
 	// The type picker of the new-item form: one button per type, the
 	// chosen one raised on the track.
@@ -318,6 +328,11 @@ type draft struct {
 
 	name, folder, notes *ui.Signal[string]
 
+	// Custom fields, the rows the form edits, and whether the item asks
+	// for the master password again before it shows.
+	fields   *ui.Signal[[]*editField]
+	reprompt *ui.Signal[bool]
+
 	// login
 	username, password, totp, websites *ui.Signal[string]
 	// card
@@ -331,6 +346,81 @@ type draft struct {
 	priv, pub, fp *ui.Signal[string]
 }
 
+// editField is one custom field a form edits: its name, its value and its
+// type, each a signal the row binds to. A boolean's value is its flag.
+type editField struct {
+	name  *ui.Signal[string]
+	value *ui.Signal[string]
+	kind  *ui.Signal[string] // "text", "hidden" or "boolean"
+	flag  *ui.Signal[bool]
+}
+
+// The kinds a custom field's picker offers, in its order.
+var fieldKinds = []string{"text", "hidden", "boolean"}
+
+func fieldKindLabel(kind string) string {
+	switch kind {
+	case "hidden":
+		return "Hidden"
+	case "boolean":
+		return "Boolean"
+	}
+	return "Text"
+}
+
+// newEditField makes a form row from a stored field.
+func newEditField(f field) *editField {
+	kind := "text"
+	switch f.Type {
+	case fieldHidden:
+		kind = "hidden"
+	case fieldBoolean:
+		kind = "boolean"
+	}
+	return &editField{
+		name:  ui.NewSignal(f.Name),
+		value: ui.NewSignal(f.Value),
+		kind:  ui.NewSignal(kind),
+		flag:  ui.NewSignal(strings.EqualFold(strings.TrimSpace(f.Value), "true")),
+	}
+}
+
+// field reads the row back as the field to store; a row with no name is
+// no field at all.
+func (ef *editField) field() (field, bool) {
+	name := strings.TrimSpace(ef.name.Peek())
+	if name == "" {
+		return field{}, false
+	}
+	kind := ef.kind.Peek()
+	f := field{Name: name, Value: ef.value.Peek(), Type: fieldText}
+	switch kind {
+	case "hidden":
+		f.Type = fieldHidden
+	case "boolean":
+		f.Type = fieldBoolean
+		if ef.flag.Peek() {
+			f.Value = "true"
+		} else {
+			f.Value = "false"
+		}
+	}
+	return f, true
+}
+
+// sameEditFields reports whether two field row lists are the same rows.
+func sameEditFields(a, b []*editField) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // newDraft makes a form's draft from orig: every field holds orig's value,
 // and its type is the type being created or the item's.
 func newDraft(orig cipher) *draft {
@@ -341,10 +431,16 @@ func newDraft(orig cipher) *draft {
 		orig: orig,
 		kind: ui.NewSignal(orig.Type),
 
-		name:   ui.NewSignal(orig.Name),
-		folder: ui.NewSignal(orig.FolderID),
-		notes:  ui.NewSignal(orig.Notes),
+		name:     ui.NewSignal(orig.Name),
+		folder:   ui.NewSignal(orig.FolderID),
+		notes:    ui.NewSignal(orig.Notes),
+		reprompt: ui.NewSignal(orig.Reprompt != 0),
 	}
+	rows := make([]*editField, 0, len(orig.Fields))
+	for _, f := range orig.Fields {
+		rows = append(rows, newEditField(f))
+	}
+	d.fields = ui.NewSignalFunc(rows, sameEditFields)
 	var l login
 	if orig.Login != nil {
 		l = *orig.Login
@@ -387,6 +483,17 @@ func (d *draft) cipher(name string) cipher {
 	c.Notes = d.notes.Peek()
 	if d.kind != nil {
 		c.Type = d.kind.Peek()
+	}
+	if d.reprompt.Peek() {
+		c.Reprompt = 1
+	} else {
+		c.Reprompt = 0
+	}
+	c.Fields = nil
+	for _, ef := range d.fields.Peek() {
+		if f, ok := ef.field(); ok {
+			c.Fields = append(c.Fields, f)
+		}
 	}
 	now := time.Now()
 	switch c.Type {
@@ -475,6 +582,8 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 			ui.Show(func() bool { return d.kind.Get() != typeNote }, func() {
 				a.notesArea(d, "Notes", "Optional notes")
 			})
+			a.customFields(d.fields)
+			a.repromptField(d.reprompt)
 		})
 	})
 
@@ -564,6 +673,86 @@ func (a *app) notesArea(d *draft, label, placeholder string) {
 		ui.TextArea(d.notes).Placeholder(placeholder).Style(dlgArea)
 	})
 }
+
+// customFields is the item form's custom fields: a row per field with its
+// name, its value (or a check box for a boolean) and its kind, each row
+// able to go, and a button adding an empty one.
+func (a *app) customFields(fields *ui.Signal[[]*editField]) {
+	ui.Column().Style(dlgField).Children(func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
+			ui.Text("Custom fields").Style(dlgLabel)
+			ui.Text("Add field").Style(dlgLink).Role(ui.RoleButton).Label("Add field").Focusable().
+				OnClick(func() {
+					fields.Update(func(rows []*editField) []*editField {
+						return append(slices.Clone(rows), newEditField(field{}))
+					})
+				})
+		})
+		ui.Show(func() bool { return len(fields.Get()) == 0 }, func() {
+			ui.Text("No custom fields yet.").Style(dlgHint)
+		})
+		ui.Column().Style(dlgFieldRows).Children(func() {
+			ui.For(fields, func(ef *editField) *editField { return ef }, func(ef *editField) {
+				a.customFieldRow(fields, ef)
+			})
+		})
+	})
+}
+
+// customFieldRow is one custom field being edited: a name, its value (a
+// check box for a boolean), its kind, and the button that takes it out of
+// the form.
+func (a *app) customFieldRow(fields *ui.Signal[[]*editField], ef *editField) {
+	ui.Row().Style(dlgFieldRow).Children(func() {
+		ui.TextInput(ef.name).Placeholder("Name").Label("Field name").Style(dlgInput, s.Grow(1), s.Basis(0))
+		ui.Show(func() bool { return ef.kind.Get() == "boolean" }, func() {
+			ui.Box().Style(s.Width(44), s.Height(30), s.NoShrink(true), s.Align(s.Center)).
+				Children(func() { ui.Switch(ef.flag, "") })
+		})
+		ui.Show(func() bool { return ef.kind.Get() != "boolean" }, func() {
+			ui.TextInput(ef.value).
+				Password(func() bool { return ef.kind.Get() == "hidden" }).
+				Placeholder("Value").Label("Field value").
+				Style(dlgInput, s.Grow(1), s.Basis(0))
+		})
+		ui.SelectNamed(ef.kind, fieldKinds, fieldKindLabel).Label("Field kind").
+			Style(s.Width(98), s.NoShrink(true), s.Height(30), s.FontSize(12))
+		ui.Box().Style(dlgRowRemove).Role(ui.RoleButton).Label("Remove field").Focusable().
+			OnClick(func() {
+				fields.Update(func(rows []*editField) []*editField {
+					out := make([]*editField, 0, len(rows))
+					for _, r := range rows {
+						if r != ef {
+							out = append(out, r)
+						}
+					}
+					return out
+				})
+			}).Children(func() {
+			ui.Icon(minusSVG).Style(s.Width(12), s.Height(12))
+		})
+	})
+}
+
+// repromptField is the item form's re-prompt switch: the item asks for the
+// master password again before it shows its secrets. The whole row toggles
+// it, so a click on the words works too.
+func (a *app) repromptField(on *ui.Signal[bool]) {
+	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.Radius(6), s.Padding(2)).
+		Role(ui.RoleSwitch).Label("Ask for the master password again").Focusable().
+		OnClick(func() { on.Set(!on.Peek()) }).
+		Children(func() {
+			ui.Switch(on, "")
+			ui.Column().Style(s.Gap(1)).Children(func() {
+				ui.Text("Ask for the master password again").Style(dlgLabel)
+				ui.Text("Before this item’s secrets show.").Style(dlgHint)
+			})
+		})
+}
+
+// minusSVG is the minus mark: the button that takes a custom field out of
+// a form.
+var minusSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>`))
 
 // smallField is a labelled input in one cell of a row of fields.
 func (a *app) smallField(label string, value *ui.Signal[string], placeholder string) {

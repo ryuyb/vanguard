@@ -58,10 +58,34 @@ var (
 	)
 	globalFieldOpen = s.Of(
 		s.Width(s.Fill), s.Height(30), s.FontSize(12.5), s.Radius(8),
-		s.Background(s.Palette.Background),
+		s.PaddingLeft(28), s.Background(s.Palette.Background),
 	)
-	globalHint = s.Of(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
-	keycap     = s.Of(
+	// The global search's results panel: a row per cipher found, the one
+	// ↑ and ↓ chose tinted as the list's chosen row is.
+	globalEmpty = s.Of(
+		s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(8, 10),
+	)
+	globalHintLine = s.Of(
+		s.FontSize(10.5), s.TextColor(s.Palette.TextMuted), s.Padding(4, 10, 3, 10),
+	)
+	globalResult = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Padding(5, 8), s.Radius(6), s.SingleLine(true),
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	)
+	globalResultOn = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Padding(5, 8), s.Radius(6), s.SingleLine(true),
+		s.Background(s.Palette.Accent.Alpha(0.12)),
+	)
+	globalResultTile = s.Of(
+		s.Width(24), s.Height(24), s.Radius(7), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+	)
+	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Medium), s.SingleLine(true))
+	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	globalHint       = s.Of(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
+	keycap           = s.Of(
 		s.FontSize(10), s.TextColor(s.Palette.TextMuted), s.Padding(1, 5), s.Radius(4),
 		s.Background(s.Palette.Surface), s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
 		s.NoShrink(true),
@@ -365,10 +389,12 @@ func (a *app) topBar() {
 }
 
 // globalField is the search over the whole vault, whatever the filter is.
-// Typing in it narrows every cipher, and choosing one opens it. It sits
-// centered on the bar with a measure of its own, rather than spanning it.
+// Typing in it narrows every cipher, and the results show in a panel under
+// the field: ↑ and ↓ move through them, Enter chooses the one they are on,
+// and a click chooses any. It sits centered on the bar with a measure of
+// its own, rather than spanning it.
 func (a *app) globalField() {
-	ui.Box().Style(s.Width(s.Fill), s.MaxWidth(460)).Children(func() {
+	anchor := ui.Box().Style(s.Width(s.Fill), s.MaxWidth(460)).Children(func() {
 		ui.Show(func() bool { return !a.globalOpen.Get() }, func() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
@@ -377,20 +403,150 @@ func (a *app) globalField() {
 			})
 		})
 		ui.Show(a.globalOpen.Get, func() {
-			ui.SearchField(a.globalQuery).
+			ui.TextInput(a.globalQuery).
 				Placeholder("Search all items").
 				OnTextKey(func(k ui.TextKey) bool {
-					if k.Key == ui.KeyEscape && k.Mods == 0 && a.globalQuery.Peek() == "" {
-						a.globalOpen.Set(false)
+					if k.Mods != 0 {
+						return false
+					}
+					switch k.Key {
+					case ui.KeyEscape:
+						a.closeGlobal()
+						return true
+					case ui.KeyDown:
+						a.moveGlobal(1)
+						return true
+					case ui.KeyUp:
+						a.moveGlobal(-1)
+						return true
+					case ui.KeyEnter:
+						if c := a.globalChosen(); c.ID != "" {
+							a.chooseGlobal(c)
+						}
 						return true
 					}
 					return false
 				}).
 				Label("Search all items").
 				AutoFocus().
-				Style(globalFieldOpen)
+				Style(globalFieldOpen).Children(func() {
+				ui.Box().Style(s.Position(s.Absolute), s.Left(9), s.Top(0), s.Bottom(0), s.Align(s.Center)).Children(func() {
+					ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted))
+				})
+			})
 		})
 	})
+	ui.Watch(a.globalOpen.Get, func(on, _ bool) {
+		if !on {
+			a.globalQuery.Set("")
+			a.globalCursor.Set(0)
+		}
+	})
+	ui.Watch(func() int { return len(a.globalResults.Get()) }, func(n, _ int) {
+		if cur := a.globalCursor.Peek(); cur >= n {
+			a.globalCursor.Set(max(n-1, 0))
+		}
+	})
+	ui.Popover(anchor, a.globalOpen, a.globalPanel, ui.Placement{
+		Side:       ui.SideBottom,
+		Align:      s.Start,
+		Offset:     4,
+		MatchWidth: true,
+	})
+}
+
+// globalPanel is the panel under the search field: the ciphers the query
+// found, each a row that chooses it.
+func (a *app) globalPanel(panel ui.Element) {
+	panel.Style(s.Padding(4), s.Width(s.Fill))
+	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
+		ui.Text("Type to search names, usernames, websites, and notes.").Style(globalEmpty)
+	})
+	ui.Show(func() bool {
+		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) == 0
+	}, func() {
+		ui.Text("No items match").Style(globalEmpty)
+	})
+	ui.Show(func() bool {
+		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) > 0
+	}, func() {
+		ui.Show(func() bool { return len(a.globalResults.Get()) > 1 }, func() {
+			ui.Text("Use ↑ ↓ to move, Enter to open").Style(globalHintLine)
+		})
+		ui.Column().Style(s.Gap(1)).Children(func() {
+			ui.For(a.globalResults, func(c cipher) string { return c.ID }, func(c cipher) {
+				cursor := func() int {
+					cur := a.globalCursor.Get()
+					if n := len(a.globalResults.Get()); cur >= n {
+						return max(n-1, 0)
+					}
+					return cur
+				}
+				idx := func() int {
+					for i, r := range a.globalResults.Get() {
+						if r.ID == c.ID {
+							return i
+						}
+					}
+					return -1
+				}
+				ui.Row().Style(s.Dynamic(func() s.Attr {
+					if idx() == cursor() {
+						return globalResultOn
+					}
+					return globalResult
+				})).Role(ui.RoleButton).Label(c.Name).Focusable().
+					OnClick(func() { a.chooseGlobal(c) }).Children(func() {
+					fg := typeColor(c.Type)
+					ui.Box().Style(globalResultTile, s.Background(fg.Alpha(0.13))).Children(func() {
+						ui.Icon(typeIcon(c.Type)).Style(s.Width(13), s.Height(13), s.TextColor(fg))
+					})
+					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
+						ui.Text(c.Name).Style(globalResultName)
+						ui.Text(func() string { return c.describe(a.vault.Get()) }).Style(globalResultSub)
+					})
+				})
+			})
+		})
+	})
+}
+
+// closeGlobal closes the global search, clearing the query.
+func (a *app) closeGlobal() {
+	a.globalOpen.Set(false)
+}
+
+// moveGlobal moves the choice through the results by delta, wrapping.
+func (a *app) moveGlobal(delta int) {
+	n := len(a.globalResults.Peek())
+	if n == 0 {
+		return
+	}
+	cur := a.globalCursor.Peek()
+	if cur >= n {
+		cur = n - 1
+	}
+	a.globalCursor.Set((cur + delta + n) % n)
+}
+
+// globalChosen is the cipher the cursor is on, or the zero cipher when
+// there are no results.
+func (a *app) globalChosen() cipher {
+	res := a.globalResults.Peek()
+	if len(res) == 0 {
+		return cipher{}
+	}
+	cur := a.globalCursor.Peek()
+	if cur >= len(res) {
+		cur = len(res) - 1
+	}
+	return res[cur]
+}
+
+// chooseGlobal opens c and closes the search.
+func (a *app) chooseGlobal(c cipher) {
+	a.selected.Set(c.ID)
+	a.closeGlobal()
 }
 
 // userChip is the person the vault is open for, and the menu they act

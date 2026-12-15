@@ -411,3 +411,246 @@ func TestNewSubfolder(t *testing.T) {
 		t.Errorf("the new subfolder does not show: %q", tt.Texts())
 	}
 }
+
+// The edit form edits an item's custom fields and its re-prompt switch,
+// and saves them with the rest of the item.
+func TestEditCustomFields(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+	a.selected.Set("5") // Alma: no custom fields yet
+	tt.Frame()
+	if err := tt.Click("Edit item"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	scrollFormToFields(tt)
+	tt.Frame()
+
+	// Add a field: name it, set its value.
+	if err := tt.Click("Add field"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Focus("Field name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("Account number")
+	if err := tt.Focus("Field value"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("A-1234")
+	scrollFormToFields(tt)
+	// Turn on the re-prompt switch.
+	if err := tt.Click("Ask for the master password again"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+
+	c := a.vault.Peek().byID("5")
+	if len(c.Fields) != 1 || c.Fields[0].Name != "Account number" || c.Fields[0].Value != "A-1234" {
+		t.Fatalf("fields = %+v", c.Fields)
+	}
+	if c.Fields[0].Type != fieldText {
+		t.Errorf("field type = %v, want text", c.Fields[0].Type)
+	}
+	if c.Reprompt != 1 {
+		t.Errorf("Reprompt = %d, want 1", c.Reprompt)
+	}
+	if !tt.HasText("Account number") {
+		t.Errorf("the new field does not show in the detail: %q", tt.Texts())
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+
+	// Edit it again: remove the field and turn the re-prompt off.
+	a.selected.Set("5")
+	tt.Frame()
+	if err := tt.Click("Edit item"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	scrollFormToFields(tt)
+	tt.Frame()
+	if err := tt.Click("Remove field"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("Ask for the master password again"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	c = a.vault.Peek().byID("5")
+	if len(c.Fields) != 0 {
+		t.Errorf("fields after removing = %+v", c.Fields)
+	}
+	if c.Reprompt != 0 {
+		t.Errorf("Reprompt = %d, want 0", c.Reprompt)
+	}
+}
+
+// A hidden custom field is made from the kind picker, its value typed into
+// a password field, and it reads as text in the saved item.
+func TestHiddenCustomField(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+	a.selected.Set("5")
+	tt.Frame()
+	if err := tt.Click("Edit item"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	scrollFormToFields(tt)
+	tt.Frame()
+	if err := tt.Click("Add field"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if err := tt.Focus("Field name"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("PIN")
+	if err := tt.Focus("Field value"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("4321")
+	// Change the kind to Hidden.
+	setKind(t, tt, "Text", "Hidden")
+	if err := tt.Click("Save"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	c := a.vault.Peek().byID("5")
+	if len(c.Fields) != 1 || c.Fields[0].Type != fieldHidden || c.Fields[0].Value != "4321" {
+		t.Fatalf("fields = %+v", c.Fields)
+	}
+}
+
+// setKind opens the field-kind select that shows from and chooses to.
+func setKind(t *testing.T, tt *ui.Tester, from, to string) {
+	t.Helper()
+	// The select is the one labelled "Field kind" showing from.
+	var target *ui.AccessInfo
+	for _, n := range tt.AccessAll() {
+		if n.Name == "Field kind" && n.Value == from {
+			cp := n
+			target = &cp
+			break
+		}
+	}
+	if target == nil {
+		t.Fatalf("no field-kind select showing %q", from)
+	}
+	tt.ClickAt(target.Bounds.Center())
+	tt.Frame()
+	if err := tt.Click(to); err != nil {
+		t.Fatalf("choosing %q: %v", to, err)
+	}
+	tt.Frame()
+}
+
+// scrollFormToFields scrolls the item dialog's body down to the custom
+// fields at its end.
+func scrollFormToFields(tt *ui.Tester) {
+	// Scroll the middle of the dialog's scroll area down a lot.
+	for i := 0; i < 12; i++ {
+		tt.Scroll(ui.Point{X: 540, Y: 420}, 0, 300)
+	}
+}
+
+// The global search shows its results in a panel under the field: ↓ and ↑
+// move the choice, Enter opens the chosen one and closes the panel, a
+// click on a row does the same, and Escape closes it and clears the query.
+func TestGlobalSearchPanel(t *testing.T) {
+	a := newApp()
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	a.globalOpen.Set(true)
+	tt.Frame()
+	if !tt.HasText("Type to search") {
+		t.Errorf("no prompt before typing: %q", tt.Texts())
+	}
+	a.globalQuery.Set("rec")
+	tt.Frame()
+	if !tt.HasText("Recovery codes") {
+		t.Fatalf("no result for rec: %q", tt.Texts())
+	}
+
+	// A query with two matches: ↓ chooses the second, ↑ goes back to the
+	// first.
+	a.globalQuery.Set("ryuyb")
+	tt.Frame()
+	res := a.globalResults.Peek()
+	if len(res) < 2 {
+		t.Fatalf("results for ryuyb = %+v, want several", res)
+	}
+	first := res[0].ID
+	second := res[1].ID
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := a.globalChosen().ID; got != second {
+		t.Errorf("after ↓ chosen = %q, want %q", got, second)
+	}
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if got := a.globalChosen().ID; got != first {
+		t.Errorf("after ↑ chosen = %q, want %q", got, first)
+	}
+
+	// Enter opens the chosen one and closes the search.
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if a.selected.Peek() != first {
+		t.Errorf("selected = %q, want %q", a.selected.Peek(), first)
+	}
+	if a.globalOpen.Peek() || a.globalQuery.Peek() != "" {
+		t.Errorf("after Enter: open %v, query %q", a.globalOpen.Peek(), a.globalQuery.Peek())
+	}
+
+	// A click on a row chooses it too.
+	a.globalOpen.Set(true)
+	a.globalQuery.Set("recovery")
+	tt.Frame()
+	if err := tt.Click("Recovery codes"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.globalOpen.Peek() || a.globalQuery.Peek() != "" {
+		t.Errorf("after a click: open %v, query %q", a.globalOpen.Peek(), a.globalQuery.Peek())
+	}
+
+	// Escape closes and clears even with text in the field.
+	a.globalOpen.Set(true)
+	a.globalQuery.Set("rec")
+	tt.Frame()
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.globalOpen.Peek() || a.globalQuery.Peek() != "" {
+		t.Errorf("after Escape: open %v, query %q", a.globalOpen.Peek(), a.globalQuery.Peek())
+	}
+
+	// A query with no match says so.
+	a.globalOpen.Set(true)
+	a.globalQuery.Set("zzzz-nothing")
+	tt.Frame()
+	if !tt.HasText("No items match") {
+		t.Errorf("no empty-result note: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
+	}
+	if se := tt.StaticEffects(); len(se) > 0 {
+		t.Errorf("static effects: %v", se)
+	}
+}
