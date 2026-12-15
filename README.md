@@ -2,6 +2,21 @@
 
 A password manager of native UI, built with [MyGo](https://mygo.run).
 
+## Layout
+
+```
+main.go                  app.Run() and the e2e build tag's import
+internal/crypto/         Bitwarden KDF, EncString, RSA, TOTP
+internal/vault/          domain: Cipher, Folder, Vault, filters, folder tree, seed
+internal/bitwarden/      Vaultwarden client: HTTP, wire, session, SignalR push
+internal/launcher/       quick-access panel + window sizer
+internal/keys/           platform accelerator spelling for keycaps
+internal/app/            the window: theme, view, search, sidebar, list, detail, editor, auth
+```
+
+Packages depend one way: `app` → `bitwarden` / `vault` / `launcher` → `crypto`.
+`vault`, `crypto` and `keys` depend on nothing in the module.
+
 ## Accounts and the lock
 
 A new install opens on the log-in form: the server address first, then an
@@ -18,7 +33,7 @@ with a message under the field. The address the account used is remembered
 for the next log-in or sign-up form, and the unlock screen shows its host
 under the account's name.
 
-`auth.go` holds the three screens and the session they belong to. The
+`internal/app/auth.go` holds the three screens and the session they belong to. The
 window's view switches on a key (`view()`'s `ui.DynamicOn`): log-in,
 sign-up, the vault's three columns, or the unlock form, which shows while
 the vault is locked. Logging in or signing up opens the vault at All items;
@@ -30,18 +45,18 @@ locked vault keeps its items in the vault; the sleight is only in what
 shows.
 
 Without a server session (the tests' seeded vault) the forms open the
-in-memory vault as a mock. The real app (`main.go` sets `online`) talks to
-the server instead.
+in-memory vault as a mock. The real app (`main.go` → `app.Run()`, which sets
+`online`) talks to the server instead.
 
 ## Talking to the server
 
-`api.go`, `session.go` and `wire.go` are the Bitwarden/Vaultwarden
-client. A session (`session.go`) holds one account's keys and its HTTP
+`internal/bitwarden/` (`api.go`, `session.go`, `wire.go`, `notify.go`) is the
+Bitwarden/Vaultwarden client. A session (`session.go`) holds one account's keys and its HTTP
 client (`api.go`). Logging in mirrors what the official clients do:
 
 1. `POST {identity}/accounts/prelogin` for the email's KDF (PBKDF2-SHA256
    or Argon2id, with its iterations/memory/parallelism).
-2. Derive the 32-byte master key (`crypto.go`), stretch it with
+2. Derive the 32-byte master key (`internal/crypto/crypto.go`), stretch it with
    HKDF-SHA256 (`enc`/`mac`), and hash it again for the value the server
    checks (`masterPasswordHash`).
 3. `POST {identity}/connect/token` (grant `password`, scope
@@ -72,7 +87,7 @@ the user key again. Signing out closes the push socket and forgets them.
 
 ## Live sync and the top bar
 
-`notify.go` holds the WebSocket notice listener: `{notifications}/hub?
+`internal/bitwarden/notify.go` holds the WebSocket notice listener: `{notifications}/hub?
 access_token=<jwt>`, SignalR's MessagePack protocol (the JSON handshake,
 records separated by 0x1e, a msgpack invocation `ReceiveMessage` with a
 `Type` and `Payload`). A notice asks for a sync (`beginSync`), debounced so
@@ -159,7 +174,7 @@ out over about 215ms, and stops when it arrives. A change of one row — what
 each key typed makes — lands in one step instead, so the panel keeps up with
 the typing, and so does every change when the desktop asks for less motion.
 
-That stepping is `sizer` (`sizer.go`), which knows nothing of launchers: it
+That stepping is `sizer` (`internal/launcher/sizer.go`), which knows nothing of launchers: it
 takes the height its content asks for and moves the window to it. A launcher
 says `size.Want(height(rows, cols))` and is done.
 
@@ -180,7 +195,7 @@ The [automation plugin](https://mygo.run/zh/docs/plugins/automation) drives
 the running app from outside: read its elements, press, fill, click, type,
 screenshot. It is opt-in twice, and both live here.
 
-`automation.go` imports the plugin behind the `e2e` build tag, so no release
+`automation.go` (root package) imports the plugin behind the `e2e` build tag, so no release
 build carries it. `go.mod` pins `mygo-automation`, the client, as a tool of
 this module: `go tool mygo-automation` always runs the version of MyGo that
 `go.mod` requires, across upgrades and machines.
