@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import (
 	"encoding/json"
@@ -12,7 +12,7 @@ import (
 
 // recentFile is where the apps used last are kept, in the user's data
 // directory.
-func (l *launcher) recentFile() string {
+func (l *Launcher) recentFile() string {
 	dir, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		return ""
@@ -22,7 +22,7 @@ func (l *launcher) recentFile() string {
 
 // loadRecent reads the apps used last. It is called as the panel shows,
 // before the installed apps are listed.
-func (l *launcher) loadRecent() {
+func (l *Launcher) loadRecent() {
 	p := l.recentFile()
 	if p == "" {
 		return
@@ -38,7 +38,7 @@ func (l *launcher) loadRecent() {
 }
 
 // saveRecent keeps the apps used last for the next launch.
-func (l *launcher) saveRecent() {
+func (l *Launcher) saveRecent() {
 	p := l.recentFile()
 	if p == "" {
 		return
@@ -60,7 +60,7 @@ const appsTTL = 2 * time.Minute
 // goroutine, as apps may have come or gone since the panel last showed.
 // The list is kept for appsTTL, so that summoning the panel twice in a
 // row reads the disk once.
-func (l *launcher) load() {
+func (l *Launcher) load() {
 	// A fresh list needs no disk read, and used keeps the recent list in
 	// memory as apps launch: only a stale one reads both.
 	if l.apps.Peek() != nil && time.Since(l.appsAt) < appsTTL {

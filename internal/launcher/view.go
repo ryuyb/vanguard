@@ -1,9 +1,8 @@
-package main
+package launcher
 
 import (
-	"runtime"
 	"slices"
-	"strings"
+	"vanguard/internal/keys"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -36,7 +35,7 @@ var (
 )
 
 // view makes the panel's interface, once at creation.
-func (l *launcher) view() {
+func (l *Launcher) view() {
 	c := ui.Current()
 	l.results = ui.NewMemoFunc(func() []mygo.InstalledApp { return l.find() }, slices.Equal)
 	// The sizer steps the height as the rows change. Its frame loop belongs
@@ -66,7 +65,7 @@ func (l *launcher) view() {
 // the first row is chosen as they change, so that Enter opens it at once,
 // and a new set of rows starts at its top, since the list would otherwise
 // scroll along with the row that was at the top.
-func (l *launcher) watchResults() {
+func (l *Launcher) watchResults() {
 	ui.WatchFunc(l.results.Get, func(r, _ []mygo.InstalledApp) {
 		if len(r) > 0 {
 			l.chosen.Set(r[0].Path)
@@ -76,13 +75,13 @@ func (l *launcher) watchResults() {
 		if l.list != nil {
 			l.list.ScrollTo(0, s.Start)
 		}
-		l.fit()
+		l.Fit()
 	}, slices.Equal)
 }
 
 // bindKeys binds the panel's keys. Escape clears the query first, then
 // hides the panel, as Spotlight does.
-func (l *launcher) bindKeys() {
+func (l *Launcher) bindKeys() {
 	ui.Shortcut(0, ui.KeyEscape, func() {
 		if l.query.Peek() != "" {
 			l.query.Set("")
@@ -97,7 +96,7 @@ func (l *launcher) bindKeys() {
 }
 
 // searchRow is the field the user types a query into, over the magnifier.
-func (l *launcher) searchRow() {
+func (l *Launcher) searchRow() {
 	ui.Row().Style(search).Children(func() {
 		ui.Icon(searchIcon).Style(glass)
 		l.input = ui.TextInput(l.query).Placeholder("Search apps and commands").OnSubmit(l.open).
@@ -106,7 +105,7 @@ func (l *launcher) searchRow() {
 }
 
 // resultsPane holds the rows, or the note that says why there are none.
-func (l *launcher) resultsPane() {
+func (l *Launcher) resultsPane() {
 	ui.Box().Style(results).Children(func() {
 		found := func() bool { return len(l.results.Get()) > 0 }
 		// The heading says what the rows are only before a search: the
@@ -122,7 +121,7 @@ func (l *launcher) resultsPane() {
 }
 
 // rows is the list of apps, with the chosen row in the accent.
-func (l *launcher) rows() {
+func (l *Launcher) rows() {
 	l.list = ui.List(l.results, func(a mygo.InstalledApp) string { return a.Path }, l.row).
 		Select(l.chosen).RowLabel(func(a mygo.InstalledApp) string { return a.Name }).
 		RowStyle(s.Of(s.Padding(0), s.Background(s.Transparent))).
@@ -131,7 +130,7 @@ func (l *launcher) rows() {
 
 // note says why no row shows: the apps are still being found, none was
 // used yet, or the query found nothing.
-func (l *launcher) note() {
+func (l *Launcher) note() {
 	ui.Text(func() string {
 		if l.loading.Get() {
 			return "Finding apps…"
@@ -144,15 +143,15 @@ func (l *launcher) note() {
 }
 
 // footer says the keys the panel takes.
-func (l *launcher) footer() {
+func (l *Launcher) footer() {
 	ui.Row().Style(footer).Children(func() {
-		ui.Text(keys(launcherShortcut)+" to show or hide").Style(hint, s.Grow(1))
+		ui.Text(keys.Keys(Shortcut)+" to show or hide").Style(hint, s.Grow(1))
 		ui.Text("↑↓ Choose   ↵ Open   esc Clear").Style(hint)
 	})
 }
 
 // row shows an app with its icon, its name, and where it is.
-func (l *launcher) row(app mygo.InstalledApp, r ui.ListRow) {
+func (l *Launcher) row(app mygo.InstalledApp, r ui.ListRow) {
 	ui.Row().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
 			return rowSel
@@ -169,28 +168,4 @@ func (l *launcher) row(app mygo.InstalledApp, r ui.ListRow) {
 			ui.Text(where(app)).Style(place)
 		})
 	})
-}
-
-// keyGlyphs writes the modifiers the way macOS does.
-var keyGlyphs = strings.NewReplacer(
-	"CmdOrCtrl+", "⌘", "Cmd+", "⌘", "Ctrl+", "⌃",
-	"Alt+", "⌥", "Shift+", "⇧",
-)
-
-// windowsKeys writes the modifiers the way Windows does: Ctrl+Shift+Space.
-var windowsKeys = strings.NewReplacer(
-	"CmdOrCtrl+", "Ctrl+", "Cmd+", "Win+", "Ctrl+", "Ctrl+",
-	"Alt+", "Alt+", "Shift+", "Shift+",
-)
-
-// keys spells the shortcut the way the platform writes it: ⌘⇧Space on
-// macOS, Ctrl+Shift+Space on Windows, and the plain accelerator elsewhere.
-func keys(acc string) string {
-	switch runtime.GOOS {
-	case "darwin":
-		return keyGlyphs.Replace(acc)
-	case "windows":
-		return windowsKeys.Replace(acc)
-	}
-	return acc
 }

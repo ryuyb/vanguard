@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import (
 	"os"
@@ -11,7 +11,7 @@ import (
 
 // icon returns an app's icon, drawn for the sharpest display the first time
 // it shows, and kept by path.
-func (l *launcher) icon(app mygo.InstalledApp) *ui.Bitmap {
+func (l *Launcher) icon(app mygo.InstalledApp) *ui.Bitmap {
 	if b, ok := l.icons[app.Path]; ok {
 		return b
 	}

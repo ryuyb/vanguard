@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import "testing"
 
@@ -8,14 +8,14 @@ func TestNextHeight(t *testing.T) {
 	t.Run("one row is taken at once", func(t *testing.T) {
 		// Each key typed changes the height by a row: animating that would
 		// leave the window behind the typing.
-		h, going := nextHeight(220, 220+rowHeight, 1.0/60, false)
+		h, going := NextHeight(220, 220+rowHeight, 1.0/60, false)
 		if h != 220+rowHeight || going {
 			t.Errorf("nextHeight = %d, %v; want %d, false", h, going, 220+rowHeight)
 		}
 	})
 	t.Run("a jump animates", func(t *testing.T) {
 		// One frame of 60Hz covers part of the way, not all of it.
-		h, going := nextHeight(220, 520, 1.0/60, false)
+		h, going := NextHeight(220, 520, 1.0/60, false)
 		if !going {
 			t.Error("a jump of 300 DIPs landed in one frame")
 		}
@@ -27,7 +27,7 @@ func TestNextHeight(t *testing.T) {
 		h := 220
 		var going bool
 		for i := 0; i < 120 && (i == 0 || going); i++ {
-			h, going = nextHeight(h, 520, 1.0/60, false)
+			h, going = NextHeight(h, 520, 1.0/60, false)
 			if h > 520 {
 				t.Fatalf("height overshot to %d", h)
 			}
@@ -40,7 +40,7 @@ func TestNextHeight(t *testing.T) {
 		h := 520
 		var going bool
 		for i := 0; i < 120 && (i == 0 || going); i++ {
-			h, going = nextHeight(h, 174, 1.0/60, false)
+			h, going = NextHeight(h, 174, 1.0/60, false)
 			if h < 174 {
 				t.Fatalf("height undershot to %d", h)
 			}
@@ -51,13 +51,13 @@ func TestNextHeight(t *testing.T) {
 	})
 	t.Run("motion reduced", func(t *testing.T) {
 		// The desktop asked for less motion: the change jumps to its end.
-		h, going := nextHeight(220, 520, 1.0/60, true)
+		h, going := NextHeight(220, 520, 1.0/60, true)
 		if h != 520 || going {
 			t.Errorf("nextHeight = %d, %v; want 520, false", h, going)
 		}
 	})
 	t.Run("settled", func(t *testing.T) {
-		h, going := nextHeight(312, 312, 1.0/60, false)
+		h, going := NextHeight(312, 312, 1.0/60, false)
 		if h != 312 || going {
 			t.Errorf("nextHeight = %d, %v; want 312, false", h, going)
 		}
@@ -79,7 +79,7 @@ func TestHeight(t *testing.T) {
 		{3, 0, chromeHeight + 3*rowHeight, "three results"},
 		{100, 0, maxHeight, "a long list stops at maxHeight and scrolls"},
 	} {
-		if got := height(c.rows, c.cols); got != c.want {
+		if got := HeightFor(c.rows, c.cols); got != c.want {
 			t.Errorf("height(%d, %d) = %d, want %d: %s", c.rows, c.cols, got, c.want, c.why)
 		}
 	}

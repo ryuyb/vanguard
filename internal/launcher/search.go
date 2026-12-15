@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import (
 	"cmp"
@@ -12,7 +12,7 @@ import (
 
 // find returns the apps to show: those matching the query, or the ones used
 // last when it is empty.
-func (l *launcher) find() []mygo.InstalledApp {
+func (l *Launcher) find() []mygo.InstalledApp {
 	apps := l.apps.Get()
 	if q := strings.TrimSpace(l.query.Get()); q != "" {
 		return filterApps(apps, q)
@@ -80,7 +80,7 @@ func rank(name, q string) int {
 }
 
 // move chooses the result by from the chosen one.
-func (l *launcher) move(by int) {
+func (l *Launcher) move(by int) {
 	results := l.results.Peek()
 	n := len(results)
 	if n == 0 {
@@ -103,7 +103,7 @@ func (l *launcher) move(by int) {
 // open launches the chosen app, notes it as used, and hides the panel: the
 // keyboard goes back to the app the user was in before the launched one
 // takes it.
-func (l *launcher) open() {
+func (l *Launcher) open() {
 	results := l.results.Peek()
 	i := slices.IndexFunc(results, func(a mygo.InstalledApp) bool { return a.Path == l.chosen.Peek() })
 	if i < 0 {
@@ -118,7 +118,7 @@ func (l *launcher) open() {
 }
 
 // used puts a path first among those used last, and saves them.
-func (l *launcher) used(path string) {
+func (l *Launcher) used(path string) {
 	recent := append([]string{path}, slices.DeleteFunc(slices.Clone(l.recent.Peek()), func(p string) bool { return p == path })...)
 	if len(recent) > recentLimit {
 		recent = recent[:recentLimit]

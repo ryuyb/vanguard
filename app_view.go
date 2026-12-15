@@ -8,6 +8,7 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"vanguard/internal/keys"
 )
 
 // sshKeyColor and noteColor name the accent of the two types the theme's
@@ -459,7 +460,7 @@ func (a *app) globalField() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				ui.Text("Search all items").Style(globalHint)
-				ui.Text(keys("CmdOrCtrl+K")).Style(keycap)
+				ui.Text(keys.Keys("CmdOrCtrl+K")).Style(keycap)
 			})
 		})
 		ui.Show(a.globalOpen.Get, func() {
@@ -651,13 +652,13 @@ func (a *app) userMenu(panel ui.Element) {
 			})
 		})
 		ui.Divider()
-		a.menuEntry("Lock now", keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
-		a.menuEntry("Sync now", keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
+		a.menuEntry("Lock now", keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
+		a.menuEntry("Sync now", keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
 		ui.Divider()
-		a.menuEntry("Preferences…", keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
+		a.menuEntry("Preferences…", keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
 		a.menuEntry("About vanguard", "", infoSVG, a.about, false)
 		ui.Divider()
-		a.menuEntry("Sign out", keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
+		a.menuEntry("Sign out", keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
 	})
 }
 
@@ -1020,7 +1021,7 @@ func (a *app) detailPane() {
 				})
 				ui.Text("Choose an item to see its fields").Style(emptyTitle)
 				ui.Text(func() string {
-					return "Pick an item from the list, or press " + keys("CmdOrCtrl+K") + " to search the whole vault."
+					return "Pick an item from the list, or press " + keys.Keys("CmdOrCtrl+K") + " to search the whole vault."
 				}).Style(mutedText)
 			})
 		})

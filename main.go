@@ -11,6 +11,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"vanguard/internal/launcher"
 )
 
 // user is the person the vault is open for, as the window shows them.
@@ -124,7 +125,7 @@ type app struct {
 
 	tray     *mygo.Tray
 	win      *mygo.Window
-	quick    *launcher
+	quick    *launcher.Launcher
 	quitting bool
 }
 
@@ -327,8 +328,8 @@ func (a *app) ready() {
 	tray.OnClick(a.toggle)
 
 	// Quick access, summoned from anywhere by the shortcut.
-	a.quick = newLauncher()
-	a.quick.ready()
+	a.quick = launcher.New()
+	a.quick.Ready()
 	a.setUpMenu(tray)
 	a.setUpQuit(tray)
 }
@@ -337,7 +338,7 @@ func (a *app) ready() {
 func (a *app) setUpMenu(tray *mygo.Tray) {
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
-		{Label: "Quick Access…", Accelerator: launcherShortcut, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.show() }},
+		{Label: "Quick Access…", Accelerator: launcher.Shortcut, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -354,7 +355,7 @@ func (a *app) setUpMenu(tray *mygo.Tray) {
 func (a *app) setUpQuit(tray *mygo.Tray) {
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		a.quitting = true
-		a.quick.quitting = true
+		a.quick.Quitting = true
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})

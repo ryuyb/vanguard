@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import (
 	"log"
@@ -9,13 +9,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// launcher is the quick-access panel the shortcut summons: a search field
+// Launcher is the quick-access panel the shortcut summons: a search field
 // over the apps the user opens most. Summoned with nothing typed, it shows
 // what was used last, as Spotlight does before a search.
 //
 // The view is in launcher_view.go, the search in launcher_search.go, the
 // apps used last in launcher_store.go, and the icons in launcher_icon.go.
-type launcher struct {
+type Launcher struct {
 	win   *mygo.Window
 	input ui.Element
 
@@ -36,9 +36,9 @@ type launcher struct {
 	appsAt time.Time
 	// size steps the panel's height to its rows.
 	size *sizer
-	// quitting is set while the app quits, when the panel closes rather
+	// Quitting is set while the app quits, when the panel closes rather
 	// than hides.
-	quitting bool
+	Quitting bool
 
 	// launch opens an app, and hide hides the panel: the system's and the
 	// window's, but in tests.
@@ -47,7 +47,7 @@ type launcher struct {
 }
 
 const (
-	launcherShortcut = "CmdOrCtrl+Shift+Space"
+	Shortcut = "CmdOrCtrl+Shift+Space"
 	// recentLimit is how many apps the panel shows before a search.
 	recentLimit = 8
 	iconSize    = 26 // DIPs
@@ -74,8 +74,8 @@ const (
 	sectionHeight = 29
 )
 
-func newLauncher() *launcher {
-	l := &launcher{
+func New() *Launcher {
+	l := &Launcher{
 		apps:    ui.NewSignalFunc[[]mygo.InstalledApp](nil, nil),
 		query:   ui.NewSignal(""),
 		loading: ui.NewSignal(false),
@@ -88,9 +88,9 @@ func newLauncher() *launcher {
 	return l
 }
 
-// height is the panel's height for n rows: as tall as them, and no taller
+// HeightFor is the panel's HeightFor for n rows: as tall as them, and no taller
 // than maxHeight, where a longer list scrolls within it.
-func height(rows, cols int) int {
+func HeightFor(rows, cols int) int {
 	h := chromeHeight + rows*rowHeight
 	if cols > 0 {
 		h += sectionHeight
@@ -98,10 +98,10 @@ func height(rows, cols int) int {
 	return max(minHeight, min(h, maxHeight))
 }
 
-// fit tells the sizer the height the rows ask for, which steps the panel
+// Fit tells the sizer the height the rows ask for, which steps the panel
 // towards it, keeping its top where it is so that it grows and shrinks
 // downwards, as Spotlight does.
-func (l *launcher) fit() {
+func (l *Launcher) Fit() {
 	if l.size == nil {
 		return
 	}
@@ -109,19 +109,19 @@ func (l *launcher) fit() {
 	if l.query.Peek() == "" {
 		cols = 1 // the recent apps keep their heading
 	}
-	l.size.Want(height(len(rows), cols))
+	l.size.Want(HeightFor(len(rows), cols))
 }
 
-// show puts the panel on the display the pointer is on, a third of the way
+// Show puts the panel on the display the pointer is on, a third of the way
 // down as Spotlight does, with an empty query and the keyboard.
-func (l *launcher) show() {
+func (l *Launcher) Show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	// Stop the step before anything changes the height, so the panel opens
 	// at its size rather than growing to it from the last one.
 	l.size.Stop()
 	l.query.Set("")
 	l.load()
-	h := height(len(l.recent.Peek()), 1)
+	h := HeightFor(len(l.recent.Peek()), 1)
 	l.win.SetBounds(mygo.Rectangle{
 		X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 		Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
@@ -136,25 +136,25 @@ func (l *launcher) show() {
 	l.win.Focus()
 }
 
-// toggle shows the panel, or hides it when it shows.
-func (l *launcher) toggle() {
+// Toggle shows the panel, or hides it when it shows.
+func (l *Launcher) Toggle() {
 	if l.win.IsVisible() {
 		l.win.Hide()
 		return
 	}
-	l.show()
+	l.Show()
 }
 
-// register binds the shortcut that summons the panel: another app may hold
+// Register binds the shortcut that summons the panel: another app may hold
 // it, which the log then says.
-func (l *launcher) register() {
-	if err := mygo.GlobalShortcut.Register(launcherShortcut, l.toggle); err != nil {
-		log.Printf("shortcut %s: %v", launcherShortcut, err)
+func (l *Launcher) Register() {
+	if err := mygo.GlobalShortcut.Register(Shortcut, l.Toggle); err != nil {
+		log.Printf("shortcut %s: %v", Shortcut, err)
 	}
 }
 
-// ready makes the panel, hidden, and binds its shortcut.
-func (l *launcher) ready() {
+// Ready makes the panel, hidden, and binds its shortcut.
+func (l *Launcher) Ready() {
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         "Quick Access",
 		Width:         panelWidth,
@@ -169,12 +169,12 @@ func (l *launcher) ready() {
 		Content:       ui.View(l.view),
 	})
 	l.win.OnClose(func(e *mygo.CloseEvent) {
-		if l.quitting {
+		if l.Quitting {
 			return
 		}
 		e.PreventDefault()
 		l.win.Hide()
 	})
 	l.win.OnBlur(l.win.Hide)
-	l.register()
+	l.Register()
 }

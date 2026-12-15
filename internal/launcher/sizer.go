@@ -1,4 +1,4 @@
-package main
+package launcher
 
 import (
 	"math"
@@ -92,7 +92,7 @@ func (s *sizer) step(f ui.Frame) bool {
 	if s.win == nil {
 		return false
 	}
-	h, going := nextHeight(s.Height(), s.want, f.Delta.Seconds(), s.still)
+	h, going := NextHeight(s.Height(), s.want, f.Delta.Seconds(), s.still)
 	s.resize(h)
 	return going
 }
@@ -105,11 +105,11 @@ func (s *sizer) resize(h int) {
 	}
 }
 
-// nextHeight returns where the height h moves to this frame, on its way to
+// NextHeight returns where the height h moves to this frame, on its way to
 // want over d seconds, and whether it is still going. A change of one row
 // or less, as each key typed makes, is taken at once, so the window keeps
 // up with the typing; so is every change where motion is reduced.
-func nextHeight(h, want int, d float64, reduceMotion bool) (int, bool) {
+func NextHeight(h, want int, d float64, reduceMotion bool) (int, bool) {
 	switch {
 	case h == want:
 		return h, false
