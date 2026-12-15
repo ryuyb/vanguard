@@ -1,4 +1,4 @@
-package main
+package app
 
 import "vanguard/internal/vault"
 
