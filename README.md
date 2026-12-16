@@ -166,8 +166,9 @@ unlocked; otherwise it says to unlock it.
 | Type | Search the vault |
 | ↑ ↓ | Choose, wrapping around the ends |
 | → | Open the chosen item's details in the panel |
-| Enter | Show the chosen item in the window (on the details, copy its main field) |
+| Enter | Show the chosen item in the window; on the details, copy the chosen field |
 | ← | Back to the list from the details |
+| ↑ ↓ | On the details, choose a field (wrapping around the ends) |
 | Esc | Clear the query, then hide (on the details, back to the list) |
 
 Choosing an item clears whatever filter would hide it and selects it, and
@@ -176,10 +177,12 @@ shows the main window from the menu bar.
 → opens the item's details in the same panel, as 1Password's Quick Access
 does: a header with the back button, the type's icon tile, the name and its
 type and folder, then one card of the item's fields in the main window's
-order, and a footer. Each field copies on its button (secrets also reveal
-with the eye, websites open in the browser); the footer's `↵ Copy …` names
-the main field of the item's type — a login's password, a card's number, an
-identity's name, an SSH key's public key, a note's text. Secrets show masked
+order, and a footer. ↑ ↓ choose a field, tinted with the accent and scrolled into
+view; the page opens on the item's main field — a login's password, a
+card's number, an identity's name, an SSH key's public key, a note's text —
+and Enter copies the chosen one. Each field also copies on its button
+(secrets reveal with the eye, websites open in the browser), and the
+footer's `↵ Copy …` names the field chosen. Secrets show masked
 until revealed, and go back to masked when the page closes, the panel
 hides, or the item goes; ← or Esc returns to the list with its query and
 chosen row kept. The detail page sizes itself the same way the list does,

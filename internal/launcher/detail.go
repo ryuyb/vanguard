@@ -56,12 +56,16 @@ var (
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 	)
 	detailRowFirstBg = s.Of(detailRowBg, s.BorderWidth(0))
-	detailLabel      = s.Of(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.2), s.SingleLine(true))
-	detailValue      = s.Of(s.FontSize(15), s.SingleLine(true))
-	detailMono       = s.Of(s.FontSize(14.5), s.Font("SF Mono"), s.SingleLine(true))
-	detailWrap       = s.Of(s.FontSize(14), s.LineHeight(1.55), s.Wrap(true))
-	detailWrapMono   = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(s.Palette.TextMuted), s.Wrap(true), s.BreakAll(true))
-	detailBtn        = s.Of(
+	// detailRowSel is the field ↑↓ chose: a tint of the accent, as a
+	// chosen row in the list is.
+	detailRowSel      = s.Of(detailRowBg, s.Background(s.Palette.Accent.Alpha(0.12)), s.Hover(s.Background(s.Palette.Accent.Alpha(0.16))))
+	detailRowFirstSel = s.Of(detailRowSel, s.BorderWidth(0))
+	detailLabel       = s.Of(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.2), s.SingleLine(true))
+	detailValue       = s.Of(s.FontSize(15), s.SingleLine(true))
+	detailMono        = s.Of(s.FontSize(14.5), s.Font("SF Mono"), s.SingleLine(true))
+	detailWrap        = s.Of(s.FontSize(14), s.LineHeight(1.55), s.Wrap(true))
+	detailWrapMono    = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(s.Palette.TextMuted), s.Wrap(true), s.BreakAll(true))
+	detailBtn         = s.Of(
 		s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.NoShrink(true),
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
@@ -109,8 +113,11 @@ type detailField struct {
 	// clip is the text copying takes, when it differs from value.
 	clip string
 	kind fieldKind
-	mono bool
-	wrap bool
+	// noCopy marks a field with nothing to copy, as a passkey's date: ↑↓
+	// still chooses it, and Enter does nothing.
+	noCopy bool
+	mono   bool
+	wrap   bool
 	// extra is how many wrapped lines the value takes after the first.
 	extra int
 }
@@ -144,7 +151,7 @@ func detailFields(c vault.Cipher) []detailField {
 			add(detailField{label: "password", value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true})
 		}
 		for _, p := range l.Passkeys {
-			add(detailField{label: "passkey", value: "Created " + p.CreatedAt.Format("Jan 2, 2006"), kind: fieldInfo})
+			add(detailField{label: "passkey", value: "Created " + p.CreatedAt.Format("Jan 2, 2006"), kind: fieldInfo, noCopy: true})
 		}
 		if l.TOTP != "" {
 			add(detailField{label: "otp", value: l.TOTP, kind: fieldOTP, mono: true})
@@ -351,6 +358,9 @@ func (l *Launcher) enterDetail() {
 	c := results[i]
 	l.resetReveal()
 	l.copied.Set("")
+	// The primary field is chosen as the page opens, so Enter copies it at
+	// once; set before the page shows so the first render has it chosen.
+	l.fieldSel.Set(primaryIndex(c))
 	l.detailID.Set(c.ID)
 	if l.size != nil {
 		l.size.Want(DetailHeightFor(c))
@@ -379,6 +389,8 @@ func (l *Launcher) back() {
 // held: the revealed secrets and the copy mark.
 func (l *Launcher) resetDetail() {
 	l.detailID.Set("")
+	l.fieldSel.Set(-1)
+	l.fieldEls = nil
 	l.resetReveal()
 	l.copied.Set("")
 	if l.cancelCopy != nil {
@@ -422,29 +434,122 @@ func (l *Launcher) copyToClipboard(text, key string) {
 	})
 }
 
-// copyPrimary copies the cipher's primary field, as Enter does.
+// primaryIndex is the index of the field the cipher's primary copy takes,
+// which the detail page chooses as it opens; -1 when it has none.
+func primaryIndex(c vault.Cipher) int {
+	label, text := primaryField(c)
+	if text == "" {
+		return -1
+	}
+	for i, f := range detailFields(c) {
+		if f.label == label && f.copyValue() == text {
+			return i
+		}
+	}
+	return -1
+}
+
+// fieldCopyText is the text a field's copy takes: a one-time code's
+// current digits for otp, the field's value otherwise.
+func fieldCopyText(f detailField) string {
+	if f.kind == fieldOTP {
+		return crypto.TOTPCode(f.value, time.Now())
+	}
+	return f.copyValue()
+}
+
+// copySelected copies the field ↑↓ chose: its text to the clipboard, its
+// key flashing the check mark. With no field chosen it copies the primary
+// field.
+func (l *Launcher) copySelected() {
+	c := l.detail.Peek()
+	fields := detailFields(c)
+	i := l.fieldSel.Peek()
+	if i < 0 || i >= len(fields) {
+		l.copyPrimary()
+		return
+	}
+	if fields[i].noCopy {
+		return
+	}
+	l.copyToClipboard(fieldCopyText(fields[i]), detailKey(c.ID, i))
+}
+
+// copyPrimary copies the cipher's primary field.
 func (l *Launcher) copyPrimary() {
 	c := l.detail.Peek()
-	label, text := primaryField(c)
+	_, text := primaryField(c)
 	if text == "" {
 		return
 	}
 	key := "primary"
-	for i, f := range detailFields(c) {
-		if f.label == label && f.copyValue() == text {
-			key = detailKey(c.ID, i)
-			break
-		}
+	if i := primaryIndex(c); i >= 0 {
+		key = detailKey(c.ID, i)
 	}
 	l.copyToClipboard(text, key)
 }
 
+// moveField chooses the field by delta from the chosen one, wrapping around
+// the ends as the list does, and scrolls it into view.
+func (l *Launcher) moveField(by int) {
+	n := len(detailFields(l.detail.Peek()))
+	if n == 0 {
+		return
+	}
+	i := l.fieldSel.Peek()
+	if i < 0 {
+		i = 0
+		if by > 0 {
+			i = -1
+		}
+	}
+	i = ((i+by)%n + n) % n
+	l.fieldSel.Set(i)
+	// The footer names the field chosen now, not the one just copied.
+	if l.copied.Peek() != "" {
+		if l.cancelCopy != nil {
+			l.cancelCopy()
+			l.cancelCopy = nil
+		}
+		l.copied.Set("")
+	}
+	if i < len(l.fieldEls) && l.fieldEls[i].Valid() {
+		l.fieldEls[i].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
+	}
+}
+
+// fieldLabelFor is the name the footer's copy note gives the field the
+// page is on: the chosen field's label, else the cipher's primary one.
+func (l *Launcher) fieldLabelFor() string {
+	c := l.detail.Get()
+	fields := detailFields(c)
+	i := l.fieldSel.Get()
+	if i >= 0 && i < len(fields) {
+		f := fields[i]
+		if f.noCopy {
+			return ""
+		}
+		if f.kind == fieldOTP {
+			return "one-time code"
+		}
+		if f.label != "" {
+			return f.label
+		}
+		return "website"
+	}
+	label, _ := primaryField(c)
+	return label
+}
+
 // detailPage is the item's page: the header, the fields in one card, and
-// the footer. ← and esc go back, Enter copies the primary field.
+// the footer. ← and esc go back, ↑↓ choose a field, Enter copies the one
+// chosen.
 func (l *Launcher) detailPage() {
 	ui.Shortcut(0, ui.KeyLeft, l.back)
 	ui.Shortcut(0, ui.KeyEscape, l.back)
-	ui.Shortcut(0, ui.KeyEnter, l.copyPrimary)
+	ui.Shortcut(0, ui.KeyUp, func() { l.moveField(-1) })
+	ui.Shortcut(0, ui.KeyDown, func() { l.moveField(1) })
+	ui.Shortcut(0, ui.KeyEnter, l.copySelected)
 
 	c := l.detail.Peek()
 	if c.ID == "" {
@@ -487,8 +592,9 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 					return
 				}
 				ui.Column().Style(detailCard).Children(func() {
+					l.fieldEls = make([]ui.Element, len(fields))
 					for i, f := range fields {
-						l.detailFieldRow(c, i, f)
+						l.fieldEls[i] = l.detailFieldRow(c, i, f)
 					}
 				})
 			})
@@ -497,19 +603,26 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 }
 
 // detailFieldRow is one field: its label over its value, and its actions
-// at the end of the row.
-func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) {
+// at the end of the row. The field ↑↓ chose is tinted with the accent.
+func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Element {
 	key := detailKey(c.ID, idx)
-	style := detailRowBg
-	if idx == 0 {
-		style = detailRowFirstBg
-	}
 	revealed := l.reveal(key)
 	var tick *ui.Signal[int]
 	if f.kind == fieldOTP {
 		tick = otpTicker()
 	}
-	ui.Row().Style(style).Children(func() {
+	return ui.Row().Style(s.Dynamic(func() s.Attr {
+		sel := l.fieldSel.Get() == idx
+		switch {
+		case sel && idx == 0:
+			return detailRowFirstSel
+		case sel:
+			return detailRowSel
+		case idx == 0:
+			return detailRowFirstBg
+		}
+		return detailRowBg
+	})).Children(func() {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 			if f.label != "" {
 				ui.Text(f.label).Style(detailLabel)
@@ -625,16 +738,17 @@ func (l *Launcher) openAction(uri string) {
 	})
 }
 
-// detailFooter says the keys the detail page takes, or that a field was
-// copied a moment ago.
+// detailFooter says the keys the detail page takes — ↑↓ choose a field,
+// Enter copies the one chosen — or that a field was copied a moment ago.
 func (l *Launcher) detailFooter() {
 	ui.Row().Style(footer).Children(func() {
 		ui.Text("← Back").Style(hint, s.Grow(1))
+		ui.Text("↑↓ Choose field").Style(hint)
 		ui.Text(func() string {
 			if l.copied.Get() != "" {
 				return "✓ Copied"
 			}
-			if label, _ := primaryField(l.detail.Get()); label != "" {
+			if label := l.fieldLabelFor(); label != "" {
 				return "↵ Copy " + label
 			}
 			return ""

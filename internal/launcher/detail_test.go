@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -309,5 +310,154 @@ func TestPrimaryField(t *testing.T) {
 		if _, got := primaryField(v.ByID(id)); got != want {
 			t.Errorf("primaryField(%s) = %q, want %q", id, got, want)
 		}
+	}
+}
+
+// ↑↓ chooses a field on the detail page: it opens on the primary field (the
+// login's password), moving lands on the next or previous field wrapping
+// around the ends, Enter copies the chosen one, and the footer names it.
+func TestDetailArrowKeysChooseField(t *testing.T) {
+	l, tt := newDetailTester(t)
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+
+	// The page opens on the password (username is 0, password is 1).
+	if got := l.fieldSel.Peek(); got != 1 {
+		t.Fatalf("fieldSel = %d as the page opens, want 1 (password)", got)
+	}
+	if !tt.HasText("↵ Copy password") {
+		t.Errorf("footer does not name the chosen field: %q", tt.Texts())
+	}
+
+	// ↓ lands on otp; Enter copies the current code, not the password.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != 2 {
+		t.Fatalf("fieldSel = %d after ↓, want 2 (otp)", got)
+	}
+	if !tt.HasText("↵ Copy one-time code") {
+		t.Errorf("footer does not follow the choice: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got == "s3cret-pass" || len(got) != 7 || got[3] != ' ' {
+		t.Errorf("Enter on otp copied %q, want a six-digit code like 123 456", got)
+	}
+
+	// ↓ again to the first website: Enter copies the URL.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != 3 {
+		t.Fatalf("fieldSel = %d after second ↓, want 3 (website)", got)
+	}
+	if !tt.HasText("↵ Copy website") {
+		t.Errorf("footer does not name website: %q", tt.Texts())
+	}
+	tt.Advance(copyFlash)
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "https://github.com" {
+		t.Errorf("Enter on website copied %q", got)
+	}
+
+	// ↑ goes back to otp; ↑ from the first field wraps to the last (notes).
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != 2 {
+		t.Errorf("fieldSel = %d after ↑, want 2", got)
+	}
+	l.fieldSel.Set(0)
+	tt.Frame()
+	tt.Key(0, ui.KeyUp)
+	tt.Frame()
+	if got, want := l.fieldSel.Peek(), len(detailFields(detailVault().ByID("login")))-1; got != want {
+		t.Errorf("↑ on the first field chose %d, want the last (%d)", got, want)
+	}
+
+	// Leaving the page resets the choice.
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != -1 {
+		t.Errorf("fieldSel = %d after back, want -1", got)
+	}
+}
+
+// A passkey's date is chosen by ↑↓ like any field, but Enter copies
+// nothing and the footer names no copy.
+func TestDetailPasskeyFieldNotCopyable(t *testing.T) {
+	v := detailVault()
+	v.Ciphers[0].Login.Passkeys = []vault.Passkey{{RpID: "github.com", UserName: "ryuyb", CreatedAt: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)}}
+	sig := ui.NewSignalFunc(v, func(a, b vault.Vault) bool { return false })
+	l := New(sig, func() bool { return true }, func(vault.Cipher) {})
+	tt := ui.NewTester(l.view, 680, 420)
+	tt.Frame()
+	l.chosen.Set("login")
+	tt.Frame()
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+
+	// username 0, password 1, passkey 2.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != 2 {
+		t.Fatalf("fieldSel = %d, want 2 (passkey)", got)
+	}
+	if !tt.HasText("Created Dec 2, 2026") {
+		t.Errorf("the passkey's date does not show: %q", tt.Texts())
+	}
+	if tt.HasText("↵ Copy passkey") {
+		t.Errorf("the footer offers a copy of a passkey: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "" {
+		t.Errorf("Enter on a passkey copied %q, want nothing", got)
+	}
+}
+
+// A detail page taller than the panel scrolls as ↑↓ moves: the field chosen
+// comes into view, so a long item's last field can be reached and read.
+func TestDetailSelectionScrollsIntoView(t *testing.T) {
+	v := detailVault()
+	c := &v.Ciphers[0]
+	for i := 0; i < 14; i++ {
+		c.Fields = append(c.Fields, vault.Field{Name: "extra " + strconv.Itoa(i), Value: "value " + strconv.Itoa(i)})
+	}
+	sig := ui.NewSignalFunc(v, func(a, b vault.Vault) bool { return false })
+	l := New(sig, func() bool { return true }, func(vault.Cipher) {})
+	tt := ui.NewTester(l.view, 680, 420)
+	tt.Frame()
+	l.chosen.Set("login")
+	tt.Frame()
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+
+	h := DetailHeightFor(v.ByID("login"))
+	if h != detailMaxHeight {
+		t.Fatalf("height = %d, want the long item clamped to %d", h, detailMaxHeight)
+	}
+	tt.Resize(680, float32(h))
+	tt.Frame()
+
+	// The last field is beyond the window before the selection reaches it.
+	last := len(detailFields(v.ByID("login"))) - 1
+	if r, ok := tt.Find("value 13"); ok && r.Y+r.H <= float32(h) {
+		t.Logf("last field already in view at y=%.1f", r.Y)
+	}
+	for i := 0; i < last+2 && l.fieldSel.Peek() != last; i++ {
+		tt.Key(0, ui.KeyDown)
+		tt.Frame()
+	}
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != last {
+		t.Fatalf("fieldSel = %d after ↓ to the end, want %d", got, last)
+	}
+	tt.Advance(500 * time.Millisecond)
+	r, ok := tt.Find("value 13")
+	if !ok {
+		t.Fatalf("the last field is not found: %q", tt.Texts())
+	}
+	if r.Y < 60 || r.Y+r.H > float32(h) {
+		t.Errorf("the chosen last field is not in view: y=%.1f h=%.1f window=%d", r.Y, r.H, h)
 	}
 }

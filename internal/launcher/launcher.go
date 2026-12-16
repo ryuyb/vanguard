@@ -44,6 +44,11 @@ type Launcher struct {
 	cancelCopy func()
 	// revealed says which secrets show, by field key.
 	revealed map[string]*ui.Signal[bool]
+	// fieldSel is the index of the field ↑↓ chose on the detail page; -1
+	// when none is chosen. fieldEls are the field rows as the detail page
+	// drew them, so the chosen one scrolls into view.
+	fieldSel *ui.Signal[int]
+	fieldEls []ui.Element
 	// size steps the panel's height to its rows.
 	size *sizer
 	// Quitting is set while the app quits, when the panel closes rather
@@ -94,6 +99,7 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 		detailID: ui.NewSignal(""),
 		copied:   ui.NewSignal(""),
 		revealed: map[string]*ui.Signal[bool]{},
+		fieldSel: ui.NewSignal(-1),
 		recent:   ui.NewSignalFunc[[]string](nil, sameStrings),
 	}
 	l.detail = ui.NewMemoFunc(l.detailCipher, sameCipherValue)
