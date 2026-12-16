@@ -48,6 +48,7 @@ func (l *Launcher) view() {
 	l.size = newSizer(l.win, c)
 
 	l.watchResults()
+	l.watchDetail()
 	l.bindKeys()
 	// The material shows through the root when the window is vibrant.
 	vibrant := c.Vibrancy()
@@ -58,12 +59,26 @@ func (l *Launcher) view() {
 		return s.Attr{}
 	}))
 
+	// The panel has two pages: the list, and the detail page of the item →
+	// opened. The page is remade as detailID changes, so each page's keys
+	// and elements belong to it alone.
 	ui.Column().Style(panelPage).Children(func() {
-		l.searchRow()
-		ui.Divider()
-		l.resultsPane()
-		l.footer()
+		ui.DynamicOn(l.detailID.Get, func(id string) {
+			if id == "" {
+				l.listPage()
+				return
+			}
+			l.detailPage()
+		})
 	})
+}
+
+// listPage is the search field, the rows under it, and the footer.
+func (l *Launcher) listPage() {
+	l.searchRow()
+	ui.Divider()
+	l.resultsPane()
+	l.footer()
 }
 
 func sameCiphers(a, b []vault.Cipher) bool {
@@ -99,18 +114,28 @@ func (l *Launcher) watchResults() {
 }
 
 // bindKeys binds the panel's keys. Escape clears the query first, then
-// hides the panel, as Spotlight does.
+// hides the panel, as Spotlight does; → opens the chosen item's details.
+// The list's keys do nothing while the detail page shows, which binds its
+// own.
 func (l *Launcher) bindKeys() {
-	ui.Shortcut(0, ui.KeyEscape, func() {
+	onList := func(fn func()) func() {
+		return func() {
+			if l.detailID.Peek() == "" {
+				fn()
+			}
+		}
+	}
+	ui.Shortcut(0, ui.KeyEscape, onList(func() {
 		if l.query.Peek() != "" {
 			l.query.Set("")
 			return
 		}
 		l.hide()
-	})
-	ui.Shortcut(0, ui.KeyDown, func() { l.move(1) })
-	ui.Shortcut(0, ui.KeyUp, func() { l.move(-1) })
-	ui.Shortcut(0, ui.KeyEnter, l.open)
+	}))
+	ui.Shortcut(0, ui.KeyRight, onList(l.enterDetail))
+	ui.Shortcut(0, ui.KeyDown, onList(func() { l.move(1) }))
+	ui.Shortcut(0, ui.KeyUp, onList(func() { l.move(-1) }))
+	ui.Shortcut(0, ui.KeyEnter, onList(l.open))
 	ui.Shortcut(ui.Cmd, ui.KeyQ, mygo.App.Quit)
 }
 
@@ -118,7 +143,17 @@ func (l *Launcher) bindKeys() {
 func (l *Launcher) searchRow() {
 	ui.Row().Style(search).Children(func() {
 		ui.Icon(searchIcon).Style(glass)
+		// → leaves the field for the chosen item's details, as an input
+		// would otherwise keep it to move the caret.
 		l.input = ui.TextInput(l.query).Placeholder("Search vault").OnSubmit(l.open).
+			OnTextKey(func(k ui.TextKey) bool {
+				if k.Key == ui.KeyRight && k.Mods == 0 {
+					l.enterDetail()
+					return true
+				}
+				return false
+			}).
+			AutoFocus().
 			Label("Search vault").Style(input)
 	})
 }
@@ -166,7 +201,7 @@ func (l *Launcher) note() {
 func (l *Launcher) footer() {
 	ui.Row().Style(footer).Children(func() {
 		ui.Text(keys.Keys(Shortcut)+" to show or hide").Style(hint, s.Grow(1))
-		ui.Text("↑↓ Choose   ↵ Open   esc Clear").Style(hint)
+		ui.Text("↑↓ Choose   → Details   ↵ Open   esc Clear").Style(hint)
 	})
 }
 

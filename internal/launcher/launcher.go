@@ -32,6 +32,18 @@ type Launcher struct {
 	// disk keeps them. It is a signal: find reads it, and choosing an item
 	// changes the rows without the vault changing.
 	recent *ui.Signal[[]string]
+	// detailID is the item whose detail page shows: empty on the list page,
+	// set when → is pressed on the chosen item, cleared by ← or Escape.
+	detailID *ui.Signal[string]
+	// detail is the cipher of detailID, the zero cipher when it is gone.
+	detail *ui.Memo[vault.Cipher]
+	// copied is the key of the row whose field was just copied, for the
+	// flash its check mark and the footer's note; cancelCopy stops the
+	// timer that clears it.
+	copied     *ui.Signal[string]
+	cancelCopy func()
+	// revealed says which secrets show, by field key.
+	revealed map[string]*ui.Signal[bool]
 	// size steps the panel's height to its rows.
 	size *sizer
 	// Quitting is set while the app quits, when the panel closes rather
@@ -74,14 +86,21 @@ const (
 // searched (it is open and unlocked), and choose opens the item picked.
 func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Cipher)) *Launcher {
 	l := &Launcher{
-		vault:   v,
-		enabled: enabled,
-		choose:  choose,
-		query:   ui.NewSignal(""),
-		chosen:  ui.NewSignal(""),
-		recent:  ui.NewSignalFunc[[]string](nil, sameStrings),
+		vault:    v,
+		enabled:  enabled,
+		choose:   choose,
+		query:    ui.NewSignal(""),
+		chosen:   ui.NewSignal(""),
+		detailID: ui.NewSignal(""),
+		copied:   ui.NewSignal(""),
+		revealed: map[string]*ui.Signal[bool]{},
+		recent:   ui.NewSignalFunc[[]string](nil, sameStrings),
 	}
+	l.detail = ui.NewMemoFunc(l.detailCipher, sameCipherValue)
 	l.hide = func() {
+		// Hiding puts the panel back on its list page, and hides the
+		// secrets a detail page showed.
+		l.resetDetail()
 		if l.win != nil {
 			l.win.Hide()
 		}
@@ -112,12 +131,18 @@ func HeightFor(rows, cols int) int {
 	return max(minHeight, min(h, maxHeight))
 }
 
-// Fit tells the sizer the height the rows ask for, which steps the panel
-// towards it, keeping its top where it is so that it grows and shrinks
-// downwards, as Spotlight does.
+// Fit tells the sizer the height the rows ask for, or the detail page's
+// height while it shows, which steps the panel towards it, keeping its top
+// where it is so that it grows and shrinks downwards, as Spotlight does.
 func (l *Launcher) Fit() {
 	if l.size == nil {
 		return
+	}
+	if id := l.detailID.Peek(); id != "" {
+		if c := l.detail.Peek(); c.ID != "" {
+			l.size.Want(DetailHeightFor(c))
+			return
+		}
 	}
 	rows, cols := len(l.results.Peek()), 0
 	if l.query.Peek() == "" {
@@ -133,6 +158,7 @@ func (l *Launcher) Show() {
 	// Stop the step before anything changes the height, so the panel opens
 	// at its size rather than growing to it from the last one.
 	l.size.Stop()
+	l.resetDetail()
 	l.query.Set("")
 	l.loadRecent()
 	h := HeightFor(len(l.results.Peek()), 1)
@@ -187,8 +213,8 @@ func (l *Launcher) Ready() {
 			return
 		}
 		e.PreventDefault()
-		l.win.Hide()
+		l.hide()
 	})
-	l.win.OnBlur(l.win.Hide)
+	l.win.OnBlur(l.hide)
 	l.Register()
 }
