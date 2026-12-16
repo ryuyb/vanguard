@@ -85,8 +85,8 @@ func TestRightArrowOpensDetail(t *testing.T) {
 	if !tt.HasText(strings.Repeat("•", len("s3cret-pass"))) {
 		t.Errorf("the masked password is not shown: %q", tt.Texts())
 	}
-	if !tt.HasText("Copy password") {
-		t.Errorf("the footer does not name the primary field: %q", tt.Texts())
+	if !tt.HasText("↵ Copy username") {
+		t.Errorf("the footer does not name the first field: %q", tt.Texts())
 	}
 	if tt.HasText("Search vault") {
 		t.Error("the search field still shows on the detail page")
@@ -125,8 +125,9 @@ func TestDetailBackKeepsList(t *testing.T) {
 	}
 }
 
-// Enter copies the primary field, which flashes in the footer; the eye
-// reveals a secret, and going back hides it again.
+// Enter copies the chosen field — the first field as the page opens — and
+// flashes in the footer; the eye reveals a secret, and going back hides it
+// again.
 func TestDetailCopyAndReveal(t *testing.T) {
 	_, tt := newDetailTester(t)
 	tt.Key(0, ui.KeyRight)
@@ -134,8 +135,8 @@ func TestDetailCopyAndReveal(t *testing.T) {
 
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "s3cret-pass" {
-		t.Fatalf("Enter copied %q, want the password", got)
+	if got := tt.Clipboard(); got != "ryuyb" {
+		t.Fatalf("Enter copied %q, want the first field (username)", got)
 	}
 	if !tt.HasText("✓ Copied") {
 		t.Errorf("the footer does not say the field was copied: %q", tt.Texts())
@@ -191,10 +192,13 @@ func TestDetailPerType(t *testing.T) {
 	if tt.HasText("4111111111114242") {
 		t.Error("the full card number shows")
 	}
+	if got := l.fieldSel.Peek(); got != 0 {
+		t.Fatalf("card detail opens with fieldSel = %d, want 0 (cardholder)", got)
+	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "4111111111114242" {
-		t.Errorf("card Enter copied %q", got)
+	if got := tt.Clipboard(); got != "RYUYB CHEN" {
+		t.Errorf("card Enter copied %q, want the first field (cardholder)", got)
 	}
 	tt.Key(0, ui.KeyLeft)
 	tt.Frame()
@@ -215,15 +219,18 @@ func TestDetailPerType(t *testing.T) {
 	if !tt.HasText("-----BEGIN OPENSSH PRIVATE KEY-----") {
 		t.Errorf("private key placeholder missing: %q", tt.Texts())
 	}
+	if got := l.fieldSel.Peek(); got != 0 {
+		t.Fatalf("ssh detail opens with fieldSel = %d, want 0 (private key)", got)
+	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "ssh-ed25519 AAAA" {
-		t.Errorf("ssh Enter copied %q, want the public key", got)
+	if got := tt.Clipboard(); got != "PRIVATE" {
+		t.Errorf("ssh Enter copied %q, want the first field (private key)", got)
 	}
 	tt.Key(0, ui.KeyLeft)
 	tt.Frame()
 
-	// The note: its text is the field and the primary copy.
+	// The note: its text is its one field, and the first one chosen.
 	l.chosen.Set("note")
 	tt.Frame()
 	tt.Key(0, ui.KeyRight)
@@ -297,68 +304,75 @@ func TestDetailHeightFor(t *testing.T) {
 	}
 }
 
-// primaryField picks the field Enter copies for each type.
-func TestPrimaryField(t *testing.T) {
-	v := detailVault()
-	cases := map[string]string{
-		"login": "s3cret-pass",
-		"card":  "4111111111114242",
-		"ssh":   "ssh-ed25519 AAAA",
-		"note":  "2f9a-11bc",
-	}
-	for id, want := range cases {
-		if _, got := primaryField(v.ByID(id)); got != want {
-			t.Errorf("primaryField(%s) = %q, want %q", id, got, want)
-		}
-	}
-}
-
-// ↑↓ chooses a field on the detail page: it opens on the primary field (the
-// login's password), moving lands on the next or previous field wrapping
+// ↑↓ chooses a field on the detail page: it opens on the first field (the
+// login's username), moving lands on the next or previous field wrapping
 // around the ends, Enter copies the chosen one, and the footer names it.
 func TestDetailArrowKeysChooseField(t *testing.T) {
 	l, tt := newDetailTester(t)
 	tt.Key(0, ui.KeyRight)
 	tt.Frame()
 
-	// The page opens on the password (username is 0, password is 1).
-	if got := l.fieldSel.Peek(); got != 1 {
-		t.Fatalf("fieldSel = %d as the page opens, want 1 (password)", got)
+	// The page opens on the first field (username is 0).
+	if got := l.fieldSel.Peek(); got != 0 {
+		t.Fatalf("fieldSel = %d as the page opens, want 0 (username)", got)
 	}
-	if !tt.HasText("↵ Copy password") {
+	if !tt.HasText("↵ Copy username") {
 		t.Errorf("footer does not name the chosen field: %q", tt.Texts())
 	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "ryuyb" {
+		t.Fatalf("Enter copied %q as the page opens, want the username", got)
+	}
+	tt.Advance(copyFlash)
 
-	// ↓ lands on otp; Enter copies the current code, not the password.
+	// ↓ lands on the password; Enter copies it.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
+	if got := l.fieldSel.Peek(); got != 1 {
+		t.Fatalf("fieldSel = %d after ↓, want 1 (password)", got)
+	}
+	if !tt.HasText("↵ Copy password") {
+		t.Errorf("footer does not follow the choice: %q", tt.Texts())
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "s3cret-pass" {
+		t.Errorf("Enter on password copied %q", got)
+	}
+	tt.Advance(copyFlash)
+
+	// ↓ to otp; Enter copies the current code, not the password.
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	if got := l.fieldSel.Peek(); got != 2 {
-		t.Fatalf("fieldSel = %d after ↓, want 2 (otp)", got)
+		t.Fatalf("fieldSel = %d after second ↓, want 2 (otp)", got)
 	}
 	if !tt.HasText("↵ Copy one-time code") {
-		t.Errorf("footer does not follow the choice: %q", tt.Texts())
+		t.Errorf("footer does not name otp: %q", tt.Texts())
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if got := tt.Clipboard(); got == "s3cret-pass" || len(got) != 7 || got[3] != ' ' {
 		t.Errorf("Enter on otp copied %q, want a six-digit code like 123 456", got)
 	}
+	tt.Advance(copyFlash)
 
 	// ↓ again to the first website: Enter copies the URL.
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	if got := l.fieldSel.Peek(); got != 3 {
-		t.Fatalf("fieldSel = %d after second ↓, want 3 (website)", got)
+		t.Fatalf("fieldSel = %d after third ↓, want 3 (website)", got)
 	}
 	if !tt.HasText("↵ Copy website") {
 		t.Errorf("footer does not name website: %q", tt.Texts())
 	}
-	tt.Advance(copyFlash)
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if got := tt.Clipboard(); got != "https://github.com" {
 		t.Errorf("Enter on website copied %q", got)
 	}
+	tt.Advance(copyFlash)
 
 	// ↑ goes back to otp; ↑ from the first field wraps to the last (notes).
 	tt.Key(0, ui.KeyUp)
@@ -396,7 +410,9 @@ func TestDetailPasskeyFieldNotCopyable(t *testing.T) {
 	tt.Key(0, ui.KeyRight)
 	tt.Frame()
 
-	// username 0, password 1, passkey 2.
+	// username 0, password 1, passkey 2; the page opens on 0.
+	tt.Key(0, ui.KeyDown)
+	tt.Frame()
 	tt.Key(0, ui.KeyDown)
 	tt.Frame()
 	if got := l.fieldSel.Peek(); got != 2 {

@@ -90,7 +90,7 @@
 ### 3.3 footer（42px）
 
 - 左：`← Back`
-- 右：`↵ Copy password`（"Copy …" 按类型的主字段变：Login→password，Card→number，Identity→name，SSH→public key，Note→notes）
+- 右：`↵ Copy <字段名>`（跟随 ↑↓ 选中的字段；进入详情时默认选中第一个字段）
 
 ## 4. 交互状态
 
@@ -99,7 +99,7 @@
 | 列表选中行 | 现样（Accent 底） |
 | 按 → | 进详情，`sizer` 把窗口高度平滑长到详情高度（顶边不动） |
 | 按 ← / esc | 回列表，选中行 / 滚动 / 搜索词不变 |
-| 按 ↑ / ↓ | 选择字段（Accent 0.12 底高亮，循环，滚入视野）；进入时默认选主字段；Enter 复制选中字段 |
+| 按 ↑ / ↓ | 选择字段（Accent 0.12 底高亮，循环，滚入视野）；进入时默认选中第一个字段；Enter 复制选中字段 |
 | 详情行 hover | 行底 `SurfaceHover`，按钮图标变 `Text` |
 | 复制成功 | 图标变对勾（`Success`）约 1.2s，footer 右侧闪现 `✓ Copied` 后恢复 |
 | 点眼睛 | 明文 / 掩码切换，图标 eye ↔ eye-off |
@@ -137,7 +137,7 @@ const (
 | `internal/launcher/launcher.go` | 加 `detailID *ui.Signal[string]`；`Show()` / 隐藏时清空；加高度常量和 `DetailHeightFor` |
 | `internal/launcher/view.go` | 按 `detailID` 切列表 / 详情主体；`bindKeys` 加 → / ←；footer 文案按页切换；列表选中时按 → 设 `detailID` |
 | `internal/launcher/detail.go`（新） | 头部、单卡字段行、reveal 状态、复制反馈、主复制字段、TOTP 行 |
-| `internal/launcher/view_test.go` + `detail_test.go`（新） | → 进详情、← / esc 返回、复制主字段、秘密显示隐藏、锁定/条目消失回列表、高度函数 |
+| `internal/launcher/view_test.go` + `detail_test.go`（新） | → 进详情、← / esc 返回、复制选中字段、秘密显示隐藏、锁定/条目消失回列表、高度函数 |
 | `internal/app/icons.go` → 共享图标（可选 `internal/icons`） | copy / eye / eyeOff / open / chevron-left / passkey 从 app 导出给 launcher 用（或 launcher 内放同款 SVG，最省事） |
 | `internal/app/otp.go` → `internal/otp`（可选） | 只需 TOTP 每秒 tick；先复制一小段 ticker 也行 |
 | `README.md` | 快速访问小节补一句「选中后按 → 看详情，← 返回」 |

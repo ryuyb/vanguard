@@ -178,9 +178,8 @@ shows the main window from the menu bar.
 does: a header with the back button, the type's icon tile, the name and its
 type and folder, then one card of the item's fields in the main window's
 order, and a footer. ↑ ↓ choose a field, tinted with the accent and scrolled into
-view; the page opens on the item's main field — a login's password, a
-card's number, an identity's name, an SSH key's public key, a note's text —
-and Enter copies the chosen one. Each field also copies on its button
+view; the page opens on its first field, as the list opens on its first
+row, and Enter copies the chosen one. Each field also copies on its button
 (secrets reveal with the eye, websites open in the browser), and the
 footer's `↵ Copy …` names the field chosen. Secrets show masked
 until revealed, and go back to masked when the page closes, the panel

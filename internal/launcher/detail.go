@@ -260,58 +260,6 @@ func wrapExtra(text string) int {
 	return max(0, lines-1)
 }
 
-// primaryField is the field a cipher's Enter copies and its footer names:
-// the login's password, the card's number, the identity's name, the SSH
-// key's public key, the note's text.
-func primaryField(c vault.Cipher) (label, text string) {
-	switch {
-	case c.Login != nil:
-		if c.Login.Password != "" {
-			return "password", c.Login.Password
-		}
-		if c.Login.Username != "" {
-			return "username", c.Login.Username
-		}
-		if len(c.Login.URIs) > 0 && c.Login.URIs[0].URI != "" {
-			return "website", c.Login.URIs[0].URI
-		}
-	case c.Card != nil:
-		if c.Card.Number != "" {
-			return "number", c.Card.Number
-		}
-		if c.Card.CardholderName != "" {
-			return "cardholder", c.Card.CardholderName
-		}
-		if c.Card.Code != "" {
-			return "verification number", c.Card.Code
-		}
-	case c.Identity != nil:
-		if name := joinNames(c.Identity.Title, c.Identity.FirstName, c.Identity.MiddleName, c.Identity.LastName); name != "" {
-			return "name", name
-		}
-		if c.Identity.Email != "" {
-			return "email", c.Identity.Email
-		}
-		if c.Identity.Phone != "" {
-			return "phone", c.Identity.Phone
-		}
-	case c.SSHKey != nil:
-		if c.SSHKey.PublicKey != "" {
-			return "public key", c.SSHKey.PublicKey
-		}
-		if c.SSHKey.PrivateKey != "" {
-			return "private key", c.SSHKey.PrivateKey
-		}
-		if c.SSHKey.KeyFingerprint != "" {
-			return "fingerprint", c.SSHKey.KeyFingerprint
-		}
-	}
-	if c.Notes != "" {
-		return "notes", c.Notes
-	}
-	return "", ""
-}
-
 // detailCipher is the cipher the detail page shows: the one detailID
 // names, or the zero cipher when it is gone, in the trash, or the vault
 // is locked.
@@ -358,9 +306,14 @@ func (l *Launcher) enterDetail() {
 	c := results[i]
 	l.resetReveal()
 	l.copied.Set("")
-	// The primary field is chosen as the page opens, so Enter copies it at
-	// once; set before the page shows so the first render has it chosen.
-	l.fieldSel.Set(primaryIndex(c))
+	// The first field is chosen as the page opens, as the first row is
+	// chosen on the list; set before the page shows so the first render
+	// has it chosen.
+	sel := 0
+	if len(detailFields(c)) == 0 {
+		sel = -1
+	}
+	l.fieldSel.Set(sel)
 	l.detailID.Set(c.ID)
 	if l.size != nil {
 		l.size.Want(DetailHeightFor(c))
@@ -434,21 +387,6 @@ func (l *Launcher) copyToClipboard(text, key string) {
 	})
 }
 
-// primaryIndex is the index of the field the cipher's primary copy takes,
-// which the detail page chooses as it opens; -1 when it has none.
-func primaryIndex(c vault.Cipher) int {
-	label, text := primaryField(c)
-	if text == "" {
-		return -1
-	}
-	for i, f := range detailFields(c) {
-		if f.label == label && f.copyValue() == text {
-			return i
-		}
-	}
-	return -1
-}
-
 // fieldCopyText is the text a field's copy takes: a one-time code's
 // current digits for otp, the field's value otherwise.
 func fieldCopyText(f detailField) string {
@@ -459,34 +397,16 @@ func fieldCopyText(f detailField) string {
 }
 
 // copySelected copies the field ↑↓ chose: its text to the clipboard, its
-// key flashing the check mark. With no field chosen it copies the primary
-// field.
+// key flashing the check mark. A field with nothing to copy, as a
+// passkey's date, copies nothing.
 func (l *Launcher) copySelected() {
 	c := l.detail.Peek()
 	fields := detailFields(c)
 	i := l.fieldSel.Peek()
-	if i < 0 || i >= len(fields) {
-		l.copyPrimary()
-		return
-	}
-	if fields[i].noCopy {
+	if i < 0 || i >= len(fields) || fields[i].noCopy {
 		return
 	}
 	l.copyToClipboard(fieldCopyText(fields[i]), detailKey(c.ID, i))
-}
-
-// copyPrimary copies the cipher's primary field.
-func (l *Launcher) copyPrimary() {
-	c := l.detail.Peek()
-	_, text := primaryField(c)
-	if text == "" {
-		return
-	}
-	key := "primary"
-	if i := primaryIndex(c); i >= 0 {
-		key = detailKey(c.ID, i)
-	}
-	l.copyToClipboard(text, key)
 }
 
 // moveField chooses the field by delta from the chosen one, wrapping around
@@ -518,27 +438,26 @@ func (l *Launcher) moveField(by int) {
 	}
 }
 
-// fieldLabelFor is the name the footer's copy note gives the field the
-// page is on: the chosen field's label, else the cipher's primary one.
+// fieldLabelFor is the name the footer's copy note gives the field ↑↓ is
+// on; empty when the field has nothing to copy.
 func (l *Launcher) fieldLabelFor() string {
 	c := l.detail.Get()
 	fields := detailFields(c)
 	i := l.fieldSel.Get()
-	if i >= 0 && i < len(fields) {
-		f := fields[i]
-		if f.noCopy {
-			return ""
-		}
-		if f.kind == fieldOTP {
-			return "one-time code"
-		}
-		if f.label != "" {
-			return f.label
-		}
-		return "website"
+	if i < 0 || i >= len(fields) {
+		return ""
 	}
-	label, _ := primaryField(c)
-	return label
+	f := fields[i]
+	if f.noCopy {
+		return ""
+	}
+	if f.kind == fieldOTP {
+		return "one-time code"
+	}
+	if f.label != "" {
+		return f.label
+	}
+	return "website"
 }
 
 // detailPage is the item's page: the header, the fields in one card, and
