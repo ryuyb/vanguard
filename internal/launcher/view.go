@@ -14,29 +14,27 @@ var searchIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg"
 
 var (
 	panelPage = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0))
-	search    = s.Of(s.Direction(s.Horizontal), s.Padding(18, 20), s.Gap(14), s.Align(s.Center))
-	glass     = s.Of(s.Width(24), s.Height(24), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-	input     = s.Of(s.Grow(1), s.FontSize(24), s.Background(s.Transparent), s.BorderColor(s.Transparent), s.Focused(s.BorderColor(s.Transparent)))
+	search    = s.Of(s.Direction(s.Horizontal), s.Padding(16, 20), s.Gap(14), s.Align(s.Center))
+	glass     = s.Of(s.Width(22), s.Height(22), s.TextColor(theme.Accent), s.NoShrink(true))
+	input     = s.Of(s.Grow(1), s.FontSize(21), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.Background(s.Transparent), s.BorderColor(s.Transparent), s.Focused(s.BorderColor(s.Transparent)))
 	// results grows into the room the panel gives it, and asks for no more
 	// than its rows: the panel is as tall as they are.
 	results = s.Of(s.Grow(1), s.Basis(0))
-	list    = s.Of(s.Grow(1), s.Padding(8), s.Background(s.Transparent))
+	list    = s.Of(s.Grow(1), s.Padding(6, 10, 8, 10), s.Background(s.Transparent))
 	// empty is the note the panel shows in place of results.
-	empty  = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(s.Palette.TextMuted))
-	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(10), s.Width(s.Fill))
-	rowSel = s.Of(row, s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText))
+	empty  = s.Of(s.Padding(16, 20), s.FontSize(13), s.TextColor(theme.TextMuted))
+	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(theme.HoverBg.Alpha(0.6))))
+	rowSel = s.Of(row, s.Background(theme.ListActiveBg), s.BorderColor(theme.ListActiveBorder), s.Hover(s.Background(theme.ListActiveBg)))
 	names  = s.Of(s.Grow(1), s.Gap(2))
 	name   = s.SingleLine(true)
 	// title is the item's name with its type; place is the username or
 	// folder it belongs to, under it.
-	title  = s.Of(s.FontSize(14), s.FontWeight(s.Medium), s.SingleLine(true))
-	place  = s.Of(s.FontSize(11), s.Opacity(0.7), s.SingleLine(true))
-	tile   = s.Of(s.Width(iconSize), s.Height(iconSize), s.NoShrink(true), s.Radius(8), s.Align(s.Center), s.Justify(s.Center))
-	glyph  = s.Of(s.Width(15), s.Height(15))
-	footer = s.Of(s.Direction(s.Horizontal), s.Padding(12, 20), s.Gap(16), s.Align(s.Center))
-	hint   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+	title  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	place  = s.Of(s.FontSize(11.5), s.TextColor(theme.TextMuted), s.SingleLine(true))
+	footer = s.Of(s.Direction(s.Horizontal), s.Padding(10, 20), s.Gap(16), s.Align(s.Center), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.Divider))
+	hint   = s.Of(s.FontSize(11), s.TextColor(theme.TextMuted))
 	// section labels the list before a search.
-	section = s.Of(s.Padding(12, 12, 4), s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted))
+	section = s.Of(s.Padding(10, 22, 4, 22), s.FontSize(10.5), s.FontWeight(s.Semibold), s.LetterSpacing(0.6), s.TextColor(theme.TextMuted))
 )
 
 // view makes the panel's interface, once at creation.
@@ -56,7 +54,7 @@ func (l *Launcher) view() {
 		if vibrant.Get() {
 			return s.Background(s.Transparent)
 		}
-		return s.Attr{}
+		return s.Background(theme.DetailBg)
 	}))
 
 	// The panel has two pages: the list, and the detail page of the item →
@@ -222,13 +220,10 @@ func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 	})
 }
 
-// tile draws the cipher's type icon on its tinted tile, as the main
-// window's list does.
+// tile draws the cipher's monogram or tinted type tile, matching the main
+// window's list.
 func (l *Launcher) tile(c vault.Cipher) {
-	fg := theme.TypeColor(c.Type)
-	ui.Box().Style(tile, s.Background(fg.Alpha(0.13))).Children(func() {
-		ui.Icon(theme.TypeIcon(c.Type)).Style(glyph, s.TextColor(fg))
-	})
+	theme.CipherTile(c, 30, 8, 15, 12.5, false)
 }
 
 // subtitle is the line under the item's name: its username for a login,

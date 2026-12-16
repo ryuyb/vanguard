@@ -5,68 +5,43 @@ import (
 
 	"vanguard/internal/vault"
 
-	"vanguard/internal/theme"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// items is the second column: the filter's field and type, the heading,
-// then the items they leave.
+// items is the second column: the active scope heading, a scoped filter input
+// that narrows only the current folder/category/scope, and the matching list.
 func (a *app) items() {
 	ui.Column().Style(column).Children(func() {
-		ui.Box().Style(searchRow).Children(func() {
+		ui.Column().Style(listHeaderWrap).Children(func() {
+			ui.Row().Style(listHeadRow).Children(func() {
+				ui.Row().Style(s.Align(s.Center), s.Gap(6), s.Grow(1), s.Basis(0)).Children(func() {
+					ui.Text(func() string { return a.where() }).Style(listTitle)
+					ui.Text(func() string {
+						return fmt.Sprint(len(a.shown.Get()))
+					}).Style(listCountPill)
+				})
+				ui.Show(func() bool { return a.kind.Get() != 0 }, func() {
+					ui.Row().Style(activeTypePill).
+						Tooltip("Clear category filter").
+						Label("Clear category filter").
+						Role(ui.RoleButton).
+						Focusable().
+						OnClick(func() {
+							a.kind.Set(0)
+							a.selected.Set("")
+						}).Children(func() {
+						ui.Text(func() string { return a.kind.Get().Label() }).Style(activeTypeLabel)
+						ui.Icon(closeSVG).Style(s.Width(10), s.Height(10), s.TextColor(cAccent), s.NoShrink(true))
+					})
+				})
+			})
 			ui.SearchField(a.query).
-				Placeholder("Filter items").
+				Placeholder(func() string { return "Filter " + a.where() + "…" }).
 				Label("Filter these items").
 				Style(searchField)
 		})
-		a.typeChips()
-		ui.Row().Style(listHead).Children(func() {
-			ui.Text(func() string { return a.where() }).Style(listTitle)
-			ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
-				ui.Text(func() string {
-					n := len(a.shown.Get())
-					if n == 1 {
-						return "1 item"
-					}
-					return fmt.Sprintf("%d items", n)
-				}).Style(listCount)
-				ui.Box().Style(railAction).Tooltip("New item").Label("New item").Role(ui.RoleButton).Focusable().
-					OnClick(a.newItem).Children(func() {
-					ui.Icon(plusSVG).Style(s.Width(13), s.Height(13))
-				})
-			})
-		})
 		a.itemList()
-	})
-}
-
-// typeChips is the type filter as a segmented picker of icons: one segment
-// per type, the chosen one filled in the accent. It takes less room than a
-// drop-down and shows every choice at once.
-func (a *app) typeChips() {
-	ui.Row().Style(chipTrack).Children(func() {
-		for _, t := range []vault.CipherType{0, vault.TypeLogin, vault.TypeCard, vault.TypeNote, vault.TypeIdentity, vault.TypeSSHKey} {
-			t := t
-			name := "All types"
-			if t != 0 {
-				name = t.Label()
-			}
-			chosen := func() bool { return a.kind.Get() == t }
-			ui.Box().Style(s.Dynamic(func() s.Attr {
-				if chosen() {
-					return chipOn
-				}
-				return chip
-			})).Tooltip(name).Label(name).Role(ui.RoleButton).Focusable().
-				OnClick(func() {
-					a.kind.Set(t)
-					a.selected.Set("")
-				}).Children(func() {
-				ui.Icon(theme.TypeIcon(t)).Style(s.Width(15), s.Height(15))
-			})
-		}
 	})
 }
 
@@ -96,25 +71,23 @@ func (a *app) itemList() {
 			ui.List(a.shown, func(c vault.Cipher) string { return c.ID }, a.itemRow).
 				Select(a.selected).
 				RowLabel(func(c vault.Cipher) string { return c.Name }).
-				RowStyle(s.Of(s.Padding(0), s.Radius(8))).
+				RowStyle(s.Of(s.Padding(0), s.Margin(1, 0), s.Radius(8))).
 				SelectionColor(s.Transparent).
 				OnActivate(func(c vault.Cipher) { a.editCipher(c) }).
 				Style(s.Grow(1), s.Background(s.Transparent))
 		})
 		ui.Show(func() bool { return !found() }, func() {
 			ui.Column().Style(emptyState).Children(func() {
-				ui.Icon(noMatchSVG).Style(s.Width(28), s.Height(28), s.TextColor(s.Palette.TextMuted))
+				ui.Icon(noMatchSVG).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
 				ui.Text("No items match").Style(mutedText)
 			})
 		})
 	})
 }
 
-// itemRow is one cipher in the list: its type's tinted tile, its name, and
-// the line under it. The row paints its own chosen look, so that hovering
-// it does not cover the tint.
+// itemRow is one cipher in the list: its monogram or tinted type tile, name,
+// subtitle, and quick favorite toggle.
 func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
-	fg := theme.TypeColor(c.Type)
 	ui.Row().Group().Style(s.Dynamic(func() s.Attr {
 		if r.Selected() {
 			return rowOn
@@ -123,15 +96,11 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 	})).ContextMenu(func(m *ui.Menu) {
 		a.itemMenu(c, m)
 	}).Children(func() {
-		ui.Box().Style(rowTile, s.Background(fg.Alpha(0.13))).Children(func() {
-			ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(15), s.Height(15), s.TextColor(fg))
-		})
-		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
+		cipherTile(c, 32, 8, 15, 13, false)
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(rowName)
 			ui.Text(c.Subtitle()).Style(rowSub)
 		})
-		// The row's star toggles the favorite: a click adds the item to
-		// favorites or takes it out without a menu in the way.
 		ui.Box().Style(s.Dynamic(func() s.Attr {
 			if c.Favorite {
 				return rowStar
@@ -151,9 +120,9 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 			a.toggleFavorite(c)
 		}).Children(func() {
 			if c.Favorite {
-				ui.Icon(starFilledSVG).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.Warning))
+				ui.Icon(starFilledSVG).Style(s.Width(12), s.Height(12), s.TextColor(cWarning))
 			} else {
-				ui.Icon(starSVG).Style(s.Width(12), s.Height(12), s.TextColor(s.Palette.TextMuted))
+				ui.Icon(starSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted))
 			}
 		})
 	})

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"vanguard/internal/keys"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -44,26 +46,30 @@ func (a *app) vaultView() {
 		ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Split(a.railWidth, a.rail, func() {
 				ui.Split(a.listWidth, a.items, a.detailPane).
-					Limits(ui.SplitLimits{FirstMin: 220, SecondMin: 300}).
+					Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
 					Style(s.Width(s.Fill), s.Height(s.Fill))
-			}).Limits(ui.SplitLimits{FirstMin: 150, SecondMin: 220 + 1 + 300}).
+			}).Limits(ui.SplitLimits{FirstMin: 168, SecondMin: 230 + 1 + 320}).
 				Style(s.Width(s.Fill), s.Height(s.Fill))
 		})
 	})
 	a.dialogs()
 }
 
-// topBar draws the window's bar: the room the traffic lights take, a global
-// search, and the user. The bar drags the window, so the whole strip moves
-// it, as a native title bar does.
+// topBar draws the window's bar: the traffic lights' room and brand mark,
+// the vault-wide global search (⌘K), sync status, the primary New item
+// action, and the user menu chip.
 func (a *app) topBar() {
 	bar := ui.Current().TitleBar()
 	ui.Row().DragWindow().Style(topBar).Children(func() {
 		// The traffic lights sit over the rail, so the bar keeps their
 		// room: it is zero in full screen, where they hide.
 		ui.Box().Style(s.Dynamic(func() s.Attr {
-			return s.Of(s.Width(bar.Get().Left+8), s.NoShrink(true))
+			return s.Of(s.Width(bar.Get().Left+12), s.NoShrink(true))
 		}))
+		ui.Row().Style(topBrand).Children(func() {
+			ui.Icon(shieldSVG).Style(s.Width(14), s.Height(14), s.TextColor(cAccent), s.NoShrink(true))
+			ui.Text("vanguard").Style(topBrandName)
+		})
 		ui.Box().Style(
 			s.Grow(1), s.Basis(0), s.Direction(s.Horizontal),
 			s.Align(s.Center), s.Justify(s.Center),
@@ -71,6 +77,16 @@ func (a *app) topBar() {
 			a.globalField()
 		})
 		a.syncIndicator()
+		ui.Row().Style(topNewButton).
+			Tooltip("New item ("+keys.Keys("CmdOrCtrl+N")+")").
+			Label("New item").
+			Role(ui.RoleButton).
+			Focusable().
+			OnClick(a.newItem).
+			Children(func() {
+				ui.Icon(plusSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccentText), s.NoShrink(true))
+				ui.Text("New Item").Style(topNewLabel)
+			})
 		a.userChip()
 		// On Windows the minimize, maximize and close buttons sit over the
 		// top-right corner, so the bar keeps their room after the user
@@ -88,7 +104,7 @@ func (a *app) topBar() {
 func (a *app) syncIndicator() {
 	ui.Show(func() bool { return a.session != nil }, func() {
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
-			s.Padding(2, 6, 2, 6), s.Radius(99)).Tooltip(func() string {
+			s.Padding(3, 8), s.Radius(99), s.Background(cInputBg)).Tooltip(func() string {
 			if a.pushConnected.Get() {
 				return "Connected to " + serverHost(a.account.Server)
 			}
@@ -97,9 +113,9 @@ func (a *app) syncIndicator() {
 			ui.Box().Style(s.Dynamic(func() s.Attr {
 				base := s.Of(s.Width(6), s.Height(6), s.Radius(3))
 				if a.pushConnected.Get() {
-					return s.Of(base, s.Background(s.Palette.Success))
+					return s.Of(base, s.Background(cSuccess))
 				}
-				return s.Of(base, s.Background(s.Palette.TextMuted.Alpha(0.5)))
+				return s.Of(base, s.Background(cTextMuted.Alpha(0.5)))
 			}))
 			ui.Text(func() string {
 				if a.syncingSig.Get() {
@@ -109,7 +125,7 @@ func (a *app) syncIndicator() {
 					return st
 				}
 				return serverHost(a.account.Server)
-			}).Style(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			}).Style(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 		})
 	})
 }

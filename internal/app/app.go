@@ -156,8 +156,8 @@ func newApp() *app {
 
 		revealed:  map[string]*ui.Signal[bool]{},
 		expanded:  ui.NewSet[string](),
-		railWidth: ui.NewSignal[float32](186),
-		listWidth: ui.NewSignal[float32](262),
+		railWidth: ui.NewSignal[float32](196),
+		listWidth: ui.NewSignal[float32](266),
 
 		syncingSig:    ui.NewSignal(false),
 		syncStatus:    ui.NewSignal(""),

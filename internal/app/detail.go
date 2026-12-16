@@ -1,13 +1,13 @@
 package app
 
 import (
+	"net/url"
 	"strings"
 	"time"
 
 	"vanguard/internal/keys"
-	"vanguard/internal/vault"
-
 	"vanguard/internal/theme"
+	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -27,7 +27,7 @@ func (a *app) detailPane() {
 		ui.Show(func() bool { return a.chosenCipher.Get().ID == "" }, func() {
 			ui.Column().Style(emptyState).Children(func() {
 				ui.Box().Style(emptyTile).Children(func() {
-					ui.Icon(theme.AllIcon).Style(s.Width(30), s.Height(30), s.TextColor(s.Palette.TextMuted))
+					ui.Icon(theme.AllIcon).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
 				})
 				ui.Text("Choose an item to see its fields").Style(emptyTitle)
 				ui.Text(func() string {
@@ -39,17 +39,12 @@ func (a *app) detailPane() {
 	})
 }
 
-// detailView is one cipher: its hero, a card per group of fields, and the
-// times it changed.
+// detailView is one cipher: its hero, elevated field cards, and quiet footer
+// timestamps.
 func (a *app) detailView(c vault.Cipher) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		a.hero(c)
-		// The fields scroll; the hero stays over them, and the times under
-		// them, as a vault's client keeps both in place.
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
-			// The column starts at the top and keeps its rows at their own
-			// height: a scrolled child that stretches spreads the rows over
-			// the room the view has, not the room they need.
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
 				ui.Column().Style(contentCol).Children(func() {
 					a.fieldCard(c)
@@ -61,22 +56,26 @@ func (a *app) detailView(c vault.Cipher) {
 	})
 }
 
-// hero is the cipher's icon and name, with its kind and folder under them.
+// hero is the cipher's badge, name, type/folder/host subtitle, and primary
+// item actions (favorite, edit, more).
 func (a *app) hero(c vault.Cipher) {
-	fg := theme.TypeColor(c.Type)
 	ui.Row().Style(hero).Children(func() {
-		ui.Box().Style(heroTile, s.Background(fg.Alpha(0.13))).Children(func() {
-			ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(26), s.Height(26), s.TextColor(fg))
-		})
-		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
-			ui.Text(c.Name).Style(heroTitle, s.SingleLine(true))
-			ui.Text(func() string { return vault.Describe(c, a.vault.Get()) }).Style(heroSub, s.SingleLine(true))
+		cipherTile(c, 50, 13, 24, 21, true)
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
+			ui.Text(c.Name).Style(heroTitle)
+			ui.Text(func() string {
+				base := vault.Describe(c, a.vault.Get())
+				if host := primaryHost(c); host != "" {
+					return base + " · " + host
+				}
+				return base
+			}).Style(heroSub)
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			a.favButton(c)
 			ui.Row().Style(heroButton).Tooltip("Edit item").Label("Edit item").Role(ui.RoleButton).Focusable().
 				OnClick(func() { a.editCipher(c) }).Children(func() {
-				ui.Icon(editSVG).Style(s.Width(13), s.Height(13))
+				ui.Icon(editSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextSecondary))
 				ui.Text("Edit")
 			})
 			a.actionMenu(c)
@@ -84,9 +83,25 @@ func (a *app) hero(c vault.Cipher) {
 	})
 }
 
+// primaryHost returns the hostname of a login's first website for the hero
+// subtitle, or empty when none applies.
+func primaryHost(c vault.Cipher) string {
+	if c.Login == nil || len(c.Login.URIs) == 0 {
+		return ""
+	}
+	raw := strings.TrimSpace(c.Login.URIs[0].URI)
+	if raw == "" {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return ""
+	}
+	return u.Hostname()
+}
+
 // favButton is the hero's star: a click adds the item to favorites or
-// takes it out, without a menu in the way. Its fill says which state it is
-// in, and the item moves to the top of its section as it changes.
+// takes it out, without a menu in the way.
 func (a *app) favButton(c vault.Cipher) {
 	ui.Box().Style(s.Dynamic(func() s.Attr {
 		if c.Favorite {
@@ -111,13 +126,12 @@ func (a *app) favButton(c vault.Cipher) {
 				return starFilledSVG
 			}
 			return starSVG
-		}).Style(s.Width(16), s.Height(16))
+		}).Style(s.Width(14), s.Height(14))
 	})
 }
 
 // itemMenu is the item's actions, shared by the hero's ⋯ button and the
-// list's context menu. The star is the hero's own button and the list's
-// star mark, so the menu does not repeat it.
+// list's context menu.
 func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 	if c.Deleted() {
 		m.Item("Restore").OnClick(func() { a.TrashCipher(c, false) })
@@ -131,20 +145,18 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 }
 
 func (a *app) actionMenu(c vault.Cipher) {
-	ui.Box().Style(actionButton, s.NoShrink(true)).Tooltip("More actions").Label("More actions").
+	ui.Box().Style(heroIconButton, s.NoShrink(true)).Tooltip("More actions").Label("More actions").
 		Role(ui.RoleButton).Focusable().
 		PopoverMenuButton(func(m *ui.Menu) {
 			a.itemMenu(c, m)
 		}, ui.PopoverMenuButtonOptions{
 			Placement: ui.Placement{Side: ui.SideBottom, Align: s.End},
 		}).Children(func() {
-		ui.Icon(moreSVG).Style(s.Width(15), s.Height(15))
+		ui.Icon(moreSVG).Style(s.Width(14), s.Height(14))
 	})
 }
 
-// fieldCard is the cipher's own fields, in the bordered card. It holds the
-// first group of every type: the credentials of a login, the numbers of a
-// card, the name of an identity, the key of an SSH key.
+// fieldCard is the cipher's own fields, in the primary elevated card.
 func (a *app) fieldCard(c vault.Cipher) {
 	rows := a.cardRows(c)
 	if len(rows) == 0 {
@@ -153,8 +165,10 @@ func (a *app) fieldCard(c vault.Cipher) {
 	a.card(rows)
 }
 
-// card lays rows out in one bordered card, each row divided from the one
-// above it. Every row is a group, so its actions show as it is hovered.
+// card lays rows out in one elevated card, each row following 1Password's
+// interaction model: clean at rest, showing the primary cue ("Copy" or "Open")
+// on hover with the entire span from the left edge through the cue clickable,
+// and an optional dropdown ("▾") to its right when extra actions exist.
 func (a *app) card(rows []detailRow) {
 	ui.Column().Style(fieldCard).Children(func() {
 		for i, row := range rows {
@@ -163,80 +177,138 @@ func (a *app) card(rows []detailRow) {
 			if i == 0 {
 				style = cardRowFirst
 			}
-			ui.Row().Group().Style(style).Children(func() {
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
-					if row.label != "" {
-						ui.Text(row.label).Style(fieldLabel)
+			a.renderDetailRow(row, style)
+		}
+	})
+}
+
+func (a *app) renderDetailRow(row detailRow, rowStyle s.Attr) {
+	flashing := ui.NewSignal(false)
+	flashSeq := 0
+	alive := ui.NewSignal(true)
+	ui.OnCleanup(func() { alive.Set(false) })
+
+	triggerPrimary := func() {
+		if row.primary == nil {
+			return
+		}
+		row.primary.do()
+		flashSeq++
+		seq := flashSeq
+		flashing.Set(true)
+		ui.Current().After(220*time.Millisecond, func() {
+			if alive.Peek() && flashSeq == seq {
+				flashing.Set(false)
+			}
+		})
+	}
+
+	hasMore := len(row.more) > 0
+
+	ui.Row().Group().Style(rowStyle).Children(func() {
+		// Adornment sits flush right at rest and fades out on hover when the
+		// row has a primary action, so every row aligns cleanly without shift.
+		if row.adorn != nil {
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if flashing.Get() {
+					return s.Of(rowAdornAbs, s.Opacity(0))
+				}
+				if row.primary != nil {
+					return rowAdornAbsHover
+				}
+				return rowAdornAbs
+			})).Children(func() {
+				row.adorn(a)
+			})
+		}
+
+		// Primary clickable span: full height from the far left edge through
+		// the right edge of the Copy/Open cap, highlighting as one unit.
+		hit := ui.Row()
+		if row.primary != nil {
+			hit.Style(s.Dynamic(func() s.Attr {
+				if flashing.Get() {
+					return rowPrimaryFlash
+				}
+				return rowPrimaryHit
+			}), s.Cursor(s.CursorPointer)).
+				Role(ui.RoleButton).
+				Label(row.primary.label).
+				Focusable().
+				OnClick(triggerPrimary)
+		} else {
+			hit.Style(rowPrimaryStatic)
+		}
+		hit.Children(func() {
+			ui.Column().Style(rowContentCol).Children(func() {
+				if row.label != "" {
+					ui.Text(row.label).Style(fieldLabel)
+				}
+				row.value(a)
+			})
+			if row.primary != nil {
+				ui.Box().Style(s.Dynamic(func() s.Attr {
+					if flashing.Get() {
+						return rowCueCapFlash
 					}
-					row.value(a)
+					return rowCueCap
+				})).Children(func() {
+					ui.Text(row.primary.cue)
 				})
-				// The right end: the adorn the row shows, and the actions
-				// that replace it on hover, both flush to the same edge.
-				ui.Box().Style(rowSlot).Children(func() {
-					if row.adorn != nil {
-						adornStyle := adornWrap
-						if len(row.actions) > 0 {
-							adornStyle = adornWrapHover
-						}
-						ui.Row().Style(adornStyle).Children(func() { row.adorn(a) })
+			}
+		})
+
+		// Optional full-height dropdown button flush top/right/bottom with its
+		// own independent hover highlight.
+		if hasMore {
+			subject := row.moreSubject
+			if subject == "" {
+				subject = row.label
+			}
+			ui.Box().Style(rowMoreBtn).
+				Role(ui.RoleButton).
+				Label("More options for "+subject).
+				Tooltip("More options").
+				Focusable().
+				PopoverMenuButton(func(m *ui.Menu) {
+					for _, act := range row.more {
+						act := act
+						m.Item(act.label()).OnClick(act.do)
 					}
-					if len(row.actions) > 0 {
-						ui.Row().Style(fieldActions).Children(func() {
-							for _, act := range row.actions {
-								act := act
-								a.action(act.icon, act.label, act.do)
-							}
-						})
-					}
-				})
+				}, ui.PopoverMenuButtonOptions{
+					Placement: ui.Placement{Side: ui.SideBottom, Align: s.End},
+				}).Children(func() {
+				ui.Icon(chevronSVG).Style(s.Width(13), s.Height(13))
 			})
 		}
 	})
 }
 
-// looseFields are the cipher's other fields, under the first card: its
-// websites, its custom fields, and its notes. Each group of rows is a card
-// of its own, rows of the same group sharing one.
+// looseFields renders each secondary group (websites, custom fields, notes)
+// as its own full-width elevated card.
 func (a *app) looseFields(c vault.Cipher) {
-	var group string
-	var run []detailRow
-	flush := func() {
-		if len(run) == 0 {
-			return
+	if c.Login != nil {
+		if uris := a.uriRows(c); len(uris) > 0 {
+			a.card(uris)
 		}
-		rows := run
-		run = nil
-		a.card(rows)
 	}
-	for _, row := range a.looseRows(c) {
-		if row.group != group {
-			flush()
-			group = row.group
-		}
-		run = append(run, row)
+	if custom := a.customRows(c); len(custom) > 0 {
+		a.card(custom)
 	}
-	flush()
+	if notes := a.notesRows(c); len(notes) > 0 {
+		a.card(notes)
+	}
 }
 
-// meta is the times of the cipher, centered under its fields.
+// meta is the quiet metadata footer at the bottom of the detail pane.
 func (a *app) meta(c vault.Cipher) {
-	ui.Text(func() string {
-		parts := []string{
-			"Edited " + stamp(c.UpdatedAt),
-			"Created " + stamp(c.CreatedAt),
-		}
+	ui.Row().Style(metaBar).Children(func() {
+		ui.Text(func() string {
+			return "Edited " + stamp(c.UpdatedAt) + "  ·  Created " + stamp(c.CreatedAt)
+		}).Style(metaText)
 		if c.Login != nil && !c.Login.PasswordRevisionDate.IsZero() {
-			parts = append(parts, "Password changed "+stamp(c.Login.PasswordRevisionDate))
+			ui.Text("Password changed " + stamp(c.Login.PasswordRevisionDate)).Style(metaText)
 		}
-		return strings.Join(parts, "  ·  ")
-	}).Style(metaLine)
-}
-
-// action is an icon button of the detail pane: its icon, its name for the
-// pointer, and what it does.
-func (a *app) action(icon *ui.SVG, label string, do func()) {
-	ui.Box().Style(actionButton, s.NoShrink(true)).Tooltip(label).Role(ui.RoleButton).Label(label).OnClick(do).Children(func() {
-		ui.Icon(icon).Style(s.Width(15), s.Height(15))
 	})
 }
 

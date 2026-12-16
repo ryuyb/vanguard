@@ -68,8 +68,8 @@ func (a *app) ready() {
 		// The title bar is gone; the view draws the bar where it was, and
 		// it drags the window.
 		TitleBarStyle:   mygo.TitleBarHidden,
-		TitleBarHeight:  44,
-		BackgroundColor: "light-dark(#f5f5f7, #1c1c1e)",
+		TitleBarHeight:  46,
+		BackgroundColor: "light-dark(#f2f3f6, #16181d)",
 		Content:         ui.View(a.view),
 	})
 

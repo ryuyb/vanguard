@@ -161,16 +161,34 @@ func TestRevealPassword(t *testing.T) {
 		t.Errorf("the code does not show as dots: %q", tt.Texts())
 	}
 
-	// The action is an icon, so its name for assistive technology is what
-	// the test presses: its tooltip labels it.
-	if info, ok := tt.AccessNamed("Show security code"); ok {
+	// Reveal lives in the row's right-hand dropdown menu ("More options for
+	// Verification Number"): opening it and choosing "Show security code"
+	// reveals the value, while clicking the row itself copies it.
+	if info, ok := tt.AccessNamed("More options for Verification Number"); ok {
 		tt.ClickAt(info.Bounds.Center())
 		tt.Frame()
+		if err := tt.Click("Show security code"); err != nil {
+			t.Fatalf("click Show security code: %v", err)
+		}
+		tt.Frame()
 	} else {
-		t.Skip("the action is not in the access tree")
+		t.Fatalf("no dropdown trigger for Verification Number")
 	}
 	if !tt.HasText("812") {
 		t.Errorf("the code does not show once revealed: %q", tt.Texts())
+	}
+
+	// Clicking the primary row span executes Copy and flashes the highlight.
+	if info, ok := tt.AccessNamed("Copy security code"); ok {
+		tt.ClickAt(info.Bounds.Center())
+		tt.Frame()
+		if got := tt.Clipboard(); got != "812" {
+			t.Errorf("clipboard = %q, want 812", got)
+		}
+		tt.Advance(250 * time.Millisecond)
+		tt.Frame()
+	} else {
+		t.Fatalf("no primary Copy button on Verification Number row")
 	}
 
 	// The login's password is a different signal: revealing the card's
@@ -196,10 +214,10 @@ func TestDetailByType(t *testing.T) {
 		id    string
 		wants []string
 	}{
-		{"1", []string{"username", "password", "otp", "website", "notes"}},
-		{"2", []string{"cardholder", "number", "expiry date", "verification number"}},
-		{"3", []string{"name", "ssn", "email", "address"}},
-		{"6", []string{"private key", "public key", "fingerprint"}},
+		{"1", []string{"Username", "Password", "One-Time Code", "Websites", "Notes"}},
+		{"2", []string{"Cardholder", "Card Number", "Expiry Date", "Verification Number"}},
+		{"3", []string{"Name", "SSN", "Email", "Address"}},
+		{"6", []string{"Private Key", "Public Key", "Fingerprint"}},
 	} {
 		a.selected.Set(c.id)
 		tt.Frame()

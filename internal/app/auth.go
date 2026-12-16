@@ -168,113 +168,117 @@ func (a *app) rememberServer(server string) string {
 	return a.serverAddr()
 }
 
-// The auth screens' look: a soft backdrop, a centered card, and fields a
-// little roomier than the dialogs'.
+// The auth screens' Apple Atelier styling: a pure, borderless, quiet native
+// macOS canvas centered on the Vanguard mark and clean white form controls,
+// with zero marketing copy or decorative chrome.
 var (
 	authRoot = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill),
-		s.Background(s.LightDark(s.Hex("#eef3fb"), s.Hex("#101216"))),
+		s.Background(cDetailBg),
 	)
-	// authBar is the drag strip over the backdrop, keeping the room the
-	// traffic lights take on the left.
-	authBar    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Height(44), s.NoShrink(true))
+	authBar    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Height(46), s.NoShrink(true))
 	authScroll = s.Of(s.Grow(1), s.Basis(0), s.Width(s.Fill))
 	authCenter = s.Of(
 		s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
-		s.Padding(12, 24, 24, 24),
+		s.Padding(0, 28, 36, 28),
 	)
-	authWrap = s.Of(s.Width(s.Fill), s.MaxWidth(400), s.Gap(14), s.Align(s.Center))
+	authWrap = s.Of(s.Width(s.Fill), s.MaxWidth(356), s.Gap(22), s.Align(s.Center))
 
-	authCard = s.Of(
-		s.Width(s.Fill),
-		s.Padding(24, 28, 22, 28), s.Gap(14),
-		s.Radius(16),
-		s.Background(s.Palette.Background),
-		s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
+	authMark = s.Of(
+		s.Width(48), s.Height(48), s.Radius(14),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Background(cAccent),
 		s.Shadow(
-			s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(0, 0, 0, 0.06)},
-			s.BoxShadow{Y: 12, Blur: 36, Color: s.RGBA(0, 0, 0, 0.12)},
+			s.BoxShadow{Y: 2, Blur: 6, Color: cAccent.Alpha(0.24)},
+			s.BoxShadow{Y: 10, Blur: 24, Color: cAccent.Alpha(0.16)},
 		),
 	)
-
-	authBrandRow = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9))
-	authMark     = s.Of(
-		s.Width(30), s.Height(30), s.Radius(8),
-		s.Align(s.Center), s.Justify(s.Center),
-		s.Background(s.Palette.Accent),
+	authTitle    = s.Of(s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.TextAlign(s.Center))
+	authSubtitle = s.Of(s.FontSize(13), s.TextColor(cTextSecondary), s.TextAlign(s.Center))
+	authServerPill = s.Of(
+		s.FontSize(11.5), s.Font("SF Mono"), s.TextColor(cTextMuted),
+		s.Padding(3, 10), s.Radius(99),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 	)
-	authWord     = s.Of(s.FontSize(14.5), s.FontWeight(s.Semibold), s.LetterSpacing(0.1))
-	authTitle    = s.Of(s.FontSize(21), s.FontWeight(s.Semibold))
-	authCentered = s.Of(s.TextAlign(s.Center))
-	authSubtitle = s.Of(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.4))
-	authHintLine = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.4))
+	authHintPill = s.Of(
+		s.FontSize(12), s.TextColor(cTextSecondary),
+		s.Padding(6, 12), s.Radius(8), s.Background(cCardBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder), s.TextAlign(s.Center),
+	)
 
+	authForm  = s.Of(s.Width(s.Fill), s.Gap(13))
 	authInput = s.Of(
-		s.Height(36), s.FontSize(13.5), s.Padding(7, 10), s.Radius(8),
-		s.Background(s.Palette.Surface),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
-		s.Hover(s.BorderColor(s.Palette.BorderStrong)),
-		s.Focused(s.BorderColor(s.Palette.Accent), s.Background(s.Palette.Background)),
+		s.Height(40), s.FontSize(13.5), s.Padding(8, 12), s.Radius(10),
+		s.Background(cCardBg),
+		s.BorderWidth(1), s.BorderColor(cInputBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.03)}),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),
+		s.Focused(s.BorderColor(cInputBorderFocus), s.Background(cCardBg)),
 	)
+	authInputMono = s.Of(authInput, s.Height(38), s.Font("SF Mono"), s.FontSize(12.5))
 	// authEye is the show/hide button inside a password field, flush right.
 	authEye = s.Of(
-		s.Position(s.Absolute), s.Right(5), s.Top(0), s.Bottom(0),
+		s.Position(s.Absolute), s.Right(6), s.Top(6), s.Bottom(6),
 		s.Width(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
-		s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+		s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
 	)
 	authSubmit = s.Of(
-		s.Width(s.Fill), s.Height(38), s.Radius(8),
-		s.FontSize(13.5), s.FontWeight(s.Medium),
+		s.Width(s.Fill), s.Height(42), s.Radius(10),
+		s.FontSize(14), s.FontWeight(s.Semibold),
+		s.Background(cAccent), s.TextColor(cAccentText),
+		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.22)}),
+		s.Hover(s.Background(cAccentHover)),
 	)
-	authForm   = s.Of(s.Gap(10))
-	authAlt    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(4))
-	authMuted  = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	authTerms  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.LineHeight(1.45), s.TextAlign(s.Center))
-	authFooter = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center))
+	authAlt   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5))
+	authMuted = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted))
+
 	authAvatar = s.Of(
-		s.Width(60), s.Height(60), s.Radius(30), s.NoShrink(true),
+		s.Width(64), s.Height(64), s.Radius(32), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center),
-		s.Background(s.Palette.Accent.Alpha(0.12)),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 4, Blur: 14, Color: s.RGBA(15, 23, 42, 0.07)}),
 	)
-	authAvatarText = s.Of(s.FontSize(24), s.FontWeight(s.Semibold), s.TextColor(s.Palette.Accent))
+	authAvatarText = s.Of(s.FontSize(24), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 )
 
-// authShell is the frame the log-in, sign-up and unlock screens share:
-// the drag strip over the backdrop, and the card centered in the room
-// left, scrolling when the window is too short for it.
-func (a *app) authShell(maxWidth float32, card func()) {
+// authShell is the quiet full-window frame shared by log-in, sign-up, and
+// unlock: draggable top strip, pure borderless surface, centered content.
+func (a *app) authShell(maxWidth float32, content func()) {
 	bar := ui.Current().TitleBar()
 	size := ui.Current().Size()
 	ui.Column().Style(authRoot).Children(func() {
 		ui.Row().DragWindow().Style(authBar).Children(func() {
-			// The traffic lights sit over the left of the bar: keep their
-			// room, as the vault's top bar does.
 			ui.Box().Style(s.Dynamic(func() s.Attr {
-				return s.Of(s.Width(bar.Get().Left+8), s.NoShrink(true))
+				return s.Of(s.Width(bar.Get().Left+12), s.NoShrink(true))
 			}))
 		})
 		ui.ScrollView().Style(authScroll).Children(func() {
 			ui.Column().Style(authCenter, s.MinHeight(func() float32 {
-				return max(size.Get().Height-44, 0)
+				return max(size.Get().Height-46, 0)
 			})).Children(func() {
 				ui.Column().Style(authWrap, s.MaxWidth(maxWidth)).Children(func() {
-					card()
-					ui.Text("End-to-end encrypted · vanguard 0.1.0").Style(authFooter)
+					content()
 				})
 			})
 		})
 	})
 }
 
-// authBrand is the app's mark and name at the top of a card.
-func authBrand() {
-	ui.Row().Style(authBrandRow).Children(func() {
-		ui.Box().Style(authMark).Children(func() {
-			ui.Icon(lockSVG).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.AccentText))
-		})
-		ui.Text("vanguard").Style(authWord)
+func authLogo() {
+	ui.Box().Style(authMark).Children(func() {
+		ui.Icon(shieldSVG).Style(s.Width(24), s.Height(24), s.TextColor(cAccentText))
 	})
+}
+
+func (a *app) authServerField(server, serverErr *ui.Signal[string]) {
+	f := ui.Field("Server address", func() {
+		ui.TextInput(server).
+			Placeholder(defaultServer).
+			OnChange(func() { serverErr.Set("") }).
+			Style(authInputMono)
+	})
+	f.Error(func() string { return serverErr.Get() })
 }
 
 // eyeLabel names the show/hide button of a password field by what a click
@@ -434,37 +438,33 @@ func (a *app) loginView() {
 		a.remoteSignIn(e, pw, srv)
 	}
 
-	a.authShell(400, func() {
-		ui.Column().Style(authCard).Children(func() {
-			authBrand()
-			ui.Column().Style(s.Gap(5)).Children(func() {
-				ui.Text("Log in to vanguard").Style(authTitle)
-				ui.Text("Enter your email and master password to open your vault.").Style(authSubtitle)
-			})
-			ui.Column().Style(authForm).Children(func() {
-				var pwEl ui.Element
-				a.authField("Server address", server, defaultServer, serverErr, false, nil)
-				ui.Text("A Vaultwarden or Bitwarden server, like https://vault.example.com.").Style(authHintLine)
-				a.authField("Email address", email, "you@example.com", emailErr, true, func() { pwEl.Focus() })
-				pwEl = a.passwordField("Master password", password, "Master password", pwErr, show, false, submit)
-				ui.Checkbox(remember, "Remember my email").Style(s.FontSize(12))
-			})
-			a.authErrorLine()
-			ui.PrimaryButton(func() string {
-				if a.loggingIn.Get() {
-					return "Logging in…"
-				}
-				return "Log in"
-			}).Style(authSubmit).OnClick(func() {
-				if !a.loggingIn.Peek() {
-					submit()
-				}
-			})
-			ui.Row().Style(authAlt).Children(func() {
-				ui.Text("New to vanguard?").Style(authMuted)
-				ui.Link("Create an account", "").OnClick(func() { a.screen.Set(screenRegister) }).
-					Style(s.FontSize(12), s.FontWeight(s.Medium))
-			})
+	a.authShell(356, func() {
+		ui.Column().Style(s.Align(s.Center), s.Gap(12)).Children(func() {
+			authLogo()
+			ui.Text("Log in to vanguard").Style(authTitle)
+		})
+		ui.Column().Style(authForm).Children(func() {
+			var pwEl ui.Element
+			a.authServerField(server, serverErr)
+			a.authField("Email address", email, "you@example.com", emailErr, true, func() { pwEl.Focus() })
+			pwEl = a.passwordField("Master password", password, "Master password", pwErr, show, false, submit)
+			ui.Checkbox(remember, "Remember my email").Style(s.FontSize(12.5))
+		})
+		a.authErrorLine()
+		ui.PrimaryButton(func() string {
+			if a.loggingIn.Get() {
+				return "Logging in…"
+			}
+			return "Log in"
+		}).Style(authSubmit).OnClick(func() {
+			if !a.loggingIn.Peek() {
+				submit()
+			}
+		})
+		ui.Row().Style(authAlt).Children(func() {
+			ui.Text("New to vanguard?").Style(authMuted)
+			ui.Link("Create an account", "").OnClick(func() { a.screen.Set(screenRegister) }).
+				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
 }
@@ -554,45 +554,46 @@ func (a *app) registerView() {
 	}
 
 	a.authShell(400, func() {
-		ui.Column().Style(authCard).Children(func() {
-			authBrand()
-			ui.Column().Style(s.Gap(5)).Children(func() {
-				ui.Text("Create your account").Style(authTitle)
-				ui.Text("One master password protects everything in your vault.").Style(authSubtitle)
-			})
-			ui.Column().Style(authForm).Children(func() {
-				a.authField("Server address", server, defaultServer, serverErr, false, nil)
-				ui.Text("A Vaultwarden or Bitwarden server, like https://vault.example.com.").Style(authHintLine)
-				a.authField("Name", name, "Your name", nameErr, true, nil)
-				a.authField("Email address", email, "you@example.com", emailErr, false, nil)
-				ui.Row().Style(dlgRow).Children(func() {
-					ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-						a.passwordField("Master password", password, "Master password", pwErr, showPw, false, nil)
-					})
-					ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-						a.passwordField("Confirm password", confirm, "Confirm password", confirmErr, showConfirm, false, submit)
-					})
+		ui.Column().Style(s.Align(s.Center), s.Gap(12)).Children(func() {
+			authLogo()
+			ui.Text("Create your account").Style(authTitle)
+		})
+		ui.Column().Style(authForm).Children(func() {
+			a.authServerField(server, serverErr)
+			ui.Row().Style(dlgRow).Children(func() {
+				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+					a.authField("Name", name, "Your name", nameErr, true, nil)
 				})
-				a.strengthMeter(password)
-				a.authField("Master password hint (optional)", hint, "A hint that helps you remember", nil, false, nil)
+				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+					a.authField("Email address", email, "you@example.com", emailErr, false, nil)
+				})
 			})
-			a.authErrorLine()
-			ui.PrimaryButton(func() string {
-				if a.loggingIn.Get() {
-					return "Creating account…"
-				}
-				return "Create account"
-			}).Style(authSubmit).OnClick(func() {
-				if !a.loggingIn.Peek() {
-					submit()
-				}
+			ui.Row().Style(dlgRow).Children(func() {
+				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+					a.passwordField("Master password", password, "Master password", pwErr, showPw, false, nil)
+				})
+				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+					a.passwordField("Confirm password", confirm, "Confirm password", confirmErr, showConfirm, false, submit)
+				})
 			})
-			ui.Text("By creating an account, you agree to the Terms of Service and Privacy Policy.").Style(authTerms)
-			ui.Row().Style(authAlt).Children(func() {
-				ui.Text("Already have an account?").Style(authMuted)
-				ui.Link("Log in", "").OnClick(func() { a.screen.Set(screenLogin) }).
-					Style(s.FontSize(12), s.FontWeight(s.Medium))
-			})
+			a.strengthMeter(password)
+			a.authField("Master password hint (optional)", hint, "A hint that helps you remember", nil, false, nil)
+		})
+		a.authErrorLine()
+		ui.PrimaryButton(func() string {
+			if a.loggingIn.Get() {
+				return "Creating account…"
+			}
+			return "Create account"
+		}).Style(authSubmit).OnClick(func() {
+			if !a.loggingIn.Peek() {
+				submit()
+			}
+		})
+		ui.Row().Style(authAlt).Children(func() {
+			ui.Text("Already have an account?").Style(authMuted)
+			ui.Link("Log in", "").OnClick(func() { a.screen.Set(screenLogin) }).
+				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
 }
@@ -641,29 +642,25 @@ func (a *app) lockedView() {
 		initial = strings.ToUpper(string(r))
 	}
 
-	a.authShell(360, func() {
-		ui.Column().Style(authCard).Children(func() {
-			ui.Row().Style(s.Direction(s.Horizontal), s.Justify(s.Center)).Children(func() {
-				ui.Box().Style(authAvatar).Children(func() {
-					ui.Text(initial).Style(authAvatarText)
-				})
+	a.authShell(348, func() {
+		ui.Column().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Box().Style(authAvatar).Children(func() {
+				ui.Text(initial).Style(authAvatarText)
 			})
-			ui.Column().Style(s.Gap(4)).Children(func() {
-				ui.Text("Unlock your vault").Style(authTitle, authCentered)
-				ui.Text(name+" · "+email).Style(authSubtitle, authCentered)
-				ui.Text(serverHost(a.serverAddr())).Style(authHintLine, authCentered)
-				if a.account.Hint != "" {
-					ui.Text("Master password hint: "+a.account.Hint).Style(authHintLine, authCentered)
-				}
-			})
-			ui.Column().Style(authForm).Children(func() {
-				a.passwordField("Master password", password, "Master password", pwErr, show, true, submit)
-			})
-			ui.PrimaryButton("Unlock").Style(authSubmit).OnClick(submit)
-			ui.Row().Style(authAlt).Children(func() {
-				ui.Link("Log out", "").OnClick(func() { a.signOut() }).
-					Style(s.FontSize(12), s.FontWeight(s.Medium))
-			})
+			ui.Text("Unlock your vault").Style(authTitle)
+			ui.Text(name + " · " + email).Style(authSubtitle)
+			ui.Text(serverHost(a.serverAddr())).Style(authServerPill)
+			if a.account.Hint != "" {
+				ui.Text("Master password hint: " + a.account.Hint).Style(authHintPill)
+			}
+		})
+		ui.Column().Style(authForm).Children(func() {
+			a.passwordField("Master password", password, "Master password", pwErr, show, true, submit)
+		})
+		ui.PrimaryButton("Unlock").Style(authSubmit).OnClick(submit)
+		ui.Row().Style(authAlt).Children(func() {
+			ui.Link("Log out", "").OnClick(func() { a.signOut() }).
+				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
 }

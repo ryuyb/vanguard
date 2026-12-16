@@ -19,46 +19,117 @@ type folderRequest struct {
 }
 
 var (
-	dlgBody   = s.Of(s.Width(480), s.MaxWidth(s.Fill), s.Gap(12))
-	dlgTitle  = s.Of(s.FontSize(17), s.FontWeight(s.Semibold))
-	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(400))
-	dlgFields = s.Of(s.Width(s.Fill), s.Gap(10), s.PaddingRight(10))
-	dlgField  = s.Of(s.Gap(4))
-	dlgLabel  = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(s.Palette.Text))
-	dlgInput  = s.Of(s.Height(30), s.FontSize(13), s.Padding(5, 8), s.Radius(7))
-	dlgArea   = s.Of(s.Height(64), s.FontSize(13), s.Padding(6, 8), s.Radius(7))
-	dlgRow    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10))
-	dlgFoot   = s.Of(s.Direction(s.Horizontal), s.Justify(s.End), s.Gap(8), s.Padding(4, 0, 0, 0))
-	dlgError  = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.Danger))
-	dlgHint   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
+	dlgBody   = s.Of(s.Width(548), s.MaxWidth(s.Fill), s.Gap(12))
+	dlgHead   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))
+	dlgBadge  = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
+	dlgTitle  = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+	dlgSub    = s.Of(s.FontSize(12), s.TextColor(cTextMuted))
+	dlgClose  = s.Of(
+		s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center), s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(424))
+	dlgFields = s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(2, 10, 4, 0))
+	dlgSection = s.Of(
+		s.Width(s.Fill), s.Padding(14, 14, 14, 14), s.Gap(11),
+		s.Radius(11), s.Background(cDetailBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+	)
+	dlgSectionHead = s.Of(
+		s.FontSize(10), s.FontWeight(s.Semibold), s.LetterSpacing(0.7),
+		s.TextColor(cTextMuted),
+	)
+	dlgField  = s.Of(s.Gap(5))
+	dlgLabel  = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary))
+	dlgInput  = s.Of(
+		s.Height(34), s.FontSize(13), s.Padding(6, 10), s.Radius(8),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),
+		s.Focused(s.BorderColor(cInputBorderFocus), s.Background(cCardBg)),
+	)
+	dlgInputMono = s.Of(dlgInput, s.Font("SF Mono"), s.FontSize(12.5))
+	dlgArea      = s.Of(
+		s.Height(68), s.FontSize(13), s.Padding(8, 10), s.Radius(8),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),
+		s.Focused(s.BorderColor(cInputBorderFocus), s.Background(cCardBg)),
+	)
+	dlgAreaMono = s.Of(dlgArea, s.Font("SF Mono"), s.FontSize(12.5))
+	dlgSelect   = s.Of(
+		s.Width(s.Fill), s.Height(34), s.Radius(8), s.FontSize(13),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
+	)
+	dlgEye = s.Of(
+		s.Position(s.Absolute), s.Right(4), s.Top(4), s.Bottom(4),
+		s.Width(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
+		s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	dlgGenBtn = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+		s.Height(22), s.Padding(0, 8), s.Radius(6),
+		s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(cAccent),
+		s.Background(cAccentSoft),
+		s.Hover(s.Background(cAccent.Alpha(0.18))),
+	)
+	dlgRow   = s.Of(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(10))
+	dlgFoot  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider))
+	dlgFootNote = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.FontSize(11), s.TextColor(cTextMuted))
+	dlgError = s.Of(s.FontSize(11.5), s.TextColor(cDanger))
+	dlgHint  = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
+	dlgSave  = s.Of(
+		s.Height(34), s.Padding(0, 16), s.Radius(8), s.FontSize(12.5), s.FontWeight(s.Semibold),
+		s.Background(cAccent), s.TextColor(cAccentText),
+		s.Hover(s.Background(cAccentHover)),
+	)
+	dlgCancel = s.Of(
+		s.Height(34), s.Padding(0, 14), s.Radius(8), s.FontSize(12.5), s.FontWeight(s.Medium),
+		s.Background(cCardBg), s.TextColor(cTextPrimary),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Hover(s.Background(cHoverBg)),
+	)
 	// The custom-field rows: a line of controls with the button taking
 	// the field out at its end.
-	dlgLink      = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.Accent), s.Radius(4), s.Hover(s.Underline(true)))
-	dlgFieldRows = s.Of(s.Gap(6))
+	dlgLink = s.Of(
+		s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(cAccent),
+		s.Padding(2, 8), s.Radius(6), s.Background(cAccentSoft),
+		s.Hover(s.Background(cAccent.Alpha(0.18))),
+	)
+	dlgFieldRows = s.Of(s.Gap(8))
 	dlgFieldRow  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6))
 	dlgRowRemove = s.Of(
-		s.Width(24), s.Height(24), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(5), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+		s.Width(28), s.Height(28), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(7), s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder), s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cDanger)),
+	)
+	dlgReprompt = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+		s.Radius(11), s.Padding(12, 14),
+		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 	)
 
 	// The type picker of the new-item form: one button per type, the
 	// chosen one raised on the track.
 	typeTrack = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2),
-		s.Padding(2), s.Radius(8), s.Background(s.Palette.Surface),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(2),
+		s.Padding(3), s.Radius(10), s.Background(cInputBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
 	)
 	typePick = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-		s.Height(26), s.Padding(0, 8), s.Radius(6), s.FontSize(12),
-		s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.TextColor(s.Palette.Text)),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
+		s.NoShrink(true),
+		s.Height(29), s.Padding(0, 11), s.Radius(7), s.FontSize(12),
+		s.TextColor(cTextSecondary),
+		s.Hover(s.TextColor(cTextPrimary)),
 	)
 	typePickOn = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-		s.Height(26), s.Padding(0, 8), s.Radius(6), s.FontSize(12),
-		s.Background(s.Palette.Background), s.FontWeight(s.Medium),
-		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(0, 0, 0, 0.12)}),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
+		s.NoShrink(true),
+		s.Height(29), s.Padding(0, 11), s.Radius(7), s.FontSize(12),
+		s.Background(cCardBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.08)}),
 	)
 )
 
@@ -437,20 +508,38 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 		}
 		a.commitFolder(req, n)
 	}
-	panel.Style(dlgBody)
-	ui.Text(title).Style(dlgTitle)
-	if parentPath != "" {
-		ui.Text("Inside " + parentPath).Style(dlgHint)
-	}
-	a.textField("Name", name, placeholder, true)
-	ui.Show(func() bool { return err.Get() != "" }, func() {
-		ui.Text(err).Style(dlgError)
+	panel.Style(dlgBody, s.Width(420))
+	ui.Row().Style(dlgHead).Children(func() {
+		ui.Box().Style(dlgBadge, s.Background(cAccentSoft)).Children(func() {
+			ui.Icon(folderSVG).Style(s.Width(17), s.Height(17), s.TextColor(cAccent))
+		})
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+			ui.Text(title).Style(dlgTitle)
+			if parentPath != "" {
+				ui.Text("Inside " + parentPath).Style(dlgSub)
+			} else {
+				ui.Text("Organize related vault entries.").Style(dlgSub)
+			}
+		})
+		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label("Close").Tooltip("Close").Focusable().
+			OnClick(func() { a.folderDialog.Set(nil) }).Children(func() {
+			ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
+		})
 	})
-	ui.Show(func() bool { return req.ID == "" }, func() {
-		ui.Text("Use / or \\ to nest levels, as Work/Dev.").Style(dlgHint)
+	ui.Column().Style(dlgSection).Children(func() {
+		a.textField("Name", name, placeholder, true)
+		ui.Show(func() bool { return err.Get() != "" }, func() {
+			ui.Text(err).Style(dlgError)
+		})
+		ui.Show(func() bool { return req.ID == "" }, func() {
+			ui.Text("Use / or \\ to nest levels, as Work/Dev.").Style(dlgHint)
+		})
 	})
 	ui.Row().Style(dlgFoot).Children(func() {
-		ui.Button("Cancel").OnClick(func() { a.folderDialog.Set(nil) })
-		ui.PrimaryButton("Save").OnClick(save)
+		ui.Box()
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Button("Cancel").Style(dlgCancel).OnClick(func() { a.folderDialog.Set(nil) })
+			ui.PrimaryButton("Save").Style(dlgSave).OnClick(save)
+		})
 	})
 }

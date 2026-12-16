@@ -4,8 +4,6 @@ import (
 	"vanguard/internal/keys"
 	"vanguard/internal/vault"
 
-	"vanguard/internal/theme"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -16,10 +14,10 @@ import (
 // and a click chooses any. It sits centered on the bar with a measure of
 // its own, rather than spanning it.
 func (a *app) globalField() {
-	anchor := ui.Box().Style(s.Width(s.Fill), s.MaxWidth(460)).Children(func() {
+	anchor := ui.Box().Style(s.Width(s.Fill), s.MaxWidth(440)).Children(func() {
 		ui.Show(func() bool { return !a.globalOpen.Get() }, func() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
-				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
 				ui.Text("Search all items").Style(globalHint)
 				ui.Text(keys.Keys("CmdOrCtrl+K")).Style(keycap)
 			})
@@ -52,8 +50,8 @@ func (a *app) globalField() {
 				Label("Search all items").
 				AutoFocus().
 				Style(globalFieldOpen).Children(func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Left(9), s.Top(0), s.Bottom(0), s.Align(s.Center)).Children(func() {
-					ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(s.Palette.TextMuted))
+				ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top(0), s.Bottom(0), s.Align(s.Center)).Children(func() {
+					ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccent))
 				})
 			})
 		})
@@ -72,7 +70,7 @@ func (a *app) globalField() {
 	ui.Popover(anchor, a.globalOpen, a.globalPanel, ui.Placement{
 		Side:       ui.SideBottom,
 		Align:      s.Start,
-		Offset:     4,
+		Offset:     6,
 		MatchWidth: true,
 	})
 }
@@ -80,7 +78,7 @@ func (a *app) globalField() {
 // globalPanel is the panel under the search field: the ciphers the query
 // found, each a row that chooses it.
 func (a *app) globalPanel(panel ui.Element) {
-	panel.Style(s.Padding(4), s.Width(s.Fill))
+	panel.Style(s.Padding(5), s.Width(s.Fill))
 	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
 		ui.Text("Type to search names, usernames, websites, and notes.").Style(globalEmpty)
 	})
@@ -95,7 +93,7 @@ func (a *app) globalPanel(panel ui.Element) {
 		ui.Show(func() bool { return len(a.globalResults.Get()) > 1 }, func() {
 			ui.Text("Use ↑ ↓ to move, Enter to open").Style(globalHintLine)
 		})
-		ui.Column().Style(s.Gap(1)).Children(func() {
+		ui.Column().Style(s.Gap(2)).Children(func() {
 			ui.For(a.globalResults, func(c vault.Cipher) string { return c.ID }, func(c vault.Cipher) {
 				cursor := func() int {
 					cur := a.globalCursor.Get()
@@ -119,10 +117,7 @@ func (a *app) globalPanel(panel ui.Element) {
 					return globalResult
 				})).Role(ui.RoleButton).Label(c.Name).Focusable().
 					OnClick(func() { a.chooseGlobal(c) }).Children(func() {
-					fg := theme.TypeColor(c.Type)
-					ui.Box().Style(globalResultTile, s.Background(fg.Alpha(0.13))).Children(func() {
-						ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(13), s.Height(13), s.TextColor(fg))
-					})
+					cipherTile(c, 26, 7, 13, 11.5, false)
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 						ui.Text(c.Name).Style(globalResultName)
 						ui.Text(func() string { return vault.Describe(c, a.vault.Get()) }).Style(globalResultSub)

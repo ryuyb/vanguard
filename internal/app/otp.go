@@ -45,7 +45,7 @@ func otpDial(tick *ui.Signal[int]) {
 	// arc's length. Draw reads no signal, so an effect repaints it as the
 	// second changes.
 	ring := ui.Box().Style(
-		s.Width(22), s.Height(22), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 	).Draw(func(p *ui.Painter, r ui.Rect) {
 		otpArc(p, r, tick.Peek(), otpPeriod)
 	})
@@ -53,7 +53,7 @@ func otpDial(tick *ui.Signal[int]) {
 
 	ring.Children(func() {
 		ui.Text(func() string { return fmt.Sprint(tick.Get()) }).Style(
-			s.FontSize(9.5), s.FontWeight(s.Bold),
+			s.FontSize(9.5), s.Font("SF Mono"), s.FontWeight(s.Bold),
 			s.TextColor(func() s.Color { return otpColor(tick.Get()) }),
 		)
 	})
@@ -70,11 +70,11 @@ func nextSecond() time.Time {
 func otpColor(left int) s.Color {
 	switch {
 	case left <= 5:
-		return s.Palette.Danger
+		return cDanger
 	case left <= 10:
-		return s.Palette.Warning
+		return cWarning
 	}
-	return s.Palette.Success
+	return cSuccess
 }
 
 // otpArc draws the countdown ring in r: the full track, and the share of

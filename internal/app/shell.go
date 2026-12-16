@@ -14,7 +14,7 @@ func (a *app) userChip() {
 	chip := ui.Row().Style(userChip).OnClick(func() { open.Set(!open.Peek()) }).Children(func() {
 		ui.Avatar(a.user.Name, nil).Style(s.Width(22), s.Height(22))
 		ui.Text(a.user.Name).Style(userName)
-		ui.Icon(chevronSVG).Style(s.Width(10), s.Height(10), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(chevronSVG).Style(s.Width(10), s.Height(10), s.TextColor(cTextMuted))
 	})
 	ui.Popover(chip, open, a.userMenu, ui.Placement{Side: ui.SideBottom, Align: s.End})
 }

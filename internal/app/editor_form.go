@@ -1,6 +1,8 @@
 package app
 
 import (
+	"crypto/rand"
+	"math/big"
 	"slices"
 	"strings"
 	"time"
@@ -235,11 +237,14 @@ func (d *draft) cipher(name string) vault.Cipher {
 	return c
 }
 
-// editorForm is the item form shared by New item and Edit: title, name
-// field, folder picker, the fields of the type, and the footer. new says
-// whether the type may be chosen (only a new item).
+// editorForm is the item form shared by New item and Edit: dynamic type header,
+// optional type switcher, grouped Apple Atelier sections, and encrypted footer.
 func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, save func(d *draft, name string)) {
 	nameErr := ui.NewSignal("")
+	closeDlg := func() {
+		a.editing.Set(nil)
+		a.newOpen.Set(false)
+	}
 	saveIt := func() {
 		n := strings.TrimSpace(d.name.Peek())
 		if n == "" {
@@ -250,42 +255,101 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 	}
 
 	panel.Style(dlgBody)
-	ui.Text(title).Style(dlgTitle)
+	ui.Row().Style(dlgHead).Children(func() {
+		ui.Box().Style(dlgBadge, s.Dynamic(func() s.Attr {
+			return s.Background(theme.TypeColor(d.kind.Get()).Alpha(0.13))
+		})).Children(func() {
+			ui.Icon(func() *ui.SVG { return theme.TypeIcon(d.kind.Get()) }).Style(
+				s.Width(18), s.Height(18),
+				s.Dynamic(func() s.Attr { return s.TextColor(theme.TypeColor(d.kind.Get())) }),
+			)
+		})
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+			ui.Text(title).Style(dlgTitle)
+			ui.Text(func() string {
+				if isNew {
+					return "Add a new " + strings.ToLower(d.kind.Get().Noun()) + " to your vault."
+				}
+				return "Update fields stored in your encrypted vault."
+			}).Style(dlgSub)
+		})
+		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label("Close").Tooltip("Close").Focusable().
+			OnClick(closeDlg).Children(func() {
+			ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
+		})
+	})
+
 	if isNew {
 		a.typePicker(d.kind)
 	}
+
 	ui.ScrollView().Style(dlgScroll).Children(func() {
 		ui.Column().Style(dlgFields).Children(func() {
-			a.nameField(d.name, nameErr)
-			a.folderField(d.folder)
+			// Basics: compact 2-column Name + Folder card.
+			ui.Column().Style(dlgSection).Children(func() {
+				ui.Row().Style(dlgRow).Children(func() {
+					ui.Box().Style(s.Grow(3), s.Basis(0)).Children(func() {
+						a.nameField(d.name, nameErr)
+					})
+					ui.Box().Style(s.Grow(2), s.Basis(0)).Children(func() {
+						a.folderField(d.folder)
+					})
+				})
+			})
+
+			// Type-specific fields card.
 			ui.Dynamic(func() {
 				switch d.kind.Get() {
 				case vault.TypeLogin:
-					a.loginFields(d)
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text("CREDENTIALS").Style(dlgSectionHead)
+						a.loginFields(d)
+					})
 				case vault.TypeCard:
-					a.cardFields(d)
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text("CARD DETAILS").Style(dlgSectionHead)
+						a.cardFields(d)
+					})
 				case vault.TypeIdentity:
-					a.identityFields(d)
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text("IDENTITY DETAILS").Style(dlgSectionHead)
+						a.identityFields(d)
+					})
 				case vault.TypeSSHKey:
-					a.sshFields(d)
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text("SSH KEY PAIR").Style(dlgSectionHead)
+						a.sshFields(d)
+					})
 				case vault.TypeNote:
-					a.notesArea(d, "Notes", "Write your note…")
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text("SECURE NOTE").Style(dlgSectionHead)
+						a.notesArea(d, "Notes", "Write your note…")
+					})
 				}
 			})
-			ui.Show(func() bool { return d.kind.Get() != vault.TypeNote }, func() {
-				a.notesArea(d, "Notes", "Optional notes")
+
+			// Notes & Custom fields card.
+			ui.Column().Style(dlgSection).Children(func() {
+				ui.Text("ADDITIONAL DETAILS").Style(dlgSectionHead)
+				ui.Show(func() bool { return d.kind.Get() != vault.TypeNote }, func() {
+					a.notesArea(d, "Notes", "Optional notes")
+				})
+				a.customFields(d.fields)
 			})
-			a.customFields(d.fields)
+
 			a.repromptField(d.reprompt)
 		})
 	})
 
 	ui.Row().Style(dlgFoot).Children(func() {
-		ui.Button("Cancel").OnClick(func() {
-			a.editing.Set(nil)
-			a.newOpen.Set(false)
+		ui.Row().Style(dlgFootNote).Children(func() {
+			ui.Icon(shieldSVG).Style(s.Width(13), s.Height(13), s.TextColor(cSuccess), s.NoShrink(true))
+			ui.Text("End-to-end encrypted")
 		})
-		ui.PrimaryButton("Save").OnClick(saveIt)
+		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
+			ui.Button("Cancel").Style(dlgCancel).OnClick(closeDlg)
+			ui.PrimaryButton("Save").Style(dlgSave).OnClick(saveIt)
+		})
 	})
 }
 
@@ -304,8 +368,7 @@ func (a *app) nameField(name, err *ui.Signal[string]) {
 // folderField is the folder picker of the item form: None, or one of the
 // vault's folders.
 func (a *app) folderField(selected *ui.Signal[string]) {
-	ui.Column().Style(dlgField).Children(func() {
-		ui.Text("Folder").Style(dlgLabel)
+	ui.Field("Folder", func() {
 		options := func() []string {
 			v := a.vault.Get()
 			ids := make([]string, 0, len(v.Folders)+1)
@@ -327,7 +390,7 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 				return name
 			}
 			return "No folder"
-		}).Label("Folder").Style(s.Width(s.Fill))
+		}).Label("Folder").Style(dlgSelect)
 	})
 }
 
@@ -431,13 +494,13 @@ func (a *app) customFieldRow(fields *ui.Signal[[]*editField], ef *editField) {
 // master password again before it shows its secrets. The whole row toggles
 // it, so a click on the words works too.
 func (a *app) repromptField(on *ui.Signal[bool]) {
-	ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.Radius(6), s.Padding(2)).
+	ui.Row().Style(dlgReprompt).
 		Role(ui.RoleSwitch).Label("Ask for the master password again").Focusable().
 		OnClick(func() { on.Set(!on.Peek()) }).
 		Children(func() {
 			ui.Switch(on, "")
 			ui.Column().Style(s.Gap(1)).Children(func() {
-				ui.Text("Ask for the master password again").Style(dlgLabel)
+				ui.Text("Ask for the master password again").Style(dlgLabel, s.TextColor(cTextPrimary))
 				ui.Text("Before this item’s secrets show.").Style(dlgHint)
 			})
 		})
@@ -454,24 +517,123 @@ func (a *app) smallField(label string, value *ui.Signal[string], placeholder str
 	})
 }
 
-// loginFields are a login's editable fields: username, password, one-time
-// code secret, and websites one per line.
+// monoTextField is a labelled monospaced single-line input for secrets/codes.
+func (a *app) monoTextField(label string, value *ui.Signal[string], placeholder string) {
+	ui.Field(label, func() {
+		ui.TextInput(value).Placeholder(placeholder).Style(dlgInputMono)
+	})
+}
+
+// editorPasswordField renders a password input with an inline Generate strong
+// password button, a Show/Hide toggle, and a live strength meter underneath.
+func (a *app) editorPasswordField(pw *ui.Signal[string]) {
+	show := ui.NewSignal(false)
+	ui.Column().Style(s.Gap(6)).Children(func() {
+		ui.Field("Password", func() {
+			ui.Box().Style(s.Width(s.Fill)).Children(func() {
+				ui.TextInput(pw).
+					Placeholder("Enter or generate a password").
+					Password(func() bool { return !show.Get() }).
+					Style(dlgInputMono, s.PaddingRight(104))
+				ui.Row().Style(
+					s.Position(s.Absolute), s.Right(5), s.Top(0), s.Bottom(0),
+					s.Align(s.Center), s.Gap(4),
+				).Children(func() {
+					ui.Row().Style(dlgGenBtn).
+						Role(ui.RoleButton).
+						Label("Generate password").
+						Tooltip("Generate a strong password").
+						Focusable().
+						OnClick(func() {
+							pw.Set(generateStrongPassword(20))
+							show.Set(true)
+						}).Children(func() {
+						ui.Text("Generate")
+					})
+					ui.Box().Style(
+						s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
+						s.TextColor(cTextMuted),
+						s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+					).Role(ui.RoleButton).
+						Tooltip(func() string { return eyeLabel(show) }).
+						Label(func() string { return eyeLabel(show) }).
+						Focusable().
+						OnClick(func() { show.Set(!show.Peek()) }).
+						Children(func() {
+							ui.Icon(func() *ui.SVG {
+								if show.Get() {
+									return eyeOffSVG
+								}
+								return eyeSVG
+							}).Style(s.Width(14), s.Height(14))
+						})
+				})
+			})
+		})
+		a.strengthMeter(pw)
+	})
+}
+
+// generateStrongPassword creates a cryptographically random password of length
+// n containing lowercase, uppercase, digits, and symbols.
+func generateStrongPassword(n int) string {
+	const (
+		lower   = "abcdefghijkmnopqrstuvwxyz"
+		upper   = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+		digits  = "23456789"
+		symbols = "!@#$%&*-_"
+		all     = lower + upper + digits + symbols
+	)
+	if n < 8 {
+		n = 8
+	}
+	pick := func(set string) byte {
+		v, err := rand.Int(rand.Reader, big.NewInt(int64(len(set))))
+		if err != nil {
+			return set[0]
+		}
+		return set[v.Int64()]
+	}
+	buf := make([]byte, n)
+	buf[0] = pick(lower)
+	buf[1] = pick(upper)
+	buf[2] = pick(digits)
+	buf[3] = pick(symbols)
+	for i := 4; i < n; i++ {
+		buf[i] = pick(all)
+	}
+	// Fisher-Yates shuffle using crypto/rand.
+	for i := n - 1; i > 0; i-- {
+		v, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
+		if err == nil {
+			j := int(v.Int64())
+			buf[i], buf[j] = buf[j], buf[i]
+		}
+	}
+	return string(buf)
+}
+
+// loginFields are a login's editable fields: username, password (with generator
+// and strength meter), one-time code secret, and websites one per line.
 func (a *app) loginFields(d *draft) {
 	a.textField("Username", d.username, "you@example.com", false)
-	a.textField("Password", d.password, "Password", false)
-	a.textField("One-time code secret", d.totp, "Base32 secret, e.g. JBSWY3DPEHPK3PXP", false)
-	ui.Column().Style(dlgField).Children(func() {
-		ui.Text("Websites").Style(dlgLabel)
-		ui.TextArea(d.websites).Placeholder("https://example.com").Label("Websites").Style(dlgArea)
+	a.editorPasswordField(d.password)
+	a.monoTextField("One-time code secret", d.totp, "Base32 secret, e.g. JBSWY3DPEHPK3PXP")
+	ui.Column().Style(s.Gap(4)).Children(func() {
+		ui.Field("Websites", func() {
+			ui.TextArea(d.websites).Placeholder("https://example.com").Label("Websites").Style(dlgAreaMono)
+		})
 		ui.Text("One URL per line.").Style(dlgHint)
 	})
 }
 
 // cardFields are a card's editable fields.
 func (a *app) cardFields(d *draft) {
-	a.textField("Cardholder name", d.cardholder, "Name on card", false)
-	a.textField("Brand", d.brand, "Visa", false)
-	a.textField("Number", d.number, "•••• •••• •••• ••••", false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField("Cardholder name", d.cardholder, "Name on card")
+		a.smallField("Brand", d.brand, "Visa")
+	})
+	a.monoTextField("Number", d.number, "•••• •••• •••• ••••")
 	ui.Row().Style(dlgRow).Children(func() {
 		a.smallField("Exp. month", d.expMonth, "09")
 		a.smallField("Exp. year", d.expYear, "2028")
@@ -516,13 +678,13 @@ func (a *app) identityFields(d *draft) {
 func (a *app) sshFields(d *draft) {
 	ui.Column().Style(dlgField).Children(func() {
 		ui.Text("Private key").Style(dlgLabel)
-		ui.TextArea(d.priv).Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").Label("Private key").Style(dlgArea)
+		ui.TextArea(d.priv).Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").Label("Private key").Style(dlgAreaMono)
 	})
 	ui.Column().Style(dlgField).Children(func() {
 		ui.Text("Public key").Style(dlgLabel)
-		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label("Public key").Style(dlgArea)
+		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label("Public key").Style(dlgAreaMono)
 	})
-	a.textField("Fingerprint", d.fp, "SHA256:…", false)
+	a.monoTextField("Fingerprint", d.fp, "SHA256:…")
 }
 
 // joinURIs writes a login's websites as one per line, as the form edits

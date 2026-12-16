@@ -1,38 +1,148 @@
-// Package theme names the color and icon of each vault type, so the main
-// window and the quick-access panel show an item alike.
+// Package theme names the Apple Atelier palette, type colors, icons, and
+// login monogram helpers shared by the main window and quick-access panel.
 package theme
 
 import (
+	"hash/fnv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// sshKeyColor and noteColor name the accent of the two types the theme's
-// palette has no color for: an SSH key's violet and a note's teal, each a
-// pair for the light and the dark appearance.
+// Shared Apple Atelier palette tokens for light and dark appearances.
 var (
-	sshKeyColor = s.LightDark(s.Hex("#7c3aed"), s.Hex("#a78bfa"))
-	noteColor   = s.LightDark(s.Hex("#0d9488"), s.Hex("#2dd4bf"))
+	RailBg           = s.LightDark(s.Hex("#F2F3F6"), s.Hex("#15171C"))
+	ListBg           = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1A1D24"))
+	DetailBg         = s.LightDark(s.Hex("#F7F8FA"), s.Hex("#111318"))
+	CardBg           = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#1A1E26"))
+	TopBarBg         = s.LightDark(s.Hex("#F4F5F8"), s.Hex("#15171C"))
+	InputBg          = s.LightDark(s.Hex("#F1F3F7"), s.Hex("#222631"))
+	HoverBg          = s.LightDark(s.Hex("#E9ECF2"), s.Hex("#242934"))
+	PressedBg        = s.LightDark(s.Hex("#E1E5ED"), s.Hex("#2C3240"))
+	RailActiveBg     = s.LightDark(s.Hex("#E2E7F2"), s.Hex("#252C3B"))
+	ListActiveBg     = s.LightDark(s.Hex("#EEF3FE"), s.Hex("#1E283D"))
+	Divider          = s.LightDark(s.Hex("#E6E8EE"), s.RGBA(255, 255, 255, 0.08))
+	CardBorder       = s.LightDark(s.Hex("#E5E8F0"), s.RGBA(255, 255, 255, 0.09))
+	InputBorder      = s.LightDark(s.Hex("#DFE3EC"), s.RGBA(255, 255, 255, 0.10))
+	InputBorderFocus = s.LightDark(s.Hex("#2457D6"), s.Hex("#5B8DEF"))
+	ListActiveBorder = s.LightDark(s.Hex("#C7D7FE"), s.Hex("#344E82"))
+
+	TextPrimary   = s.LightDark(s.Hex("#111827"), s.Hex("#F3F5F8"))
+	TextSecondary = s.LightDark(s.Hex("#4B5563"), s.Hex("#A6B0C2"))
+	TextMuted     = s.LightDark(s.Hex("#7A8394"), s.Hex("#6F7A8F"))
+
+	Accent      = s.LightDark(s.Hex("#2457D6"), s.Hex("#5B8DEF"))
+	AccentHover = s.LightDark(s.Hex("#1D47B5"), s.Hex("#729DF5"))
+	AccentSoft  = s.LightDark(s.Hex("#2457D6").Alpha(0.11), s.Hex("#5B8DEF").Alpha(0.18))
+	AccentText  = s.Hex("#FFFFFF")
+
+	Success     = s.LightDark(s.Hex("#16A34A"), s.Hex("#34D399"))
+	SuccessSoft = s.LightDark(s.Hex("#16A34A").Alpha(0.11), s.Hex("#34D399").Alpha(0.16))
+	Warning     = s.LightDark(s.Hex("#D97706"), s.Hex("#FBBF24"))
+	Danger      = s.LightDark(s.Hex("#DC2626"), s.Hex("#F87171"))
 )
 
-// TypeColor is the color of a type: its icon in the list and the detail
-// header, and the tint of its tile.
+var (
+	sshKeyColor = s.LightDark(s.Hex("#7C3AED"), s.Hex("#A78BFA"))
+	noteColor   = s.LightDark(s.Hex("#0D9488"), s.Hex("#2DD4BF"))
+)
+
+// TypeColor is the color of a type: its icon in the list, the detail header,
+// and the quick-access panel.
 func TypeColor(t vault.CipherType) s.Color {
 	switch t {
 	case vault.TypeLogin:
-		return s.Palette.Accent
+		return Accent
 	case vault.TypeCard:
-		return s.Palette.Warning
+		return Warning
 	case vault.TypeIdentity:
-		return s.Palette.Success
+		return Success
 	case vault.TypeSSHKey:
 		return sshKeyColor
 	case vault.TypeNote:
 		return noteColor
 	}
-	return s.Palette.TextMuted
+	return TextMuted
+}
+
+var loginHuePalette = []struct {
+	bg s.Color
+	fg s.Color
+}{
+	{s.LightDark(s.Hex("#24292F").Alpha(0.11), s.RGBA(255, 255, 255, 0.13)), s.LightDark(s.Hex("#24292F"), s.Hex("#F3F5F8"))},
+	{s.LightDark(s.Hex("#4F46E5").Alpha(0.12), s.Hex("#818CF8").Alpha(0.20)), s.LightDark(s.Hex("#4338CA"), s.Hex("#A5B4FC"))},
+	{s.LightDark(s.Hex("#EA580C").Alpha(0.12), s.Hex("#FB923C").Alpha(0.20)), s.LightDark(s.Hex("#C2410C"), s.Hex("#FDBA74"))},
+	{s.LightDark(s.Hex("#2563EB").Alpha(0.12), s.Hex("#60A5FA").Alpha(0.20)), s.LightDark(s.Hex("#1D4ED8"), s.Hex("#93C5FD"))},
+	{s.LightDark(s.Hex("#0D9488").Alpha(0.12), s.Hex("#2DD4BF").Alpha(0.20)), s.LightDark(s.Hex("#0F766E"), s.Hex("#5EEAD4"))},
+	{s.LightDark(s.Hex("#7C3AED").Alpha(0.12), s.Hex("#A78BFA").Alpha(0.20)), s.LightDark(s.Hex("#6D28D9"), s.Hex("#C4B5FD"))},
+	{s.LightDark(s.Hex("#DB2777").Alpha(0.11), s.Hex("#F472B6").Alpha(0.20)), s.LightDark(s.Hex("#BE185D"), s.Hex("#F9A8D4"))},
+}
+
+// CipherInitial returns the first visible letter or digit of name, uppercased.
+func CipherInitial(name string) string {
+	for _, r := range strings.TrimSpace(name) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			return strings.ToUpper(string(r))
+		}
+	}
+	if r, _ := utf8.DecodeRuneInString(strings.TrimSpace(name)); r != utf8.RuneError {
+		return strings.ToUpper(string(r))
+	}
+	return "•"
+}
+
+// LoginBadgeColors picks a stable, refined tint and foreground color for a
+// login's monogram tile.
+func LoginBadgeColors(name string) (bg, fg s.Color) {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	switch {
+	case strings.Contains(lower, "github"):
+		return loginHuePalette[0].bg, loginHuePalette[0].fg
+	case strings.Contains(lower, "cloudflare"):
+		return loginHuePalette[2].bg, loginHuePalette[2].fg
+	case strings.Contains(lower, "linear"):
+		return loginHuePalette[1].bg, loginHuePalette[1].fg
+	case strings.Contains(lower, "alma"):
+		return loginHuePalette[3].bg, loginHuePalette[3].fg
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(lower))
+	p := loginHuePalette[int(h.Sum32())%len(loginHuePalette)]
+	return p.bg, p.fg
+}
+
+// CipherTile renders a cipher's list or header icon tile: logins use a crisp
+// monogram for instant scannability; other types use their tinted type icon.
+func CipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {
+	if c.Type == vault.TypeLogin {
+		bg, fg := LoginBadgeColors(c.Name)
+		if hero {
+			bg = s.LightDark(s.Hex("#1F2937"), s.Hex("#252B37"))
+			fg = s.Hex("#FFFFFF")
+		}
+		ui.Box().Style(
+			s.Width(size), s.Height(size), s.Radius(radius), s.NoShrink(true),
+			s.Align(s.Center), s.Justify(s.Center), s.Background(bg),
+			s.BorderWidth(0.5), s.BorderColor(CardBorder),
+		).Children(func() {
+			ui.Text(CipherInitial(c.Name)).Style(
+				s.FontSize(fontSz), s.FontWeight(s.Bold), s.TextColor(fg),
+			)
+		})
+		return
+	}
+	fg := TypeColor(c.Type)
+	ui.Box().Style(
+		s.Width(size), s.Height(size), s.Radius(radius), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center), s.Background(fg.Alpha(0.13)),
+	).Children(func() {
+		ui.Icon(TypeIcon(c.Type)).Style(s.Width(iconSz), s.Height(iconSz), s.TextColor(fg))
+	})
 }
 
 var (

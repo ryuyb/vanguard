@@ -39,38 +39,41 @@ var (
 	detailBar = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Padding(12, 20, 10, 20))
 	backBtn   = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-		s.Radius(7), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+		s.Radius(7), s.Background(theme.CardBg), s.BorderWidth(1), s.BorderColor(theme.CardBorder),
+		s.TextColor(theme.TextSecondary),
+		s.Hover(s.Background(theme.HoverBg), s.TextColor(theme.TextPrimary)),
 	)
-	detailTile    = s.Of(s.Width(32), s.Height(32), s.NoShrink(true), s.Radius(9), s.Align(s.Center), s.Justify(s.Center))
-	detailTitle   = s.Of(s.FontSize(18), s.FontWeight(s.Semibold), s.SingleLine(true))
-	detailSub     = s.Of(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	detailTitle   = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailSub     = s.Of(s.FontSize(11.5), s.TextColor(theme.TextMuted), s.SingleLine(true))
 	detailBodyPad = s.Of(s.Grow(0), s.Width(s.Fill), s.Padding(10, 20))
 	detailCard    = s.Of(
-		s.Width(s.Fill), s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
-		s.Radius(10), s.Overflow(s.Clip), s.Background(s.Palette.Background),
+		s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(theme.CardBorder),
+		s.Radius(12), s.Overflow(s.Clip), s.Background(theme.CardBg),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.04)}),
 	)
 	detailRowBg = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(10, 14),
-		s.BorderWidth(0.5, 0, 0, 0), s.BorderColor(s.Palette.Border),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.Divider),
+		s.Hover(s.Background(theme.HoverBg.Alpha(0.5))),
 	)
 	detailRowFirstBg = s.Of(detailRowBg, s.BorderWidth(0))
-	// detailRowSel is the field ↑↓ chose: a tint of the accent, as a
-	// chosen row in the list is.
-	detailRowSel      = s.Of(detailRowBg, s.Background(s.Palette.Accent.Alpha(0.12)), s.Hover(s.Background(s.Palette.Accent.Alpha(0.16))))
+	// detailRowSel is the field ↑↓ chose: calm Apple Atelier soft cobalt tint.
+	detailRowSel      = s.Of(detailRowBg, s.Background(theme.ListActiveBg), s.Hover(s.Background(theme.ListActiveBg)))
 	detailRowFirstSel = s.Of(detailRowSel, s.BorderWidth(0))
-	detailLabel       = s.Of(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.2), s.SingleLine(true))
-	detailValue       = s.Of(s.FontSize(15), s.SingleLine(true))
-	detailMono        = s.Of(s.FontSize(14.5), s.Font("SF Mono"), s.SingleLine(true))
-	detailWrap        = s.Of(s.FontSize(14), s.LineHeight(1.55), s.Wrap(true))
-	detailWrapMono    = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(s.Palette.TextMuted), s.Wrap(true), s.BreakAll(true))
+	detailLabel       = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(theme.TextMuted), s.SingleLine(true))
+	detailValue       = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailMono        = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailOTP         = s.Of(s.FontSize(17), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.2), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailURL         = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailWrap        = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(theme.TextSecondary), s.Wrap(true))
+	detailWrapMono    = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(theme.TextSecondary), s.Wrap(true), s.BreakAll(true))
 	detailBtn         = s.Of(
-		s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6), s.NoShrink(true),
-		s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
+		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(7), s.NoShrink(true),
+		s.Background(theme.InputBg), s.BorderWidth(0.5), s.BorderColor(theme.CardBorder),
+		s.TextColor(theme.TextSecondary),
+		s.Hover(s.Background(theme.HoverBg), s.TextColor(theme.TextPrimary)),
 	)
-	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(theme.TextMuted))
 )
 
 // The heights of the detail page, in DIPs, as the list page's are measured:
@@ -480,18 +483,15 @@ func (l *Launcher) detailPage() {
 	l.detailFooter()
 }
 
-// detailHeader is the back button, the type tile, the name and what the
-// item is (its type and folder).
+// detailHeader is the back button, the type/monogram tile, the name and what
+// the item is (its type and folder).
 func (l *Launcher) detailHeader(c vault.Cipher) {
-	fg := theme.TypeColor(c.Type)
 	ui.Row().Style(detailBar).Children(func() {
 		ui.Row().Style(backBtn).Tooltip("Back").Label("Back").Role(ui.RoleButton).
 			OnClick(l.back).Children(func() {
-			ui.Icon(chevronLeftIcon).Style(s.Width(16), s.Height(16))
+			ui.Icon(chevronLeftIcon).Style(s.Width(15), s.Height(15))
 		})
-		ui.Box().Style(detailTile, s.Background(fg.Alpha(0.13))).Children(func() {
-			ui.Icon(theme.TypeIcon(c.Type)).Style(s.Width(17), s.Height(17), s.TextColor(fg))
-		})
+		theme.CipherTile(c, 34, 9, 17, 14, true)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(detailTitle)
 			ui.Text(vault.Describe(c, l.vault.Peek())).Style(detailSub)
@@ -584,6 +584,10 @@ func (l *Launcher) fieldText(f detailField, revealed *ui.Signal[bool], tick *ui.
 
 func fieldTextStyle(f detailField) s.Attr {
 	switch {
+	case f.kind == fieldOTP:
+		return detailOTP
+	case f.kind == fieldOpen:
+		return detailURL
 	case f.wrap && f.mono:
 		return detailWrapMono
 	case f.wrap:
@@ -629,7 +633,7 @@ func (l *Launcher) eyeAction(name string, revealed *ui.Signal[bool]) {
 				return eyeOffIcon
 			}
 			return eyeIcon
-		}).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
+		}).Style(s.Width(14), s.Height(14), s.TextColor(theme.TextSecondary))
 	})
 }
 
@@ -641,11 +645,11 @@ func (l *Launcher) copyAction(text func() string, key, label string) {
 				return checkIcon
 			}
 			return copyIcon
-		}).Style(s.Width(15), s.Height(15), s.TextColor(func() s.Color {
+		}).Style(s.Width(14), s.Height(14), s.TextColor(func() s.Color {
 			if l.copied.Get() == key {
-				return s.Palette.Success
+				return theme.Success
 			}
-			return s.Palette.TextMuted
+			return theme.TextSecondary
 		}))
 	})
 }
@@ -653,7 +657,7 @@ func (l *Launcher) copyAction(text func() string, key, label string) {
 func (l *Launcher) openAction(uri string) {
 	ui.Row().Style(detailBtn).Tooltip("Open website").Label("Open website").Role(ui.RoleButton).
 		OnClick(func() { _ = mygo.Shell.OpenExternal(uri) }).Children(func() {
-		ui.Icon(openIcon).Style(s.Width(15), s.Height(15), s.TextColor(s.Palette.TextMuted))
+		ui.Icon(openIcon).Style(s.Width(14), s.Height(14), s.TextColor(theme.TextSecondary))
 	})
 }
 
@@ -673,9 +677,9 @@ func (l *Launcher) detailFooter() {
 			return ""
 		}).Style(hint, s.TextColor(func() s.Color {
 			if l.copied.Get() != "" {
-				return s.Palette.Success
+				return theme.Success
 			}
-			return s.Palette.TextMuted
+			return theme.TextMuted
 		}))
 	})
 }

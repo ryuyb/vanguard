@@ -1,308 +1,375 @@
 package app
 
 import (
+	"vanguard/internal/theme"
+	"vanguard/internal/vault"
+
 	s "github.com/egoist/mygo/style"
 )
 
+// Apple Atelier design tokens aliased from internal/theme so the main window
+// and quick-access panel stay visually identical.
 var (
-	root = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))
+	cRailBg           = theme.RailBg
+	cListBg           = theme.ListBg
+	cDetailBg         = theme.DetailBg
+	cCardBg           = theme.CardBg
+	cTopBarBg         = theme.TopBarBg
+	cInputBg          = theme.InputBg
+	cHoverBg          = theme.HoverBg
+	cPressedBg        = theme.PressedBg
+	cRailActiveBg     = theme.RailActiveBg
+	cListActiveBg     = theme.ListActiveBg
+	cDivider          = theme.Divider
+	cCardBorder       = theme.CardBorder
+	cInputBorder      = theme.InputBorder
+	cInputBorderFocus = theme.InputBorderFocus
+	cListActiveBorder = theme.ListActiveBorder
 
-	// The top bar spans the window above all three columns, and drags it.
-	// It is the sidebar's color, so the rail runs up into it as a
-	// sidebar does in a window with a unified toolbar.
+	cTextPrimary   = theme.TextPrimary
+	cTextSecondary = theme.TextSecondary
+	cTextMuted     = theme.TextMuted
+
+	cAccent      = theme.Accent
+	cAccentHover = theme.AccentHover
+	cAccentSoft  = theme.AccentSoft
+	cAccentText  = theme.AccentText
+
+	cSuccess     = theme.Success
+	cSuccessSoft = theme.SuccessSoft
+	cWarning     = theme.Warning
+	cDanger      = theme.Danger
+)
+
+func cipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {
+	theme.CipherTile(c, size, radius, iconSz, fontSz, hero)
+}
+
+var (
+	root = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(cDetailBg))
+
+	// The unified top bar spans the window above all three columns and drags it.
+	// It hosts the brand mark, global command search (⌘K), sync indicator,
+	// primary New Item CTA, and user chip.
 	topBar = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-		s.Height(44), s.Padding(0, 10, 0, 0), s.Background(s.Palette.Surface),
-		s.BorderWidth(0, 0, 0.5, 0), s.BorderColor(s.Palette.Border),
+		s.Height(46), s.Padding(0, 10, 0, 0), s.Background(cTopBarBg),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+	)
+	topBrand = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+		s.Padding(0, 6, 0, 2), s.NoShrink(true),
+	)
+	topBrandName = s.Of(
+		s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextSecondary),
+		s.LetterSpacing(0.15), s.SingleLine(true),
+	)
+	topNewButton = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
+		s.Height(28), s.Padding(0, 11), s.Radius(7),
+		s.Background(cAccent), s.TextColor(cAccentText),
+		s.Hover(s.Background(cAccentHover)),
+	)
+	topNewLabel = s.Of(
+		s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cAccentText), s.SingleLine(true),
 	)
 
-	// The global search is a field on the bar: the window's own color on
-	// its surface, a hairline border, and a keycap for the shortcut.
+	// Global search pill in the top bar: elevated white surface with micro-shadow
+	// so it reads distinctly as vault-wide command search vs the middle column's
+	// recessed scoped filter.
 	globalSearch = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(false),
-		s.Height(30), s.Padding(0, 9), s.Radius(8),
-		s.Background(s.Palette.Background),
-		s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
-		s.Hover(s.BorderColor(s.Palette.BorderStrong)),
+		s.Height(30), s.Padding(0, 10), s.Radius(8),
+		s.Background(cCardBg),
+		s.BorderWidth(1), s.BorderColor(cInputBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.55))),
 	)
 	globalFieldOpen = s.Of(
 		s.Width(s.Fill), s.Height(30), s.FontSize(12.5), s.Radius(8),
-		s.PaddingLeft(28), s.Background(s.Palette.Background),
+		s.PaddingLeft(30), s.Background(cCardBg),
+		s.BorderWidth(1), s.BorderColor(cInputBorderFocus),
 	)
-	// The global search's results panel: a row per cipher found, the one
-	// ↑ and ↓ chose tinted as the list's chosen row is.
 	globalEmpty = s.Of(
-		s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(8, 10),
+		s.FontSize(12), s.TextColor(cTextMuted), s.Padding(10, 12),
 	)
 	globalHintLine = s.Of(
-		s.FontSize(10.5), s.TextColor(s.Palette.TextMuted), s.Padding(4, 10, 3, 10),
+		s.FontSize(10.5), s.TextColor(cTextMuted), s.Padding(5, 10, 4, 10),
 	)
 	globalResult = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
-		s.Padding(5, 8), s.Radius(6), s.SingleLine(true),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+		s.Padding(6, 9), s.Radius(7), s.SingleLine(true),
+		s.Hover(s.Background(cHoverBg)),
 	)
 	globalResultOn = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
-		s.Padding(5, 8), s.Radius(6), s.SingleLine(true),
-		s.Background(s.Palette.Accent.Alpha(0.12)),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+		s.Padding(6, 9), s.Radius(7), s.SingleLine(true),
+		s.Background(cListActiveBg),
 	)
-	globalResultTile = s.Of(
-		s.Width(24), s.Height(24), s.Radius(7), s.NoShrink(true),
-		s.Align(s.Center), s.Justify(s.Center),
-	)
-	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Medium), s.SingleLine(true))
-	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-	globalHint       = s.Of(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
+	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
+	globalHint       = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
 	keycap           = s.Of(
-		s.FontSize(10), s.TextColor(s.Palette.TextMuted), s.Padding(1, 5), s.Radius(4),
-		s.Background(s.Palette.Surface), s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
+		s.FontSize(10), s.Font("SF Mono"), s.TextColor(cTextMuted), s.Padding(1, 5), s.Radius(4),
+		s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cInputBorder),
 		s.NoShrink(true),
 	)
 
 	userChip = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true),
-		s.Padding(3, 9, 3, 3), s.Radius(99),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Padding(3, 9, 3, 4), s.Radius(99),
+		s.Hover(s.Background(cHoverBg)),
 	)
-	userName = s.Of(s.FontSize(12), s.FontWeight(s.Medium))
+	userName = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
 
-	/* the rail */
+	/* the rail (Column 1) */
 
 	rail = s.Of(
-		s.Width(s.Fill), s.Height(s.Fill), s.Padding(4, 0, 10, 0),
-		s.Background(s.Palette.Surface),
+		s.Width(s.Fill), s.Height(s.Fill), s.Padding(6, 0, 10, 0),
+		s.Background(cRailBg),
 	)
-	railSection = s.Of(
-		s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted),
-		s.LetterSpacing(0.3), s.Padding(16, 12, 4, 12),
-	)
-	// railSectionRow heads a section that has an action, as Folders has.
 	railSectionRow = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
-		s.Padding(16, 8, 4, 12),
+		s.Padding(14, 10, 5, 16),
 	)
 	railSectionText = s.Of(
-		s.FontSize(11), s.FontWeight(s.Bold), s.TextColor(s.Palette.TextMuted),
-		s.LetterSpacing(0.3),
+		s.FontSize(10), s.FontWeight(s.Semibold), s.TextColor(cTextMuted),
+		s.LetterSpacing(0.7),
 	)
 	railAction = s.Of(
-		s.Width(20), s.Height(20), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(5), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
+		s.Width(22), s.Height(22), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(6), s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
 	)
 	railItem = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
-		s.Height(30), s.Padding(6, 10), s.Margin(0, 8), s.Radius(7),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Height(30), s.Padding(0, 10), s.Margin(1, 8), s.Radius(8),
+		s.Hover(s.Background(cHoverBg)),
 	)
+	// Calm macOS-native selection capsule instead of glaring solid accent fill.
 	railItemOn = s.Of(
-		railItem, s.Background(s.Palette.Accent), s.Hover(s.Background(s.Palette.Accent)),
+		railItem, s.Background(cRailActiveBg), s.Hover(s.Background(cRailActiveBg)),
 	)
-	railLabel   = s.Of(s.FontSize(13), s.SingleLine(true))
-	railLabelOn = s.Of(railLabel, s.TextColor(s.Palette.AccentText), s.FontWeight(s.Medium))
-	railCount   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted))
-	railCountOn = s.Of(railCount, s.TextColor(s.Palette.AccentText), s.Opacity(0.8))
-	// railTree holds a folder and its subfolders, each row indented by its
-	// depth; the chevron toggles a folder open or closed.
-	railTree      = s.Of(s.Direction(s.Vertical))
+	railLabel   = s.Of(s.FontSize(12.5), s.TextColor(cTextSecondary), s.SingleLine(true))
+	railLabelOn = s.Of(railLabel, s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
+	railCount   = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
+	railCountOn = s.Of(railCount, s.TextColor(cTextSecondary), s.FontWeight(s.Medium))
+	railTree    = s.Of(s.Direction(s.Vertical))
 	chevronButton = s.Of(
 		s.Width(16), s.Height(20), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(4), s.Hover(s.Background(s.Palette.SurfacePressed)),
+		s.Radius(4), s.Hover(s.Background(cPressedBg)),
 	)
 	chevronSpacer = s.Of(s.Width(16), s.Height(20), s.NoShrink(true))
 
-	/* the middle column */
+	/* the middle column (Column 2) */
 
-	column = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background))
+	column = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(cListBg))
 
-	searchRow   = s.Of(s.Padding(10, 10, 0, 10))
+	listHeaderWrap = s.Of(
+		s.Padding(12, 12, 10, 12), s.Gap(8),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+	)
+	listHeadRow = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(6),
+	)
+	listTitle = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	listCountPill = s.Of(
+		s.FontSize(10.5), s.Font("SF Mono"), s.TextColor(cTextMuted), s.SingleLine(true),
+		s.Padding(1, 6), s.Radius(99), s.Background(cInputBg),
+	)
+	activeTypePill = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true),
+		s.Padding(2, 6, 2, 8), s.Radius(99),
+		s.Background(cAccentSoft), s.TextColor(cAccent),
+		s.Hover(s.Background(cAccent.Alpha(0.18))),
+	)
+	activeTypeLabel = s.Of(
+		s.FontSize(10.5), s.FontWeight(s.Medium), s.TextColor(cAccent), s.SingleLine(true),
+	)
+	// Recessed scoped filter field: clearly subordinate to the top global search.
 	searchField = s.Of(
-		s.Height(28), s.FontSize(12.5), s.Radius(7),
-		s.Background(s.Palette.Surface), s.BorderColor(s.Transparent),
-		s.Hover(s.BorderColor(s.Palette.Border)),
-		s.Focused(s.BorderColor(s.Palette.Accent), s.Background(s.Palette.Background)),
+		s.Height(29), s.FontSize(12.5), s.Radius(8),
+		s.Background(cInputBg), s.BorderWidth(1), s.BorderColor(s.Transparent),
+		s.Hover(s.BorderColor(cInputBorder)),
+		s.Focused(s.BorderColor(cInputBorderFocus), s.Background(cCardBg)),
 	)
-
-	// The type filter is a segmented icon picker, one segment per type.
-	chipTrack = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2),
-		s.Height(30), s.Padding(2), s.Margin(4, 10, 0, 10), s.Radius(8),
-		s.Background(s.Palette.Surface),
-	)
-	chip = s.Of(
-		s.Grow(1), s.Basis(0), s.Height(24), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(6), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
-	)
-	chipOn = s.Of(
-		s.Grow(1), s.Basis(0), s.Height(24), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(6), s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText),
-		s.Hover(s.Background(s.Palette.Accent)),
-	)
-
-	listHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(8, 14, 6, 14))
-	listTitle = s.Of(s.FontSize(12), s.FontWeight(s.Semibold), s.SingleLine(true))
-	listCount = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 
 	rowBase = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-		s.Padding(6, 8), s.Radius(8),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Padding(8, 10), s.Radius(8),
+		s.BorderWidth(1), s.BorderColor(s.Transparent),
+		s.Hover(s.Background(cHoverBg.Alpha(0.65))),
 	)
-	// A chosen row is a tint of the accent, not the accent itself: the
-	// rail keeps the solid fill for where one is in the vault.
 	rowOn = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-		s.Padding(6, 8), s.Radius(8),
-		s.Background(s.Palette.Accent.Alpha(0.12)),
+		s.Padding(8, 10), s.Radius(8),
+		s.Background(cListActiveBg),
+		s.BorderWidth(1), s.BorderColor(cListActiveBorder),
 	)
-	rowTile = s.Of(
-		s.Width(30), s.Height(30), s.Radius(8), s.NoShrink(true),
-		s.Align(s.Center), s.Justify(s.Center),
-	)
-	rowName = s.Of(s.FontSize(13), s.FontWeight(s.Medium), s.SingleLine(true))
-	rowSub  = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-	// rowStar is the row's favorite toggle: its star shows on the row's
-	// hover even while the item is not a favorite, so a click is one reach
-	// away.
+	rowName = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	rowSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 	rowStar = s.Of(
 		s.Width(22), s.Height(22), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(5), s.Hover(s.Background(s.Palette.SurfacePressed)),
+		s.Radius(5), s.Hover(s.Background(cPressedBg)),
 	)
-	// rowStarIdle is the star of an item that is not a favorite: it shows
-	// as the row is hovered, so the row stays clean until then.
 	rowStarIdle = s.Of(rowStar, s.Opacity(0), s.GroupHover(s.Opacity(1)))
 
-	listBox = s.Of(s.Grow(1), s.Basis(0), s.Padding(0, 6, 8, 6))
+	listBox = s.Of(s.Grow(1), s.Basis(0), s.Padding(8, 8, 10, 8))
 
 	emptyState = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center), s.Justify(s.Center),
-		s.Gap(8), s.Padding(24),
+		s.Gap(10), s.Padding(28),
 	)
 	emptyTile = s.Of(
-		s.Width(72), s.Height(72), s.Radius(18), s.Align(s.Center), s.Justify(s.Center),
-		s.Background(s.Palette.Surface),
+		s.Width(64), s.Height(64), s.Radius(16), s.Align(s.Center), s.Justify(s.Center),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: s.RGBA(15, 23, 42, 0.05)}),
 	)
-	mutedText  = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-	emptyTitle = s.Of(s.FontSize(14), s.FontWeight(s.Medium))
+	mutedText  = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted))
+	emptyTitle = s.Of(s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
 
-	/* the detail pane */
+	/* the detail pane (Column 3) */
 
 	detail = s.Of(
 		s.Width(s.Fill), s.Height(s.Fill), s.Grow(1), s.Basis(0),
-		s.Background(s.Palette.Background),
+		s.Background(cDetailBg),
 	)
-
-	// The pane's content keeps a readable measure: on a wide window it
-	// centers instead of spanning the whole column.
 	contentCol = s.Of(
-		s.Width(s.Fill), s.MaxWidth(680), s.AlignSelf(s.Center),
-		s.Gap(14), s.Padding(0, 28, 8, 28),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Gap(14), s.Padding(0, 28, 20, 28),
 	)
-
-	// The hero's right padding makes up the card's inset (its border and
-	// row padding) so that its buttons end at the same place as the card
-	// rows' actions.
 	hero = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(14),
-		s.Width(s.Fill), s.MaxWidth(680), s.AlignSelf(s.Center),
-		s.Padding(22, 42.5, 18, 28),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Padding(22, 28, 16, 28),
 	)
-	heroTile = s.Of(
-		s.Width(54), s.Height(54), s.Radius(14), s.NoShrink(true),
-		s.Align(s.Center), s.Justify(s.Center),
-	)
-	heroTitle = s.Of(s.FontSize(23), s.FontWeight(s.Semibold), s.SingleLine(true))
-	heroSub   = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	heroTitle = s.Of(s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	heroSub   = s.Of(s.FontSize(12), s.TextColor(cTextMuted), s.SingleLine(true))
 
-	// The first group is a card; the rest are cards too, one per group, as
-	// a vault's client lays a login out.
+	// Elevated white cards floating on the cool detail canvas.
 	fieldCard = s.Of(
-		s.Width(s.Fill), s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
-		s.Radius(10), s.Overflow(s.Clip), s.Background(s.Palette.Background),
+		s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Radius(12), s.Overflow(s.Clip), s.Background(cCardBg),
+		s.Shadow(
+			s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)},
+			s.BoxShadow{Y: 3, Blur: 10, Color: s.RGBA(15, 23, 42, 0.03)},
+		),
 	)
 	cardRow = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-		s.Padding(10, 14),
-		s.BorderWidth(0.5, 0, 0, 0), s.BorderColor(s.Palette.Border),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Direction(s.Horizontal), s.Align(s.Stretch),
+		s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider),
 	)
 	cardRowFirst = s.Of(cardRow, s.BorderWidth(0))
 
-	// The label is small, quiet and above the value: the value is what one
-	// reads first.
-	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(s.Palette.TextMuted), s.LetterSpacing(0.2), s.SingleLine(true))
-	fieldValue   = s.Of(s.FontSize(16), s.SingleLine(true))
-	fieldValueSm = s.Of(s.FontSize(15), s.SingleLine(true))
-	fieldMono    = s.Of(s.FontSize(14.5), s.Font("SF Mono"), s.SingleLine(true))
-	fieldWrap    = s.Of(s.FontSize(14), s.LineHeight(1.55))
+	// Primary clickable hit area spans full height from the far left of the row
+	// through the right edge of the Copy/Open cap, highlighting as one unified
+	// surface on hover and flashing briefly on successful click.
+	rowPrimaryStatic = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Stretch),
+		s.Grow(1), s.Basis(0),
+	)
+	rowPrimaryHit = s.Of(
+		rowPrimaryStatic,
+		s.Hover(s.Background(cAccent.Alpha(0.08))),
+	)
+	rowPrimaryFlash = s.Of(
+		rowPrimaryStatic,
+		s.Background(cAccent.Alpha(0.20)),
+		s.Hover(s.Background(cAccent.Alpha(0.20))),
+	)
+	rowContentCol = s.Of(
+		s.Grow(1), s.Basis(0), s.Justify(s.Center), s.Gap(2),
+		s.Padding(11, 12, 11, 16),
+	)
 
-	// The row's right end is one slot: the adorn a row keeps showing (a
-	// password's strength, a code's dial, a match badge) and its actions
-	// share the same right edge. On hover the adorn hides and the actions
-	// appear in its place, so nothing shifts and every right edge lines up.
-	rowSlot = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.End), s.NoShrink(true),
-		s.Height(26), s.MinWidth(2*26+2),
+	rowAdornAbs = s.Of(
+		s.Position(s.Absolute), s.Right(16), s.Top(0), s.Bottom(0),
+		s.Direction(s.Horizontal), s.Align(s.Center), s.NoShrink(true),
 	)
-	// The adorn hides on hover only when the row has actions to replace it
-	// with; a row that only reports a value keeps it.
-	adornWrap      = s.Of(s.Align(s.Center), s.NoShrink(true))
-	adornWrapHover = s.Of(adornWrap, s.GroupHover(s.Opacity(0)))
-	actionButton   = s.Of(
-		s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(6), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfacePressed), s.TextColor(s.Palette.Text)),
-	)
-	// Absolute in the slot, flush right: the actions take no room in the
-	// flow, so the slot is as wide as the adorn or two buttons, whichever
-	// is wider, and both end at the same edge.
-	fieldActions = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.End), s.Gap(2),
-		s.Position(s.Absolute), s.Right(0), s.Top(0), s.Bottom(0),
-		s.Width(2*26+2), s.Height(26), s.NoShrink(true),
+	rowAdornAbsHover = s.Of(rowAdornAbs, s.GroupHover(s.Opacity(0)))
+
+	// Full-height square-ish action cap ("Copy" / "Open") at the right end of
+	// the primary clickable zone; invisible at rest, revealed on row hover.
+	rowCueCap = s.Of(
+		s.MinWidth(60), s.Padding(0, 12), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cAccent),
 		s.Opacity(0), s.GroupHover(s.Opacity(1)),
 	)
-	heroButton = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
-		s.Height(28), s.Padding(0, 10), s.Radius(7),
-		s.FontSize(12), s.FontWeight(s.Medium),
-		s.BorderWidth(0.5), s.BorderColor(s.Palette.Border),
-		s.Background(s.Palette.Background),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+	rowCueCapFlash = s.Of(
+		rowCueCap,
+		s.Opacity(1),
 	)
-	// favButton is the hero's star: a click adds the item to favorites or
-	// takes it out. A favorite's star is filled in the warning color.
-	favButton = s.Of(
-		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center),
-		s.Radius(7), s.TextColor(s.Palette.TextMuted),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Text)),
-	)
-	favButtonOn = s.Of(favButton, s.TextColor(s.Palette.Warning),
-		s.Hover(s.Background(s.Palette.SurfaceHover), s.TextColor(s.Palette.Warning)))
 
-	metaLine = s.Of(
-		s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.TextAlign(s.Center),
-		s.Padding(10, 28, 12, 28), s.SingleLine(true),
-		s.BorderWidth(0.5, 0, 0, 0), s.BorderColor(s.Palette.Border),
+	// Secondary dropdown button ("▾") is flush top, right, and bottom with its
+	// own independent hover highlight, separated by a hairline on row hover.
+	rowMoreBtn = s.Of(
+		s.Width(52), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.BorderWidth(0, 0, 0, 1), s.BorderColor(s.Transparent),
+		s.TextColor(cTextSecondary),
+		s.Opacity(0),
+		s.GroupHover(s.Opacity(1), s.BorderColor(cDivider)),
+		s.FocusVisible(s.Opacity(1), s.BorderColor(cDivider)),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
 	)
+
+	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cTextMuted), s.SingleLine(true))
+	fieldValue   = s.Of(s.FontSize(15), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+	fieldValueSm = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+	fieldMono    = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.8), s.TextColor(cTextPrimary), s.SingleLine(true))
+	fieldOTP     = s.Of(s.FontSize(19), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.5), s.TextColor(cAccent), s.SingleLine(true))
+	fieldWrap    = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(cTextSecondary))
+	heroButton = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+		s.Height(30), s.Padding(0, 12), s.Radius(8),
+		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Background(cCardBg),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
+		s.Hover(s.Background(cHoverBg)),
+	)
+	heroIconButton = s.Of(
+		s.Width(30), s.Height(30), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(8), s.TextColor(cTextSecondary),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Background(cCardBg),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	favButton   = heroIconButton
+	favButtonOn = s.Of(
+		heroIconButton, s.TextColor(cWarning),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cWarning)),
+	)
+
+	strengthPill = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
+		s.Padding(2, 8), s.Radius(99), s.Background(cSuccessSoft),
+	)
+	strengthDot  = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cSuccess))
+	strengthText = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cSuccess))
+
+	metaBar = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Padding(8, 28, 12, 28),
+	)
+	metaText = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 
 	/* the user's menu */
 
-	menuPanel = s.Of(s.Width(242), s.Padding(4))
+	menuPanel = s.Of(s.Width(246), s.Padding(5))
 	menuHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(10, 10, 11, 10))
-	menuName  = s.Of(s.FontSize(13), s.FontWeight(s.Bold), s.SingleLine(true))
-	menuEmail = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+	menuName  = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	menuEmail = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 	menuItem  = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
-		s.Padding(5, 10), s.Radius(6), s.FontSize(12.5),
-		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Padding(6, 10), s.Radius(7), s.FontSize(12.5), s.TextColor(cTextPrimary),
+		s.Hover(s.Background(cHoverBg)),
 	)
-	menuKey    = s.Of(s.FontSize(10), s.TextColor(s.Palette.TextMuted), s.Font("SF Mono"))
-	menuDanger = s.Of(menuItem, s.TextColor(s.Palette.Danger))
+	menuKey    = s.Of(s.FontSize(10), s.TextColor(cTextMuted), s.Font("SF Mono"))
+	menuDanger = s.Of(menuItem, s.TextColor(cDanger))
 
-	menuStatus   = s.Of(s.FontSize(11), s.TextColor(s.Palette.TextMuted), s.Padding(7, 10, 5, 10))
-	statusDot    = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.Success))
-	statusDotOff = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.TextMuted))
+	menuStatus   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7), s.FontSize(11), s.TextColor(cTextMuted), s.Padding(7, 10, 5, 10))
+	statusDot    = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cSuccess))
+	statusDotOff = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cTextMuted))
 )
