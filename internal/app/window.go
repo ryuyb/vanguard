@@ -9,11 +9,65 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+const appVersion = "0.1.0"
+
 /* the user's menu's actions */
 
 func (a *app) sync()        { a.syncNow() }
-func (a *app) preferences() { log.Print("preferences: not built yet") }
-func (a *app) about()       { log.Print("vanguard 0.1.0") }
+func (a *app) about()       { a.openPreferencesTab(prefsAbout) }
+func (a *app) preferences() { a.openPreferencesWindow() }
+
+// openPreferencesTab switches the Preferences window to tab and shows it.
+func (a *app) openPreferencesTab(tab prefsTab) {
+	a.prefsTab.Set(tab)
+	a.openPreferencesWindow()
+}
+
+// openPreferencesWindow opens (or focuses) the standalone Preferences window.
+func (a *app) openPreferencesWindow() {
+	if a.win == nil {
+		return
+	}
+	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
+	if a.prefsWin == nil {
+		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
+			Title:           "Preferences",
+			Width:           720,
+			Height:          520,
+			MinWidth:        640,
+			MinHeight:       460,
+			StateKey:        "preferences",
+			TitleBarStyle:   mygo.TitleBarHidden,
+			TitleBarHeight:  46,
+			BackgroundColor: "light-dark(#f2f3f6, #16181d)",
+			Content:         ui.View(a.prefsView),
+		})
+		a.prefsWin.OnClose(func(e *mygo.CloseEvent) {
+			if a.quitting {
+				return
+			}
+			e.PreventDefault()
+			a.closePreferences()
+		})
+	}
+	mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
+	a.prefsWin.Show()
+	a.prefsWin.Focus()
+}
+
+// closePreferences hides the Preferences window and ends any in-progress
+// shortcut recording so the active global shortcut resumes cleanly.
+func (a *app) closePreferences() {
+	if a.prefsRecording != nil && a.prefsRecording.Peek() {
+		a.prefsRecording.Set(false)
+		if a.quick != nil {
+			a.quick.ResumeShortcut()
+		}
+	}
+	if a.prefsWin != nil {
+		a.prefsWin.Hide()
+	}
+}
 
 // hide hides the window and leaves the Dock: the app goes on in the menu bar.
 func (a *app) hide() {
@@ -51,6 +105,8 @@ func (a *app) ready() {
 		a.store = newUserDataStore()
 	}
 	a.restorePersisted()
+	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
+	a.applyThemePreference()
 
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		ID:             "main",
@@ -63,12 +119,14 @@ func (a *app) ready() {
 	}
 	a.tray = tray
 
+	startHidden := a.prefs.StartMinimized && mygo.App.WasOpenedAtLogin()
 	a.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:     "vanguard",
 		Width:     1080,
 		Height:    680,
 		MinWidth:  820,
 		MinHeight: 500,
+		Hidden:    startHidden,
 		StateKey:  "main",
 		// The title bar is gone; the view draws the bar where it was, and
 		// it drags the window.
@@ -77,6 +135,10 @@ func (a *app) ready() {
 		BackgroundColor: "light-dark(#f2f3f6, #16181d)",
 		Content:         ui.View(a.view),
 	})
+	if startHidden {
+		mygo.App.SetActivationPolicy(mygo.ActivationPolicyAccessory)
+	}
+	a.applyThemePreference()
 
 	// The close button hides the window rather than closing it: the app
 	// stays in the menu bar. OnBeforeQuit runs first when the app quits, so
@@ -94,7 +156,9 @@ func (a *app) ready() {
 	// Quick access, summoned from anywhere by the shortcut: it searches
 	// the vault, and choosing an item shows it in the window.
 	a.quick = launcher.New(a.vault, a.canSearchVault, a.revealCipher)
-	a.quick.Ready()
+	a.quick.OnCopy = a.scheduleClipboardClear
+	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
+	a.startSecurityMonitors()
 	a.setUpMenu(tray)
 	a.setUpQuit(tray)
 }
@@ -122,15 +186,22 @@ func (a *app) revealCipher(c vault.Cipher) {
 	})
 }
 
-// setUpMenu gives the tray icon its menu: the window, quick access, and quit.
+// setUpMenu gives the tray icon its menu: the window, quick access,
+// preferences, and quit. Built on right-click so shortcut changes show up
+// right away.
 func (a *app) setUpMenu(tray *mygo.Tray) {
-	menu := mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
-		{Label: "Quick Access…", Accelerator: launcher.Shortcut, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
-		mygo.Separator(),
-		{Role: mygo.RoleQuit},
-	})
 	tray.OnRightClick(func() {
+		acc := ""
+		if a.prefs.QuickAccessEnabled {
+			acc = a.prefs.QuickAccessShortcut
+		}
+		menu := mygo.NewMenu([]*mygo.MenuItem{
+			{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+			{Label: "Quick Access…", Accelerator: acc, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
+			{Label: "Preferences…", Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.preferences() }},
+			mygo.Separator(),
+			{Role: mygo.RoleQuit},
+		})
 		a.tray.SetMenu(menu)
 		defer a.tray.SetMenu(nil)
 		a.tray.PopUpMenu()
@@ -144,6 +215,8 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		a.quitting = true
 		a.quick.Quitting = true
+		a.stopSecurityMonitors()
+		a.cancelClipboardClear()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})

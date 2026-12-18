@@ -1,0 +1,539 @@
+package app
+
+import (
+	"fmt"
+	"log"
+	"runtime"
+	"strings"
+	"time"
+
+	"vanguard/internal/launcher"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+)
+
+// Preferences holds the local machine preferences persisted in state.json
+// alongside (and preserved across) account sign-outs.
+type Preferences struct {
+	Theme               string `json:"theme"`               // "system", "light", "dark"
+	StartMinimized      bool   `json:"startMinimized"`      // hide main window when launched at login
+	AutoLockMinutes     int    `json:"autoLockMinutes"`     // 0 = never
+	LockOnScreenLock    bool   `json:"lockOnScreenLock"`    // lock when the OS screen locks
+	LockOnSleep         bool   `json:"lockOnSleep"`         // lock when the computer sleeps
+	ClipboardClearSecs  int    `json:"clipboardClearSecs"`  // 0 = never
+	QuickAccessEnabled  bool   `json:"quickAccessEnabled"`  // register global shortcut
+	QuickAccessShortcut string `json:"quickAccessShortcut"` // MyGo accelerator string
+}
+
+func defaultPreferences() Preferences {
+	return Preferences{
+		Theme:               "system",
+		StartMinimized:      false,
+		AutoLockMinutes:     15,
+		LockOnScreenLock:    true,
+		LockOnSleep:         true,
+		ClipboardClearSecs:  30,
+		QuickAccessEnabled:  true,
+		QuickAccessShortcut: launcher.Shortcut,
+	}
+}
+
+func normalizePreferences(p Preferences) Preferences {
+	switch p.Theme {
+	case "system", "light", "dark":
+	default:
+		p.Theme = "system"
+	}
+	if p.AutoLockMinutes < 0 {
+		p.AutoLockMinutes = 15
+	}
+	if p.ClipboardClearSecs < 0 {
+		p.ClipboardClearSecs = 30
+	}
+	if strings.TrimSpace(p.QuickAccessShortcut) == "" {
+		p.QuickAccessShortcut = launcher.Shortcut
+	}
+	return p
+}
+
+// Label/value tables for the Preferences dropdowns.
+type intOption struct {
+	label string
+	value int
+}
+
+var autoLockOptions = []intOption{
+	{"1 minute", 1},
+	{"5 minutes", 5},
+	{"15 minutes", 15},
+	{"30 minutes", 30},
+	{"1 hour", 60},
+	{"Never", 0},
+}
+
+var clipboardClearOptions = []intOption{
+	{"Never", 0},
+	{"15 seconds", 15},
+	{"30 seconds", 30},
+	{"1 minute", 60},
+	{"2 minutes", 120},
+}
+
+func optionLabels(opts []intOption) []string {
+	out := make([]string, len(opts))
+	for i, o := range opts {
+		out[i] = o.label
+	}
+	return out
+}
+
+func labelForInt(opts []intOption, val int) string {
+	for _, o := range opts {
+		if o.value == val {
+			return o.label
+		}
+	}
+	return opts[0].label
+}
+
+func intForLabel(opts []intOption, label string) (int, bool) {
+	for _, o := range opts {
+		if o.label == label {
+			return o.value, true
+		}
+	}
+	return 0, false
+}
+
+// syncPrefsSignals mirrors a.prefs into the reactive signals that the
+// Preferences window reads.
+func (a *app) syncPrefsSignals() {
+	if a.prefTheme == nil {
+		return
+	}
+	a.prefTheme.Set(a.prefs.Theme)
+	a.prefStartMinimized.Set(a.prefs.StartMinimized)
+	a.prefAutoLock.Set(labelForInt(autoLockOptions, a.prefs.AutoLockMinutes))
+	a.prefLockScreen.Set(a.prefs.LockOnScreenLock)
+	a.prefLockSleep.Set(a.prefs.LockOnSleep)
+	a.prefClipClear.Set(labelForInt(clipboardClearOptions, a.prefs.ClipboardClearSecs))
+	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)
+	a.prefQuickShortcut.Set(a.prefs.QuickAccessShortcut)
+}
+
+func (a *app) applyThemePreference() {
+	src := mygo.ThemeSystem
+	switch a.prefs.Theme {
+	case "light":
+		src = mygo.ThemeLight
+	case "dark":
+		src = mygo.ThemeDark
+	}
+	if a.setThemeFn != nil {
+		a.setThemeFn(src)
+		return
+	}
+	if a.win != nil {
+		mygo.Theme.SetSource(src)
+	}
+}
+
+func (a *app) setThemePreference(theme string) {
+	switch theme {
+	case "system", "light", "dark":
+	default:
+		return
+	}
+	a.prefs.Theme = theme
+	a.prefTheme.Set(theme)
+	a.applyThemePreference()
+	a.savePreferences()
+}
+
+func (a *app) setLaunchAtLoginPreference(on bool) {
+	if a.setOpenAtLoginFn != nil {
+		if err := a.setOpenAtLoginFn(on); err != nil {
+			log.Printf("set open at login: %v", err)
+			a.prefLaunchAtLogin.Set(!on)
+			return
+		}
+		a.prefLaunchAtLogin.Set(on)
+		return
+	}
+	if a.win != nil {
+		if err := mygo.App.SetOpenAtLogin(on); err != nil {
+			log.Printf("set open at login: %v", err)
+			a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
+			return
+		}
+		a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
+		return
+	}
+	a.prefLaunchAtLogin.Set(on)
+}
+
+func (a *app) setStartMinimizedPreference(on bool) {
+	a.prefs.StartMinimized = on
+	a.prefStartMinimized.Set(on)
+	a.savePreferences()
+}
+
+func (a *app) setAutoLockPreference(minutes int) {
+	if minutes < 0 {
+		return
+	}
+	a.prefs.AutoLockMinutes = minutes
+	a.prefAutoLock.Set(labelForInt(autoLockOptions, minutes))
+	a.savePreferences()
+}
+
+func (a *app) setLockOnScreenLockPreference(on bool) {
+	a.prefs.LockOnScreenLock = on
+	a.prefLockScreen.Set(on)
+	a.savePreferences()
+}
+
+func (a *app) setLockOnSleepPreference(on bool) {
+	a.prefs.LockOnSleep = on
+	a.prefLockSleep.Set(on)
+	a.savePreferences()
+}
+
+func (a *app) setClipboardClearPreference(secs int) {
+	if secs < 0 {
+		return
+	}
+	a.prefs.ClipboardClearSecs = secs
+	a.prefClipClear.Set(labelForInt(clipboardClearOptions, secs))
+	if secs == 0 {
+		a.cancelClipboardClear()
+	}
+	a.savePreferences()
+}
+
+// setQuickAccessShortcut updates the Quick Access enabled state and/or global
+// shortcut, registering it immediately. If registration fails (for example,
+// another app holds that shortcut), the previous setting is kept and an error
+// is returned so the UI can show it inline.
+func (a *app) setQuickAccessShortcut(enabled bool, acc string) error {
+	if strings.TrimSpace(acc) == "" {
+		acc = launcher.Shortcut
+	}
+	if a.setShortcutFn != nil {
+		if err := a.setShortcutFn(enabled, acc); err != nil {
+			return err
+		}
+	} else if a.quick != nil {
+		if err := a.quick.SetShortcut(enabled, acc); err != nil {
+			return err
+		}
+	}
+	a.prefs.QuickAccessEnabled = enabled
+	a.prefs.QuickAccessShortcut = acc
+	a.prefQuickEnabled.Set(enabled)
+	a.prefQuickShortcut.Set(acc)
+	a.savePreferences()
+	return nil
+}
+
+// startSecurityMonitors wires OS lock-screen, sleep, and idle-time auto-lock.
+func (a *app) startSecurityMonitors() {
+	a.stopSecurityMonitors()
+	offLock := mygo.Power.OnLockScreen(func() {
+		a.handleScreenLockEvent()
+	})
+	offSuspend := mygo.Power.OnSuspend(func() {
+		a.handleSleepEvent()
+	})
+	stopIdle := make(chan struct{})
+	go func() {
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopIdle:
+				return
+			case <-ticker.C:
+				a.checkIdleLock(mygo.Power.IdleTime())
+			}
+		}
+	}()
+	a.stopMonitors = func() {
+		offLock()
+		offSuspend()
+		close(stopIdle)
+	}
+}
+
+func (a *app) stopSecurityMonitors() {
+	if a.stopMonitors != nil {
+		a.stopMonitors()
+		a.stopMonitors = nil
+	}
+}
+
+func (a *app) handleScreenLockEvent() {
+	if !a.prefs.LockOnScreenLock {
+		return
+	}
+	a.post(a.lock)
+}
+
+func (a *app) handleSleepEvent() {
+	if !a.prefs.LockOnSleep {
+		return
+	}
+	a.post(a.lock)
+}
+
+func (a *app) checkIdleLock(idle time.Duration) {
+	mins := a.prefs.AutoLockMinutes
+	if mins <= 0 {
+		return
+	}
+	if idle < time.Duration(mins)*time.Minute {
+		return
+	}
+	a.post(func() {
+		if a.screen.Peek() == screenVault && !a.locked.Peek() {
+			a.lock()
+		}
+	})
+}
+
+// scheduleClipboardClear schedules clearing the clipboard after the configured
+// timeout, but only if the clipboard still holds copied (so anything the user
+// copied afterwards is never overwritten).
+func (a *app) scheduleClipboardClear(copied string) {
+	a.clipMu.Lock()
+	if a.clipTimer != nil {
+		a.clipTimer.Stop()
+		a.clipTimer = nil
+	}
+	secs := a.prefs.ClipboardClearSecs
+	if copied == "" || secs <= 0 {
+		a.clipMu.Unlock()
+		return
+	}
+	a.clipGen++
+	gen := a.clipGen
+	delay := time.Duration(secs) * time.Second
+	if a.clipDelayOverride > 0 {
+		delay = a.clipDelayOverride
+	}
+	a.clipTimer = time.AfterFunc(delay, func() {
+		a.runClipboardClear(gen, copied)
+	})
+	a.clipMu.Unlock()
+}
+
+func (a *app) cancelClipboardClear() {
+	a.clipMu.Lock()
+	if a.clipTimer != nil {
+		a.clipTimer.Stop()
+		a.clipTimer = nil
+	}
+	a.clipGen++
+	a.clipMu.Unlock()
+}
+
+func (a *app) runClipboardClear(gen uint64, expected string) {
+	a.clipMu.Lock()
+	if a.clipGen != gen {
+		a.clipMu.Unlock()
+		return
+	}
+	a.clipTimer = nil
+	readFn := a.readClipboardFn
+	clearFn := a.clearClipboardFn
+	a.clipMu.Unlock()
+
+	if readFn == nil {
+		readFn = mygo.Clipboard.ReadText
+	}
+	if clearFn == nil {
+		clearFn = mygo.Clipboard.Clear
+	}
+	if readFn() == expected {
+		clearFn()
+	}
+}
+
+// recordKeyEvent converts a pressed KeyEvent into a MyGo accelerator string.
+// Bare modifier presses return ("", "", false) so the recorder keeps waiting;
+// invalid combos (like a letter without Cmd/Ctrl/Alt) return an error hint.
+func recordKeyEvent(e ui.KeyEvent) (acc string, hint string, ok bool) {
+	if e.Key == ui.KeyUnknown {
+		return "", "", false
+	}
+	keyName, isFunc, valid := acceleratorKeyName(e.Key)
+	if !valid {
+		return "", "That key cannot be used in a global shortcut.", false
+	}
+	hasPrimary := e.Mods&(ui.Super|ui.Ctrl|ui.Alt) != 0
+	if !isFunc && !hasPrimary {
+		if runtime.GOOS == "darwin" {
+			return "", "Include ⌘, ⌃, or ⌥ in the shortcut.", false
+		}
+		return "", "Include Ctrl, Alt, or Win in the shortcut.", false
+	}
+	var parts []string
+	if runtime.GOOS == "darwin" {
+		if e.Mods&ui.Super != 0 {
+			parts = append(parts, "Cmd")
+		}
+		if e.Mods&ui.Ctrl != 0 {
+			parts = append(parts, "Ctrl")
+		}
+		if e.Mods&ui.Alt != 0 {
+			parts = append(parts, "Alt")
+		}
+		if e.Mods&ui.Shift != 0 {
+			parts = append(parts, "Shift")
+		}
+	} else {
+		if e.Mods&ui.Ctrl != 0 {
+			parts = append(parts, "Ctrl")
+		}
+		if e.Mods&ui.Alt != 0 {
+			parts = append(parts, "Alt")
+		}
+		if e.Mods&ui.Shift != 0 {
+			parts = append(parts, "Shift")
+		}
+		if e.Mods&ui.Super != 0 {
+			parts = append(parts, "Super")
+		}
+	}
+	parts = append(parts, keyName)
+	return strings.Join(parts, "+"), "", true
+}
+
+func acceleratorKeyName(k ui.Key) (name string, isFunc bool, ok bool) {
+	if k >= ui.KeyA && k <= ui.KeyZ {
+		return string(rune('A' + (k - ui.KeyA))), false, true
+	}
+	if k >= ui.Key0 && k <= ui.Key9 {
+		return string(rune('0' + (k - ui.Key0))), false, true
+	}
+	if k >= ui.KeyF1 && k <= ui.KeyF12 {
+		return fmt.Sprintf("F%d", int(k-ui.KeyF1)+1), true, true
+	}
+	switch k {
+	case ui.KeySpace:
+		return "Space", false, true
+	case ui.KeyTab:
+		return "Tab", false, true
+	case ui.KeyEnter:
+		return "Enter", false, true
+	case ui.KeyBackspace:
+		return "Backspace", false, true
+	case ui.KeyDelete:
+		return "Delete", false, true
+	case ui.KeyInsert:
+		return "Insert", false, true
+	case ui.KeyHome:
+		return "Home", false, true
+	case ui.KeyEnd:
+		return "End", false, true
+	case ui.KeyPageUp:
+		return "PageUp", false, true
+	case ui.KeyPageDown:
+		return "PageDown", false, true
+	case ui.KeyUp:
+		return "Up", false, true
+	case ui.KeyDown:
+		return "Down", false, true
+	case ui.KeyLeft:
+		return "Left", false, true
+	case ui.KeyRight:
+		return "Right", false, true
+	case ui.KeyMinus:
+		return "-", false, true
+	case ui.KeyEqual:
+		return "=", false, true
+	case ui.KeyComma:
+		return ",", false, true
+	case ui.KeyPeriod:
+		return ".", false, true
+	case ui.KeySlash:
+		return "/", false, true
+	case ui.KeySemicolon:
+		return ";", false, true
+	case ui.KeyQuote:
+		return "'", false, true
+	case ui.KeyBracketLeft:
+		return "[", false, true
+	case ui.KeyBracketRight:
+		return "]", false, true
+	case ui.KeyBackslash:
+		return "\\", false, true
+	case ui.KeyBackquote:
+		return "`", false, true
+	}
+	return "", false, false
+}
+
+// acceleratorKeycaps splits a MyGo accelerator string into display labels for
+// each keycap (e.g. ["⌘", "⇧", "Space"] on macOS, ["Ctrl", "Shift", "Space"]
+// on Windows).
+func acceleratorKeycaps(acc string) []string {
+	if strings.TrimSpace(acc) == "" {
+		return nil
+	}
+	raw := strings.Split(acc, "+")
+	out := make([]string, 0, len(raw))
+	for _, p := range raw {
+		p = strings.TrimSpace(p)
+		if p == "" {
+			continue
+		}
+		if runtime.GOOS == "darwin" {
+			switch strings.ToLower(p) {
+			case "cmdorctrl", "cmd", "command", "super":
+				out = append(out, "⌘")
+			case "ctrl", "control":
+				out = append(out, "⌃")
+			case "alt", "option":
+				out = append(out, "⌥")
+			case "shift":
+				out = append(out, "⇧")
+			case "space":
+				out = append(out, "Space")
+			case "up":
+				out = append(out, "↑")
+			case "down":
+				out = append(out, "↓")
+			case "left":
+				out = append(out, "←")
+			case "right":
+				out = append(out, "→")
+			case "enter", "return":
+				out = append(out, "↩")
+			case "backspace":
+				out = append(out, "⌫")
+			case "delete":
+				out = append(out, "⌦")
+			case "tab":
+				out = append(out, "⇥")
+			default:
+				out = append(out, p)
+			}
+			continue
+		}
+		switch strings.ToLower(p) {
+		case "cmdorctrl":
+			out = append(out, "Ctrl")
+		case "cmd", "super":
+			if runtime.GOOS == "windows" {
+				out = append(out, "Win")
+			} else {
+				out = append(out, "Super")
+			}
+		default:
+			out = append(out, p)
+		}
+	}
+	return out
+}

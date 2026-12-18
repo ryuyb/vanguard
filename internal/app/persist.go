@@ -29,6 +29,7 @@ type persistedState struct {
 	SavedEmail    string            `json:"savedEmail,omitempty"`
 	RememberEmail bool              `json:"rememberEmail,omitempty"`
 	Account       *persistedAccount `json:"account,omitempty"`
+	Preferences   *Preferences      `json:"preferences,omitempty"`
 }
 
 type persistedAccount struct {
@@ -317,6 +318,30 @@ func (a *app) clearPersistedSession() {
 	}
 }
 
+// savePreferences writes the user's preferences to state.json without
+// disturbing the persisted account or form settings.
+func (a *app) savePreferences() {
+	if a.store == nil {
+		return
+	}
+	p := a.prefs
+	if err := a.store.updateState(func(st *persistedState) {
+		cp := p
+		st.Preferences = &cp
+	}); err != nil {
+		log.Printf("saving preferences: %v", err)
+	}
+}
+
+// clearVaultCache deletes the local offline vault cache file while keeping
+// the signed-in account intact; the next sync rebuilds it.
+func (a *app) clearVaultCache() error {
+	if a.store == nil {
+		return nil
+	}
+	return a.store.removeVaultCache()
+}
+
 // restorePersisted loads saved preferences and, when an active account exists
 // on disk, rebuilds a locked session so the app launches on the unlock screen
 // ready for offline or online unlock.
@@ -330,6 +355,10 @@ func (a *app) restorePersisted() bool {
 			log.Printf("loading session state: %v", err)
 		}
 		return false
+	}
+	if st.Preferences != nil {
+		a.prefs = normalizePreferences(*st.Preferences)
+		a.syncPrefsSignals()
 	}
 	a.deviceID = st.DeviceID
 	if st.Server != "" {

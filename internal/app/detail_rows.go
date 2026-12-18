@@ -89,7 +89,7 @@ func (a *app) notesRows(c vault.Cipher) []detailRow {
 		},
 		primary: &rowAction{
 			cue: "Copy", label: "Copy notes",
-			do: func() { copyText(notes) },
+			do: func() { a.copyText(notes) },
 		},
 	}}
 }
@@ -107,7 +107,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			value: func(a *app) { ui.Text(username).Style(fieldValueSm) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy username",
-				do: func() { copyText(username) },
+				do: func() { a.copyText(username) },
 			},
 		})
 	}
@@ -136,7 +136,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy password",
-				do: func() { copyText(password) },
+				do: func() { a.copyText(password) },
 			},
 			more: []rowMenuAction{
 				revealMenuAction(shown, "Show password", "Hide password"),
@@ -159,7 +159,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			adorn: func(a *app) { otpDial(otpTick) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy one-time code",
-				do: func() { copyText(oneTimeCode(l.TOTP)) },
+				do: func() { a.copyText(oneTimeCode(l.TOTP)) },
 			},
 		})
 	}
@@ -222,7 +222,7 @@ func (a *app) uriRows(c vault.Cipher) []detailRow {
 				do: func() { openURL(u.URI) },
 			},
 			more: []rowMenuAction{
-				staticMenuAction("Copy website", func() { copyText(u.URI) }),
+				staticMenuAction("Copy website", func() { a.copyText(u.URI) }),
 			},
 		})
 	}
@@ -241,7 +241,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			value: func(a *app) { ui.Text(name).Style(fieldValueSm) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy cardholder name",
-				do: func() { copyText(name) },
+				do: func() { a.copyText(name) },
 			},
 		})
 	}
@@ -263,7 +263,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy number",
-				do: func() { copyText(number) },
+				do: func() { a.copyText(number) },
 			},
 			more: []rowMenuAction{
 				revealMenuAction(shown, "Show number", "Hide number"),
@@ -278,7 +278,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			value: func(a *app) { ui.Text(expiry).Style(fieldMono) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy expiry date",
-				do: func() { copyText(expiry) },
+				do: func() { a.copyText(expiry) },
 			},
 		})
 	}
@@ -298,7 +298,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy security code",
-				do: func() { copyText(code) },
+				do: func() { a.copyText(code) },
 			},
 			more: []rowMenuAction{
 				revealMenuAction(shown, "Show security code", "Hide security code"),
@@ -331,7 +331,7 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy " + strings.ToLower(label),
-				do: func() { copyText(value) },
+				do: func() { a.copyText(value) },
 			},
 		}
 		if secret {
@@ -362,7 +362,7 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 			value: func(a *app) { ui.Text(address).Style(fieldWrap, s.Wrap(true)) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy address",
-				do: func() { copyText(address) },
+				do: func() { a.copyText(address) },
 			},
 		})
 	}
@@ -389,7 +389,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy private key",
-				do: func() { copyText(private) },
+				do: func() { a.copyText(private) },
 			},
 			more: []rowMenuAction{
 				revealMenuAction(shown, "Show private key", "Hide private key"),
@@ -410,7 +410,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy public key",
-				do: func() { copyText(public) },
+				do: func() { a.copyText(public) },
 			},
 		})
 	}
@@ -422,7 +422,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			value: func(a *app) { ui.Text(fp).Style(fieldMono) },
 			primary: &rowAction{
 				cue: "Copy", label: "Copy fingerprint",
-				do: func() { copyText(fp) },
+				do: func() { a.copyText(fp) },
 			},
 		})
 	}
@@ -442,7 +442,7 @@ func (a *app) noteRows(c vault.Cipher) []detailRow {
 		},
 		primary: &rowAction{
 			cue: "Copy", label: "Copy notes",
-			do: func() { copyText(notes) },
+			do: func() { a.copyText(notes) },
 		},
 	}}
 }
@@ -466,7 +466,7 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: "Copy", label: "Copy " + f.Name,
-				do: func() { copyText(f.Value) },
+				do: func() { a.copyText(f.Value) },
 			},
 		}
 		if f.Type == vault.FieldHidden {

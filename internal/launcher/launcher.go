@@ -55,6 +55,13 @@ type Launcher struct {
 	// than hides.
 	Quitting bool
 
+	// OnCopy runs after the panel copies a field to the clipboard, so the
+	// app can schedule automatic clipboard clearing.
+	OnCopy func(text string)
+
+	registeredShortcut string
+	suspendedShortcut  string
+
 	// hide hides the panel: the window's, but in tests.
 	hide func()
 }
@@ -191,16 +198,82 @@ func (l *Launcher) Toggle() {
 	l.Show()
 }
 
-// Register binds the shortcut that summons the panel: another app may hold
-// it, which the log then says.
+// Register binds the default shortcut that summons the panel.
 func (l *Launcher) Register() {
-	if err := mygo.GlobalShortcut.Register(Shortcut, l.Toggle); err != nil {
+	if err := l.SetShortcut(true, Shortcut); err != nil {
 		log.Printf("shortcut %s: %v", Shortcut, err)
 	}
 }
 
-// Ready makes the panel, hidden, and binds its shortcut.
+// SetShortcut enables, disables, or updates the global shortcut that toggles
+// the panel. If registering the new shortcut fails, any previously active
+// shortcut is restored and the error is returned.
+func (l *Launcher) SetShortcut(enabled bool, acc string) error {
+	l.suspendedShortcut = ""
+	if !enabled {
+		if l.registeredShortcut != "" {
+			mygo.GlobalShortcut.Unregister(l.registeredShortcut)
+			l.registeredShortcut = ""
+		}
+		return nil
+	}
+	if acc == "" {
+		acc = Shortcut
+	}
+	if acc == l.registeredShortcut {
+		return nil
+	}
+	prev := l.registeredShortcut
+	if prev != "" {
+		mygo.GlobalShortcut.Unregister(prev)
+		l.registeredShortcut = ""
+	}
+	if err := mygo.GlobalShortcut.Register(acc, l.Toggle); err != nil {
+		if prev != "" {
+			if rerr := mygo.GlobalShortcut.Register(prev, l.Toggle); rerr == nil {
+				l.registeredShortcut = prev
+			}
+		}
+		return err
+	}
+	l.registeredShortcut = acc
+	return nil
+}
+
+// SuspendShortcut temporarily unregisters the active global shortcut while
+// the preferences recorder captures a new key combination.
+func (l *Launcher) SuspendShortcut() {
+	if l.registeredShortcut == "" {
+		return
+	}
+	l.suspendedShortcut = l.registeredShortcut
+	mygo.GlobalShortcut.Unregister(l.registeredShortcut)
+	l.registeredShortcut = ""
+}
+
+// ResumeShortcut restores the shortcut suspended by SuspendShortcut if no new
+// shortcut replaced it.
+func (l *Launcher) ResumeShortcut() {
+	if l.suspendedShortcut == "" || l.registeredShortcut != "" {
+		l.suspendedShortcut = ""
+		return
+	}
+	acc := l.suspendedShortcut
+	l.suspendedShortcut = ""
+	if err := mygo.GlobalShortcut.Register(acc, l.Toggle); err == nil {
+		l.registeredShortcut = acc
+	} else {
+		log.Printf("restoring shortcut %s: %v", acc, err)
+	}
+}
+
+// Ready makes the panel, hidden, and binds the default shortcut.
 func (l *Launcher) Ready() {
+	l.ReadyWith(true, Shortcut)
+}
+
+// ReadyWith makes the panel, hidden, and applies the initial shortcut setting.
+func (l *Launcher) ReadyWith(enabled bool, acc string) {
 	l.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:         "Quick Access",
 		Width:         panelWidth,
@@ -222,5 +295,7 @@ func (l *Launcher) Ready() {
 		l.hide()
 	})
 	l.win.OnBlur(l.hide)
-	l.Register()
+	if err := l.SetShortcut(enabled, acc); err != nil {
+		log.Printf("shortcut %s: %v", acc, err)
+	}
 }

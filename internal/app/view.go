@@ -13,6 +13,7 @@ func (a *app) view() {
 	// Remember the window's context, so a goroutine that finishes a
 	// request can post its result back to the window.
 	a.ctx = ui.Current()
+	ui.Shortcut(ui.Cmd, ui.KeyComma, a.preferences)
 	// The screen follows the session: the log-in and sign-up forms, the
 	// vault's columns, or the unlock form while the vault is locked. Each
 	// branch is made anew as the screen changes, so the vault's shortcuts
@@ -35,7 +36,7 @@ func (a *app) view() {
 // the dialogs over them.
 func (a *app) vaultView() {
 	// ⌘K opens the vault-wide search, from anywhere in the window; ⌘N
-	// starts a new item. ⌘L locks the vault, and ⇧⌘Q signs out.
+	// starts a new item, ⌘L locks the vault, and ⇧⌘Q signs out.
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() { a.globalOpen.Set(true) })
 	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.newItem() })
 	ui.Shortcut(ui.Cmd, ui.KeyL, a.lock)

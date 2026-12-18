@@ -135,8 +135,36 @@ type app struct {
 	deviceID     string
 	lastSyncedAt time.Time
 
+	// prefs holds machine preferences and reactive mirrors for the
+	// standalone Preferences window.
+	prefs              Preferences
+	prefsTab           *ui.Signal[prefsTab]
+	prefsRecording     *ui.Signal[bool]
+	prefTheme          *ui.Signal[string]
+	prefLaunchAtLogin  *ui.Signal[bool]
+	prefStartMinimized *ui.Signal[bool]
+	prefAutoLock       *ui.Signal[string]
+	prefLockScreen     *ui.Signal[bool]
+	prefLockSleep      *ui.Signal[bool]
+	prefClipClear      *ui.Signal[string]
+	prefQuickEnabled   *ui.Signal[bool]
+	prefQuickShortcut  *ui.Signal[string]
+
+	// Security monitors and smart clipboard auto-clear state.
+	stopMonitors      func()
+	clipMu            sync.Mutex
+	clipTimer         *time.Timer
+	clipGen           uint64
+	clipDelayOverride time.Duration
+	readClipboardFn   func() string
+	clearClipboardFn  func()
+	setThemeFn        func(mygo.ThemeSource)
+	setOpenAtLoginFn  func(bool) error
+	setShortcutFn     func(bool, string) error
+
 	tray     *mygo.Tray
 	win      *mygo.Window
+	prefsWin *mygo.Window
 	quick    *launcher.Launcher
 	quitting bool
 }
@@ -176,6 +204,19 @@ func newApp() *app {
 		loggingIn:     ui.NewSignal(false),
 		unlocking:     ui.NewSignal(false),
 		authErr:       ui.NewSignal(""),
+
+		prefs:              defaultPreferences(),
+		prefsTab:           ui.NewSignal(prefsGeneral),
+		prefsRecording:     ui.NewSignal(false),
+		prefTheme:          ui.NewSignal("system"),
+		prefLaunchAtLogin:  ui.NewSignal(false),
+		prefStartMinimized: ui.NewSignal(false),
+		prefAutoLock:       ui.NewSignal("15 minutes"),
+		prefLockScreen:     ui.NewSignal(true),
+		prefLockSleep:      ui.NewSignal(true),
+		prefClipClear:      ui.NewSignal("30 seconds"),
+		prefQuickEnabled:   ui.NewSignal(true),
+		prefQuickShortcut:  ui.NewSignal(launcher.Shortcut),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.vault.Get()
@@ -260,9 +301,11 @@ func (a *app) reveal(key string) *ui.Signal[bool] {
 	return sig
 }
 
-// copyText puts text on the clipboard.
-func copyText(text string) {
+// copyText puts text on the clipboard and schedules automatic clearing per
+// the user's clipboard preference.
+func (a *app) copyText(text string) {
 	ui.Current().WriteClipboard(text)
+	a.scheduleClipboardClear(text)
 }
 
 // openURL opens a page in the default browser.

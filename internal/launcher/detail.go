@@ -372,6 +372,9 @@ func detailKey(id string, idx int) string { return id + ":" + strconv.Itoa(idx) 
 // moment: its button shows a check and the footer says so.
 func (l *Launcher) copyToClipboard(text, key string) {
 	ui.Current().WriteClipboard(text)
+	if l.OnCopy != nil {
+		l.OnCopy(text)
+	}
 	if l.cancelCopy != nil {
 		l.cancelCopy()
 	}

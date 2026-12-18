@@ -50,3 +50,15 @@ func (l *Launcher) saveRecent() {
 		log.Printf("saving recent items: %v", err)
 	}
 }
+
+// ClearRecent forgets the recently opened items both in memory and on disk.
+func (l *Launcher) ClearRecent() {
+	l.recent.Set(nil)
+	p := l.recentFile()
+	if p == "" {
+		return
+	}
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		log.Printf("clearing recent items: %v", err)
+	}
+}

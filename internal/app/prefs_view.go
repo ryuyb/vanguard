@@ -1,0 +1,752 @@
+package app
+
+import (
+	"fmt"
+	"runtime"
+	"strings"
+	"unicode/utf8"
+
+	"vanguard/internal/kbd"
+	"vanguard/internal/launcher"
+
+	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+type prefsTab int
+
+const (
+	prefsGeneral prefsTab = iota
+	prefsSecurity
+	prefsQuickAccess
+	prefsAccount
+	prefsAbout
+)
+
+var (
+	prefsUserSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>`))
+	prefsBoltSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>`))
+)
+
+var (
+	prefsRoot = s.Of(s.Direction(s.Horizontal), s.Width(s.Fill), s.Height(s.Fill), s.Background(cDetailBg))
+
+	prefsSidebar = s.Of(
+		s.Width(196), s.Height(s.Fill), s.NoShrink(true),
+		s.Background(cRailBg), s.BorderWidth(0, 1, 0, 0), s.BorderColor(cDivider),
+	)
+	prefsDragBar = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Height(46), s.NoShrink(true),
+	)
+	prefsNavList = s.Of(s.Grow(1), s.Basis(0), s.Padding(8, 10), s.Gap(2))
+	prefsNavItem = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Padding(8, 10), s.Radius(8), s.Width(s.Fill),
+		s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextSecondary),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	prefsNavItemOn = s.Of(
+		prefsNavItem,
+		s.Background(cRailActiveBg), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary),
+		s.Hover(s.Background(cRailActiveBg), s.TextColor(cTextPrimary)),
+	)
+	prefsVersion = s.Of(s.Padding(12, 16), s.FontSize(11), s.TextColor(cTextMuted))
+
+	prefsMain = s.Of(s.Grow(1), s.Basis(0), s.Height(s.Fill), s.Background(cDetailBg))
+	prefsHead = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Height(46), s.NoShrink(true),
+		s.Padding(0, 24), s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+	)
+	prefsHeadTitle = s.Of(s.FontSize(14.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+	prefsScroll    = s.Of(s.Grow(1), s.Basis(0), s.Width(s.Fill))
+	prefsBody      = s.Of(s.Width(s.Fill), s.Padding(20, 24, 28, 24), s.Gap(18))
+
+	prefsGroup      = s.Of(s.Width(s.Fill), s.Gap(7))
+	prefsGroupLabel = s.Of(
+		s.Padding(0, 4), s.FontSize(10.5), s.FontWeight(s.Semibold),
+		s.LetterSpacing(0.6), s.TextColor(cTextMuted),
+	)
+	prefsCard = s.Of(
+		s.Width(s.Fill), s.Radius(12), s.Overflow(s.Clip),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+	)
+	prefsRow = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+		s.Gap(16), s.Padding(13, 16), s.Width(s.Fill),
+		s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider),
+	)
+	prefsRowFirst = s.Of(prefsRow, s.BorderWidth(0))
+	prefsRowText  = s.Of(s.Grow(1), s.Basis(0), s.Gap(2))
+	prefsRowTitle = s.Of(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
+	prefsRowDesc  = s.Of(s.FontSize(11.5), s.LineHeight(1.4), s.TextColor(cTextMuted), s.Wrap(true))
+
+	prefsSelect = s.Of(
+		s.Width(148), s.Height(30), s.Radius(7), s.FontSize(12.5), s.NoShrink(true),
+		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
+	)
+	prefsBtn = s.Of(
+		s.Height(30), s.Padding(0, 12), s.Radius(7), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary),
+		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Hover(s.Background(cHoverBg)),
+	)
+	prefsDangerBtn = s.Of(
+		prefsBtn,
+		s.TextColor(cDanger), s.BorderColor(cDanger.Alpha(0.28)),
+		s.Hover(s.Background(cDanger.Alpha(0.08))),
+	)
+
+	// Segmented appearance picker (System / Light / Dark).
+	prefsSegTrack = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
+		s.Padding(2), s.Radius(8), s.Background(cInputBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+	)
+	prefsSegOpt = s.Of(
+		s.Height(25), s.Padding(0, 10), s.Radius(6), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary),
+		s.Hover(s.TextColor(cTextPrimary)),
+	)
+	prefsSegOptOn = s.Of(
+		prefsSegOpt,
+		s.Background(cCardBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.08)}),
+	)
+
+	// Interactive shortcut key recorder pill.
+	prefsRecorder = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(4),
+		s.MinWidth(148), s.Height(32), s.Padding(0, 12), s.Radius(8), s.NoShrink(true),
+		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.55))),
+	)
+	prefsRecorderOn = s.Of(
+		prefsRecorder,
+		s.Background(cAccentSoft), s.BorderColor(cAccent),
+		s.Hover(s.BorderColor(cAccent)),
+	)
+	prefsRecordHint = s.Of(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cAccent))
+	prefsInlineErr  = s.Of(s.Padding(0, 16, 12, 16), s.FontSize(11.5), s.TextColor(cDanger))
+	prefsInlineOk   = s.Of(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cSuccess))
+)
+
+// prefsView builds the standalone Preferences window: sidebar tabs on the
+// left, grouped settings cards on the right.
+func (a *app) prefsView() {
+	tab := a.prefsTab
+	recording := a.prefsRecording
+	shortcutErr := ui.NewSignal("")
+	shortcutSaved := ui.NewSignal(false)
+	recentCleared := ui.NewSignal(false)
+	cacheCleared := ui.NewSignal(false)
+	aboutCopied := ui.NewSignal(false)
+
+	stopRecording := func() {
+		if recording.Peek() {
+			recording.Set(false)
+			if a.quick != nil {
+				a.quick.ResumeShortcut()
+			}
+		}
+	}
+
+	ui.Shortcut(ui.Cmd, ui.KeyW, func() {
+		stopRecording()
+		a.closePreferences()
+	})
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if recording.Peek() {
+			stopRecording()
+			shortcutErr.Set("")
+			return
+		}
+		a.closePreferences()
+	})
+
+	bar := ui.Current().TitleBar()
+	ui.Row().Style(prefsRoot).Children(func() {
+		// Sidebar navigation
+		ui.Column().Style(prefsSidebar).Children(func() {
+			ui.Row().DragWindow().Style(prefsDragBar).Children(func() {
+				ui.Box().Style(s.Dynamic(func() s.Attr {
+					return s.Of(s.Width(bar.Get().Left+12), s.NoShrink(true))
+				}))
+			})
+			ui.Column().Style(prefsNavList).Children(func() {
+				a.prefsNavButton(tab, prefsGeneral, "General", settingsSVG, stopRecording)
+				a.prefsNavButton(tab, prefsSecurity, "Security", shieldSVG, stopRecording)
+				a.prefsNavButton(tab, prefsQuickAccess, "Quick Access", prefsBoltSVG, stopRecording)
+				a.prefsNavButton(tab, prefsAccount, "Account", prefsUserSVG, stopRecording)
+				a.prefsNavButton(tab, prefsAbout, "About", infoSVG, stopRecording)
+			})
+			ui.Text("vanguard "+appVersion).Style(prefsVersion)
+		})
+
+		// Content pane
+		ui.Column().Style(prefsMain).Children(func() {
+			ui.Row().DragWindow().Style(prefsHead).Children(func() {
+				ui.Text(func() string {
+					switch tab.Get() {
+					case prefsSecurity:
+						return "Security"
+					case prefsQuickAccess:
+						return "Quick Access"
+					case prefsAccount:
+						return "Account & Sync"
+					case prefsAbout:
+						return "About"
+					default:
+						return "General"
+					}
+				}).Style(prefsHeadTitle)
+			})
+			ui.ScrollView().Style(prefsScroll).Children(func() {
+				ui.Column().Style(prefsBody).Children(func() {
+					ui.DynamicOn(tab.Get, func(cur prefsTab) {
+						switch cur {
+						case prefsSecurity:
+							a.prefsSecurityTab()
+						case prefsQuickAccess:
+							a.prefsQuickAccessTab(recording, shortcutErr, shortcutSaved, recentCleared, stopRecording)
+						case prefsAccount:
+							a.prefsAccountTab(cacheCleared)
+						case prefsAbout:
+							a.prefsAboutTab(aboutCopied)
+						default:
+							a.prefsGeneralTab()
+						}
+					})
+				})
+			})
+		})
+	})
+}
+
+func (a *app) prefsNavButton(tab *ui.Signal[prefsTab], id prefsTab, label string, icon *ui.SVG, onLeave func()) {
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if tab.Get() == id {
+			return prefsNavItemOn
+		}
+		return prefsNavItem
+	})).Role(ui.RoleButton).Label(label).Focusable().OnClick(func() {
+		if onLeave != nil {
+			onLeave()
+		}
+		tab.Set(id)
+	}).Children(func() {
+		ui.Icon(icon).Style(s.Width(15), s.Height(15), s.NoShrink(true), s.TextColor(func() s.Color {
+			if tab.Get() == id {
+				return cAccent
+			}
+			return cTextMuted
+		}))
+		ui.Text(label)
+	})
+}
+
+func prefsSection(label string, rows func()) {
+	ui.Column().Style(prefsGroup).Children(func() {
+		ui.Text(strings.ToUpper(label)).Style(prefsGroupLabel)
+		ui.Column().Style(prefsCard).Children(rows)
+	})
+}
+
+func prefsSettingRow(first bool, title, desc string, control func()) {
+	st := prefsRow
+	if first {
+		st = prefsRowFirst
+	}
+	ui.Row().Style(st).Children(func() {
+		ui.Column().Style(prefsRowText).Children(func() {
+			ui.Text(title).Style(prefsRowTitle)
+			if desc != "" {
+				ui.Text(desc).Style(prefsRowDesc)
+			}
+		})
+		if control != nil {
+			control()
+		}
+	})
+}
+
+func (a *app) prefsGeneralTab() {
+	prefsSection("Appearance", func() {
+		prefsSettingRow(true, "Theme", "Choose how Vanguard looks across windows and Quick Access.", func() {
+			ui.Row().Style(prefsSegTrack).Children(func() {
+				for _, opt := range []struct {
+					val, label string
+				}{
+					{"system", "System"},
+					{"light", "Light"},
+					{"dark", "Dark"},
+				} {
+					opt := opt
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if a.prefTheme.Get() == opt.val {
+							return prefsSegOptOn
+						}
+						return prefsSegOpt
+					})).Role(ui.RoleButton).Label(opt.label).Focusable().
+						OnClick(func() { a.setThemePreference(opt.val) }).
+						Children(func() { ui.Text(opt.label) })
+				}
+			})
+		})
+	})
+
+	prefsSection("Startup", func() {
+		prefsSettingRow(true, "Launch at login", "Automatically start Vanguard when you sign in to your computer.", func() {
+			sw := ui.NewSignal(a.prefLaunchAtLogin.Peek())
+			ui.Watch(a.prefLaunchAtLogin.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev {
+					a.setLaunchAtLoginPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label("Launch at login")
+		})
+		prefsSettingRow(false, "Start hidden in menu bar", "Keep the main window hidden when launched automatically at login.", func() {
+			sw := ui.NewSignal(a.prefStartMinimized.Peek())
+			ui.Watch(a.prefStartMinimized.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev {
+					a.setStartMinimizedPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label("Start hidden in menu bar")
+		})
+	})
+}
+
+func (a *app) prefsSecurityTab() {
+	prefsSection("Auto-Lock", func() {
+		prefsSettingRow(true, "Lock after inactivity", "Automatically lock the vault after the computer is idle.", func() {
+			sel := ui.NewSignal(a.prefAutoLock.Peek())
+			ui.Watch(a.prefAutoLock.Get, func(v, _ string) {
+				if sel.Peek() != v {
+					sel.Set(v)
+				}
+			})
+			ui.Watch(sel.Get, func(v, prev string) {
+				if v != prev {
+					if mins, ok := intForLabel(autoLockOptions, v); ok {
+						a.setAutoLockPreference(mins)
+					}
+				}
+			})
+			ui.Select(sel, optionLabels(autoLockOptions)).Label("Lock after inactivity").Style(prefsSelect)
+		})
+		prefsSettingRow(false, "Lock when screen locks", "Lock the vault immediately when your computer screen locks.", func() {
+			sw := ui.NewSignal(a.prefLockScreen.Peek())
+			ui.Watch(a.prefLockScreen.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev {
+					a.setLockOnScreenLockPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label("Lock when screen locks")
+		})
+		prefsSettingRow(false, "Lock on system sleep", "Lock the vault when your computer goes to sleep.", func() {
+			sw := ui.NewSignal(a.prefLockSleep.Peek())
+			ui.Watch(a.prefLockSleep.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev {
+					a.setLockOnSleepPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label("Lock on system sleep")
+		})
+	})
+
+	prefsSection("Clipboard", func() {
+		prefsSettingRow(true, "Clear clipboard after copying", "Automatically clear copied secrets unless you copied something else.", func() {
+			sel := ui.NewSignal(a.prefClipClear.Peek())
+			ui.Watch(a.prefClipClear.Get, func(v, _ string) {
+				if sel.Peek() != v {
+					sel.Set(v)
+				}
+			})
+			ui.Watch(sel.Get, func(v, prev string) {
+				if v != prev {
+					if secs, ok := intForLabel(clipboardClearOptions, v); ok {
+						a.setClipboardClearPreference(secs)
+					}
+				}
+			})
+			ui.Select(sel, optionLabels(clipboardClearOptions)).Label("Clear clipboard after copying").Style(prefsSelect)
+		})
+	})
+}
+
+func (a *app) prefsQuickAccessTab(
+	recording *ui.Signal[bool],
+	shortcutErr *ui.Signal[string],
+	shortcutSaved *ui.Signal[bool],
+	recentCleared *ui.Signal[bool],
+	stopRecording func(),
+) {
+	prefsSection("Global Shortcut", func() {
+		prefsSettingRow(true, "Enable Quick Access shortcut", "Summon Quick Access from any application using the keyboard.", func() {
+			sw := ui.NewSignal(a.prefQuickEnabled.Peek())
+			ui.Watch(a.prefQuickEnabled.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v == prev {
+					return
+				}
+				stopRecording()
+				if err := a.setQuickAccessShortcut(v, a.prefs.QuickAccessShortcut); err != nil {
+					shortcutErr.Set(err.Error())
+					sw.Set(!v)
+					return
+				}
+				shortcutErr.Set("")
+			})
+			ui.Switch(sw, "").Label("Enable Quick Access shortcut")
+		})
+
+		prefsSettingRow(false, "Shortcut", "Click the field and press your desired key combination.", func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+				var recEl ui.Element
+				startRecording := func() {
+					shortcutErr.Set("")
+					shortcutSaved.Set(false)
+					if !recording.Peek() {
+						if a.quick != nil {
+							a.quick.SuspendShortcut()
+						}
+						recording.Set(true)
+					}
+					if recEl.Valid() {
+						recEl.Focus()
+					}
+				}
+
+				recEl = ui.Row().Style(s.Dynamic(func() s.Attr {
+					if recording.Get() {
+						return prefsRecorderOn
+					}
+					return prefsRecorder
+				})).Role(ui.RoleButton).Label("Record Quick Access shortcut").
+					Tooltip("Click and press a new shortcut").
+					Focusable().
+					OnClick(startRecording).
+					OnFocus(func(focused bool) {
+						if !focused && recording.Peek() {
+							stopRecording()
+						}
+					}).
+					OnKey(func(e ui.KeyEvent) bool {
+						if !recording.Peek() {
+							if e.Key == ui.KeyEnter || e.Key == ui.KeySpace {
+								startRecording()
+								return true
+							}
+							return false
+						}
+						if e.Repeat {
+							return true
+						}
+						if e.Key == ui.KeyEscape && e.Mods == 0 {
+							stopRecording()
+							shortcutErr.Set("")
+							return true
+						}
+						acc, hint, ok := recordKeyEvent(e)
+						if !ok {
+							if hint != "" {
+								shortcutErr.Set(hint)
+							}
+							return true
+						}
+						recording.Set(false)
+						if err := a.setQuickAccessShortcut(a.prefs.QuickAccessEnabled, acc); err != nil {
+							if a.quick != nil {
+								a.quick.ResumeShortcut()
+							}
+							shortcutErr.Set(err.Error())
+							return true
+						}
+						shortcutErr.Set("")
+						shortcutSaved.Set(true)
+						return true
+					}).
+					Children(func() {
+						ui.Show(recording.Get, func() {
+							ui.Text("Press keys…").Style(prefsRecordHint)
+						})
+						ui.Show(func() bool { return !recording.Get() }, func() {
+							ui.DynamicOn(a.prefQuickShortcut.Get, func(acc string) {
+								for _, cap := range acceleratorKeycaps(acc) {
+									kbd.Key(cap)
+								}
+							})
+						})
+					})
+
+				ui.Show(func() bool {
+					return a.prefQuickShortcut.Get() != launcher.Shortcut && !recording.Get()
+				}, func() {
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Reset shortcut").Focusable().
+						OnClick(func() {
+							shortcutErr.Set("")
+							if err := a.setQuickAccessShortcut(a.prefs.QuickAccessEnabled, launcher.Shortcut); err != nil {
+								shortcutErr.Set(err.Error())
+								return
+							}
+							shortcutSaved.Set(true)
+						}).Children(func() { ui.Text("Reset") })
+				})
+			})
+		})
+
+		ui.Show(func() bool { return shortcutErr.Get() != "" }, func() {
+			ui.Text(func() string { return shortcutErr.Get() }).Style(prefsInlineErr)
+		})
+		ui.Show(func() bool { return shortcutSaved.Get() && shortcutErr.Get() == "" }, func() {
+			ui.Row().Style(s.Padding(0, 16, 10, 16)).Children(func() {
+				ui.Text("Shortcut updated.").Style(prefsInlineOk)
+			})
+		})
+	})
+
+	prefsSection("History", func() {
+		prefsSettingRow(true, "Recent items", "Clear the list of recently opened items shown in Quick Access.", func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+				ui.Show(recentCleared.Get, func() {
+					ui.Text("Cleared").Style(prefsInlineOk)
+				})
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Clear recent items").Focusable().
+					OnClick(func() {
+						if a.quick != nil {
+							a.quick.ClearRecent()
+						}
+						recentCleared.Set(true)
+					}).Children(func() { ui.Text("Clear") })
+			})
+		})
+	})
+}
+
+func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
+	if a.screen.Get() != screenVault {
+		prefsSection("Account", func() {
+			prefsSettingRow(true, "Not signed in", "Log in to your vault to manage sync and offline cache settings.", nil)
+		})
+		return
+	}
+
+	name := a.account.Name
+	if name == "" {
+		name = a.user.Name
+	}
+	email := a.account.Email
+	if email == "" {
+		email = a.user.Email
+	}
+	initial := "?"
+	if r, _ := utf8.DecodeRuneInString(name); r != utf8.RuneError {
+		initial = strings.ToUpper(string(r))
+	}
+	host := serverHost(a.serverAddr())
+	devID := a.deviceID
+	if len(devID) > 12 {
+		devID = devID[:12] + "…"
+	}
+
+	prefsSection("Signed-in Account", func() {
+		ui.Row().Style(prefsRowFirst).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Grow(1), s.Basis(0)).Children(func() {
+				ui.Box().Style(
+					s.Width(40), s.Height(40), s.Radius(20), s.NoShrink(true),
+					s.Align(s.Center), s.Justify(s.Center),
+					s.Background(cAccentSoft),
+				).Children(func() {
+					ui.Text(initial).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+				})
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+					ui.Text(name).Style(s.FontSize(14), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+					ui.Text(email).Style(s.FontSize(12), s.TextColor(cTextMuted), s.SingleLine(true))
+				})
+			})
+			ui.Text(host).Style(authServerPill)
+		})
+
+		prefsSettingRow(false, "Sync status", "Live updates keep your vault in sync across devices.", func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.NoShrink(true)).Children(func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5)).Children(func() {
+					ui.Box().Style(s.Dynamic(func() s.Attr {
+						base := s.Of(s.Width(7), s.Height(7), s.Radius(4))
+						if a.pushConnected.Get() {
+							return s.Of(base, s.Background(cSuccess))
+						}
+						return s.Of(base, s.Background(cTextMuted.Alpha(0.5)))
+					}))
+					ui.Text(func() string {
+						if st := a.syncStatus.Get(); st != "" {
+							return st
+						}
+						if a.session == nil {
+							return "Local vault"
+						}
+						return "Ready"
+					}).Style(s.FontSize(12), s.TextColor(cTextSecondary))
+				})
+				if a.session != nil {
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Sync now").Focusable().
+						OnClick(func() {
+							a.post(a.syncNow)
+						}).Children(func() {
+						ui.Text(func() string {
+							if a.syncingSig.Get() {
+								return "Syncing…"
+							}
+							return "Sync now"
+						})
+					})
+				}
+			})
+		})
+
+		if devID != "" {
+			prefsSettingRow(false, "Device ID", "Identifies this desktop installation to your server.", func() {
+				ui.Text(devID).Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted))
+			})
+		}
+	})
+
+	prefsSection("Offline Cache & Session", func() {
+		v := a.vault.Get()
+		cacheDesc := fmt.Sprintf("Encrypted snapshot stored locally (%d items, %d folders). Rebuilt on the next sync.", len(v.Ciphers), len(v.Folders))
+		prefsSettingRow(true, "Offline vault cache", cacheDesc, func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+				ui.Show(cacheCleared.Get, func() {
+					ui.Text("Cleared").Style(prefsInlineOk)
+				})
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Clear offline cache").Focusable().
+					OnClick(func() {
+						_ = a.clearVaultCache()
+						cacheCleared.Set(true)
+					}).Children(func() { ui.Text("Clear cache") })
+			})
+		})
+
+		prefsSettingRow(false, "Sign out", "Remove local session tokens and encrypted cache from this device.", func() {
+			ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label("Sign out").Focusable().
+				OnClick(func() {
+					a.closePreferences()
+					a.post(a.signOut)
+				}).Children(func() { ui.Text("Sign out") })
+		})
+	})
+}
+
+func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
+	versionSummary := fmt.Sprintf("vanguard %s (%s/%s, %s)", appVersion, runtime.GOOS, runtime.GOARCH, runtime.Version())
+	dataDir := ""
+	if a.store != nil {
+		dataDir = a.store.dir
+	}
+
+	ui.Column().Style(prefsCard).Children(func() {
+		ui.Row().Style(prefsRowFirst).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(14), s.Grow(1), s.Basis(0)).Children(func() {
+				ui.Box().Style(
+					s.Width(44), s.Height(44), s.Radius(12), s.NoShrink(true),
+					s.Align(s.Center), s.Justify(s.Center), s.Background(cAccent),
+					s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.24)}),
+				).Children(func() {
+					ui.Icon(shieldSVG).Style(s.Width(22), s.Height(22), s.TextColor(cAccentText))
+				})
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
+						ui.Text("vanguard").Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+						ui.Text("v" + appVersion).Style(authServerPill)
+					})
+					ui.Text("End-to-end encrypted Bitwarden & Vaultwarden desktop client.").Style(prefsRowDesc)
+				})
+			})
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+				ui.Show(aboutCopied.Get, func() {
+					ui.Text("Copied").Style(prefsInlineOk)
+				})
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Copy version info").Focusable().
+					OnClick(func() {
+						ui.Current().WriteClipboard(versionSummary)
+						aboutCopied.Set(true)
+					}).Children(func() { ui.Text("Copy info") })
+			})
+		})
+	})
+
+	prefsSection("System & Storage", func() {
+		prefsSettingRow(true, "Runtime", "Platform architecture and Go toolchain version.", func() {
+			ui.Text(fmt.Sprintf("%s/%s · %s", runtime.GOOS, runtime.GOARCH, runtime.Version())).
+				Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
+		})
+		prefsSettingRow(false, "Encryption", "Local vault cache and sealed tokens use zero-knowledge encryption.", func() {
+			ui.Text("AES-256-CBC · HMAC-SHA256").
+				Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
+		})
+		if dataDir != "" {
+			prefsSettingRow(false, "Data directory", dataDir, func() {
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Open data folder").Focusable().
+					OnClick(func() {
+						_ = mygo.Shell.OpenPath(dataDir)
+					}).Children(func() { ui.Text("Open folder") })
+			})
+		}
+	})
+
+	prefsSection("Keyboard Shortcuts", func() {
+		prefsSettingRow(true, "Search all items", "Jump to any item across folders and types.", func() {
+			kbd.Combo(ui.Cmd, ui.KeyK)
+		})
+		prefsSettingRow(false, "New item", "Create a new login, card, identity, SSH key, or note.", func() {
+			kbd.Combo(ui.Cmd, ui.KeyN)
+		})
+		prefsSettingRow(false, "Lock vault", "Clear decryption keys and lock the vault immediately.", func() {
+			kbd.Combo(ui.Cmd, ui.KeyL)
+		})
+		prefsSettingRow(false, "Preferences", "Open this settings window from anywhere in the app.", func() {
+			kbd.Combo(ui.Cmd, ui.KeyComma)
+		})
+		prefsSettingRow(false, "Quick Access", "Summon the floating launcher from any application.", func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3), s.NoShrink(true)).Children(func() {
+				ui.Show(func() bool { return !a.prefQuickEnabled.Get() }, func() {
+					ui.Text("Disabled").Style(s.FontSize(12), s.TextColor(cTextMuted))
+				})
+				ui.Show(a.prefQuickEnabled.Get, func() {
+					ui.DynamicOn(a.prefQuickShortcut.Get, func(acc string) {
+						for _, cap := range acceleratorKeycaps(acc) {
+							kbd.Key(cap)
+						}
+					})
+				})
+			})
+		})
+	})
+}
