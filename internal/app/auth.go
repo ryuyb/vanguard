@@ -2,6 +2,7 @@ package app
 
 import (
 	"strings"
+	"time"
 	"unicode/utf8"
 	"vanguard/internal/vault"
 
@@ -96,12 +97,13 @@ func (a *app) resetVaultView() {
 
 // lock closes the vault behind the unlock form: the master password opens
 // it again, and the secrets that were revealed are hidden. A server
-// session forgets its keys too, so nothing can be decrypted until the
-// master password derives them again.
+// session stops push, forgets its keys and plaintext tokens, and clears
+// the decrypted vault from memory until the master password unlocks it.
 func (a *app) lock() {
 	if a.screen.Peek() != screenVault {
 		return
 	}
+	a.stopPush()
 	a.globalOpen.Set(false)
 	a.userMenuOpen.Set(false)
 	a.newOpen.Set(false)
@@ -111,6 +113,7 @@ func (a *app) lock() {
 	a.revealed = map[string]*ui.Signal[bool]{}
 	if a.session != nil {
 		a.session.DropKeys()
+		a.vault.Set(vault.Vault{})
 	}
 	a.locked.Set(true)
 }
@@ -123,8 +126,18 @@ func (a *app) unlock(password string) bool {
 		if err := a.session.UnlockWith(password); err != nil {
 			return false
 		}
+		if cached, syncedAt, ok := a.loadCachedVault(a.session); ok {
+			a.applySyncedVault(cached)
+			a.lastSyncedAt = syncedAt
+			a.syncStatus.Set(cachedStatusLabel(syncedAt))
+		}
 		a.locked.Set(false)
-		a.beginSync()
+		if a.session.HasTokens() {
+			a.startPush()
+			a.beginSyncQuiet()
+		} else {
+			a.syncStatus.Set("Session expired")
+		}
 		return true
 	}
 	if password != a.account.MasterPassword {
@@ -136,13 +149,19 @@ func (a *app) unlock(password string) bool {
 
 // signOut closes the vault and returns to the log-in form. What was
 // revealed is forgotten, so opening the vault again starts with secrets
-// hidden; a server session's push socket is closed and its keys dropped.
+// hidden; a server session's push socket is closed, its keys and cached
+// vault dropped, and persisted session state cleared.
 func (a *app) signOut() {
 	a.stopPush()
+	a.unlocking.Set(false)
 	if a.session != nil {
 		a.session.DropKeys()
 		a.session = nil
+		a.vault.Set(vault.Vault{})
 	}
+	a.syncStatus.Set("")
+	a.lastSyncedAt = time.Time{}
+	a.clearPersistedSession()
 	a.locked.Set(false)
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
@@ -616,17 +635,28 @@ func (a *app) lockedView() {
 	pwErr := ui.NewSignal("")
 
 	submit := func() {
+		if a.unlocking.Peek() {
+			return
+		}
 		pw := password.Peek()
 		if pw == "" {
 			pwErr.Set("Enter your master password.")
 			return
 		}
-		if !a.unlock(pw) {
-			pwErr.Set("Incorrect master password. Try again.")
-			password.Set("")
+		if a.session == nil {
+			if !a.unlock(pw) {
+				pwErr.Set("Incorrect master password. Try again.")
+				password.Set("")
+				return
+			}
+			pwErr.Set("")
 			return
 		}
 		pwErr.Set("")
+		a.remoteUnlock(pw, func(msg string) {
+			pwErr.Set(msg)
+			password.Set("")
+		})
 	}
 
 	name := a.account.Name
@@ -657,7 +687,12 @@ func (a *app) lockedView() {
 		ui.Column().Style(authForm).Children(func() {
 			a.passwordField("Master password", password, "Master password", pwErr, show, true, submit)
 		})
-		ui.PrimaryButton("Unlock").Style(authSubmit).OnClick(submit)
+		ui.PrimaryButton(func() string {
+			if a.unlocking.Get() {
+				return "Unlocking…"
+			}
+			return "Unlock"
+		}).Style(authSubmit).OnClick(submit)
 		ui.Row().Style(authAlt).Children(func() {
 			ui.Link("Log out", "").OnClick(func() { a.signOut() }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))

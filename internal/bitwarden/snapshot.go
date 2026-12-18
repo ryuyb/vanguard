@@ -1,0 +1,300 @@
+package bitwarden
+
+import (
+	"encoding/json"
+	"errors"
+	"time"
+
+	"vanguard/internal/crypto"
+	"vanguard/internal/vault"
+)
+
+// VaultSnapshot is the encrypted vault cache written to disk: the exact
+// wire objects the server returned, where every secret field is still an
+// EncString encrypted under the user key.
+type VaultSnapshot struct {
+	Version  int          `json:"version"`
+	UserID   string       `json:"userId"`
+	SyncedAt time.Time    `json:"syncedAt"`
+	Folders  []WireFolder `json:"folders"`
+	Ciphers  []WireCipher `json:"ciphers"`
+}
+
+// RestoreParams carries the persisted account metadata needed to rebuild a
+// locked Session across restarts without contacting the server.
+type RestoreParams struct {
+	Server           string
+	DeviceID         string
+	Endpoints        Endpoints
+	Email            string
+	UserID           string
+	Name             string
+	Hint             string
+	KDF              crypto.KDFParams
+	EncryptedUserKey string
+	EncryptedTokens  string
+}
+
+// RestoreSession builds a locked Session from persisted account state. No
+// decryption keys or plaintext tokens are in memory until UnlockWith succeeds.
+func RestoreSession(p RestoreParams) *Session {
+	api := NewClientWith(p.Server, p.DeviceID, p.Endpoints)
+	s := &Session{
+		API:              api,
+		Email:            p.Email,
+		UserID:           p.UserID,
+		Name:             p.Name,
+		Hint:             p.Hint,
+		KDF:              p.KDF,
+		EncryptedUserKey: p.EncryptedUserKey,
+		EncryptedTokens:  p.EncryptedTokens,
+	}
+	s.WireClient()
+	return s
+}
+
+type sealedTokens struct {
+	AccessToken  string    `json:"accessToken,omitempty"`
+	RefreshToken string    `json:"refreshToken,omitempty"`
+	TokenExpiry  time.Time `json:"tokenExpiry,omitempty"`
+}
+
+// SealTokens encrypts the session's current OAuth tokens with the user key
+// so they can be stored alongside persisted account metadata safely.
+func (s *Session) SealTokens() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sealTokensLocked()
+}
+
+func (s *Session) sealTokensLocked() (string, error) {
+	if s.Locked() {
+		return "", errors.New("session is locked")
+	}
+	if s.AccessToken == "" && s.RefreshToken == "" {
+		return "", nil
+	}
+	raw, err := json.Marshal(sealedTokens{
+		AccessToken:  s.AccessToken,
+		RefreshToken: s.RefreshToken,
+		TokenExpiry:  s.tokenExpiry,
+	})
+	if err != nil {
+		return "", err
+	}
+	return s.Enc(string(raw))
+}
+
+// UnsealTokens decrypts sealed OAuth tokens with the unlocked user key and
+// loads them into the session and its HTTP client.
+func (s *Session) UnsealTokens(enc string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.unsealTokensLocked(enc)
+}
+
+func (s *Session) unsealTokensLocked(enc string) error {
+	if s.Locked() {
+		return errors.New("session is locked")
+	}
+	if enc == "" {
+		return nil
+	}
+	plain, err := s.Dec(enc)
+	if err != nil {
+		return err
+	}
+	var tok sealedTokens
+	if err := json.Unmarshal([]byte(plain), &tok); err != nil {
+		return err
+	}
+	s.AccessToken = tok.AccessToken
+	s.RefreshToken = tok.RefreshToken
+	s.tokenExpiry = tok.TokenExpiry
+	if s.AccessToken == "" || (!s.tokenExpiry.IsZero() && time.Until(s.tokenExpiry) < time.Minute) {
+		s.tokenExpired.Store(true)
+	} else {
+		s.tokenExpired.Store(false)
+	}
+	if s.API != nil {
+		s.API.ClearTokens()
+		s.API.SetTokens(tok.AccessToken, tok.RefreshToken)
+	}
+	return nil
+}
+
+// DecodeSnapshot decrypts an encrypted VaultSnapshot with the unlocked user
+// key and adopts it as the session's current snapshot.
+func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
+	if s.Locked() {
+		return vault.Vault{}, errors.New("session is locked")
+	}
+	folders, err := s.decryptFolders(snap.Folders)
+	if err != nil {
+		return vault.Vault{}, err
+	}
+	ciphers, err := s.decryptCiphers(snap.Ciphers)
+	if err != nil {
+		return vault.Vault{}, err
+	}
+	s.snapMu.Lock()
+	s.snapshot = cloneSnapshot(snap)
+	s.snapMu.Unlock()
+	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
+}
+
+// Snapshot returns a copy of the session's latest encrypted wire snapshot.
+func (s *Session) Snapshot() VaultSnapshot {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	return cloneSnapshot(s.snapshot)
+}
+
+// Endpoints returns the API, identity, and notifications endpoints in use.
+func (s *Session) Endpoints() Endpoints {
+	if s.API == nil {
+		return Endpoints{}
+	}
+	return s.API.Endpoints()
+}
+
+// DeviceID returns the device identifier sent to the server.
+func (s *Session) DeviceID() string {
+	if s.API == nil {
+		return ""
+	}
+	return s.API.DeviceID()
+}
+
+// HasRefreshToken reports whether the session currently holds a refresh token.
+func (s *Session) HasRefreshToken() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.RefreshToken != ""
+}
+
+// HasTokens reports whether the session currently holds any OAuth token.
+func (s *Session) HasTokens() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.AccessToken != "" || s.RefreshToken != ""
+}
+
+// SealedTokens returns the latest user-key-encrypted OAuth token string.
+func (s *Session) SealedTokens() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.EncryptedTokens
+}
+
+func cloneSnapshot(in VaultSnapshot) VaultSnapshot {
+	out := VaultSnapshot{
+		Version:  in.Version,
+		UserID:   in.UserID,
+		SyncedAt: in.SyncedAt,
+	}
+	if len(in.Folders) > 0 {
+		out.Folders = make([]WireFolder, len(in.Folders))
+		copy(out.Folders, in.Folders)
+	}
+	if len(in.Ciphers) > 0 {
+		out.Ciphers = make([]WireCipher, len(in.Ciphers))
+		copy(out.Ciphers, in.Ciphers)
+	}
+	return out
+}
+
+func (s *Session) setSnapshot(snap VaultSnapshot) {
+	s.snapMu.Lock()
+	s.snapshot = cloneSnapshot(snap)
+	cp := cloneSnapshot(s.snapshot)
+	s.snapMu.Unlock()
+	if cb := s.OnSnapshot; cb != nil {
+		cb(cp)
+	}
+}
+
+func (s *Session) mutateSnapshot(fn func(snap *VaultSnapshot)) {
+	s.snapMu.Lock()
+	if s.snapshot.Version == 0 {
+		s.snapshot.Version = 1
+		s.snapshot.UserID = s.UserID
+	}
+	fn(&s.snapshot)
+	s.snapshot.SyncedAt = time.Now().UTC()
+	cp := cloneSnapshot(s.snapshot)
+	s.snapMu.Unlock()
+	if cb := s.OnSnapshot; cb != nil {
+		cb(cp)
+	}
+}
+
+func (s *Session) upsertWireCipher(w WireCipher) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Ciphers {
+			if snap.Ciphers[i].ID == w.ID {
+				snap.Ciphers[i] = w
+				return
+			}
+		}
+		snap.Ciphers = append(snap.Ciphers, w)
+	})
+}
+
+func (s *Session) markWireCipherTrashed(id string, to bool) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Ciphers {
+			if snap.Ciphers[i].ID != id {
+				continue
+			}
+			if to {
+				ts := FormatWireTime(time.Now())
+				snap.Ciphers[i].DeletedDate = &ts
+			} else {
+				snap.Ciphers[i].DeletedDate = nil
+			}
+			return
+		}
+	})
+}
+
+func (s *Session) removeWireCipher(id string) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		out := snap.Ciphers[:0]
+		for _, c := range snap.Ciphers {
+			if c.ID != id {
+				out = append(out, c)
+			}
+		}
+		snap.Ciphers = out
+	})
+}
+
+func (s *Session) upsertWireFolder(w WireFolder) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Folders {
+			if snap.Folders[i].ID == w.ID {
+				snap.Folders[i] = w
+				return
+			}
+		}
+		snap.Folders = append(snap.Folders, w)
+	})
+}
+
+func (s *Session) removeWireFolder(id string) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		out := snap.Folders[:0]
+		for _, f := range snap.Folders {
+			if f.ID != id {
+				out = append(out, f)
+			}
+		}
+		snap.Folders = out
+		for i := range snap.Ciphers {
+			if snap.Ciphers[i].FolderID != nil && *snap.Ciphers[i].FolderID == id {
+				snap.Ciphers[i].FolderID = nil
+			}
+		}
+	})
+}

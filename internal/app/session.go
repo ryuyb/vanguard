@@ -41,7 +41,10 @@ func (a *app) post(fn func()) {
 // beginSync asks the server for the vault in the background and replaces
 // the app's copy when it arrives. It does nothing while locked or signed
 // out.
-func (a *app) beginSync() {
+func (a *app) beginSync()      { a.beginSyncWith(false) }
+func (a *app) beginSyncQuiet() { a.beginSyncWith(true) }
+
+func (a *app) beginSyncWith(quiet bool) {
 	sess := a.session
 	if sess == nil || sess.Locked() {
 		return
@@ -55,26 +58,126 @@ func (a *app) beginSync() {
 	go func() {
 		defer a.syncing.Store(false)
 		if err := sess.EnsureToken(ctx); err != nil {
-			a.post(func() {
-				a.syncingSig.Set(false)
-				a.syncStatus.Set("Not synced")
-				a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
-			})
+			a.post(func() { a.handleSyncError(err, quiet) })
 			return
 		}
 		v, err := sess.Sync(ctx)
 		if err != nil {
-			a.post(func() {
+			a.post(func() { a.handleSyncError(err, quiet) })
+			return
+		}
+		now := time.Now()
+		a.post(func() {
+			if a.session != sess || a.locked.Peek() {
 				a.syncingSig.Set(false)
-				a.syncStatus.Set("Not synced")
-				a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
+				return
+			}
+			a.lastSyncedAt = now
+			a.applySyncedVault(v)
+			a.syncingSig.Set(false)
+			a.syncStatus.Set("Synced " + now.Format("15:04"))
+		})
+	}()
+}
+
+func (a *app) handleSyncError(err error, quiet bool) {
+	a.syncingSig.Set(false)
+	switch {
+	case bitwarden.IsAuthRejected(err):
+		a.stopPush()
+		a.syncStatus.Set("Session expired")
+		a.toast("Session expired", "Log in again to sync changes with the server.", "error")
+	case bitwarden.IsNetworkError(err):
+		a.syncStatus.Set(offlineStatusLabel(a.lastSyncedAt))
+		if !quiet {
+			a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
+		}
+	default:
+		a.syncStatus.Set("Not synced")
+		if !quiet {
+			a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
+		}
+	}
+}
+
+func cachedStatusLabel(syncedAt time.Time) string {
+	if syncedAt.IsZero() {
+		return "Cached"
+	}
+	return "Cached " + syncedAt.Local().Format("15:04")
+}
+
+func offlineStatusLabel(syncedAt time.Time) string {
+	if syncedAt.IsZero() {
+		return "Offline"
+	}
+	return "Offline · Cached " + syncedAt.Local().Format("15:04")
+}
+
+// loadCachedVault decrypts the session's encrypted snapshot (from memory or
+// disk) so unlocking works completely offline.
+func (a *app) loadCachedVault(sess *bitwarden.Session) (vault.Vault, time.Time, bool) {
+	if sess == nil || sess.Locked() {
+		return vault.Vault{}, time.Time{}, false
+	}
+	snap := sess.Snapshot()
+	if snap.Version == 0 && a.store != nil {
+		loaded, err := a.store.loadVaultCache()
+		if err == nil {
+			snap = loaded
+		}
+	}
+	if snap.Version == 0 {
+		return vault.Vault{}, time.Time{}, false
+	}
+	if snap.UserID != "" && sess.UserID != "" && snap.UserID != sess.UserID {
+		return vault.Vault{}, time.Time{}, false
+	}
+	v, err := sess.DecodeSnapshot(snap)
+	if err != nil {
+		log.Printf("decrypting vault cache: %v", err)
+		return vault.Vault{}, time.Time{}, false
+	}
+	return v, snap.SyncedAt, true
+}
+
+// remoteUnlock derives the master key and decrypts the local vault cache off
+// the UI thread so PBKDF2/Argon2id does not stall the window. Once unlocked
+// locally, a quiet background sync refreshes from the server when reachable.
+func (a *app) remoteUnlock(password string, onErr func(string)) {
+	sess := a.session
+	if sess == nil || a.unlocking.Peek() {
+		return
+	}
+	a.unlocking.Set(true)
+	go func() {
+		if err := sess.UnlockWith(password); err != nil {
+			a.post(func() {
+				a.unlocking.Set(false)
+				if onErr != nil {
+					onErr("Incorrect master password. Try again.")
+				}
 			})
 			return
 		}
+		cached, syncedAt, hasCache := a.loadCachedVault(sess)
 		a.post(func() {
-			a.applySyncedVault(v)
-			a.syncingSig.Set(false)
-			a.syncStatus.Set("Synced " + time.Now().Format("15:04"))
+			a.unlocking.Set(false)
+			if a.session != sess {
+				return
+			}
+			if hasCache {
+				a.applySyncedVault(cached)
+				a.lastSyncedAt = syncedAt
+				a.syncStatus.Set(cachedStatusLabel(syncedAt))
+			}
+			a.locked.Set(false)
+			if sess.HasTokens() {
+				a.startPush()
+				a.beginSyncQuiet()
+			} else {
+				a.syncStatus.Set("Session expired")
+			}
 		})
 	}()
 }
@@ -145,7 +248,7 @@ func (a *app) scheduleSync() {
 	}
 	a.syncTimer = a.after(300*time.Millisecond, func() {
 		a.syncTimer = nil
-		a.beginSync()
+		a.beginSyncQuiet()
 	})
 }
 
@@ -237,6 +340,8 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 		a.account.Name = displayName(sess.Email)
 	}
 	a.user = user{Name: a.account.Name, Email: sess.Email}
+	a.wireSessionPersistence(sess)
+	a.persistActiveSession(sess)
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
@@ -254,9 +359,10 @@ func (a *app) remoteSignIn(email, password, server string) {
 		return
 	}
 	a.loggingIn.Set(true)
+	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
 	go func() {
-		sess, err := bitwarden.OpenSession(ctx, server, email, password)
+		sess, err := bitwarden.OpenSessionWithDevice(ctx, server, email, password, deviceID)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -289,9 +395,10 @@ func (a *app) remoteRegister(name, email, password, hint, server string) {
 		return
 	}
 	a.loggingIn.Set(true)
+	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
 	go func() {
-		sess, err := bitwarden.RegisterAccount(ctx, server, name, email, password, hint)
+		sess, err := bitwarden.RegisterAccountWithDevice(ctx, server, name, email, password, hint, deviceID)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)

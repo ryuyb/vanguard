@@ -21,17 +21,17 @@ import (
 // accounts refuse clients older than 2026.10.
 const clientVersion = "2026.12.0"
 
-// endpoints are the base URLs the server answers on: the Bitwarden config
+// Endpoints are the base URLs the server answers on: the Bitwarden config
 // endpoint names them, and a server that has no config falls back to the
 // paths Vaultwarden mounts its routes on.
-type endpoints struct {
-	API           string
-	Identity      string
-	Notifications string
+type Endpoints struct {
+	API           string `json:"api"`
+	Identity      string `json:"identity"`
+	Notifications string `json:"notifications"`
 }
 
-func defaultEndpoints(server string) endpoints {
-	return endpoints{
+func defaultEndpoints(server string) Endpoints {
+	return Endpoints{
 		API:           server + "/api",
 		Identity:      server + "/identity",
 		Notifications: server + "/notifications",
@@ -67,11 +67,31 @@ func ErrorMessage(err error) string {
 	return err.Error()
 }
 
+// IsAuthRejected reports whether err is a server rejection of the session's
+// tokens (401 Unauthorized or 400 invalid_grant), meaning re-login is needed.
+func IsAuthRejected(err error) bool {
+	var ae *APIError
+	if !errors.As(err, &ae) {
+		return false
+	}
+	return ae.Status == http.StatusUnauthorized || (ae.Status == http.StatusBadRequest && ae.Code == "invalid_grant")
+}
+
+// IsNetworkError reports whether err failed before receiving an HTTP response
+// from the server (offline, DNS failure, refused connection, timeout).
+func IsNetworkError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var ae *APIError
+	return !errors.As(err, &ae)
+}
+
 // Client talks to one server for one session: the tokens it adds to
 // requests, the device it says it is, and the base URLs it calls.
 type Client struct {
 	server   string
-	ep       endpoints
+	ep       Endpoints
 	http     *http.Client
 	deviceID string
 	// mu guards access and refresh when a goroutine refreshes the token
@@ -96,6 +116,14 @@ func (c *Client) SetTokens(access, refresh string) {
 	}
 }
 
+// ClearTokens forgets any in-memory tokens held by the client.
+func (c *Client) ClearTokens() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.access = ""
+	c.refresh = ""
+}
+
 // currentAccess is the access token to send.
 func (c *Client) currentAccess() string {
 	c.mu.Lock()
@@ -103,12 +131,43 @@ func (c *Client) currentAccess() string {
 	return c.access
 }
 
+func (c *Client) currentRefresh() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.refresh
+}
+
+// DeviceID is the stable identifier this client sends on login.
+func (c *Client) DeviceID() string { return c.deviceID }
+
+// Endpoints are the API, identity, and notifications URLs the client calls.
+func (c *Client) Endpoints() Endpoints { return c.ep }
+
 func NewClient(server string) *Client {
+	return NewClientWith(server, "", Endpoints{})
+}
+
+// NewClientWith builds a client with a persisted device ID and discovered
+// endpoints, falling back to a new random ID or default paths for empty values.
+func NewClientWith(server, deviceID string, ep Endpoints) *Client {
+	def := defaultEndpoints(server)
+	if ep.API == "" {
+		ep.API = def.API
+	}
+	if ep.Identity == "" {
+		ep.Identity = def.Identity
+	}
+	if ep.Notifications == "" {
+		ep.Notifications = def.Notifications
+	}
+	if deviceID == "" {
+		deviceID = crypto.RandomID()
+	}
 	return &Client{
 		server:   server,
-		ep:       defaultEndpoints(server),
+		ep:       ep,
 		http:     &http.Client{Timeout: 30 * time.Second},
-		deviceID: crypto.RandomID(),
+		deviceID: deviceID,
 	}
 }
 
@@ -389,9 +448,13 @@ func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse,
 
 // refreshToken trades the refresh token for a fresh access token.
 func (c *Client) refreshToken(ctx context.Context) (*tokenResponse, error) {
+	refresh := c.currentRefresh()
+	if refresh == "" {
+		return nil, errors.New("no refresh token")
+	}
 	form := url.Values{}
 	form.Set("grant_type", "refresh_token")
-	form.Set("refresh_token", c.refresh)
+	form.Set("refresh_token", refresh)
 	form.Set("client_id", "desktop")
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.ep.Identity+"/connect/token", strings.NewReader(form.Encode()))
 	if err != nil {

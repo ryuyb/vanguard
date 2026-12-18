@@ -46,6 +46,10 @@ type Session struct {
 	// tokens is the access token and the refresh token the server issued.
 	AccessToken  string
 	RefreshToken string
+	// EncryptedTokens holds the OAuth tokens encrypted with the user key
+	// so they can be persisted without exposing plaintext tokens on disk
+	// or in RAM while locked.
+	EncryptedTokens string
 	// tokenExpired is set when a request was answered 401 or the token's
 	// expiry passed, so ensureToken refreshes it before the next call.
 	tokenExpired atomic.Bool
@@ -53,9 +57,20 @@ type Session struct {
 	// the expires_in the server answered.
 	tokenExpiry time.Time
 
+	// OnTokens runs after tokens are refreshed and re-sealed, so the app
+	// can persist the updated EncryptedTokens.
+	OnTokens func(encryptedTokens string)
+	// OnSnapshot runs after Sync or a server mutation updates the cached
+	// encrypted wire snapshot, so offline unlocks stay current.
+	OnSnapshot func(VaultSnapshot)
+
 	// mu guards the tokens and the client's auth state when the websocket
 	// reconnects while a request refreshes them.
 	mu sync.Mutex
+
+	// snapMu guards snapshot across background syncs and writes.
+	snapMu   sync.Mutex
+	snapshot VaultSnapshot
 }
 
 // Locked reports whether the session has dropped its keys.
@@ -65,31 +80,52 @@ func (s *Session) Locked() bool { return len(s.userKey) != 64 || len(s.encKey) !
 // the token is valid for an hour, and a request with a stale one answers
 // 401. The refresh token trades for a fresh pair.
 func (s *Session) EnsureToken(ctx context.Context) error {
-	if s.AccessToken == "" {
+	s.mu.Lock()
+	access, refresh, expiry := s.AccessToken, s.RefreshToken, s.tokenExpiry
+	s.mu.Unlock()
+	if access == "" && refresh == "" {
 		return errors.New("no access token")
 	}
-	// Refresh a little before the expiry: a request that leaves with a
-	// token about to lapse is answered 401.
-	if !s.tokenExpiry.IsZero() && time.Until(s.tokenExpiry) < time.Minute {
+	// Refresh when we only have a refresh token, or a little before expiry:
+	// a request that leaves with a token about to lapse is answered 401.
+	if access == "" || (!expiry.IsZero() && time.Until(expiry) < time.Minute) {
 		s.tokenExpired.Store(true)
 	}
 	if !s.tokenExpired.Load() {
 		return nil
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if !s.tokenExpired.Load() {
+		s.mu.Unlock()
 		return nil
 	}
 	tok, err := s.API.refreshToken(ctx)
 	if err != nil {
+		s.mu.Unlock()
 		return err
 	}
-	s.AccessToken, s.RefreshToken = tok.AccessToken, tok.RefreshToken
+	if tok.AccessToken != "" {
+		s.AccessToken = tok.AccessToken
+	}
+	if tok.RefreshToken != "" {
+		s.RefreshToken = tok.RefreshToken
+	}
 	if tok.ExpiresIn > 0 {
 		s.tokenExpiry = time.Now().Add(time.Duration(tok.ExpiresIn) * time.Second)
 	}
 	s.tokenExpired.Store(false)
+	var sealed string
+	if !s.Locked() {
+		if enc, sealErr := s.sealTokensLocked(); sealErr == nil {
+			s.EncryptedTokens = enc
+			sealed = enc
+		}
+	}
+	cb := s.OnTokens
+	s.mu.Unlock()
+	if sealed != "" && cb != nil {
+		cb(sealed)
+	}
 	return nil
 }
 
@@ -98,10 +134,21 @@ func (s *Session) EnsureToken(ctx context.Context) error {
 func (s *Session) markTokenExpired() { s.tokenExpired.Store(true) }
 
 // DropKeys forgets the keys, as locking does: nothing in the vault can be
-// decrypted until the master password unwraps the user key again.
+// decrypted until the master password unwraps the user key again. When
+// sealed tokens are present, plaintext tokens are dropped from RAM too.
 func (s *Session) DropKeys() {
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
+	s.mu.Lock()
+	if s.EncryptedTokens != "" {
+		s.AccessToken = ""
+		s.RefreshToken = ""
+		s.tokenExpiry = time.Time{}
+		if s.API != nil {
+			s.API.ClearTokens()
+		}
+	}
+	s.mu.Unlock()
 }
 
 // crypto.DeriveMasterKey derives the master key and its stretched half from a
@@ -120,13 +167,27 @@ func (s *Session) UnlockWith(password string) error {
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
 	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	s.mu.Lock()
+	sealed := s.EncryptedTokens
+	if sealed != "" {
+		// Unsealing failures do not block offline unlock of cached items;
+		// the next online sync will simply ask the user to log in again.
+		_ = s.unsealTokensLocked(sealed)
+	}
+	s.mu.Unlock()
 	return nil
 }
 
 // OpenSession signs in with the password: prelogin, derive the keys, log
 // in, and unwrap the user key the server answered with.
 func OpenSession(ctx context.Context, server, email, password string) (*Session, error) {
-	api := NewClient(server)
+	return OpenSessionWithDevice(ctx, server, email, password, "")
+}
+
+// OpenSessionWithDevice signs in with a persisted device ID so the server
+// recognizes the same desktop installation across restarts.
+func OpenSessionWithDevice(ctx context.Context, server, email, password, deviceID string) (*Session, error) {
+	api := NewClientWith(server, deviceID, Endpoints{})
 	api.initEndpoints(ctx)
 
 	kdf, err := api.prelogin(ctx, email)
@@ -162,6 +223,9 @@ func OpenSession(ctx context.Context, server, email, password string) (*Session,
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
 	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	if sealed, err := s.SealTokens(); err == nil {
+		s.EncryptedTokens = sealed
+	}
 	return s, nil
 }
 
@@ -169,7 +233,12 @@ func OpenSession(ctx context.Context, server, email, password string) (*Session,
 // then opens a session for it: a fresh user key wrapped by the master key,
 // a new RSA key pair, the master password hash, and the hint.
 func RegisterAccount(ctx context.Context, server, name, email, password, hint string) (*Session, error) {
-	api := NewClient(server)
+	return RegisterAccountWithDevice(ctx, server, name, email, password, hint, "")
+}
+
+// RegisterAccountWithDevice registers an account and signs in with deviceID.
+func RegisterAccountWithDevice(ctx context.Context, server, name, email, password, hint, deviceID string) (*Session, error) {
+	api := NewClientWith(server, deviceID, Endpoints{})
 	api.initEndpoints(ctx)
 
 	kdf, err := api.prelogin(ctx, email)
@@ -221,7 +290,7 @@ func RegisterAccount(ctx context.Context, server, name, email, password, hint st
 		return nil, err
 	}
 	// Log in for the account's tokens, then open the session.
-	return OpenSession(ctx, server, email, password)
+	return OpenSessionWithDevice(ctx, server, email, password, api.DeviceID())
 }
 
 // WireClient hooks the session to its client: a request answered 401 asks
@@ -237,6 +306,11 @@ const MinimumPBKDF2 = 600000
 // it: folders and ciphers decrypted with the session's user key.
 func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	resp, err := s.API.sync(ctx)
+	if err != nil && IsAuthRejected(err) && s.HasRefreshToken() {
+		if rerr := s.EnsureToken(ctx); rerr == nil {
+			resp, err = s.API.sync(ctx)
+		}
+	}
 	if err != nil {
 		return vault.Vault{}, err
 	}
@@ -257,6 +331,13 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
+	s.setSnapshot(VaultSnapshot{
+		Version:  1,
+		UserID:   s.UserID,
+		SyncedAt: time.Now().UTC(),
+		Folders:  resp.Folders,
+		Ciphers:  resp.Ciphers,
+	})
 	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
 }
 
@@ -272,7 +353,12 @@ func (s *Session) CreateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 	if err := s.API.do(ctx, "POST", s.API.ep.API+"/ciphers", body, nil, &w); err != nil {
 		return vault.Cipher{}, err
 	}
-	return s.decryptCipher(w)
+	out, err := s.decryptCipher(w)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	s.upsertWireCipher(w)
+	return out, nil
 }
 
 func (s *Session) UpdateCipher(ctx context.Context, c vault.Cipher) (vault.Cipher, error) {
@@ -284,7 +370,12 @@ func (s *Session) UpdateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 	if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+c.ID, body, nil, &w); err != nil {
 		return vault.Cipher{}, err
 	}
-	return s.decryptCipher(w)
+	out, err := s.decryptCipher(w)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	s.upsertWireCipher(w)
+	return out, nil
 }
 
 func (s *Session) PartialCipher(ctx context.Context, id, folderID string, favorite bool) (vault.Cipher, error) {
@@ -296,18 +387,35 @@ func (s *Session) PartialCipher(ctx context.Context, id, folderID string, favori
 	if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/partial", body, nil, &w); err != nil {
 		return vault.Cipher{}, err
 	}
-	return s.decryptCipher(w)
+	out, err := s.decryptCipher(w)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	s.upsertWireCipher(w)
+	return out, nil
 }
 
 func (s *Session) TrashCipher(ctx context.Context, id string, to bool) error {
 	if to {
-		return s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/delete", nil, nil, nil)
+		if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/delete", nil, nil, nil); err != nil {
+			return err
+		}
+		s.markWireCipherTrashed(id, true)
+		return nil
 	}
-	return s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/restore", nil, nil, nil)
+	if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/restore", nil, nil, nil); err != nil {
+		return err
+	}
+	s.markWireCipherTrashed(id, false)
+	return nil
 }
 
 func (s *Session) DeleteCipher(ctx context.Context, id string) error {
-	return s.API.do(ctx, "DELETE", s.API.ep.API+"/ciphers/"+id, nil, nil, nil)
+	if err := s.API.do(ctx, "DELETE", s.API.ep.API+"/ciphers/"+id, nil, nil, nil); err != nil {
+		return err
+	}
+	s.removeWireCipher(id)
+	return nil
 }
 
 func (s *Session) CreateFolder(ctx context.Context, name string) (vault.Folder, error) {
@@ -323,6 +431,7 @@ func (s *Session) CreateFolder(ctx context.Context, name string) (vault.Folder, 
 	if err != nil {
 		return vault.Folder{}, err
 	}
+	s.upsertWireFolder(w)
 	return vault.Folder{ID: w.ID, Name: decoded}, nil
 }
 
@@ -339,11 +448,16 @@ func (s *Session) UpdateFolder(ctx context.Context, id, name string) (vault.Fold
 	if err != nil {
 		return vault.Folder{}, err
 	}
+	s.upsertWireFolder(w)
 	return vault.Folder{ID: w.ID, Name: decoded}, nil
 }
 
 func (s *Session) DeleteFolder(ctx context.Context, id string) error {
-	return s.API.do(ctx, "DELETE", s.API.ep.API+"/folders/"+id, nil, nil, nil)
+	if err := s.API.do(ctx, "DELETE", s.API.ep.API+"/folders/"+id, nil, nil, nil); err != nil {
+		return err
+	}
+	s.removeWireFolder(id)
+	return nil
 }
 
 // UpdateProfile saves the account's display name: Vaultwarden keeps the

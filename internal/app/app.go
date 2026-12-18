@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"sync"
 	"sync/atomic"
+	"time"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 
@@ -116,13 +117,23 @@ type app struct {
 	remoteMu sync.Mutex
 
 	// loggingIn is true while the log-in or sign-up form waits on the
-	// server; authErr is the message under the form when it failed.
+	// server; unlocking is true while the unlock form derives keys and
+	// decrypts the local cache; authErr is the message under the form when
+	// it failed.
 	loggingIn *ui.Signal[bool]
+	unlocking *ui.Signal[bool]
 	authErr   *ui.Signal[string]
 	// online makes the auth forms log in on a server. It is set by main
 	// when the real app runs; the tests leave it off, on the seeded
 	// in-memory vault, so the views work without a network.
 	online bool
+
+	// store persists the account metadata, user-key-sealed tokens, and
+	// encrypted vault cache across restarts; nil in headless tests unless
+	// explicitly configured.
+	store        *persistStore
+	deviceID     string
+	lastSyncedAt time.Time
 
 	tray     *mygo.Tray
 	win      *mygo.Window
@@ -163,6 +174,7 @@ func newApp() *app {
 		syncStatus:    ui.NewSignal(""),
 		pushConnected: ui.NewSignal(false),
 		loggingIn:     ui.NewSignal(false),
+		unlocking:     ui.NewSignal(false),
 		authErr:       ui.NewSignal(""),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {

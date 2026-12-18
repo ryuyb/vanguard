@@ -47,6 +47,11 @@ func (a *app) toggle() {
 }
 
 func (a *app) ready() {
+	if a.store == nil {
+		a.store = newUserDataStore()
+	}
+	a.restorePersisted()
+
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		ID:             "main",
 		Icon:           trayIcon(),

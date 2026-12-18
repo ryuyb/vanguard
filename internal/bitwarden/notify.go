@@ -266,7 +266,10 @@ func (n *Notifier) run(ctx context.Context) {
 		})
 		cancel()
 		if err != nil {
-			if n.stopped {
+			n.mu.Lock()
+			stopped := n.stopped
+			n.mu.Unlock()
+			if stopped {
 				return
 			}
 			n.setState(false)
