@@ -1,0 +1,132 @@
+package launcher
+
+import (
+	"strings"
+
+	"vanguard/internal/vault"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// quickKind is a field the copy shortcuts take, named by what it is on the
+// item rather than by the field's label.
+type quickKind string
+
+const (
+	quickUsername quickKind = "username"
+	quickPassword quickKind = "password"
+	quickOTP      quickKind = "otp"
+)
+
+// quickKey is one of the copy shortcuts: the keys that take it, the field
+// they copy, and the words the footer says it by.
+type quickKey struct {
+	kind  quickKind
+	mods  ui.Modifiers
+	key   ui.Key
+	label string // the list page's footer: Username
+	note  string // the footer's flash: ✓ Copied username
+}
+
+// quickKeys are the copy shortcuts, in the order the footer names them:
+// Cmd+C copies the username, Cmd+Shift+C the password, Cmd+T the current
+// one-time code. They work on both pages: on the list they take the chosen
+// row's item, on the detail page the item shown.
+var quickKeys = [...]quickKey{
+	{quickUsername, ui.Cmd, ui.KeyC, "Username", "username"},
+	{quickPassword, ui.Cmd | ui.Shift, ui.KeyC, "Password", "password"},
+	{quickOTP, ui.Cmd, ui.KeyT, "TOTP", "one-time code"},
+}
+
+// quickFor is the quick shortcut of a field's kind, if one takes it.
+func quickFor(kind quickKind) (quickKey, bool) {
+	for _, q := range quickKeys {
+		if q.kind == kind {
+			return q, true
+		}
+	}
+	return quickKey{}, false
+}
+
+// quickTarget is the field shortcut q copies, with the item it belongs to
+// and the field's index: the item the detail page shows while it shows,
+// else the chosen row on the list. False when the item has no such field —
+// a card holds no password — or nothing is chosen.
+func (l *Launcher) quickTarget(q quickKind) (c vault.Cipher, idx int, f detailField, ok bool) {
+	if l.detailID.Get() != "" {
+		c = l.detail.Get()
+		for i, f := range detailFields(c) {
+			if f.quick == q && !f.noCopy {
+				return c, i, f, true
+			}
+		}
+		return vault.Cipher{}, 0, detailField{}, false
+	}
+	results := l.results.Get()
+	i := slicesIndexCipher(results, l.chosen.Get())
+	if i < 0 {
+		return vault.Cipher{}, 0, detailField{}, false
+	}
+	c = results[i]
+	for _, f := range detailFields(c) {
+		if f.quick == q && !f.noCopy {
+			return c, -1, f, true
+		}
+	}
+	return vault.Cipher{}, 0, detailField{}, false
+}
+
+// quickCopy copies the field shortcut q takes. On the detail page the mark
+// is that of the field's own row, so its copy button flashes its check;
+// on the list the mark is the shortcut's, and the footer says what was
+// copied.
+func (l *Launcher) quickCopy(q quickKind) {
+	c, idx, f, ok := l.quickTarget(q)
+	if !ok {
+		return
+	}
+	key := "quick:" + string(q)
+	if idx >= 0 {
+		key = detailKey(c.ID, idx)
+	}
+	l.copyToClipboard(fieldCopyText(f), key)
+}
+
+// listKey takes the copy shortcuts as the search field sees them, before
+// the field takes the key itself: Cmd+C copies the chosen item's username,
+// Cmd+Shift+C its password, Cmd+T its one-time code. Cmd+C with text
+// selected in the field is left to the field, which copies the selection,
+// as a text field does; that is the only key here the field would take.
+func (l *Launcher) listKey(k ui.TextKey) bool {
+	for _, q := range quickKeys {
+		if k.Key != q.key || k.Mods != q.mods {
+			continue
+		}
+		if q.kind == quickUsername {
+			if a, b := l.input.TextSelection(); a != b {
+				return false
+			}
+		}
+		l.quickCopy(q.kind)
+		return true
+	}
+	return false
+}
+
+// quickNote is the list footer's word on the copy just made — "✓ Copied
+// username" — or empty when none flashed, or the detail page shows, whose
+// footer says so itself.
+func (l *Launcher) quickNote() string {
+	if l.detailID.Get() != "" {
+		return ""
+	}
+	kind, ok := strings.CutPrefix(l.copied.Get(), "quick:")
+	if !ok {
+		return ""
+	}
+	q, ok := quickFor(quickKind(kind))
+	if !ok {
+		return ""
+	}
+	return "✓ Copied " + q.note
+}

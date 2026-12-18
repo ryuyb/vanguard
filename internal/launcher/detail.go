@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"vanguard/internal/crypto"
+	"vanguard/internal/kbd"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 
@@ -19,8 +20,6 @@ import (
 // The icons the detail page draws, the same shapes the main window uses,
 // each a stroke SVG in the current color.
 var (
-	copyIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`))
-
 	eyeIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`))
 
 	eyeOffIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.6 3.6M6.7 6.7A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 4.3-.9"/><path d="M2 2l20 20"/></svg>`))
@@ -28,8 +27,6 @@ var (
 	openIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/></svg>`))
 
 	chevronLeftIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>`))
-
-	checkIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`))
 )
 
 // The detail page's styles: the header over the fields, one card holding
@@ -121,6 +118,9 @@ type detailField struct {
 	noCopy bool
 	mono   bool
 	wrap   bool
+	// quick is the list's copy shortcut that copies this field, when one
+	// does: the username, the password or the one-time code.
+	quick quickKind
 	// extra is how many wrapped lines the value takes after the first.
 	extra int
 }
@@ -148,16 +148,16 @@ func detailFields(c vault.Cipher) []detailField {
 	case c.Login != nil:
 		l := c.Login
 		if l.Username != "" {
-			add(detailField{label: "username", value: l.Username, kind: fieldPlain})
+			add(detailField{label: "username", value: l.Username, kind: fieldPlain, quick: quickUsername})
 		}
 		if l.Password != "" {
-			add(detailField{label: "password", value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true})
+			add(detailField{label: "password", value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true, quick: quickPassword})
 		}
 		for _, p := range l.Passkeys {
 			add(detailField{label: "passkey", value: "Created " + p.CreatedAt.Format("Jan 2, 2006"), kind: fieldInfo, noCopy: true})
 		}
 		if l.TOTP != "" {
-			add(detailField{label: "otp", value: l.TOTP, kind: fieldOTP, mono: true})
+			add(detailField{label: "otp", value: l.TOTP, kind: fieldOTP, mono: true, quick: quickOTP})
 		}
 		for i, u := range l.URIs {
 			label := ""
@@ -548,9 +548,17 @@ func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Ele
 			}
 			ui.Text(l.fieldText(f, revealed, tick)).Style(fieldTextStyle(f))
 		})
-		if f.kind != fieldInfo {
+		// The keys that copy the field sit before its buttons: [⌘C] copies
+		// the username while the list is not showing, as the button does
+		// with the mouse.
+		if q, ok := quickFor(f.quick); ok && !f.noCopy {
+			ui.Row().Style(s.NoShrink(true), s.Opacity(0.85)).Children(func() {
+				kbd.Combo(q.mods, q.key)
+			})
+		}
+		if f.kind == fieldSecret || f.kind == fieldOpen {
 			ui.Row().Style(s.Align(s.Center), s.Gap(2), s.NoShrink(true)).Children(func() {
-				l.fieldActions(f, key, revealed)
+				l.fieldActions(f, revealed)
 			})
 		}
 	})
@@ -598,9 +606,9 @@ func fieldTextStyle(f detailField) s.Attr {
 	return detailValue
 }
 
-// fieldActions adds the buttons at the row's end: show/hide and copy for a
-// secret, open and copy for a website, copy for the rest.
-func (l *Launcher) fieldActions(f detailField, key string, revealed *ui.Signal[bool]) {
+// fieldActions adds the buttons at the row's end: show/hide for a secret,
+// open for a website. Copying is Enter on the chosen field, or its shortcut.
+func (l *Launcher) fieldActions(f detailField, revealed *ui.Signal[bool]) {
 	name := f.label
 	if name == "" {
 		name = "website"
@@ -608,14 +616,8 @@ func (l *Launcher) fieldActions(f detailField, key string, revealed *ui.Signal[b
 	switch f.kind {
 	case fieldSecret:
 		l.eyeAction(name, revealed)
-		l.copyAction(func() string { return f.copyValue() }, key, "Copy "+name)
 	case fieldOpen:
 		l.openAction(f.value)
-		l.copyAction(func() string { return f.value }, key, "Copy "+name)
-	case fieldOTP:
-		l.copyAction(func() string { return crypto.TOTPCode(f.value, time.Now()) }, key, "Copy one-time code")
-	case fieldPlain:
-		l.copyAction(func() string { return f.copyValue() }, key, "Copy "+name)
 	}
 }
 
@@ -637,23 +639,6 @@ func (l *Launcher) eyeAction(name string, revealed *ui.Signal[bool]) {
 	})
 }
 
-func (l *Launcher) copyAction(text func() string, key, label string) {
-	ui.Row().Style(detailBtn).Tooltip(label).Label(label).Role(ui.RoleButton).
-		OnClick(func() { l.copyToClipboard(text(), key) }).Children(func() {
-		ui.Icon(func() *ui.SVG {
-			if l.copied.Get() == key {
-				return checkIcon
-			}
-			return copyIcon
-		}).Style(s.Width(14), s.Height(14), s.TextColor(func() s.Color {
-			if l.copied.Get() == key {
-				return theme.Success
-			}
-			return theme.TextSecondary
-		}))
-	})
-}
-
 func (l *Launcher) openAction(uri string) {
 	ui.Row().Style(detailBtn).Tooltip("Open website").Label("Open website").Role(ui.RoleButton).
 		OnClick(func() { _ = mygo.Shell.OpenExternal(uri) }).Children(func() {
@@ -661,12 +646,13 @@ func (l *Launcher) openAction(uri string) {
 	})
 }
 
-// detailFooter says the keys the detail page takes — ↑↓ choose a field,
-// Enter copies the one chosen — or that a field was copied a moment ago.
+// detailFooter says the keys the detail page takes — ← back to the list,
+// ↑↓ choose a field, Enter copies the one chosen — or that a field was
+// copied a moment ago.
 func (l *Launcher) detailFooter() {
 	ui.Row().Style(footer).Children(func() {
-		ui.Text("← Back").Style(hint, s.Grow(1))
-		ui.Text("↑↓ Choose field").Style(hint)
+		kbd.HintKeys("Back", kbd.Binding{Key: ui.KeyLeft}, kbd.Binding{Key: ui.KeyEscape})
+		kbd.HintKeys("Choose field", kbd.Binding{Key: ui.KeyUp}, kbd.Binding{Key: ui.KeyDown})
 		ui.Text(func() string {
 			if l.copied.Get() != "" {
 				return "✓ Copied"
@@ -675,7 +661,7 @@ func (l *Launcher) detailFooter() {
 				return "↵ Copy " + label
 			}
 			return ""
-		}).Style(hint, s.TextColor(func() s.Color {
+		}).Style(hint, s.Grow(1), s.TextAlign(s.End), s.TextColor(func() s.Color {
 			if l.copied.Get() != "" {
 				return theme.Success
 			}

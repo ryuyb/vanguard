@@ -165,13 +165,15 @@ func TestDetailCopyAndReveal(t *testing.T) {
 		t.Errorf("the password is still shown after going back: %q", tt.Texts())
 	}
 
-	// The per-row copy button copies that row's value.
-	if err := tt.Click("Copy username"); err != nil {
-		t.Fatalf("Copy username: %v", err)
+	// The row has no copy button: Enter on the chosen field copies it,
+	// and the field's shortcut does too.
+	if err := tt.Click("Copy username"); err == nil {
+		t.Error("the detail row still has a copy button")
 	}
+	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if got := tt.Clipboard(); got != "ryuyb" {
-		t.Fatalf("Copy username copied %q", got)
+		t.Fatalf("Enter copied %q, want the username", got)
 	}
 }
 

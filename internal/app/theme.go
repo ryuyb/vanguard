@@ -109,12 +109,6 @@ var (
 	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
 	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 	globalHint       = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
-	keycap           = s.Of(
-		s.FontSize(10), s.Font("SF Mono"), s.TextColor(cTextMuted), s.Padding(1, 5), s.Radius(4),
-		s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cInputBorder),
-		s.NoShrink(true),
-	)
-
 	userChip = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true),
 		s.Padding(3, 9, 3, 4), s.Radius(99),

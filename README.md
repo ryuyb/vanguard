@@ -170,6 +170,9 @@ unlocked; otherwise it says to unlock it.
 | ← | Back to the list from the details |
 | ↑ ↓ | On the details, choose a field (wrapping around the ends) |
 | Esc | Clear the query, then hide (on the details, back to the list) |
+| ⌘C | Copy the chosen login's username (on the details, the item shown); with text selected in the search field, copies the selection |
+| ⇧⌘C | Copy the password |
+| ⌘T | Copy the current one-time code |
 
 Choosing an item clears whatever filter would hide it and selects it, and
 shows the main window from the menu bar.
@@ -179,8 +182,11 @@ does: a header with the back button, the type's icon tile, the name and its
 type and folder, then one card of the item's fields in the main window's
 order, and a footer. ↑ ↓ choose a field, tinted with the accent and scrolled into
 view; the page opens on its first field, as the list opens on its first
-row, and Enter copies the chosen one. Each field also copies on its button
-(secrets reveal with the eye, websites open in the browser), and the
+row, and Enter copies the chosen one. The fields the copy shortcuts take —
+username, password and one-time code — show their keys at the row's end, and
+the shortcuts work on that page too; the footer names the keys that leave it
+(← or Esc, Back) beside ↑↓ (Choose field) and the copy of the chosen field.
+Secrets reveal with the eye and websites open in the browser, and the
 footer's `↵ Copy …` names the field chosen. Secrets show masked
 until revealed, and go back to masked when the page closes, the panel
 hides, or the item goes; ← or Esc returns to the list with its query and

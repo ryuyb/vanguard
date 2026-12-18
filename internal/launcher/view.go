@@ -1,7 +1,7 @@
 package launcher
 
 import (
-	"vanguard/internal/keys"
+	"vanguard/internal/kbd"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 
@@ -134,6 +134,13 @@ func (l *Launcher) bindKeys() {
 	ui.Shortcut(0, ui.KeyDown, onList(func() { l.move(1) }))
 	ui.Shortcut(0, ui.KeyUp, onList(func() { l.move(-1) }))
 	ui.Shortcut(0, ui.KeyEnter, onList(l.open))
+	// The copy shortcuts work on both pages: on the list they take the
+	// chosen row's item, on the detail page the item shown. The search
+	// field takes Cmd+C first, in listKey, when it has the focus.
+	for _, q := range quickKeys {
+		q := q
+		ui.Shortcut(q.mods, q.key, func() { l.quickCopy(q.kind) })
+	}
 	ui.Shortcut(ui.Cmd, ui.KeyQ, mygo.App.Quit)
 }
 
@@ -149,10 +156,9 @@ func (l *Launcher) searchRow() {
 					l.enterDetail()
 					return true
 				}
-				return false
-			}).
-			AutoFocus().
-			Label("Search vault").Style(input)
+				return l.listKey(k)
+			})
+		l.input.AutoFocus().Label("Search vault").Style(input)
 	})
 }
 
@@ -195,11 +201,24 @@ func (l *Launcher) note() {
 	}).Style(empty)
 }
 
-// footer says the keys the panel takes.
+// footer says the keys the list page takes: the copy shortcuts, what → ends
+// at, and the word on the field just copied for a moment.
 func (l *Launcher) footer() {
 	ui.Row().Style(footer).Children(func() {
-		ui.Text(keys.Keys(Shortcut)+" to show or hide").Style(hint, s.Grow(1))
-		ui.Text("↑↓ Choose   → Details   ↵ Open   esc Clear").Style(hint)
+		for _, q := range quickKeys {
+			q := q
+			// Only the shortcuts the chosen item has are named: a card
+			// has no password to copy, so says nothing of Cmd+Shift+C.
+			ui.Show(func() bool {
+				_, _, _, ok := l.quickTarget(q.kind)
+				return ok
+			}, func() {
+				kbd.Hint(q.mods, q.key, q.label)
+			})
+		}
+		kbd.Hint(0, ui.KeyRight, "Details")
+		ui.Text(func() string { return l.quickNote() }).
+			Style(hint, s.Grow(1), s.TextAlign(s.End), s.TextColor(theme.Success))
 	})
 }
 

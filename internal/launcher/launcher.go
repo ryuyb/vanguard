@@ -17,7 +17,7 @@ import (
 // in store.go.
 type Launcher struct {
 	win   *mygo.Window
-	input ui.Element
+	input *ui.TextInputElement
 
 	vault   *ui.Signal[vault.Vault]
 	enabled func() bool

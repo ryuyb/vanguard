@@ -1,6 +1,7 @@
 package app
 
 import (
+	"vanguard/internal/kbd"
 	"vanguard/internal/keys"
 	"vanguard/internal/vault"
 
@@ -19,7 +20,7 @@ func (a *app) globalField() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
 				ui.Text("Search all items").Style(globalHint)
-				ui.Text(keys.Keys("CmdOrCtrl+K")).Style(keycap)
+				kbd.Key(keys.Keys("CmdOrCtrl+K"))
 			})
 		})
 		ui.Show(a.globalOpen.Get, func() {
