@@ -15,7 +15,7 @@ import (
 // and a click chooses any. It sits centered on the bar with a measure of
 // its own, rather than spanning it.
 func (a *app) globalField() {
-	anchor := ui.Box().Style(s.Width(s.Fill), s.MaxWidth(440)).Children(func() {
+	anchor := ui.Box().Style(s.Width(s.Fill), s.MaxWidth(440), s.Align(s.Center)).Children(func() {
 		ui.Show(func() bool { return !a.globalOpen.Get() }, func() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
@@ -51,7 +51,7 @@ func (a *app) globalField() {
 				Label("Search all items").
 				AutoFocus().
 				Style(globalFieldOpen).Children(func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top(0), s.Bottom(0), s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 					ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccent))
 				})
 			})
@@ -79,7 +79,7 @@ func (a *app) globalField() {
 // globalPanel is the panel under the search field: the ciphers the query
 // found, each a row that chooses it.
 func (a *app) globalPanel(panel ui.Element) {
-	panel.Style(s.Padding(5), s.Width(s.Fill))
+	panel.Style(s.Padding(5), s.Width(s.Fill), globalPanelAnim)
 	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
 		ui.Text("Type to search names, usernames, websites, and notes.").Style(globalEmpty)
 	})

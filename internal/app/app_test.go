@@ -347,3 +347,73 @@ func TestTopBarClearOfWindowControls(t *testing.T) {
 		}
 	}
 }
+
+// Categories live in the middle column's dropdown beside the collapsible search
+// icon (not in the sidebar), and clicking the search icon expands the filter
+// input while Escape collapses it again.
+func TestMiddleToolbarSearchAndCategoryDropdown(t *testing.T) {
+	a := openVault()
+	tt := ui.NewTester(a.view, 1080, 680)
+	tt.Frame()
+
+	if tt.HasText("CATEGORIES") {
+		t.Fatalf("CATEGORIES section still appears in the sidebar: %q", tt.Texts())
+	}
+	if a.listSearchOpen.Peek() {
+		t.Fatal("list search started expanded")
+	}
+
+	// Clicking the search icon expands the scoped filter input.
+	if err := tt.Click("Filter items"); err != nil {
+		t.Fatalf("click Filter items: %v", err)
+	}
+	tt.Frame()
+	if !a.listSearchOpen.Peek() {
+		t.Fatal("list search did not expand after clicking icon")
+	}
+	tt.Type("cloud")
+	tt.Frame()
+	if got := len(a.shown.Peek()); got != 1 || a.shown.Peek()[0].Name != "Cloudflare" {
+		t.Fatalf("filtered items = %+v, want Cloudflare", a.shown.Peek())
+	}
+
+	// Pressing Escape clears the query and collapses back to the icon button.
+	tt.Key(0, ui.KeyEscape)
+	tt.Frame()
+	if a.query.Peek() != "" || a.listSearchOpen.Peek() {
+		t.Fatalf("after Escape: query=%q open=%v, want empty+closed", a.query.Peek(), a.listSearchOpen.Peek())
+	}
+
+	// Category dropdown sits beside the search control and filters by type.
+	if err := tt.Click("Filter by category"); err != nil {
+		t.Fatalf("click Filter by category: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("Logins"); err != nil {
+		t.Fatalf("click Logins in category dropdown: %v", err)
+	}
+	tt.Frame()
+	if a.kind.Peek() != vault.TypeLogin {
+		t.Fatalf("kind = %v, want TypeLogin", a.kind.Peek())
+	}
+	if a.categoryMenuOpen.Peek() {
+		t.Fatal("category dropdown stayed open after selection")
+	}
+	for _, c := range a.shown.Peek() {
+		if c.Type != vault.TypeLogin {
+			t.Errorf("non-login item %q shown under Logins filter", c.Name)
+		}
+	}
+
+	if err := tt.Click("Filter by category"); err != nil {
+		t.Fatalf("reopen Filter by category: %v", err)
+	}
+	tt.Frame()
+	if err := tt.Click("All categories"); err != nil {
+		t.Fatalf("click All categories: %v", err)
+	}
+	tt.Frame()
+	if a.kind.Peek() != 0 {
+		t.Fatalf("kind = %v after All categories, want 0", a.kind.Peek())
+	}
+}

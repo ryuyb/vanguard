@@ -84,6 +84,8 @@ func (a *app) resetVaultView() {
 	a.folder.Set("")
 	a.kind.Set(vault.CipherType(0))
 	a.query.Set("")
+	a.listSearchOpen.Set(false)
+	a.categoryMenuOpen.Set(false)
 	a.selected.Set("")
 	a.globalQuery.Set("")
 	a.globalOpen.Set(false)
@@ -104,6 +106,8 @@ func (a *app) lock() {
 		return
 	}
 	a.stopPush()
+	a.listSearchOpen.Set(false)
+	a.categoryMenuOpen.Set(false)
 	a.globalOpen.Set(false)
 	a.userMenuOpen.Set(false)
 	a.newOpen.Set(false)
@@ -201,7 +205,11 @@ var (
 		s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center),
 		s.Padding(0, 28, 36, 28),
 	)
-	authWrap = s.Of(s.Width(s.Fill), s.MaxWidth(356), s.Gap(22), s.Align(s.Center))
+	authWrap = s.Of(
+		s.Width(s.Fill), s.MaxWidth(356), s.Gap(22), s.Align(s.Center),
+		s.Enter(s.Opacity(0), s.Y(8)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 170 * time.Millisecond}, Opacity: true, Pose: true}),
+	)
 
 	authMark = s.Of(
 		s.Width(48), s.Height(48), s.Radius(14),
@@ -241,6 +249,7 @@ var (
 		s.Width(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
 		s.TextColor(cTextMuted),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	authSubmit = s.Of(
 		s.Width(s.Fill), s.Height(42), s.Radius(10),
@@ -248,6 +257,7 @@ var (
 		s.Background(cAccent), s.TextColor(cAccentText),
 		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.22)}),
 		s.Hover(s.Background(cAccentHover)),
+		uiColorFast,
 	)
 	authAlt   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5))
 	authMuted = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted))
@@ -375,12 +385,16 @@ func (a *app) passwordField(label string, value *ui.Signal[string], placeholder 
 func (a *app) strengthMeter(pw *ui.Signal[string]) {
 	ui.Show(func() bool { return pw.Get() != "" }, func() {
 		score := func() int { return passwordScore(pw.Get()) }
-		ui.Column().Style(s.Gap(5), s.Padding(0, 1, 0, 0)).Children(func() {
+		ui.Column().Style(
+			s.Gap(5), s.Padding(0, 1, 0, 0),
+			s.Enter(s.Opacity(0), s.Y(-3)),
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Opacity: true, Pose: true}),
+		).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Gap(4)).Children(func() {
 				for i := 0; i < 4; i++ {
 					i := i
 					ui.Box().Style(s.Dynamic(func() s.Attr {
-						base := s.Of(s.Height(4), s.Grow(1), s.Basis(0), s.Radius(2))
+						base := s.Of(s.Height(4), s.Grow(1), s.Basis(0), s.Radius(2), uiColorFast)
 						if i <= score() {
 							return s.Of(base, s.Background(passwordScoreColor(score())))
 						}
@@ -391,7 +405,7 @@ func (a *app) strengthMeter(pw *ui.Signal[string]) {
 			ui.Text(func() string {
 				return "Strength: " + passwordScoreLabel(score())
 			}).Style(s.Dynamic(func() s.Attr {
-				return s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(passwordScoreColor(score())))
+				return s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(passwordScoreColor(score())), uiColorFast)
 			}))
 		})
 	})
@@ -623,6 +637,8 @@ func (a *app) authErrorLine() {
 	ui.Show(func() bool { return a.authErr.Get() != "" }, func() {
 		ui.Text(func() string { return a.authErr.Get() }).Style(
 			s.FontSize(12), s.TextColor(s.Palette.Danger), s.LineHeight(1.4),
+			s.Enter(s.Opacity(0), s.Y(-3)),
+			uiFadeFast,
 		)
 	})
 }

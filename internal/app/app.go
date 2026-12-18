@@ -51,8 +51,10 @@ type app struct {
 
 	// query filters within the list; globalQuery looks through the whole
 	// vault, whatever the filter is.
-	query       *ui.Signal[string]
-	globalQuery *ui.Signal[string]
+	query            *ui.Signal[string]
+	listSearchOpen   *ui.Signal[bool]
+	categoryMenuOpen *ui.Signal[bool]
+	globalQuery      *ui.Signal[string]
 	// globalOpen shows the global search as the field in place of the
 	// button that opens it; globalResults are the ciphers it found, shown
 	// in a panel under the field, globalCursor the one ↑ and ↓ chose.
@@ -176,9 +178,11 @@ func newApp() *app {
 		screen:   ui.NewSignal(screenLogin),
 		scope:    ui.NewSignal(vault.ScopeAll),
 		folder:   ui.NewSignal(""),
-		kind:     ui.NewSignal[vault.CipherType](0),
-		query:    ui.NewSignal(""),
-		selected: ui.NewSignal(""),
+		kind:             ui.NewSignal[vault.CipherType](0),
+		query:            ui.NewSignal(""),
+		listSearchOpen:   ui.NewSignal(false),
+		categoryMenuOpen: ui.NewSignal(false),
+		selected:         ui.NewSignal(""),
 
 		globalQuery:  ui.NewSignal(""),
 		globalOpen:   ui.NewSignal(false),

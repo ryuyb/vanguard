@@ -1,10 +1,18 @@
 package app
 
 import (
+	"time"
+
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+type (
+	globalSearchMatch struct{}
+	listSearchMatch   struct{}
 )
 
 // Apple Atelier design tokens aliased from internal/theme so the main window
@@ -64,31 +72,82 @@ var (
 		s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextSecondary),
 		s.LetterSpacing(0.15), s.SingleLine(true),
 	)
+	uiColorFast = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 110 * time.Millisecond}, Colors: true})
+	uiFadeFast  = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 120 * time.Millisecond}, Colors: true, Opacity: true})
+	popoverAnim = s.Of(
+		s.Enter(s.Opacity(0), s.Y(-6), s.Scale(0.97)),
+		s.Exit(s.Opacity(0), s.Y(-4), s.Scale(0.98)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Snappy,
+			Opacity:      true,
+			Pose:         true,
+			ExitDuration: 110 * time.Millisecond,
+		}),
+	)
+	dialogAnim = s.Of(
+		s.Enter(s.Opacity(0), s.Y(6), s.Scale(0.96)),
+		s.Exit(s.Opacity(0), s.Y(4), s.Scale(0.97)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Snappy,
+			Opacity:      true,
+			Pose:         true,
+			ExitDuration: 110 * time.Millisecond,
+		}),
+	)
+	detailEnter = s.Of(
+		s.Width(s.Fill), s.Height(s.Fill),
+		s.Enter(s.Opacity(0), s.Y(5)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 140 * time.Millisecond}, Opacity: true, Pose: true}),
+	)
+
 	topNewButton = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
 		s.Height(28), s.Padding(0, 11), s.Radius(7),
 		s.Background(cAccent), s.TextColor(cAccentText),
 		s.Hover(s.Background(cAccentHover)),
+		uiColorFast,
 	)
 	topNewLabel = s.Of(
 		s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cAccentText), s.SingleLine(true),
 	)
 
-	// Global search pill in the top bar: elevated white surface with micro-shadow
-	// so it reads distinctly as vault-wide command search vs the middle column's
-	// recessed scoped filter.
+	// Global search pill in the top bar: smoothly morphs from a calm centered
+	// resting pill to an expanded full-width command input with a soft focus halo.
+	globalSearchAnim = ui.Animate(&ui.Transition{
+		Animation: ui.Snappy,
+		Match:     globalSearchMatch{},
+		Fly:       true,
+		Colors:    true,
+		Radius:    true,
+		Shadow:    true,
+		Opacity:   true,
+		Size:      true,
+	})
+	globalPanelAnim = s.Of(
+		s.Enter(s.Opacity(0), s.Y(-6), s.Scale(0.98)),
+		s.Exit(s.Opacity(0), s.Y(-4), s.Scale(0.98)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Snappy,
+			Opacity:      true,
+			Pose:         true,
+			ExitDuration: 120 * time.Millisecond,
+		}),
+	)
 	globalSearch = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(false),
-		s.Height(30), s.Padding(0, 10), s.Radius(8),
+		s.Width(s.Fill), s.MaxWidth(320), s.Height(30), s.Padding(0, 10), s.Radius(8),
 		s.Background(cCardBg),
 		s.BorderWidth(1), s.BorderColor(cInputBorder),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
 		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.55))),
+		globalSearchAnim,
 	)
 	globalFieldOpen = s.Of(
-		s.Width(s.Fill), s.Height(30), s.FontSize(12.5), s.Radius(8),
+		s.Width(s.Fill), s.MaxWidth(440), s.Height(30), s.FontSize(12.5), s.Radius(8),
 		s.PaddingLeft(30), s.Background(cCardBg),
 		s.BorderWidth(1), s.BorderColor(cInputBorderFocus),
+		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.12)}),
+		globalSearchAnim,
 	)
 	globalEmpty = s.Of(
 		s.FontSize(12), s.TextColor(cTextMuted), s.Padding(10, 12),
@@ -100,11 +159,13 @@ var (
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
 		s.Padding(6, 9), s.Radius(7), s.SingleLine(true),
 		s.Hover(s.Background(cHoverBg)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 110 * time.Millisecond}, Colors: true}),
 	)
 	globalResultOn = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
 		s.Padding(6, 9), s.Radius(7), s.SingleLine(true),
 		s.Background(cListActiveBg),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 110 * time.Millisecond}, Colors: true}),
 	)
 	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
 	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
@@ -113,6 +174,7 @@ var (
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true),
 		s.Padding(3, 9, 3, 4), s.Radius(99),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	userName = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
 
@@ -134,11 +196,13 @@ var (
 		s.Width(22), s.Height(22), s.Align(s.Center), s.Justify(s.Center),
 		s.Radius(6), s.TextColor(cTextMuted),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	railItem = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
 		s.Height(30), s.Padding(0, 10), s.Margin(1, 8), s.Radius(8),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	// Calm macOS-native selection capsule instead of glaring solid accent fill.
 	railItemOn = s.Of(
@@ -159,33 +223,80 @@ var (
 
 	column = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Background(cListBg))
 
-	listHeaderWrap = s.Of(
-		s.Padding(12, 12, 10, 12), s.Gap(8),
+	listToolbar = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+		s.Padding(8, 10), s.Height(46), s.NoShrink(true),
 		s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
 	)
-	listHeadRow = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(6),
-	)
-	listTitle = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
-	listCountPill = s.Of(
-		s.FontSize(10.5), s.Font("SF Mono"), s.TextColor(cTextMuted), s.SingleLine(true),
-		s.Padding(1, 6), s.Radius(99), s.Background(cInputBg),
-	)
-	activeTypePill = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true),
-		s.Padding(2, 6, 2, 8), s.Radius(99),
-		s.Background(cAccentSoft), s.TextColor(cAccent),
-		s.Hover(s.Background(cAccent.Alpha(0.18))),
-	)
-	activeTypeLabel = s.Of(
-		s.FontSize(10.5), s.FontWeight(s.Medium), s.TextColor(cAccent), s.SingleLine(true),
-	)
-	// Recessed scoped filter field: clearly subordinate to the top global search.
-	searchField = s.Of(
-		s.Height(29), s.FontSize(12.5), s.Radius(8),
+	listSearchAnim = ui.Animate(&ui.Transition{
+		Animation: ui.Snappy,
+		Match:     listSearchMatch{},
+		Fly:       true,
+		Colors:    true,
+		Radius:    true,
+		Shadow:    true,
+		Opacity:   true,
+		Size:      true,
+	})
+	listSearchBtn = s.Of(
+		s.Width(30), s.Height(30), s.Radius(8), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
 		s.Background(cInputBg), s.BorderWidth(1), s.BorderColor(s.Transparent),
-		s.Hover(s.BorderColor(cInputBorder)),
-		s.Focused(s.BorderColor(cInputBorderFocus), s.Background(cCardBg)),
+		s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.BorderColor(cInputBorder), s.TextColor(cTextPrimary)),
+		listSearchAnim,
+	)
+	listSearchWrap = s.Of(
+		s.Width(s.Fill), s.Height(30), s.Radius(8),
+		listSearchAnim,
+	)
+	listSearchField = s.Of(
+		s.Width(s.Fill), s.Height(30), s.FontSize(12.5), s.Radius(8),
+		s.PaddingLeft(28), s.PaddingRight(26),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cInputBorderFocus),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 4, Color: cAccent.Alpha(0.10)}),
+	)
+	listSearchClose = s.Of(
+		s.Position(s.Absolute), s.Right(4), s.Top(4), s.Bottom(4),
+		s.Width(22), s.Radius(5), s.Align(s.Center), s.Justify(s.Center),
+		s.TextColor(cTextMuted),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	catTrigger = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
+		s.Height(30), s.Padding(0, 8, 0, 9), s.Radius(8),
+		s.Background(cInputBg), s.BorderWidth(1), s.BorderColor(s.Transparent),
+		s.TextColor(cTextSecondary),
+		s.Hover(s.Background(cHoverBg), s.BorderColor(cInputBorder), s.TextColor(cTextPrimary)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 120 * time.Millisecond}, Colors: true}),
+	)
+	catTriggerOn = s.Of(
+		catTrigger,
+		s.Background(cAccentSoft), s.BorderColor(cAccent.Alpha(0.24)), s.TextColor(cAccent),
+		s.Hover(s.Background(cAccent.Alpha(0.18)), s.BorderColor(cAccent.Alpha(0.32)), s.TextColor(cAccent)),
+	)
+	catTriggerLabel = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.SingleLine(true))
+	catPanel        = s.Of(
+		s.Width(196), s.Padding(5), s.Gap(1),
+		s.Enter(s.Opacity(0), s.Y(-6), s.Scale(0.97)),
+		s.Exit(s.Opacity(0), s.Y(-4), s.Scale(0.98)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Snappy,
+			Opacity:      true,
+			Pose:         true,
+			ExitDuration: 110 * time.Millisecond,
+		}),
+	)
+	catItem = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+		s.Height(30), s.Padding(0, 9), s.Radius(7), s.Width(s.Fill),
+		s.FontSize(12.5), s.TextColor(cTextSecondary),
+		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+	)
+	catItemOn = s.Of(
+		catItem,
+		s.Background(cListActiveBg), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary),
+		s.Hover(s.Background(cListActiveBg), s.TextColor(cTextPrimary)),
 	)
 
 	rowBase = s.Of(
@@ -193,18 +304,21 @@ var (
 		s.Padding(8, 10), s.Radius(8),
 		s.BorderWidth(1), s.BorderColor(s.Transparent),
 		s.Hover(s.Background(cHoverBg.Alpha(0.65))),
+		uiColorFast,
 	)
 	rowOn = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
 		s.Padding(8, 10), s.Radius(8),
 		s.Background(cListActiveBg),
 		s.BorderWidth(1), s.BorderColor(cListActiveBorder),
+		uiColorFast,
 	)
 	rowName = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
 	rowSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 	rowStar = s.Of(
 		s.Width(22), s.Height(22), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.Radius(5), s.Hover(s.Background(cPressedBg)),
+		uiFadeFast,
 	)
 	rowStarIdle = s.Of(rowStar, s.Opacity(0), s.GroupHover(s.Opacity(1)))
 
@@ -265,11 +379,13 @@ var (
 	rowPrimaryHit = s.Of(
 		rowPrimaryStatic,
 		s.Hover(s.Background(cAccent.Alpha(0.08))),
+		uiColorFast,
 	)
 	rowPrimaryFlash = s.Of(
 		rowPrimaryStatic,
 		s.Background(cAccent.Alpha(0.20)),
 		s.Hover(s.Background(cAccent.Alpha(0.20))),
+		uiColorFast,
 	)
 	rowContentCol = s.Of(
 		s.Grow(1), s.Basis(0), s.Justify(s.Center), s.Gap(2),
@@ -279,6 +395,7 @@ var (
 	rowAdornAbs = s.Of(
 		s.Position(s.Absolute), s.Right(16), s.Top(0), s.Bottom(0),
 		s.Direction(s.Horizontal), s.Align(s.Center), s.NoShrink(true),
+		uiFadeFast,
 	)
 	rowAdornAbsHover = s.Of(rowAdornAbs, s.GroupHover(s.Opacity(0)))
 
@@ -288,6 +405,7 @@ var (
 		s.MinWidth(60), s.Padding(0, 12), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cAccent),
 		s.Opacity(0), s.GroupHover(s.Opacity(1)),
+		uiFadeFast,
 	)
 	rowCueCapFlash = s.Of(
 		rowCueCap,
@@ -304,6 +422,7 @@ var (
 		s.GroupHover(s.Opacity(1), s.BorderColor(cDivider)),
 		s.FocusVisible(s.Opacity(1), s.BorderColor(cDivider)),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiFadeFast,
 	)
 
 	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cTextMuted), s.SingleLine(true))
@@ -320,6 +439,7 @@ var (
 		s.Background(cCardBg),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	heroIconButton = s.Of(
 		s.Width(30), s.Height(30), s.Align(s.Center), s.Justify(s.Center),
@@ -328,6 +448,7 @@ var (
 		s.Background(cCardBg),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	favButton   = heroIconButton
 	favButtonOn = s.Of(
@@ -351,7 +472,7 @@ var (
 
 	/* the user's menu */
 
-	menuPanel = s.Of(s.Width(246), s.Padding(5))
+	menuPanel = s.Of(s.Width(246), s.Padding(5), popoverAnim)
 	menuHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(10, 10, 11, 10))
 	menuName  = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
 	menuEmail = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
@@ -359,6 +480,7 @@ var (
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
 		s.Padding(6, 10), s.Radius(7), s.FontSize(12.5), s.TextColor(cTextPrimary),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	menuKey    = s.Of(s.FontSize(10), s.TextColor(cTextMuted), s.Font("SF Mono"))
 	menuDanger = s.Of(menuItem, s.TextColor(cDanger))

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"time"
+
 	"vanguard/internal/keys"
 
 	s "github.com/egoist/mygo/style"
@@ -14,9 +16,18 @@ func (a *app) userChip() {
 	chip := ui.Row().Style(userChip).OnClick(func() { open.Set(!open.Peek()) }).Children(func() {
 		ui.Avatar(a.user.Name, nil).Style(s.Width(22), s.Height(22))
 		ui.Text(a.user.Name).Style(userName)
-		ui.Icon(chevronSVG).Style(s.Width(10), s.Height(10), s.TextColor(cTextMuted))
+		ui.Icon(chevronSVG).Style(
+			s.Width(10), s.Height(10), s.TextColor(cTextMuted),
+			s.Rotate(func() float32 {
+				if open.Get() {
+					return 180
+				}
+				return 0
+			}),
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Pose: true}),
+		)
 	})
-	ui.Popover(chip, open, a.userMenu, ui.Placement{Side: ui.SideBottom, Align: s.End})
+	ui.Popover(chip, open, a.userMenu, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6})
 }
 
 // userMenu is the panel under the chip.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"vanguard/internal/kbd"
@@ -13,6 +14,8 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
+
+type prefsThemePillMatch struct{}
 
 type prefsTab int
 
@@ -45,6 +48,7 @@ var (
 		s.Padding(8, 10), s.Radius(8), s.Width(s.Fill),
 		s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextSecondary),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	prefsNavItemOn = s.Of(
 		prefsNavItem,
@@ -85,12 +89,18 @@ var (
 		s.Width(148), s.Height(30), s.Radius(7), s.FontSize(12.5), s.NoShrink(true),
 		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
 	)
+	prefsTabEnter = s.Of(
+		s.Width(s.Fill), s.Gap(18),
+		s.Enter(s.Opacity(0), s.Y(5)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 140 * time.Millisecond}, Opacity: true, Pose: true}),
+	)
 	prefsBtn = s.Of(
 		s.Height(30), s.Padding(0, 12), s.Radius(7), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary),
 		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	prefsDangerBtn = s.Of(
 		prefsBtn,
@@ -109,12 +119,18 @@ var (
 		s.Align(s.Center), s.Justify(s.Center),
 		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary),
 		s.Hover(s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	prefsSegOptOn = s.Of(
 		prefsSegOpt,
-		s.Background(cCardBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+		s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+	)
+	prefsSegPill = s.Of(
+		s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+		s.Radius(6), s.Background(cCardBg),
 		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.08)}),
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsThemePillMatch{}}),
 	)
 
 	// Interactive shortcut key recorder pill.
@@ -123,6 +139,7 @@ var (
 		s.MinWidth(148), s.Height(32), s.Padding(0, 12), s.Radius(8), s.NoShrink(true),
 		s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
 		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.55))),
+		uiColorFast,
 	)
 	prefsRecorderOn = s.Of(
 		prefsRecorder,
@@ -207,18 +224,20 @@ func (a *app) prefsView() {
 			ui.ScrollView().Style(prefsScroll).Children(func() {
 				ui.Column().Style(prefsBody).Children(func() {
 					ui.DynamicOn(tab.Get, func(cur prefsTab) {
-						switch cur {
-						case prefsSecurity:
-							a.prefsSecurityTab()
-						case prefsQuickAccess:
-							a.prefsQuickAccessTab(recording, shortcutErr, shortcutSaved, recentCleared, stopRecording)
-						case prefsAccount:
-							a.prefsAccountTab(cacheCleared)
-						case prefsAbout:
-							a.prefsAboutTab(aboutCopied)
-						default:
-							a.prefsGeneralTab()
-						}
+						ui.Column().Style(prefsTabEnter).Children(func() {
+							switch cur {
+							case prefsSecurity:
+								a.prefsSecurityTab()
+							case prefsQuickAccess:
+								a.prefsQuickAccessTab(recording, shortcutErr, shortcutSaved, recentCleared, stopRecording)
+							case prefsAccount:
+								a.prefsAccountTab(cacheCleared)
+							case prefsAbout:
+								a.prefsAboutTab(aboutCopied)
+							default:
+								a.prefsGeneralTab()
+							}
+						})
 					})
 				})
 			})
@@ -292,7 +311,12 @@ func (a *app) prefsGeneralTab() {
 						return prefsSegOpt
 					})).Role(ui.RoleButton).Label(opt.label).Focusable().
 						OnClick(func() { a.setThemePreference(opt.val) }).
-						Children(func() { ui.Text(opt.label) })
+						Children(func() {
+							ui.Show(func() bool { return a.prefTheme.Get() == opt.val }, func() {
+								ui.Box().Style(prefsSegPill)
+							})
+							ui.Text(opt.label)
+						})
 				}
 			})
 		})

@@ -42,7 +42,7 @@ func (a *app) detailPane() {
 // detailView is one cipher: its hero, elevated field cards, and quiet footer
 // timestamps.
 func (a *app) detailView(c vault.Cipher) {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+	ui.Column().Style(detailEnter).Children(func() {
 		a.hero(c)
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {

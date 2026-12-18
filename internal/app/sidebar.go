@@ -3,17 +3,16 @@ package app
 import (
 	"fmt"
 	"strings"
+	"time"
 
-	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// rail is the first column: the vault's sections, item categories, and folder
-// tree. Scope, folder, and category compose cleanly: choosing Work and Logins
-// narrows the middle column to Work's logins.
+// rail is the first column: the vault's sections and folder tree. Scope,
+// folder, and the middle column's category dropdown compose independently.
 func (a *app) rail() {
 	ui.Column().Style(rail).Children(func() {
 		ui.Row().Style(railSectionRow, s.PaddingTop(8)).Children(func() {
@@ -21,22 +20,6 @@ func (a *app) rail() {
 		})
 		a.railEntry(vault.ScopeAll, "All items")
 		a.railEntry(vault.ScopeFavorites, "Favorites")
-
-		ui.Row().Style(railSectionRow).Children(func() {
-			ui.Text("CATEGORIES").Style(railSectionText)
-		})
-		for _, item := range []struct {
-			kind  vault.CipherType
-			label string
-		}{
-			{vault.TypeLogin, "Logins"},
-			{vault.TypeCard, "Cards"},
-			{vault.TypeNote, "Secure notes"},
-			{vault.TypeIdentity, "Identities"},
-			{vault.TypeSSHKey, "SSH keys"},
-		} {
-			a.railCategory(item.kind, item.label)
-		}
 
 		// The Folders section shows even while it is empty, so a new
 		// vault can make its first one.
@@ -70,9 +53,6 @@ func (a *app) railButton(label string, icon *ui.SVG, do func()) {
 // ciphers it holds with the type filter's choice.
 func (a *app) railEntry(sc vault.Scope, label string) {
 	chosen := func() bool {
-		if sc == vault.ScopeAll {
-			return a.scope.Get() == sc && a.folder.Get() == "" && a.kind.Get() == 0
-		}
 		return a.scope.Get() == sc && a.folder.Get() == ""
 	}
 	ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -83,9 +63,6 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	})).OnClick(func() {
 		a.scope.Set(sc)
 		a.folder.Set("")
-		if sc == vault.ScopeAll || sc == vault.ScopeTrash {
-			a.kind.Set(0)
-		}
 		a.selected.Set("")
 	}).Children(func() {
 		ui.Icon(scopeIcon(sc)).Style(s.Dynamic(func() s.Attr {
@@ -106,55 +83,6 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 			ui.Text(func() string {
 				return fmt.Sprint(a.vault.Get().Count(vault.Filter{Scope: sc, Type: a.kind.Get()}))
 			}).Style(s.Dynamic(func() s.Attr {
-				if chosen() {
-					return railCountOn
-				}
-				return railCount
-			}))
-		})
-	})
-}
-
-// railCategory toggles a cipher type filter in the rail without disturbing
-// the chosen folder or scope.
-func (a *app) railCategory(t vault.CipherType, label string) {
-	chosen := func() bool {
-		return a.kind.Get() == t
-	}
-	count := func() int {
-		return a.vault.Get().Count(vault.Filter{
-			Scope:  a.scope.Get(),
-			Folder: a.folder.Get(),
-			Type:   t,
-		})
-	}
-	ui.Row().Style(s.Dynamic(func() s.Attr {
-		if chosen() {
-			return railItemOn
-		}
-		return railItem
-	})).Role(ui.RoleButton).Label(label).Focusable().OnClick(func() {
-		if a.kind.Peek() == t {
-			a.kind.Set(0)
-		} else {
-			a.kind.Set(t)
-		}
-		a.selected.Set("")
-	}).Children(func() {
-		ui.Icon(theme.TypeIcon(t)).Style(s.Dynamic(func() s.Attr {
-			if chosen() {
-				return s.Of(s.Width(15), s.Height(15), s.TextColor(cAccent))
-			}
-			return s.Of(s.Width(15), s.Height(15), s.TextColor(cTextMuted))
-		}), s.NoShrink(true))
-		ui.Text(label).Style(s.Dynamic(func() s.Attr {
-			if chosen() {
-				return railLabelOn
-			}
-			return railLabel
-		}), s.Grow(1))
-		ui.Show(func() bool { return count() > 0 }, func() {
-			ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
 				if chosen() {
 					return railCountOn
 				}
@@ -214,7 +142,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 						return s.Of(s.TextColor(cAccent), s.Rotate(rot))
 					}
 					return s.Of(s.TextColor(cTextMuted), s.Rotate(rot))
-				}))
+				}), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Colors: true, Pose: true}))
 			})
 		} else {
 			ui.Box().Style(chevronSpacer)
@@ -248,7 +176,10 @@ func (a *app) folderBranch(n vault.FolderNode) {
 
 	if hasChildren {
 		ui.Show(func() bool { return a.expanded.Has(n.Folder.ID) }, func() {
-			ui.Column().Style(railTree).Children(func() {
+			ui.Column().Style(railTree,
+				s.Enter(s.Opacity(0), s.Y(-4)),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 140 * time.Millisecond}, Opacity: true, Pose: true}),
+			).Children(func() {
 				ui.For(n.Children, func(c vault.FolderNode) string { return c.Folder.ID }, func(c vault.FolderNode) {
 					a.folderBranch(c)
 				})

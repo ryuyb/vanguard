@@ -18,16 +18,19 @@ type folderRequest struct {
 	Parent string
 }
 
+type typePickPillMatch struct{}
+
 var (
-	dlgBody   = s.Of(s.Width(548), s.MaxWidth(s.Fill), s.Gap(12))
+	dlgBody = s.Of(s.Width(548), s.MaxWidth(s.Fill), s.Gap(12))
 	dlgHead   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))
 	dlgBadge  = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
 	dlgTitle  = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
 	dlgSub    = s.Of(s.FontSize(12), s.TextColor(cTextMuted))
-	dlgClose  = s.Of(
+	dlgClose = s.Of(
 		s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center), s.TextColor(cTextMuted),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(424))
 	dlgFields = s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(2, 10, 4, 0))
@@ -65,6 +68,7 @@ var (
 		s.Width(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
 		s.TextColor(cTextMuted),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	dlgGenBtn = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
@@ -72,22 +76,25 @@ var (
 		s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(cAccent),
 		s.Background(cAccentSoft),
 		s.Hover(s.Background(cAccent.Alpha(0.18))),
+		uiColorFast,
 	)
-	dlgRow   = s.Of(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(10))
-	dlgFoot  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider))
+	dlgRow      = s.Of(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(10))
+	dlgFoot     = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8), s.Padding(12, 0, 0, 0), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider))
 	dlgFootNote = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.FontSize(11), s.TextColor(cTextMuted))
-	dlgError = s.Of(s.FontSize(11.5), s.TextColor(cDanger))
-	dlgHint  = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
-	dlgSave  = s.Of(
+	dlgError    = s.Of(s.FontSize(11.5), s.TextColor(cDanger))
+	dlgHint     = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
+	dlgSave     = s.Of(
 		s.Height(34), s.Padding(0, 16), s.Radius(8), s.FontSize(12.5), s.FontWeight(s.Semibold),
 		s.Background(cAccent), s.TextColor(cAccentText),
 		s.Hover(s.Background(cAccentHover)),
+		uiColorFast,
 	)
 	dlgCancel = s.Of(
 		s.Height(34), s.Padding(0, 14), s.Radius(8), s.FontSize(12.5), s.FontWeight(s.Medium),
 		s.Background(cCardBg), s.TextColor(cTextPrimary),
 		s.BorderWidth(1), s.BorderColor(cCardBorder),
 		s.Hover(s.Background(cHoverBg)),
+		uiColorFast,
 	)
 	// The custom-field rows: a line of controls with the button taking
 	// the field out at its end.
@@ -122,14 +129,18 @@ var (
 		s.Height(29), s.Padding(0, 11), s.Radius(7), s.FontSize(12),
 		s.TextColor(cTextSecondary),
 		s.Hover(s.TextColor(cTextPrimary)),
+		uiColorFast,
 	)
 	typePickOn = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5),
-		s.NoShrink(true),
-		s.Height(29), s.Padding(0, 11), s.Radius(7), s.FontSize(12),
-		s.Background(cCardBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+		typePick,
+		s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+	)
+	typePickPill = s.Of(
+		s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+		s.Radius(7), s.Background(cCardBg),
 		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.08)}),
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: typePickPillMatch{}}),
 	)
 )
 
@@ -138,14 +149,15 @@ var (
 // undone. It is called from view, after the three columns.
 func (a *app) dialogs() {
 	ui.DialogFor(a.editing, func(c *vault.Cipher, panel ui.Element) {
-		panel.Label("Edit item")
+		panel.Label("Edit item").Style(dialogAnim)
 		a.itemEditor(panel, *c)
 	})
 	ui.Dialog(a.newOpen, func(panel ui.Element) {
-		panel.Label("New item")
+		panel.Label("New item").Style(dialogAnim)
 		a.newItemEditor(panel)
 	})
 	ui.DialogFor(a.folderDialog, func(req *folderRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
 		if req.ID == "" {
 			panel.Label("New folder")
 		} else {

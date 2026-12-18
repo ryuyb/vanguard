@@ -406,6 +406,9 @@ func (a *app) typePicker(kind *ui.Signal[vault.CipherType]) {
 				return typePick
 			})).Role(ui.RoleButton).Label(t.Noun()).Focusable().
 				OnClick(func() { kind.Set(t) }).Children(func() {
+				ui.Show(func() bool { return kind.Get() == t }, func() {
+					ui.Box().Style(typePickPill)
+				})
 				ui.Icon(theme.TypeIcon(t)).Style(s.Width(14), s.Height(14), s.TextColor(theme.TypeColor(t)))
 				ui.Text(t.Label()).Style(s.SingleLine(true))
 			})
