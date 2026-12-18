@@ -88,6 +88,10 @@ func (l *Launcher) quickCopy(q quickKind) {
 	key := "quick:" + string(q)
 	if idx >= 0 {
 		key = detailKey(c.ID, idx)
+		l.fieldSel.Set(idx)
+		if idx < len(l.fieldEls) && l.fieldEls[idx].Valid() {
+			l.fieldEls[idx].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
+		}
 	}
 	l.copyToClipboard(fieldCopyText(f), key)
 }

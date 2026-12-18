@@ -111,9 +111,15 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 	}
 	l.detail = ui.NewMemoFunc(l.detailCipher, sameCipherValue)
 	l.hide = func() {
-		// Hiding puts the panel back on its list page, and hides the
-		// secrets a detail page showed.
-		l.resetDetail()
+		// Hiding masks any revealed secrets and cancels any pending copy
+		// flash, while preserving the active detail page, field selection,
+		// and search query so reopening Quick Access resumes there.
+		l.resetReveal()
+		l.copied.Set("")
+		if l.cancelCopy != nil {
+			l.cancelCopy()
+			l.cancelCopy = nil
+		}
 		if l.win != nil {
 			l.win.Hide()
 		}
@@ -165,12 +171,27 @@ func (l *Launcher) Fit() {
 }
 
 // Show puts the panel on the display the pointer is on, a third of the way
-// down as Spotlight does, with an empty query and the keyboard.
+// down as Spotlight does. If the panel was hidden on an item's detail page
+// (for example, after copying a field), it reopens directly on that detail
+// page with the search query and field selection preserved.
 func (l *Launcher) Show() {
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	// Stop the step before anything changes the height, so the panel opens
 	// at its size rather than growing to it from the last one.
 	l.size.Stop()
+	if l.canResumeDetail() {
+		h := DetailHeightFor(l.detail.Peek())
+		l.win.SetBounds(mygo.Rectangle{
+			X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
+			Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
+			Width:  panelWidth,
+			Height: h,
+		})
+		l.size.Sync(h)
+		l.win.Show()
+		l.win.Focus()
+		return
+	}
 	l.resetDetail()
 	l.query.Set("")
 	l.loadRecent()
@@ -189,10 +210,22 @@ func (l *Launcher) Show() {
 	l.win.Focus()
 }
 
+// canResumeDetail reports whether reopening the panel should stay on the
+// current detail page instead of resetting to a fresh search.
+func (l *Launcher) canResumeDetail() bool {
+	if l.detailID.Peek() == "" {
+		return false
+	}
+	if l.enabled != nil && !l.enabled() {
+		return false
+	}
+	return l.detail.Peek().ID != ""
+}
+
 // Toggle shows the panel, or hides it when it shows.
 func (l *Launcher) Toggle() {
 	if l.win.IsVisible() {
-		l.win.Hide()
+		l.hide()
 		return
 	}
 	l.Show()

@@ -479,3 +479,80 @@ func TestDetailSelectionScrollsIntoView(t *testing.T) {
 		t.Errorf("the chosen last field is not in view: y=%.1f h=%.1f window=%d", r.Y, r.H, h)
 	}
 }
+
+// Copying a field on the detail page (via Enter or a copy shortcut) flashes
+// that row briefly, then hides the panel without clearing the search query or
+// leaving the detail page so the next Show resumes right on that detail view.
+func TestDetailCopyFlashesThenHidesKeepingState(t *testing.T) {
+	l, tt := newDetailTester(t)
+	hides := 0
+	origHide := l.hide
+	l.hide = func() {
+		hides++
+		origHide()
+	}
+
+	l.query.Set("git")
+	tt.Frame()
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	tt.Key(0, ui.KeyDown) // select password (index 1)
+	tt.Frame()
+
+	// Enter copies the chosen field, flashes its row, and hides after detailCopyFlash.
+	tt.Key(0, ui.KeyEnter)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "s3cret-pass" {
+		t.Fatalf("Enter copied %q, want password", got)
+	}
+	if got, want := l.copied.Peek(), detailKey("login", 1); got != want {
+		t.Fatalf("copied = %q during flash, want %q", got, want)
+	}
+	if hides != 0 {
+		t.Fatalf("panel hid immediately (%d), want flash first", hides)
+	}
+
+	tt.Advance(detailCopyFlash)
+	tt.Frame()
+	if hides != 1 {
+		t.Fatalf("hides = %d after flash, want 1", hides)
+	}
+	if l.copied.Peek() != "" {
+		t.Errorf("copied mark %q did not clear after flash", l.copied.Peek())
+	}
+	if l.detailID.Peek() != "login" || l.fieldSel.Peek() != 1 || l.query.Peek() != "git" {
+		t.Fatalf("state lost on hide: detailID=%q fieldSel=%d query=%q", l.detailID.Peek(), l.fieldSel.Peek(), l.query.Peek())
+	}
+	if !l.canResumeDetail() {
+		t.Fatal("canResumeDetail() = false, want true")
+	}
+
+	// Copy shortcut (Cmd+C) moves the selection highlight to the copied row,
+	// flashes it, and hides while keeping the detail page and search query.
+	tt.Key(ui.Cmd, ui.KeyC)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "ryuyb" {
+		t.Fatalf("Cmd+C copied %q, want username", got)
+	}
+	if l.fieldSel.Peek() != 0 {
+		t.Fatalf("fieldSel = %d after Cmd+C, want 0 (username)", l.fieldSel.Peek())
+	}
+	if got, want := l.copied.Peek(), detailKey("login", 0); got != want {
+		t.Fatalf("copied = %q during shortcut flash, want %q", got, want)
+	}
+	tt.Advance(detailCopyFlash)
+	tt.Frame()
+	if hides != 2 {
+		t.Fatalf("hides = %d after shortcut flash, want 2", hides)
+	}
+	if l.detailID.Peek() != "login" || l.fieldSel.Peek() != 0 || l.query.Peek() != "git" {
+		t.Fatalf("state lost after shortcut hide: detailID=%q fieldSel=%d query=%q", l.detailID.Peek(), l.fieldSel.Peek(), l.query.Peek())
+	}
+
+	// Going back later still preserves the search query.
+	tt.Key(0, ui.KeyLeft)
+	tt.Frame()
+	if l.detailID.Peek() != "" || l.query.Peek() != "git" {
+		t.Fatalf("after back: detailID=%q query=%q, want empty + git", l.detailID.Peek(), l.query.Peek())
+	}
+}

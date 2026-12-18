@@ -1,6 +1,8 @@
 package launcher
 
 import (
+	"time"
+
 	"vanguard/internal/kbd"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
@@ -21,6 +23,8 @@ var (
 	glassSubDivider = s.LightDark(s.RGBA(15, 23, 42, 0.055), s.RGBA(255, 255, 255, 0.07))
 	glassSelBg      = s.LightDark(s.Hex("#2457D6").Alpha(0.12), s.Hex("#5B8DEF").Alpha(0.22))
 	glassSelBorder  = s.LightDark(s.Hex("#2457D6").Alpha(0.18), s.Hex("#5B8DEF").Alpha(0.28))
+	glassCopyBg     = s.LightDark(s.Hex("#2457D6").Alpha(0.25), s.Hex("#5B8DEF").Alpha(0.38))
+	glassCopyBorder = s.LightDark(s.Hex("#2457D6").Alpha(0.42), s.Hex("#5B8DEF").Alpha(0.55))
 	glassHoverBg    = s.LightDark(s.RGBA(15, 23, 42, 0.045), s.RGBA(255, 255, 255, 0.06))
 	glassBtnBg      = s.LightDark(s.RGBA(15, 23, 42, 0.055), s.RGBA(255, 255, 255, 0.08))
 	glassBtnHoverBg = s.LightDark(s.RGBA(15, 23, 42, 0.10), s.RGBA(255, 255, 255, 0.14))
@@ -28,17 +32,28 @@ var (
 	glassMuted      = s.LightDark(s.RGBA(17, 24, 39, 0.58), s.RGBA(243, 245, 248, 0.58))
 	glassSecondary  = s.LightDark(s.RGBA(17, 24, 39, 0.76), s.RGBA(243, 245, 248, 0.78))
 
-	panelPage = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0))
-	search    = s.Of(s.Direction(s.Horizontal), s.Padding(16, 20), s.Gap(14), s.Align(s.Center))
-	glass     = s.Of(s.Width(22), s.Height(22), s.TextColor(theme.Accent), s.NoShrink(true))
-	input     = s.Of(s.Grow(1), s.FontSize(21), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.Background(s.Transparent), s.BorderColor(s.Transparent), s.Focused(s.BorderColor(s.Transparent)))
+	panelPage     = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0))
+	listPageEnter = s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Gap(0),
+		s.Enter(s.Opacity(0), s.X(-10)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Opacity: true, Pose: true}),
+	)
+	detailPageEnter = s.Of(
+		s.Width(s.Fill), s.Height(s.Fill), s.Gap(0),
+		s.Enter(s.Opacity(0), s.X(12)),
+		ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 160 * time.Millisecond}, Opacity: true, Pose: true}),
+	)
+	glassColorAnim = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 100 * time.Millisecond}, Colors: true})
+	search         = s.Of(s.Direction(s.Horizontal), s.Padding(16, 20), s.Gap(14), s.Align(s.Center))
+	glass          = s.Of(s.Width(22), s.Height(22), s.TextColor(theme.Accent), s.NoShrink(true))
+	input          = s.Of(s.Grow(1), s.FontSize(21), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.Background(s.Transparent), s.BorderColor(s.Transparent), s.Focused(s.BorderColor(s.Transparent)))
 	// results grows into the room the panel gives it, and asks for no more
 	// than its rows: the panel is as tall as they are.
 	results = s.Of(s.Grow(1), s.Basis(0))
 	list    = s.Of(s.Grow(1), s.Padding(6, 10, 8, 10), s.Background(s.Transparent))
 	// empty is the note the panel shows in place of results.
 	empty  = s.Of(s.Padding(16, 20), s.FontSize(13), s.TextColor(glassMuted))
-	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(glassHoverBg)))
+	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(glassHoverBg)), glassColorAnim)
 	rowSel = s.Of(row, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
 	names  = s.Of(s.Grow(1), s.Gap(2))
 	name   = s.SingleLine(true)
@@ -89,10 +104,12 @@ func (l *Launcher) view() {
 
 // listPage is the search field, the rows under it, and the footer.
 func (l *Launcher) listPage() {
-	l.searchRow()
-	ui.Divider().Style(s.Background(glassDivider))
-	l.resultsPane()
-	l.footer()
+	ui.Column().Style(listPageEnter).Children(func() {
+		l.searchRow()
+		ui.Divider().Style(s.Background(glassDivider))
+		l.resultsPane()
+		l.footer()
+	})
 }
 
 func sameCiphers(a, b []vault.Cipher) bool {

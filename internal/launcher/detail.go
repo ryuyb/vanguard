@@ -34,11 +34,12 @@ var (
 // each row's end.
 var (
 	detailBar = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Padding(12, 20, 10, 20))
-	backBtn   = s.Of(
+	backBtn = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Radius(7), s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
 		s.TextColor(glassSecondary),
 		s.Hover(s.Background(glassBtnHoverBg), s.TextColor(theme.TextPrimary)),
+		glassColorAnim,
 	)
 	detailTitle   = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
 	detailSub     = s.Of(s.FontSize(11.5), s.TextColor(glassMuted), s.SingleLine(true))
@@ -47,9 +48,12 @@ var (
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(9, 12),
 		s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent),
 		s.Hover(s.Background(glassHoverBg)),
+		glassColorAnim,
 	)
-	// detailRowSel shares the list's translucent cobalt glass highlight.
-	detailRowSel   = s.Of(detailRowBg, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
+	// detailRowSel shares the list's translucent cobalt glass highlight;
+	// detailRowCopied pulses a deeper cobalt glass tone when a field is copied.
+	detailRowSel    = s.Of(detailRowBg, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
+	detailRowCopied = s.Of(detailRowBg, s.Background(glassCopyBg), s.BorderColor(glassCopyBorder), s.Hover(s.Background(glassCopyBg)))
 	detailLabel    = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassMuted), s.SingleLine(true))
 	detailValue    = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
 	detailMono     = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
@@ -57,11 +61,12 @@ var (
 	detailURL      = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
 	detailWrap     = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(glassSecondary), s.Wrap(true))
 	detailWrapMono = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(glassSecondary), s.Wrap(true), s.BreakAll(true))
-	detailBtn      = s.Of(
+	detailBtn = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(7), s.NoShrink(true),
 		s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
 		s.TextColor(glassSecondary),
 		s.Hover(s.Background(glassBtnHoverBg), s.TextColor(theme.TextPrimary)),
+		glassColorAnim,
 	)
 	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(glassMuted))
 )
@@ -78,8 +83,13 @@ const (
 	detailMaxHeight = 560
 )
 
-// copyFlash is how long a copied field shows its check mark.
-const copyFlash = 1200 * time.Millisecond
+// copyFlash is how long the list footer shows its copy confirmation.
+// detailCopyFlash is the brief row highlight flash on the detail page before
+// the panel hides itself.
+const (
+	copyFlash       = 1200 * time.Millisecond
+	detailCopyFlash = 240 * time.Millisecond
+)
 
 // fieldKind is how a field's row acts: copy it, show and copy it, open and
 // copy it, copy a one-time code, or nothing.
@@ -369,7 +379,9 @@ func (l *Launcher) resetReveal() {
 func detailKey(id string, idx int) string { return id + ":" + strconv.Itoa(idx) }
 
 // copyToClipboard copies text and marks the row key as copied for a
-// moment: its button shows a check and the footer says so.
+// moment: on the detail page the copied row flashes briefly and the panel
+// then hides while preserving the detail view and search query; on the list
+// page the footer shows the confirmation for copyFlash.
 func (l *Launcher) copyToClipboard(text, key string) {
 	ui.Current().WriteClipboard(text)
 	if l.OnCopy != nil {
@@ -379,6 +391,14 @@ func (l *Launcher) copyToClipboard(text, key string) {
 		l.cancelCopy()
 	}
 	l.copied.Set(key)
+	if l.detailID.Peek() != "" {
+		l.cancelCopy = ui.Current().After(detailCopyFlash, func() {
+			l.copied.Set("")
+			l.cancelCopy = nil
+			l.hide()
+		})
+		return
+	}
 	l.cancelCopy = ui.Current().After(copyFlash, func() {
 		l.copied.Set("")
 		l.cancelCopy = nil
@@ -472,10 +492,12 @@ func (l *Launcher) detailPage() {
 	if c.ID == "" {
 		return
 	}
-	l.detailHeader(c)
-	ui.Divider().Style(s.Background(glassDivider))
-	l.detailFieldsView(c)
-	l.detailFooter()
+	ui.Column().Style(detailPageEnter).Children(func() {
+		l.detailHeader(c)
+		ui.Divider().Style(s.Background(glassDivider))
+		l.detailFieldsView(c)
+		l.detailFooter()
+	})
 }
 
 // detailHeader is the back button, the type/monogram tile, the name and what
@@ -511,7 +533,8 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 						idx := i
 						ui.Box().Style(s.Height(1), s.Margin(0, 12), s.Dynamic(func() s.Attr {
 							sel := l.fieldSel.Get()
-							if sel == idx || sel == idx-1 {
+							copied := l.copied.Get()
+							if sel == idx || sel == idx-1 || copied == detailKey(c.ID, idx) || copied == detailKey(c.ID, idx-1) {
 								return s.Background(s.Transparent)
 							}
 							return s.Background(glassSubDivider)
@@ -525,7 +548,8 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 }
 
 // detailFieldRow is one field: its label over its value, and its actions
-// at the end of the row. The field ↑↓ chose is tinted with the accent.
+// at the end of the row. The field ↑↓ chose is tinted with the accent, and
+// a field just copied pulses a deeper accent tone before the panel hides.
 func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Element {
 	key := detailKey(c.ID, idx)
 	revealed := l.reveal(key)
@@ -534,6 +558,9 @@ func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Ele
 		tick = otpTicker()
 	}
 	return ui.Row().Style(s.Dynamic(func() s.Attr {
+		if l.copied.Get() == key {
+			return detailRowCopied
+		}
 		if l.fieldSel.Get() == idx {
 			return detailRowSel
 		}
