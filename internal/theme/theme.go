@@ -128,7 +128,7 @@ func CipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool)
 		ui.Box().Style(
 			s.Width(size), s.Height(size), s.Radius(radius), s.NoShrink(true),
 			s.Align(s.Center), s.Justify(s.Center), s.Background(bg),
-			s.BorderWidth(0.5), s.BorderColor(CardBorder),
+			s.BorderWidth(0.5), s.BorderColor(s.LightDark(s.RGBA(15, 23, 42, 0.07), s.RGBA(255, 255, 255, 0.09))),
 		).Children(func() {
 			ui.Text(CipherInitial(c.Name)).Style(
 				s.FontSize(fontSz), s.FontWeight(s.Bold), s.TextColor(fg),

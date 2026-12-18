@@ -9,23 +9,26 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"vanguard/internal/theme"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 var (
-	// capStyle is one key: a small mono label in a tinted, hairline box.
+	capBg     = s.LightDark(s.RGBA(15, 23, 42, 0.06), s.RGBA(255, 255, 255, 0.09))
+	capBorder = s.LightDark(s.RGBA(15, 23, 42, 0.09), s.RGBA(255, 255, 255, 0.11))
+	capText   = s.LightDark(s.RGBA(17, 24, 39, 0.60), s.RGBA(243, 245, 248, 0.60))
+
+	// capStyle is one key: a small mono label in a translucent hairline box
+	// that sits naturally on both opaque chrome and vibrant glass.
 	capStyle = s.Of(
 		s.FontSize(10), s.Font("SF Mono"), s.FontWeight(s.Medium),
-		s.TextColor(theme.TextMuted), s.Padding(1, 5), s.Radius(4),
-		s.Background(theme.InputBg), s.BorderWidth(0.5), s.BorderColor(theme.InputBorder),
+		s.TextColor(capText), s.Padding(1, 5), s.Radius(4),
+		s.Background(capBg), s.BorderWidth(0.5), s.BorderColor(capBorder),
 		s.NoShrink(true),
 	)
 	capsRow = s.Of(s.Direction(s.Horizontal), s.Gap(3), s.Align(s.Center), s.NoShrink(true))
 	hintRow = s.Of(s.Direction(s.Horizontal), s.Gap(6), s.Align(s.Center), s.NoShrink(true))
-	hintTxt = s.Of(s.FontSize(11), s.TextColor(theme.TextMuted), s.SingleLine(true))
+	hintTxt = s.Of(s.FontSize(11), s.TextColor(capText), s.SingleLine(true))
 )
 
 // Key draws one keycap showing label as given: "⌘K", "esc", "↑↓", or a

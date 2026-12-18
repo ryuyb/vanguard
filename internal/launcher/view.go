@@ -13,6 +13,21 @@ import (
 var searchIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`))
 
 var (
+	// Translucent glass tokens for the vibrant Quick Access panel so
+	// surfaces, selection highlights, dividers, and muted text blend
+	// naturally with macOS vibrancy without affecting the opaque main window.
+	glassScrim      = s.LightDark(s.RGBA(252, 253, 255, 0.58), s.RGBA(24, 27, 34, 0.58))
+	glassDivider    = s.LightDark(s.RGBA(15, 23, 42, 0.08), s.RGBA(255, 255, 255, 0.10))
+	glassSubDivider = s.LightDark(s.RGBA(15, 23, 42, 0.055), s.RGBA(255, 255, 255, 0.07))
+	glassSelBg      = s.LightDark(s.Hex("#2457D6").Alpha(0.12), s.Hex("#5B8DEF").Alpha(0.22))
+	glassSelBorder  = s.LightDark(s.Hex("#2457D6").Alpha(0.18), s.Hex("#5B8DEF").Alpha(0.28))
+	glassHoverBg    = s.LightDark(s.RGBA(15, 23, 42, 0.045), s.RGBA(255, 255, 255, 0.06))
+	glassBtnBg      = s.LightDark(s.RGBA(15, 23, 42, 0.055), s.RGBA(255, 255, 255, 0.08))
+	glassBtnHoverBg = s.LightDark(s.RGBA(15, 23, 42, 0.10), s.RGBA(255, 255, 255, 0.14))
+	glassBtnBorder  = s.LightDark(s.RGBA(15, 23, 42, 0.08), s.RGBA(255, 255, 255, 0.10))
+	glassMuted      = s.LightDark(s.RGBA(17, 24, 39, 0.58), s.RGBA(243, 245, 248, 0.58))
+	glassSecondary  = s.LightDark(s.RGBA(17, 24, 39, 0.76), s.RGBA(243, 245, 248, 0.78))
+
 	panelPage = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Gap(0))
 	search    = s.Of(s.Direction(s.Horizontal), s.Padding(16, 20), s.Gap(14), s.Align(s.Center))
 	glass     = s.Of(s.Width(22), s.Height(22), s.TextColor(theme.Accent), s.NoShrink(true))
@@ -22,19 +37,19 @@ var (
 	results = s.Of(s.Grow(1), s.Basis(0))
 	list    = s.Of(s.Grow(1), s.Padding(6, 10, 8, 10), s.Background(s.Transparent))
 	// empty is the note the panel shows in place of results.
-	empty  = s.Of(s.Padding(16, 20), s.FontSize(13), s.TextColor(theme.TextMuted))
-	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(theme.HoverBg.Alpha(0.6))))
-	rowSel = s.Of(row, s.Background(theme.ListActiveBg), s.BorderColor(theme.ListActiveBorder), s.Hover(s.Background(theme.ListActiveBg)))
+	empty  = s.Of(s.Padding(16, 20), s.FontSize(13), s.TextColor(glassMuted))
+	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(glassHoverBg)))
+	rowSel = s.Of(row, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
 	names  = s.Of(s.Grow(1), s.Gap(2))
 	name   = s.SingleLine(true)
 	// title is the item's name with its type; place is the username or
 	// folder it belongs to, under it.
 	title  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	place  = s.Of(s.FontSize(11.5), s.TextColor(theme.TextMuted), s.SingleLine(true))
-	footer = s.Of(s.Direction(s.Horizontal), s.Padding(10, 20), s.Gap(16), s.Align(s.Center), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.Divider))
-	hint   = s.Of(s.FontSize(11), s.TextColor(theme.TextMuted))
+	place  = s.Of(s.FontSize(11.5), s.TextColor(glassMuted), s.SingleLine(true))
+	footer = s.Of(s.Direction(s.Horizontal), s.Padding(10, 20), s.Gap(16), s.Align(s.Center), s.BorderWidth(1, 0, 0, 0), s.BorderColor(glassDivider))
+	hint   = s.Of(s.FontSize(11), s.TextColor(glassMuted))
 	// section labels the list before a search.
-	section = s.Of(s.Padding(10, 22, 4, 22), s.FontSize(10.5), s.FontWeight(s.Semibold), s.LetterSpacing(0.6), s.TextColor(theme.TextMuted))
+	section = s.Of(s.Padding(10, 22, 4, 22), s.FontSize(10.5), s.FontWeight(s.Semibold), s.LetterSpacing(0.6), s.TextColor(glassMuted))
 )
 
 // view makes the panel's interface, once at creation.
@@ -48,11 +63,12 @@ func (l *Launcher) view() {
 	l.watchResults()
 	l.watchDetail()
 	l.bindKeys()
-	// The material shows through the root when the window is vibrant.
+	// A light frosted scrim over the vibrancy material softens busy wallpapers
+	// while keeping the glass translucent.
 	vibrant := c.Vibrancy()
 	c.Root().Style(s.Dynamic(func() s.Attr {
 		if vibrant.Get() {
-			return s.Background(s.Transparent)
+			return s.Background(glassScrim)
 		}
 		return s.Background(theme.DetailBg)
 	}))
@@ -74,7 +90,7 @@ func (l *Launcher) view() {
 // listPage is the search field, the rows under it, and the footer.
 func (l *Launcher) listPage() {
 	l.searchRow()
-	ui.Divider()
+	ui.Divider().Style(s.Background(glassDivider))
 	l.resultsPane()
 	l.footer()
 }

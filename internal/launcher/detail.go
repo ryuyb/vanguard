@@ -29,61 +29,53 @@ var (
 	chevronLeftIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>`))
 )
 
-// The detail page's styles: the header over the fields, one card holding
-// every field (the main window's field card), and the actions that sit at
+// The detail page's styles: the header over frameless field rows that share
+// the list page's glass selection language, and subtle translucent actions at
 // each row's end.
 var (
 	detailBar = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Padding(12, 20, 10, 20))
 	backBtn   = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-		s.Radius(7), s.Background(theme.CardBg), s.BorderWidth(1), s.BorderColor(theme.CardBorder),
-		s.TextColor(theme.TextSecondary),
-		s.Hover(s.Background(theme.HoverBg), s.TextColor(theme.TextPrimary)),
+		s.Radius(7), s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
+		s.TextColor(glassSecondary),
+		s.Hover(s.Background(glassBtnHoverBg), s.TextColor(theme.TextPrimary)),
 	)
 	detailTitle   = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	detailSub     = s.Of(s.FontSize(11.5), s.TextColor(theme.TextMuted), s.SingleLine(true))
-	detailBodyPad = s.Of(s.Grow(0), s.Width(s.Fill), s.Padding(10, 20))
-	detailCard    = s.Of(
-		s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(theme.CardBorder),
-		s.Radius(12), s.Overflow(s.Clip), s.Background(theme.CardBg),
-		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.04)}),
+	detailSub     = s.Of(s.FontSize(11.5), s.TextColor(glassMuted), s.SingleLine(true))
+	detailBodyPad = s.Of(s.Grow(0), s.Width(s.Fill), s.Padding(8, 10))
+	detailRowBg   = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(9, 12),
+		s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent),
+		s.Hover(s.Background(glassHoverBg)),
 	)
-	detailRowBg = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(10, 14),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.Divider),
-		s.Hover(s.Background(theme.HoverBg.Alpha(0.5))),
-	)
-	detailRowFirstBg = s.Of(detailRowBg, s.BorderWidth(0))
-	// detailRowSel is the field ↑↓ chose: calm Apple Atelier soft cobalt tint.
-	detailRowSel      = s.Of(detailRowBg, s.Background(theme.ListActiveBg), s.Hover(s.Background(theme.ListActiveBg)))
-	detailRowFirstSel = s.Of(detailRowSel, s.BorderWidth(0))
-	detailLabel       = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(theme.TextMuted), s.SingleLine(true))
-	detailValue       = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	detailMono        = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	detailOTP         = s.Of(s.FontSize(17), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.2), s.TextColor(theme.Accent), s.SingleLine(true))
-	detailURL         = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
-	detailWrap        = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(theme.TextSecondary), s.Wrap(true))
-	detailWrapMono    = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(theme.TextSecondary), s.Wrap(true), s.BreakAll(true))
-	detailBtn         = s.Of(
+	// detailRowSel shares the list's translucent cobalt glass highlight.
+	detailRowSel   = s.Of(detailRowBg, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
+	detailLabel    = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassMuted), s.SingleLine(true))
+	detailValue    = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailMono     = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailOTP      = s.Of(s.FontSize(17), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.2), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailURL      = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailWrap     = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(glassSecondary), s.Wrap(true))
+	detailWrapMono = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(glassSecondary), s.Wrap(true), s.BreakAll(true))
+	detailBtn      = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(7), s.NoShrink(true),
-		s.Background(theme.InputBg), s.BorderWidth(0.5), s.BorderColor(theme.CardBorder),
-		s.TextColor(theme.TextSecondary),
-		s.Hover(s.Background(theme.HoverBg), s.TextColor(theme.TextPrimary)),
+		s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
+		s.TextColor(glassSecondary),
+		s.Hover(s.Background(glassBtnHoverBg), s.TextColor(theme.TextPrimary)),
 	)
-	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(theme.TextMuted))
+	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(glassMuted))
 )
 
 // The heights of the detail page, in DIPs, as the list page's are measured:
-// the header and footer, the room above and below the card, one field row,
-// and an extra line of a wrapped value.
+// the header and footer, the room above and below the rows, one field row
+// with its separator, and an extra line of a wrapped value.
 const (
-	detailHeaderH    = 61
-	detailFooterH    = 37
-	detailPadY       = 20 // the body's top and bottom padding
-	detailRowH       = 52 // 10+10 padding, label 13, gap 1, value 18
-	detailLineH      = 22 // each wrapped line after the first
-	detailCardBorder = 1  // the card's top and bottom 0.5
-	detailMaxHeight  = 560
+	detailHeaderH   = 61
+	detailFooterH   = 37
+	detailPadY      = 16 // the body's top and bottom padding
+	detailRowH      = 52 // 9+9 padding, 1+1 border, label 13, gap 1, value 18, 1 separator
+	detailLineH     = 22 // each wrapped line after the first
+	detailMaxHeight = 560
 )
 
 // copyFlash is how long a copied field shows its check mark.
@@ -240,7 +232,7 @@ func DetailHeightFor(c vault.Cipher) int {
 	if len(fields) == 0 {
 		return detailClamp(detailHeaderH + detailFooterH + detailPadY + 30)
 	}
-	h := detailHeaderH + detailFooterH + detailPadY + detailCardBorder
+	h := detailHeaderH + detailFooterH + detailPadY
 	for _, f := range fields {
 		h += detailRowH + f.extra*detailLineH
 	}
@@ -478,7 +470,7 @@ func (l *Launcher) detailPage() {
 		return
 	}
 	l.detailHeader(c)
-	ui.Divider()
+	ui.Divider().Style(s.Background(glassDivider))
 	l.detailFieldsView(c)
 	l.detailFooter()
 }
@@ -491,7 +483,7 @@ func (l *Launcher) detailHeader(c vault.Cipher) {
 			OnClick(l.back).Children(func() {
 			ui.Icon(chevronLeftIcon).Style(s.Width(15), s.Height(15))
 		})
-		theme.CipherTile(c, 34, 9, 17, 14, true)
+		theme.CipherTile(c, 34, 9, 17, 14, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(detailTitle)
 			ui.Text(vault.Describe(c, l.vault.Peek())).Style(detailSub)
@@ -499,8 +491,8 @@ func (l *Launcher) detailHeader(c vault.Cipher) {
 	})
 }
 
-// detailFieldsView is the fields in one card inside a scroll view, so a
-// long item scrolls under the header.
+// detailFieldsView lays out frameless field rows inside a scroll view, matching
+// the list page's glass rhythm so a long item scrolls cleanly under the header.
 func (l *Launcher) detailFieldsView(c vault.Cipher) {
 	fields := detailFields(c)
 	ui.ScrollView().Style(s.Grow(1), s.Basis(0), s.Width(s.Fill)).Children(func() {
@@ -510,12 +502,20 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 					ui.Text("No fields to show.").Style(detailEmpty)
 					return
 				}
-				ui.Column().Style(detailCard).Children(func() {
-					l.fieldEls = make([]ui.Element, len(fields))
-					for i, f := range fields {
-						l.fieldEls[i] = l.detailFieldRow(c, i, f)
+				l.fieldEls = make([]ui.Element, len(fields))
+				for i, f := range fields {
+					if i > 0 {
+						idx := i
+						ui.Box().Style(s.Height(1), s.Margin(0, 12), s.Dynamic(func() s.Attr {
+							sel := l.fieldSel.Get()
+							if sel == idx || sel == idx-1 {
+								return s.Background(s.Transparent)
+							}
+							return s.Background(glassSubDivider)
+						}))
 					}
-				})
+					l.fieldEls[i] = l.detailFieldRow(c, i, f)
+				}
 			})
 		})
 	})
@@ -531,14 +531,8 @@ func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Ele
 		tick = otpTicker()
 	}
 	return ui.Row().Style(s.Dynamic(func() s.Attr {
-		sel := l.fieldSel.Get() == idx
-		switch {
-		case sel && idx == 0:
-			return detailRowFirstSel
-		case sel:
+		if l.fieldSel.Get() == idx {
 			return detailRowSel
-		case idx == 0:
-			return detailRowFirstBg
 		}
 		return detailRowBg
 	})).Children(func() {
@@ -635,14 +629,14 @@ func (l *Launcher) eyeAction(name string, revealed *ui.Signal[bool]) {
 				return eyeOffIcon
 			}
 			return eyeIcon
-		}).Style(s.Width(14), s.Height(14), s.TextColor(theme.TextSecondary))
+		}).Style(s.Width(14), s.Height(14), s.TextColor(glassSecondary))
 	})
 }
 
 func (l *Launcher) openAction(uri string) {
 	ui.Row().Style(detailBtn).Tooltip("Open website").Label("Open website").Role(ui.RoleButton).
 		OnClick(func() { _ = mygo.Shell.OpenExternal(uri) }).Children(func() {
-		ui.Icon(openIcon).Style(s.Width(14), s.Height(14), s.TextColor(theme.TextSecondary))
+		ui.Icon(openIcon).Style(s.Width(14), s.Height(14), s.TextColor(glassSecondary))
 	})
 }
 
@@ -665,7 +659,7 @@ func (l *Launcher) detailFooter() {
 			if l.copied.Get() != "" {
 				return theme.Success
 			}
-			return theme.TextMuted
+			return glassMuted
 		}))
 	})
 }
