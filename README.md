@@ -109,6 +109,16 @@ Or download an installer from the
 and `.deb` or `.rpm` for Linux. The install scripts put the app in your
 user's application folder, with a desktop entry on Linux.
 
+### Opening the macOS app for the first time
+
+The macOS builds are signed ad hoc and not notarized yet, so a copy
+downloaded through a browser is stopped by Gatekeeper. Clear the
+quarantine flag, or right-click the app and choose Open:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/vanguard.app
+```
+
 ## Getting started
 
 Requires Go 1.27.4 or later. The MyGo CLI and the automation client are
