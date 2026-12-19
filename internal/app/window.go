@@ -7,10 +7,14 @@ import (
 	"vanguard/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 )
 
-const appVersion = "0.1.0"
+// appVersion is the version the About tab shows. `mygo build` links the
+// version of mygo.json into the app, which syncAppVersion copies here; the
+// value below is for development builds and tests.
+var appVersion = "0.1.0"
 
 /* the user's menu's actions */
 
@@ -166,12 +170,15 @@ func (a *app) ready() {
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)
+	a.setUpAppMenu()
 	// The window's title and the tray's tooltip are set once, so they follow
 	// the language as it changes; the tray's menu is made again each time it
-	// opens, so it says the language on its own.
+	// opens, so it says the language on its own. The "Check for Updates…"
+	// item of the app menu is set once too, so it is relabelled here.
 	mygo.App.OnLocaleChanged(func(string) {
 		a.setWindowTitles()
 		a.syncPrefsSignals()
+		a.relabelUpdateItem()
 	})
 	a.setUpQuit(tray)
 }
@@ -228,6 +235,8 @@ func (a *app) setUpMenu(tray *mygo.Tray) {
 			{Label: locales.MenuQuickAccessEllipsis(), Accelerator: acc, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
 			{Label: locales.WindowPreferencesEllipsis(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.preferences() }},
 			mygo.Separator(),
+			updater.MenuItem(),
+			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		})
 		a.tray.SetMenu(menu)
@@ -260,9 +269,15 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 // Run starts the app: the window, its tray icon, and the quick-access
 // panel, talking to a real Vaultwarden server.
 func Run() {
+	syncAppVersion()
 	a := newApp()
 	a.online = true
 	mygo.App.SetName("vanguard")
+	// The update window of the updater plugin: it checks for updates in the
+	// background, shows the release notes and installs the new version. A
+	// development build (mygo dev) never checks; a packaged app does, once
+	// it was built with updates in mygo.json.
+	mygo.Use(updater.Plugin)
 	mygo.App.WhenReady(a.ready)
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

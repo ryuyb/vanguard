@@ -193,6 +193,10 @@ type app struct {
 	prefsWin *mygo.Window
 	quick    *launcher.Launcher
 	quitting bool
+
+	// updateItem is the "Check for Updates…" item of the app menu, whose
+	// label relabelUpdateItem keeps in the language the app shows.
+	updateItem *mygo.MenuItem
 }
 
 func newApp() *app {

@@ -5,5 +5,11 @@
   "out": "build",
   "i18n": { "dir": "locales", "source": "en" },
   "ios": { "minimumSystemVersion": "17.0" },
-  "android": { "minSdk": 26 }
+  "android": { "minSdk": 26 },
+  "updates": {
+    "publicKey": "uCzC3Y/P8arsIWLXW9PfXHjYoAbHOV+EiuiGUJ2OdQ8=",
+    "github": "ryuyb/vanguard",
+    "deltas": 3,
+    "changelog": "CHANGELOG.md"
+  }
 }
