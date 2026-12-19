@@ -95,3 +95,84 @@ func TestSessionSealUnsealAndDropKeys(t *testing.T) {
 		t.Fatalf("endpoints/device not preserved: %+v %q", s2.Endpoints(), s2.DeviceID())
 	}
 }
+
+func TestSessionExportAndUnlockWithUserKey(t *testing.T) {
+	const (
+		email    = "ada@example.com"
+		password = "correct-horse-battery"
+		access   = "eyJ-access-bio-token"
+		refresh  = "refresh-bio-token-99"
+	)
+	kdf := crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: 1000}
+	mk, err := crypto.DeriveMasterKey(password, email, kdf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stretchEnc, stretchMac := crypto.StretchMasterKey(mk)
+	userKey, err := crypto.NewUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapped, err := crypto.EncryptBytes(userKey, stretchEnc, stretchMac)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s := RestoreSession(RestoreParams{
+		Server:           "https://vault.example.com",
+		DeviceID:         "dev-bio",
+		Email:            email,
+		UserID:           "user-bio",
+		KDF:              kdf,
+		EncryptedUserKey: wrapped,
+	})
+	if _, err := s.ExportUserKey(); err == nil {
+		t.Fatal("ExportUserKey succeeded while locked")
+	}
+	if err := s.UnlockWith(password); err != nil {
+		t.Fatalf("UnlockWith: %v", err)
+	}
+	s.AccessToken = access
+	s.RefreshToken = refresh
+	s.API.SetTokens(access, refresh)
+	sealed, err := s.SealTokens()
+	if err != nil {
+		t.Fatalf("SealTokens: %v", err)
+	}
+	s.EncryptedTokens = sealed
+
+	exported, err := s.ExportUserKey()
+	if err != nil {
+		t.Fatalf("ExportUserKey: %v", err)
+	}
+	if len(exported) != 64 {
+		t.Fatalf("exported length = %d, want 64", len(exported))
+	}
+
+	encNote, err := s.Enc("secret-note")
+	if err != nil {
+		t.Fatalf("Enc: %v", err)
+	}
+
+	s.DropKeys()
+	if !s.Locked() {
+		t.Fatal("session should be locked after DropKeys")
+	}
+
+	if err := s.UnlockWithUserKey([]byte("short")); err == nil {
+		t.Fatal("short key unlocked session")
+	}
+	if err := s.UnlockWithUserKey(exported); err != nil {
+		t.Fatalf("UnlockWithUserKey: %v", err)
+	}
+	// Zeroing the caller's slice must not corrupt the session's copy.
+	clear(exported)
+
+	plain, err := s.Dec(encNote)
+	if err != nil || plain != "secret-note" {
+		t.Fatalf("Dec after UnlockWithUserKey = (%q, %v), want (%q, nil)", plain, err, "secret-note")
+	}
+	if s.AccessToken != access || s.RefreshToken != refresh {
+		t.Fatalf("unsealed tokens = (%q, %q), want (%q, %q)", s.AccessToken, s.RefreshToken, access, refresh)
+	}
+}

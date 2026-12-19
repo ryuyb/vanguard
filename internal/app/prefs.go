@@ -23,6 +23,7 @@ type Preferences struct {
 	AutoLockMinutes     int    `json:"autoLockMinutes"`     // 0 = never
 	LockOnScreenLock    bool   `json:"lockOnScreenLock"`    // lock when the OS screen locks
 	LockOnSleep         bool   `json:"lockOnSleep"`         // lock when the computer sleeps
+	TouchIDUnlock       bool   `json:"touchIDUnlock"`       // unlock with macOS Touch ID
 	ClipboardClearSecs  int    `json:"clipboardClearSecs"`  // 0 = never
 	QuickAccessEnabled  bool   `json:"quickAccessEnabled"`  // register global shortcut
 	QuickAccessShortcut string `json:"quickAccessShortcut"` // MyGo accelerator string
@@ -153,6 +154,9 @@ func (a *app) syncPrefsSignals() {
 	a.prefAutoLock.Set(labelForInt(autoLockOptions, a.prefs.AutoLockMinutes))
 	a.prefLockScreen.Set(a.prefs.LockOnScreenLock)
 	a.prefLockSleep.Set(a.prefs.LockOnSleep)
+	if a.prefTouchID != nil {
+		a.prefTouchID.Set(a.prefs.TouchIDUnlock)
+	}
 	a.prefClipClear.Set(labelForInt(clipboardClearOptions, a.prefs.ClipboardClearSecs))
 	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)
 	a.prefQuickShortcut.Set(a.prefs.QuickAccessShortcut)

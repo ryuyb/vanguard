@@ -40,7 +40,7 @@ func In(locale string) Messages { return Messages{locale} }
 // The app's name, in window titles, the tray tooltip and the menus. It is
 // not translated.
 func AppName() string {
-	return Catalog.Say("appName", nil)
+	return i18n.Say(func(l string) string { return In(l).AppName() })
 }
 
 // AppName says "vanguard"
@@ -57,7 +57,7 @@ func (msgs Messages) AppName() string {
 //
 // The app's name capitalized, in the middle of a sentence.
 func AppNameTitle() string {
-	return Catalog.Say("appNameTitle", nil)
+	return i18n.Say(func(l string) string { return In(l).AppNameTitle() })
 }
 
 // AppNameTitle says "Vanguard"
@@ -73,7 +73,7 @@ func (msgs Messages) AppNameTitle() string {
 //
 // The button that closes a dialog without saving.
 func CommonCancel() string {
-	return Catalog.Say("commonCancel", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonCancel() })
 }
 
 // CommonCancel says "Cancel"
@@ -89,7 +89,7 @@ func (msgs Messages) CommonCancel() string {
 //
 // The button that saves a dialog's form.
 func CommonSave() string {
-	return Catalog.Say("commonSave", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonSave() })
 }
 
 // CommonSave says "Save"
@@ -105,7 +105,7 @@ func (msgs Messages) CommonSave() string {
 //
 // The destructive button of a confirmation.
 func CommonDelete() string {
-	return Catalog.Say("commonDelete", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonDelete() })
 }
 
 // CommonDelete says "Delete"
@@ -121,7 +121,7 @@ func (msgs Messages) CommonDelete() string {
 //
 // The button that closes a dialog, and its tooltip.
 func CommonClose() string {
-	return Catalog.Say("commonClose", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonClose() })
 }
 
 // CommonClose says "Close"
@@ -137,7 +137,7 @@ func (msgs Messages) CommonClose() string {
 //
 // The word shown after a list or cache was cleared.
 func CommonCleared() string {
-	return Catalog.Say("commonCleared", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonCleared() })
 }
 
 // CommonCleared says "Cleared"
@@ -153,7 +153,7 @@ func (msgs Messages) CommonCleared() string {
 //
 // The word shown after something was copied to the clipboard.
 func CommonCopied() string {
-	return Catalog.Say("commonCopied", nil)
+	return i18n.Say(func(l string) string { return In(l).CommonCopied() })
 }
 
 // CommonCopied says "Copied"
@@ -169,7 +169,7 @@ func (msgs Messages) CommonCopied() string {
 //
 // The title of the Preferences window.
 func WindowPreferences() string {
-	return Catalog.Say("windowPreferences", nil)
+	return i18n.Say(func(l string) string { return In(l).WindowPreferences() })
 }
 
 // WindowPreferences says "Preferences"
@@ -185,7 +185,7 @@ func (msgs Messages) WindowPreferences() string {
 //
 // The menu item that opens the Preferences window.
 func WindowPreferencesEllipsis() string {
-	return Catalog.Say("windowPreferencesEllipsis", nil)
+	return i18n.Say(func(l string) string { return In(l).WindowPreferencesEllipsis() })
 }
 
 // WindowPreferencesEllipsis says "Preferences…"
@@ -201,7 +201,7 @@ func (msgs Messages) WindowPreferencesEllipsis() string {
 //
 // The menu item that summons the Quick Access panel.
 func MenuQuickAccessEllipsis() string {
-	return Catalog.Say("menuQuickAccessEllipsis", nil)
+	return i18n.Say(func(l string) string { return In(l).MenuQuickAccessEllipsis() })
 }
 
 // MenuQuickAccessEllipsis says "Quick Access…"
@@ -217,7 +217,7 @@ func (msgs Messages) MenuQuickAccessEllipsis() string {
 //
 // The name of the floating search panel, in its window title and the menus.
 func WindowQuickAccess() string {
-	return Catalog.Say("windowQuickAccess", nil)
+	return i18n.Say(func(l string) string { return In(l).WindowQuickAccess() })
 }
 
 // WindowQuickAccess says "Quick Access"
@@ -233,7 +233,7 @@ func (msgs Messages) WindowQuickAccess() string {
 //
 // The tray menu item that brings the main window back.
 func TrayOpenApp(app string) string {
-	return Catalog.Say("trayOpenApp", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).TrayOpenApp(app) })
 }
 
 // TrayOpenApp says "Open {app}"
@@ -249,7 +249,7 @@ func (msgs Messages) TrayOpenApp(app string) string {
 //
 // The menu item that quits the app.
 func MenuQuit(app string) string {
-	return Catalog.Say("menuQuit", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).MenuQuit(app) })
 }
 
 // MenuQuit says "Quit {app}"
@@ -265,7 +265,7 @@ func (msgs Messages) MenuQuit(app string) string {
 //
 // The heading of the log-in screen.
 func AuthLoginTitle(app string) string {
-	return Catalog.Say("authLoginTitle", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).AuthLoginTitle(app) })
 }
 
 // AuthLoginTitle says "Log in to {app}"
@@ -281,7 +281,7 @@ func (msgs Messages) AuthLoginTitle(app string) string {
 //
 // The line above the link to the sign-up form.
 func AuthNewToApp(app string) string {
-	return Catalog.Say("authNewToApp", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).AuthNewToApp(app) })
 }
 
 // AuthNewToApp says "New to {app}?"
@@ -297,7 +297,7 @@ func (msgs Messages) AuthNewToApp(app string) string {
 //
 // The label of the email field of the log-in and sign-up forms.
 func AuthEmailLabel() string {
-	return Catalog.Say("authEmailLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthEmailLabel() })
 }
 
 // AuthEmailLabel says "Email address"
@@ -313,7 +313,7 @@ func (msgs Messages) AuthEmailLabel() string {
 //
 // The label of the name field of the sign-up form.
 func AuthNameLabel() string {
-	return Catalog.Say("authNameLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthNameLabel() })
 }
 
 // AuthNameLabel says "Name"
@@ -329,7 +329,7 @@ func (msgs Messages) AuthNameLabel() string {
 //
 // The placeholder of the name field of the sign-up form.
 func AuthNamePlaceholder() string {
-	return Catalog.Say("authNamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthNamePlaceholder() })
 }
 
 // AuthNamePlaceholder says "Your name"
@@ -345,7 +345,7 @@ func (msgs Messages) AuthNamePlaceholder() string {
 //
 // The label and placeholder of the master password field.
 func AuthMasterPasswordLabel() string {
-	return Catalog.Say("authMasterPasswordLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthMasterPasswordLabel() })
 }
 
 // AuthMasterPasswordLabel says "Master password"
@@ -362,7 +362,7 @@ func (msgs Messages) AuthMasterPasswordLabel() string {
 // The label and placeholder of the password confirmation field of the
 // sign-up form.
 func AuthConfirmPasswordLabel() string {
-	return Catalog.Say("authConfirmPasswordLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthConfirmPasswordLabel() })
 }
 
 // AuthConfirmPasswordLabel says "Confirm password"
@@ -379,7 +379,7 @@ func (msgs Messages) AuthConfirmPasswordLabel() string {
 //
 // The label of the server address field of the log-in and sign-up forms.
 func AuthServerLabel() string {
-	return Catalog.Say("authServerLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthServerLabel() })
 }
 
 // AuthServerLabel says "Server address"
@@ -395,7 +395,7 @@ func (msgs Messages) AuthServerLabel() string {
 //
 // The check box that keeps the email address for the next log-in.
 func AuthRememberEmail() string {
-	return Catalog.Say("authRememberEmail", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthRememberEmail() })
 }
 
 // AuthRememberEmail says "Remember my email"
@@ -411,7 +411,7 @@ func (msgs Messages) AuthRememberEmail() string {
 //
 // The primary button of the log-in form.
 func AuthLoginButton() string {
-	return Catalog.Say("authLoginButton", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthLoginButton() })
 }
 
 // AuthLoginButton says "Log in"
@@ -427,7 +427,7 @@ func (msgs Messages) AuthLoginButton() string {
 //
 // The primary button of the log-in form while the server answers.
 func AuthLoggingIn() string {
-	return Catalog.Say("authLoggingIn", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthLoggingIn() })
 }
 
 // AuthLoggingIn says "Logging in…"
@@ -443,7 +443,7 @@ func (msgs Messages) AuthLoggingIn() string {
 //
 // The link on the sign-up form that goes back to the log-in form.
 func AuthLoginLink() string {
-	return Catalog.Say("authLoginLink", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthLoginLink() })
 }
 
 // AuthLoginLink says "Log in"
@@ -459,7 +459,7 @@ func (msgs Messages) AuthLoginLink() string {
 //
 // The link on the log-in form that opens the sign-up form.
 func AuthCreateAccountLink() string {
-	return Catalog.Say("authCreateAccountLink", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthCreateAccountLink() })
 }
 
 // AuthCreateAccountLink says "Create an account"
@@ -475,7 +475,7 @@ func (msgs Messages) AuthCreateAccountLink() string {
 //
 // The heading of the sign-up screen.
 func AuthRegisterTitle() string {
-	return Catalog.Say("authRegisterTitle", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthRegisterTitle() })
 }
 
 // AuthRegisterTitle says "Create your account"
@@ -491,7 +491,7 @@ func (msgs Messages) AuthRegisterTitle() string {
 //
 // The primary button of the sign-up form.
 func AuthCreateAccountButton() string {
-	return Catalog.Say("authCreateAccountButton", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthCreateAccountButton() })
 }
 
 // AuthCreateAccountButton says "Create account"
@@ -507,7 +507,7 @@ func (msgs Messages) AuthCreateAccountButton() string {
 //
 // The primary button of the sign-up form while the server answers.
 func AuthCreatingAccount() string {
-	return Catalog.Say("authCreatingAccount", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthCreatingAccount() })
 }
 
 // AuthCreatingAccount says "Creating account…"
@@ -523,7 +523,7 @@ func (msgs Messages) AuthCreatingAccount() string {
 //
 // The line above the link back to the log-in form.
 func AuthAlreadyHaveAccount() string {
-	return Catalog.Say("authAlreadyHaveAccount", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthAlreadyHaveAccount() })
 }
 
 // AuthAlreadyHaveAccount says "Already have an account?"
@@ -539,7 +539,7 @@ func (msgs Messages) AuthAlreadyHaveAccount() string {
 //
 // The label of the optional hint field of the sign-up form.
 func AuthMasterPasswordHintLabel() string {
-	return Catalog.Say("authMasterPasswordHintLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthMasterPasswordHintLabel() })
 }
 
 // AuthMasterPasswordHintLabel says "Master password hint (optional)"
@@ -555,7 +555,7 @@ func (msgs Messages) AuthMasterPasswordHintLabel() string {
 //
 // The placeholder of the optional hint field of the sign-up form.
 func AuthMasterPasswordHintPlaceholder() string {
-	return Catalog.Say("authMasterPasswordHintPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthMasterPasswordHintPlaceholder() })
 }
 
 // AuthMasterPasswordHintPlaceholder says "A hint that helps you remember"
@@ -571,7 +571,7 @@ func (msgs Messages) AuthMasterPasswordHintPlaceholder() string {
 //
 // The hint shown on the unlock screen, under the account's name.
 func AuthMasterPasswordHint(hint string) string {
-	return Catalog.Say("authMasterPasswordHint", map[string]any{"hint": hint})
+	return i18n.Say(func(l string) string { return In(l).AuthMasterPasswordHint(hint) })
 }
 
 // AuthMasterPasswordHint says "Master password hint: {hint}"
@@ -587,7 +587,7 @@ func (msgs Messages) AuthMasterPasswordHint(hint string) string {
 //
 // The heading of the unlock screen.
 func AuthUnlockTitle() string {
-	return Catalog.Say("authUnlockTitle", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthUnlockTitle() })
 }
 
 // AuthUnlockTitle says "Unlock your vault"
@@ -603,7 +603,7 @@ func (msgs Messages) AuthUnlockTitle() string {
 //
 // The primary button of the unlock form.
 func AuthUnlockButton() string {
-	return Catalog.Say("authUnlockButton", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthUnlockButton() })
 }
 
 // AuthUnlockButton says "Unlock"
@@ -619,7 +619,7 @@ func (msgs Messages) AuthUnlockButton() string {
 //
 // The primary button of the unlock form while the keys derive.
 func AuthUnlocking() string {
-	return Catalog.Say("authUnlocking", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthUnlocking() })
 }
 
 // AuthUnlocking says "Unlocking…"
@@ -635,7 +635,7 @@ func (msgs Messages) AuthUnlocking() string {
 //
 // The link on the unlock screen that signs out.
 func AuthLogOutLink() string {
-	return Catalog.Say("authLogOutLink", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthLogOutLink() })
 }
 
 // AuthLogOutLink says "Log out"
@@ -651,7 +651,7 @@ func (msgs Messages) AuthLogOutLink() string {
 //
 // The button and menu item that reveal a hidden secret.
 func AuthShowPassword() string {
-	return Catalog.Say("authShowPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthShowPassword() })
 }
 
 // AuthShowPassword says "Show password"
@@ -667,7 +667,7 @@ func (msgs Messages) AuthShowPassword() string {
 //
 // The button and menu item that hide a revealed secret.
 func AuthHidePassword() string {
-	return Catalog.Say("authHidePassword", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthHidePassword() })
 }
 
 // AuthHidePassword says "Hide password"
@@ -683,7 +683,7 @@ func (msgs Messages) AuthHidePassword() string {
 //
 // The line beside the sign-up form's password strength meter.
 func AuthStrength(score string) string {
-	return Catalog.Say("authStrength", map[string]any{"score": score})
+	return i18n.Say(func(l string) string { return In(l).AuthStrength(score) })
 }
 
 // AuthStrength says "Strength: {score}"
@@ -699,7 +699,7 @@ func (msgs Messages) AuthStrength(score string) string {
 //
 // The error under the name field when it is empty.
 func AuthErrNameRequired() string {
-	return Catalog.Say("authErrNameRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrNameRequired() })
 }
 
 // AuthErrNameRequired says "Enter your name."
@@ -715,7 +715,7 @@ func (msgs Messages) AuthErrNameRequired() string {
 //
 // The error under the email field when it is empty.
 func AuthErrEmailRequired() string {
-	return Catalog.Say("authErrEmailRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrEmailRequired() })
 }
 
 // AuthErrEmailRequired says "Enter your email address."
@@ -731,7 +731,7 @@ func (msgs Messages) AuthErrEmailRequired() string {
 //
 // The error under the email field when it is not an email address.
 func AuthErrEmailInvalid() string {
-	return Catalog.Say("authErrEmailInvalid", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrEmailInvalid() })
 }
 
 // AuthErrEmailInvalid says "Enter a valid email address."
@@ -747,7 +747,7 @@ func (msgs Messages) AuthErrEmailInvalid() string {
 //
 // The error under the master password field when it is empty.
 func AuthErrPasswordRequired() string {
-	return Catalog.Say("authErrPasswordRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrPasswordRequired() })
 }
 
 // AuthErrPasswordRequired says "Enter your master password."
@@ -764,7 +764,7 @@ func (msgs Messages) AuthErrPasswordRequired() string {
 // The error under the master password field of the sign-up form when it is
 // empty.
 func AuthErrPasswordChoose() string {
-	return Catalog.Say("authErrPasswordChoose", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrPasswordChoose() })
 }
 
 // AuthErrPasswordChoose says "Choose a master password."
@@ -781,7 +781,7 @@ func (msgs Messages) AuthErrPasswordChoose() string {
 //
 // The error under the master password field when it is too short.
 func AuthErrPasswordShort() string {
-	return Catalog.Say("authErrPasswordShort", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrPasswordShort() })
 }
 
 // AuthErrPasswordShort says "Use at least 8 characters."
@@ -797,7 +797,7 @@ func (msgs Messages) AuthErrPasswordShort() string {
 //
 // The error under the confirmation field when it is empty.
 func AuthErrConfirmRequired() string {
-	return Catalog.Say("authErrConfirmRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrConfirmRequired() })
 }
 
 // AuthErrConfirmRequired says "Confirm your master password."
@@ -813,7 +813,7 @@ func (msgs Messages) AuthErrConfirmRequired() string {
 //
 // The error under the confirmation field when the passwords differ.
 func AuthErrPasswordMismatch() string {
-	return Catalog.Say("authErrPasswordMismatch", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrPasswordMismatch() })
 }
 
 // AuthErrPasswordMismatch says "Passwords do not match."
@@ -829,7 +829,7 @@ func (msgs Messages) AuthErrPasswordMismatch() string {
 //
 // The error under the server address field when it is empty.
 func AuthErrServerRequired() string {
-	return Catalog.Say("authErrServerRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrServerRequired() })
 }
 
 // AuthErrServerRequired says "Enter your server address."
@@ -845,7 +845,7 @@ func (msgs Messages) AuthErrServerRequired() string {
 //
 // The error under the server address field when it is not a URL.
 func AuthErrServerInvalid() string {
-	return Catalog.Say("authErrServerInvalid", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrServerInvalid() })
 }
 
 // AuthErrServerInvalid says "Enter a server address like https://vault.example.com."
@@ -861,7 +861,7 @@ func (msgs Messages) AuthErrServerInvalid() string {
 //
 // The error under the unlock form when the master password is wrong.
 func AuthErrWrongPassword() string {
-	return Catalog.Say("authErrWrongPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrWrongPassword() })
 }
 
 // AuthErrWrongPassword says "Incorrect master password. Try again."
@@ -877,7 +877,7 @@ func (msgs Messages) AuthErrWrongPassword() string {
 //
 // The error under the log-in form when the server rejects the credentials.
 func AuthErrBadCredentials() string {
-	return Catalog.Say("authErrBadCredentials", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrBadCredentials() })
 }
 
 // AuthErrBadCredentials says "Incorrect email or master password."
@@ -893,7 +893,7 @@ func (msgs Messages) AuthErrBadCredentials() string {
 //
 // The error under the sign-up form when the email is taken.
 func AuthErrAccountExists() string {
-	return Catalog.Say("authErrAccountExists", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrAccountExists() })
 }
 
 // AuthErrAccountExists says "That email address already has an account."
@@ -909,7 +909,7 @@ func (msgs Messages) AuthErrAccountExists() string {
 //
 // The error under a form when the server answers nothing.
 func AuthErrUnreachable() string {
-	return Catalog.Say("authErrUnreachable", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthErrUnreachable() })
 }
 
 // AuthErrUnreachable says "Could not reach the server."
@@ -925,7 +925,7 @@ func (msgs Messages) AuthErrUnreachable() string {
 //
 // The placeholder name of an account whose email has no local part.
 func AuthYou() string {
-	return Catalog.Say("authYou", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthYou() })
 }
 
 // AuthYou says "You"
@@ -941,7 +941,7 @@ func (msgs Messages) AuthYou() string {
 //
 // The password strength word for the weakest password.
 func AuthStrengthWeak() string {
-	return Catalog.Say("authStrengthWeak", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthStrengthWeak() })
 }
 
 // AuthStrengthWeak says "Weak"
@@ -957,7 +957,7 @@ func (msgs Messages) AuthStrengthWeak() string {
 //
 // The password strength word above Weak.
 func AuthStrengthFair() string {
-	return Catalog.Say("authStrengthFair", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthStrengthFair() })
 }
 
 // AuthStrengthFair says "Fair"
@@ -973,7 +973,7 @@ func (msgs Messages) AuthStrengthFair() string {
 //
 // The password strength word above Fair.
 func AuthStrengthGood() string {
-	return Catalog.Say("authStrengthGood", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthStrengthGood() })
 }
 
 // AuthStrengthGood says "Good"
@@ -989,7 +989,7 @@ func (msgs Messages) AuthStrengthGood() string {
 //
 // The password strength word above Good.
 func AuthStrengthStrong() string {
-	return Catalog.Say("authStrengthStrong", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthStrengthStrong() })
 }
 
 // AuthStrengthStrong says "Strong"
@@ -1005,7 +1005,7 @@ func (msgs Messages) AuthStrengthStrong() string {
 //
 // The password strength word for the strongest password.
 func AuthStrengthFantastic() string {
-	return Catalog.Say("authStrengthFantastic", nil)
+	return i18n.Say(func(l string) string { return In(l).AuthStrengthFantastic() })
 }
 
 // AuthStrengthFantastic says "Fantastic"
@@ -1021,7 +1021,7 @@ func (msgs Messages) AuthStrengthFantastic() string {
 //
 // The rail's section heading over the whole vault; shown in capitals.
 func RailVault() string {
-	return Catalog.Say("railVault", nil)
+	return i18n.Say(func(l string) string { return In(l).RailVault() })
 }
 
 // RailVault says "Vault"
@@ -1037,7 +1037,7 @@ func (msgs Messages) RailVault() string {
 //
 // The rail's entry for every item of the vault.
 func RailAllItems() string {
-	return Catalog.Say("railAllItems", nil)
+	return i18n.Say(func(l string) string { return In(l).RailAllItems() })
 }
 
 // RailAllItems says "All items"
@@ -1053,7 +1053,7 @@ func (msgs Messages) RailAllItems() string {
 //
 // The rail's entry for the favorite items.
 func RailFavorites() string {
-	return Catalog.Say("railFavorites", nil)
+	return i18n.Say(func(l string) string { return In(l).RailFavorites() })
 }
 
 // RailFavorites says "Favorites"
@@ -1069,7 +1069,7 @@ func (msgs Messages) RailFavorites() string {
 //
 // The rail's section heading over the folder tree; shown in capitals.
 func RailFolders() string {
-	return Catalog.Say("railFolders", nil)
+	return i18n.Say(func(l string) string { return In(l).RailFolders() })
 }
 
 // RailFolders says "Folders"
@@ -1085,7 +1085,7 @@ func (msgs Messages) RailFolders() string {
 //
 // The button and dialog title that adds a folder.
 func RailNewFolder() string {
-	return Catalog.Say("railNewFolder", nil)
+	return i18n.Say(func(l string) string { return In(l).RailNewFolder() })
 }
 
 // RailNewFolder says "New folder"
@@ -1101,7 +1101,7 @@ func (msgs Messages) RailNewFolder() string {
 //
 // The rail's entry for the deleted items.
 func RailTrash() string {
-	return Catalog.Say("railTrash", nil)
+	return i18n.Say(func(l string) string { return In(l).RailTrash() })
 }
 
 // RailTrash says "Trash"
@@ -1117,7 +1117,7 @@ func (msgs Messages) RailTrash() string {
 //
 // The folder menu item and dialog title that adds a folder inside another.
 func FolderNewSubfolder() string {
-	return Catalog.Say("folderNewSubfolder", nil)
+	return i18n.Say(func(l string) string { return In(l).FolderNewSubfolder() })
 }
 
 // FolderNewSubfolder says "New subfolder"
@@ -1133,7 +1133,7 @@ func (msgs Messages) FolderNewSubfolder() string {
 //
 // The folder menu item and dialog title that renames a folder.
 func FolderRename() string {
-	return Catalog.Say("folderRename", nil)
+	return i18n.Say(func(l string) string { return In(l).FolderRename() })
 }
 
 // FolderRename says "Rename folder"
@@ -1149,7 +1149,7 @@ func (msgs Messages) FolderRename() string {
 //
 // The folder menu item that deletes a folder.
 func FolderDelete() string {
-	return Catalog.Say("folderDelete", nil)
+	return i18n.Say(func(l string) string { return In(l).FolderDelete() })
 }
 
 // FolderDelete says "Delete folder"
@@ -1165,7 +1165,7 @@ func (msgs Messages) FolderDelete() string {
 //
 // The chevron button of a folder that hides its subfolders.
 func FolderCollapse(name string) string {
-	return Catalog.Say("folderCollapse", map[string]any{"name": name})
+	return i18n.Say(func(l string) string { return In(l).FolderCollapse(name) })
 }
 
 // FolderCollapse says "Collapse {name}"
@@ -1181,7 +1181,7 @@ func (msgs Messages) FolderCollapse(name string) string {
 //
 // The chevron button of a folder that shows its subfolders.
 func FolderExpand(name string) string {
-	return Catalog.Say("folderExpand", map[string]any{"name": name})
+	return i18n.Say(func(l string) string { return In(l).FolderExpand(name) })
 }
 
 // FolderExpand says "Expand {name}"
@@ -1197,7 +1197,7 @@ func (msgs Messages) FolderExpand(name string) string {
 //
 // The button that opens the list's filter field, and its tooltip.
 func ListFilterItems() string {
-	return Catalog.Say("listFilterItems", nil)
+	return i18n.Say(func(l string) string { return In(l).ListFilterItems() })
 }
 
 // ListFilterItems says "Filter items"
@@ -1213,7 +1213,7 @@ func (msgs Messages) ListFilterItems() string {
 //
 // The placeholder of the list's filter field.
 func ListFilterPlaceholder() string {
-	return Catalog.Say("listFilterPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).ListFilterPlaceholder() })
 }
 
 // ListFilterPlaceholder says "Filter…"
@@ -1229,7 +1229,7 @@ func (msgs Messages) ListFilterPlaceholder() string {
 //
 // The accessible name of the list's filter field.
 func ListFilterLabel() string {
-	return Catalog.Say("listFilterLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).ListFilterLabel() })
 }
 
 // ListFilterLabel says "Filter these items"
@@ -1245,7 +1245,7 @@ func (msgs Messages) ListFilterLabel() string {
 //
 // The button that closes the list's filter field, and its tooltip.
 func ListCloseFilter() string {
-	return Catalog.Say("listCloseFilter", nil)
+	return i18n.Say(func(l string) string { return In(l).ListCloseFilter() })
 }
 
 // ListCloseFilter says "Close filter"
@@ -1261,7 +1261,7 @@ func (msgs Messages) ListCloseFilter() string {
 //
 // The button that opens the item type picker, and its tooltip.
 func ListFilterByCategory() string {
-	return Catalog.Say("listFilterByCategory", nil)
+	return i18n.Say(func(l string) string { return In(l).ListFilterByCategory() })
 }
 
 // ListFilterByCategory says "Filter by category"
@@ -1277,7 +1277,7 @@ func (msgs Messages) ListFilterByCategory() string {
 //
 // The note the list shows when the filter leaves no item.
 func ListNoMatches() string {
-	return Catalog.Say("listNoMatches", nil)
+	return i18n.Say(func(l string) string { return In(l).ListNoMatches() })
 }
 
 // ListNoMatches says "No items match"
@@ -1293,7 +1293,7 @@ func (msgs Messages) ListNoMatches() string {
 //
 // The item type picker's option that shows every type.
 func ListCategoryAll() string {
-	return Catalog.Say("listCategoryAll", nil)
+	return i18n.Say(func(l string) string { return In(l).ListCategoryAll() })
 }
 
 // ListCategoryAll says "All categories"
@@ -1309,7 +1309,7 @@ func (msgs Messages) ListCategoryAll() string {
 //
 // The short form of All categories, in the picker's button.
 func ListCategoryAllShort() string {
-	return Catalog.Say("listCategoryAllShort", nil)
+	return i18n.Say(func(l string) string { return In(l).ListCategoryAllShort() })
 }
 
 // ListCategoryAllShort says "All"
@@ -1325,7 +1325,7 @@ func (msgs Messages) ListCategoryAllShort() string {
 //
 // The name of the login type, as the type filter shows it.
 func TypeLogins() string {
-	return Catalog.Say("typeLogins", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeLogins() })
 }
 
 // TypeLogins says "Logins"
@@ -1341,7 +1341,7 @@ func (msgs Messages) TypeLogins() string {
 //
 // The name of the secure note type, shortened.
 func TypeNotes() string {
-	return Catalog.Say("typeNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNotes() })
 }
 
 // TypeNotes says "Notes"
@@ -1357,7 +1357,7 @@ func (msgs Messages) TypeNotes() string {
 //
 // The name of the secure note type, as the type picker shows it.
 func TypeSecureNotes() string {
-	return Catalog.Say("typeSecureNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeSecureNotes() })
 }
 
 // TypeSecureNotes says "Secure notes"
@@ -1373,7 +1373,7 @@ func (msgs Messages) TypeSecureNotes() string {
 //
 // The name of the card type.
 func TypeCards() string {
-	return Catalog.Say("typeCards", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeCards() })
 }
 
 // TypeCards says "Cards"
@@ -1389,7 +1389,7 @@ func (msgs Messages) TypeCards() string {
 //
 // The name of the identity type.
 func TypeIdentities() string {
-	return Catalog.Say("typeIdentities", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeIdentities() })
 }
 
 // TypeIdentities says "Identities"
@@ -1405,7 +1405,7 @@ func (msgs Messages) TypeIdentities() string {
 //
 // The name of the SSH key type.
 func TypeSSHKeys() string {
-	return Catalog.Say("typeSSHKeys", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeSSHKeys() })
 }
 
 // TypeSSHKeys says "SSH keys"
@@ -1421,7 +1421,7 @@ func (msgs Messages) TypeSSHKeys() string {
 //
 // The name of the items of no type.
 func TypeItems() string {
-	return Catalog.Say("typeItems", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeItems() })
 }
 
 // TypeItems says "Items"
@@ -1437,7 +1437,7 @@ func (msgs Messages) TypeItems() string {
 //
 // One login, as the detail header and the item form name it.
 func TypeNounLogin() string {
-	return Catalog.Say("typeNounLogin", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounLogin() })
 }
 
 // TypeNounLogin says "Login"
@@ -1453,7 +1453,7 @@ func (msgs Messages) TypeNounLogin() string {
 //
 // One secure note, as the detail header and the item form name it.
 func TypeNounNote() string {
-	return Catalog.Say("typeNounNote", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounNote() })
 }
 
 // TypeNounNote says "Secure note"
@@ -1469,7 +1469,7 @@ func (msgs Messages) TypeNounNote() string {
 //
 // One card, as the detail header and the item form name it.
 func TypeNounCard() string {
-	return Catalog.Say("typeNounCard", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounCard() })
 }
 
 // TypeNounCard says "Card"
@@ -1485,7 +1485,7 @@ func (msgs Messages) TypeNounCard() string {
 //
 // One identity, as the detail header and the item form name it.
 func TypeNounIdentity() string {
-	return Catalog.Say("typeNounIdentity", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounIdentity() })
 }
 
 // TypeNounIdentity says "Identity"
@@ -1501,7 +1501,7 @@ func (msgs Messages) TypeNounIdentity() string {
 //
 // One SSH key, as the detail header and the item form name it.
 func TypeNounSSHKey() string {
-	return Catalog.Say("typeNounSSHKey", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounSSHKey() })
 }
 
 // TypeNounSSHKey says "SSH key"
@@ -1517,7 +1517,7 @@ func (msgs Messages) TypeNounSSHKey() string {
 //
 // One item of no type.
 func TypeNounItem() string {
-	return Catalog.Say("typeNounItem", nil)
+	return i18n.Say(func(l string) string { return In(l).TypeNounItem() })
 }
 
 // TypeNounItem says "Item"
@@ -1533,7 +1533,7 @@ func (msgs Messages) TypeNounItem() string {
 //
 // The top bar's button that starts a new item, and its accessible name.
 func TopNewItem() string {
-	return Catalog.Say("topNewItem", nil)
+	return i18n.Say(func(l string) string { return In(l).TopNewItem() })
 }
 
 // TopNewItem says "New item"
@@ -1549,7 +1549,7 @@ func (msgs Messages) TopNewItem() string {
 //
 // The tooltip of the top bar's new item button, with its shortcut.
 func TopNewItemTooltip(shortcut string) string {
-	return Catalog.Say("topNewItemTooltip", map[string]any{"shortcut": shortcut})
+	return i18n.Say(func(l string) string { return In(l).TopNewItemTooltip(shortcut) })
 }
 
 // TopNewItemTooltip says "New item ({shortcut})"
@@ -1565,7 +1565,7 @@ func (msgs Messages) TopNewItemTooltip(shortcut string) string {
 //
 // The words on the top bar's new item button.
 func TopNewItemButton() string {
-	return Catalog.Say("topNewItemButton", nil)
+	return i18n.Say(func(l string) string { return In(l).TopNewItemButton() })
 }
 
 // TopNewItemButton says "New Item"
@@ -1582,7 +1582,7 @@ func (msgs Messages) TopNewItemButton() string {
 // The top bar's vault-wide search: its prompt, its placeholder and its
 // accessible name.
 func SearchAllItems() string {
-	return Catalog.Say("searchAllItems", nil)
+	return i18n.Say(func(l string) string { return In(l).SearchAllItems() })
 }
 
 // SearchAllItems says "Search all items"
@@ -1599,7 +1599,7 @@ func (msgs Messages) SearchAllItems() string {
 //
 // The note in the search panel while the query is empty.
 func SearchPrompt() string {
-	return Catalog.Say("searchPrompt", nil)
+	return i18n.Say(func(l string) string { return In(l).SearchPrompt() })
 }
 
 // SearchPrompt says "Type to search names, usernames, websites, and notes."
@@ -1615,7 +1615,7 @@ func (msgs Messages) SearchPrompt() string {
 //
 // The note in the search panel when the query finds nothing.
 func SearchNoMatches() string {
-	return Catalog.Say("searchNoMatches", nil)
+	return i18n.Say(func(l string) string { return In(l).SearchNoMatches() })
 }
 
 // SearchNoMatches says "No items match"
@@ -1631,7 +1631,7 @@ func (msgs Messages) SearchNoMatches() string {
 //
 // The note above several search results.
 func SearchKeyHint() string {
-	return Catalog.Say("searchKeyHint", nil)
+	return i18n.Say(func(l string) string { return In(l).SearchKeyHint() })
 }
 
 // SearchKeyHint says "Use ↑ ↓ to move, Enter to open"
@@ -1647,7 +1647,7 @@ func (msgs Messages) SearchKeyHint() string {
 //
 // The sync status while a sync runs, and the Sync now button's label then.
 func SyncSyncing() string {
-	return Catalog.Say("syncSyncing", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncSyncing() })
 }
 
 // SyncSyncing says "Syncing…"
@@ -1663,7 +1663,7 @@ func (msgs Messages) SyncSyncing() string {
 //
 // The sync status after a sync finished, with its time.
 func SyncSynced(time_ string) string {
-	return Catalog.Say("syncSynced", map[string]any{"time": time_})
+	return i18n.Say(func(l string) string { return In(l).SyncSynced(time_) })
 }
 
 // SyncSynced says "Synced {time}"
@@ -1680,7 +1680,7 @@ func (msgs Messages) SyncSynced(time_ string) string {
 // The sync status when the vault came from an offline cache of unknown
 // time.
 func SyncCached() string {
-	return Catalog.Say("syncCached", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncCached() })
 }
 
 // SyncCached says "Cached"
@@ -1698,7 +1698,7 @@ func (msgs Messages) SyncCached() string {
 // The sync status when the vault came from the offline cache, with its
 // time.
 func SyncCachedAt(time_ string) string {
-	return Catalog.Say("syncCachedAt", map[string]any{"time": time_})
+	return i18n.Say(func(l string) string { return In(l).SyncCachedAt(time_) })
 }
 
 // SyncCachedAt says "Cached {time}"
@@ -1715,7 +1715,7 @@ func (msgs Messages) SyncCachedAt(time_ string) string {
 //
 // The sync status while the server cannot be reached and nothing is cached.
 func SyncOffline() string {
-	return Catalog.Say("syncOffline", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncOffline() })
 }
 
 // SyncOffline says "Offline"
@@ -1732,7 +1732,7 @@ func (msgs Messages) SyncOffline() string {
 // The sync status while the server cannot be reached, with the time of the
 // cache.
 func SyncOfflineCached(time_ string) string {
-	return Catalog.Say("syncOfflineCached", map[string]any{"time": time_})
+	return i18n.Say(func(l string) string { return In(l).SyncOfflineCached(time_) })
 }
 
 // SyncOfflineCached says "Offline · Cached {time}"
@@ -1749,7 +1749,7 @@ func (msgs Messages) SyncOfflineCached(time_ string) string {
 //
 // The sync status when the last sync failed for another reason.
 func SyncNotSynced() string {
-	return Catalog.Say("syncNotSynced", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncNotSynced() })
 }
 
 // SyncNotSynced says "Not synced"
@@ -1765,7 +1765,7 @@ func (msgs Messages) SyncNotSynced() string {
 //
 // The sync status when the server rejected the session's tokens.
 func SyncSessionExpired() string {
-	return Catalog.Say("syncSessionExpired", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncSessionExpired() })
 }
 
 // SyncSessionExpired says "Session expired"
@@ -1781,7 +1781,7 @@ func (msgs Messages) SyncSessionExpired() string {
 //
 // The sync status of the seeded vault of no server.
 func SyncLocalVault() string {
-	return Catalog.Say("syncLocalVault", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncLocalVault() })
 }
 
 // SyncLocalVault says "Local vault"
@@ -1797,7 +1797,7 @@ func (msgs Messages) SyncLocalVault() string {
 //
 // The sync status of a session that has not synced yet.
 func SyncReady() string {
-	return Catalog.Say("syncReady", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncReady() })
 }
 
 // SyncReady says "Ready"
@@ -1813,7 +1813,7 @@ func (msgs Messages) SyncReady() string {
 //
 // The button and menu item that asks the server for the vault.
 func SyncNow() string {
-	return Catalog.Say("syncNow", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncNow() })
 }
 
 // SyncNow says "Sync now"
@@ -1829,7 +1829,7 @@ func (msgs Messages) SyncNow() string {
 //
 // The tooltip of the sync indicator while the push socket is up.
 func SyncConnected(server string) string {
-	return Catalog.Say("syncConnected", map[string]any{"server": server})
+	return i18n.Say(func(l string) string { return In(l).SyncConnected(server) })
 }
 
 // SyncConnected says "Connected to {server}"
@@ -1845,7 +1845,7 @@ func (msgs Messages) SyncConnected(server string) string {
 //
 // The tooltip of the sync indicator while the push socket is down.
 func SyncNotLive() string {
-	return Catalog.Say("syncNotLive", nil)
+	return i18n.Say(func(l string) string { return In(l).SyncNotLive() })
 }
 
 // SyncNotLive says "Not receiving live updates"
@@ -1861,7 +1861,7 @@ func (msgs Messages) SyncNotLive() string {
 //
 // The heading of the detail pane before an item is chosen.
 func DetailChooseItem() string {
-	return Catalog.Say("detailChooseItem", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailChooseItem() })
 }
 
 // DetailChooseItem says "Choose an item to see its fields"
@@ -1877,7 +1877,7 @@ func (msgs Messages) DetailChooseItem() string {
 //
 // The line under the detail pane's heading, with the search shortcut.
 func DetailChooseItemHint(shortcut string) string {
-	return Catalog.Say("detailChooseItemHint", map[string]any{"shortcut": shortcut})
+	return i18n.Say(func(l string) string { return In(l).DetailChooseItemHint(shortcut) })
 }
 
 // DetailChooseItemHint says "Pick an item from the list, or press {shortcut} to search the whole vault."
@@ -1893,7 +1893,7 @@ func (msgs Messages) DetailChooseItemHint(shortcut string) string {
 //
 // The hero button, menu item and dialog title that edits an item.
 func DetailEditItem() string {
-	return Catalog.Say("detailEditItem", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailEditItem() })
 }
 
 // DetailEditItem says "Edit item"
@@ -1909,7 +1909,7 @@ func (msgs Messages) DetailEditItem() string {
 //
 // The word on the hero's edit button.
 func DetailEdit() string {
-	return Catalog.Say("detailEdit", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailEdit() })
 }
 
 // DetailEdit says "Edit"
@@ -1925,7 +1925,7 @@ func (msgs Messages) DetailEdit() string {
 //
 // The item menu item that takes an item out of the trash.
 func DetailRestore() string {
-	return Catalog.Say("detailRestore", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailRestore() })
 }
 
 // DetailRestore says "Restore"
@@ -1941,7 +1941,7 @@ func (msgs Messages) DetailRestore() string {
 //
 // The item menu item that removes a trashed item for good.
 func DetailDeleteForever() string {
-	return Catalog.Say("detailDeleteForever", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailDeleteForever() })
 }
 
 // DetailDeleteForever says "Delete permanently"
@@ -1957,7 +1957,7 @@ func (msgs Messages) DetailDeleteForever() string {
 //
 // The item menu item that moves an item to the trash.
 func DetailMoveToTrash() string {
-	return Catalog.Say("detailMoveToTrash", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailMoveToTrash() })
 }
 
 // DetailMoveToTrash says "Move to trash"
@@ -1973,7 +1973,7 @@ func (msgs Messages) DetailMoveToTrash() string {
 //
 // The hero's menu button, and its accessible name.
 func DetailMoreActions() string {
-	return Catalog.Say("detailMoreActions", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailMoreActions() })
 }
 
 // DetailMoreActions says "More actions"
@@ -1989,7 +1989,7 @@ func (msgs Messages) DetailMoreActions() string {
 //
 // The tooltip of a field row's dropdown button.
 func DetailMoreOptions() string {
-	return Catalog.Say("detailMoreOptions", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailMoreOptions() })
 }
 
 // DetailMoreOptions says "More options"
@@ -2005,7 +2005,7 @@ func (msgs Messages) DetailMoreOptions() string {
 //
 // The accessible name of a field row's dropdown button.
 func DetailMoreOptionsFor(subject string) string {
-	return Catalog.Say("detailMoreOptionsFor", map[string]any{"subject": subject})
+	return i18n.Say(func(l string) string { return In(l).DetailMoreOptionsFor(subject) })
 }
 
 // DetailMoreOptionsFor says "More options for {subject}"
@@ -2021,7 +2021,7 @@ func (msgs Messages) DetailMoreOptionsFor(subject string) string {
 //
 // When a passkey was made.
 func DetailCreated(date string) string {
-	return Catalog.Say("detailCreated", map[string]any{"date": date})
+	return i18n.Say(func(l string) string { return In(l).DetailCreated(date) })
 }
 
 // DetailCreated says "Created {date}"
@@ -2037,7 +2037,7 @@ func (msgs Messages) DetailCreated(date string) string {
 //
 // When the item last changed, in the detail pane's footer.
 func DetailEdited(date string) string {
-	return Catalog.Say("detailEdited", map[string]any{"date": date})
+	return i18n.Say(func(l string) string { return In(l).DetailEdited(date) })
 }
 
 // DetailEdited says "Edited {date}"
@@ -2053,7 +2053,7 @@ func (msgs Messages) DetailEdited(date string) string {
 //
 // When the login's password last changed, in the detail pane's footer.
 func DetailPasswordChanged(date string) string {
-	return Catalog.Say("detailPasswordChanged", map[string]any{"date": date})
+	return i18n.Say(func(l string) string { return In(l).DetailPasswordChanged(date) })
 }
 
 // DetailPasswordChanged says "Password changed {date}"
@@ -2069,7 +2069,7 @@ func (msgs Messages) DetailPasswordChanged(date string) string {
 //
 // The detail pane's footer: when the item changed and when it was made.
 func DetailEditedAndCreated(edited string, created string) string {
-	return Catalog.Say("detailEditedAndCreated", map[string]any{"edited": edited, "created": created})
+	return i18n.Say(func(l string) string { return In(l).DetailEditedAndCreated(edited, created) })
 }
 
 // DetailEditedAndCreated says "Edited {edited}  ·  Created {created}"
@@ -2085,7 +2085,7 @@ func (msgs Messages) DetailEditedAndCreated(edited string, created string) strin
 //
 // The word a field row shows on hover when a click copies it.
 func DetailCopyCue() string {
-	return Catalog.Say("detailCopyCue", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyCue() })
 }
 
 // DetailCopyCue says "Copy"
@@ -2101,7 +2101,7 @@ func (msgs Messages) DetailCopyCue() string {
 //
 // The word a field row shows on hover when a click opens it.
 func DetailOpenCue() string {
-	return Catalog.Say("detailOpenCue", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailOpenCue() })
 }
 
 // DetailOpenCue says "Open"
@@ -2117,7 +2117,7 @@ func (msgs Messages) DetailOpenCue() string {
 //
 // The accessible name of a field row that copies the field.
 func DetailCopyField(field string) string {
-	return Catalog.Say("detailCopyField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).DetailCopyField(field) })
 }
 
 // DetailCopyField says "Copy {field}"
@@ -2133,7 +2133,7 @@ func (msgs Messages) DetailCopyField(field string) string {
 //
 // The menu item that reveals a hidden custom field.
 func DetailShowField(field string) string {
-	return Catalog.Say("detailShowField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).DetailShowField(field) })
 }
 
 // DetailShowField says "Show {field}"
@@ -2149,7 +2149,7 @@ func (msgs Messages) DetailShowField(field string) string {
 //
 // The menu item that hides a revealed custom field.
 func DetailHideField(field string) string {
-	return Catalog.Say("detailHideField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).DetailHideField(field) })
 }
 
 // DetailHideField says "Hide {field}"
@@ -2165,7 +2165,7 @@ func (msgs Messages) DetailHideField(field string) string {
 //
 // The accessible name of the notes row that copies the notes.
 func DetailCopyNotes() string {
-	return Catalog.Say("detailCopyNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyNotes() })
 }
 
 // DetailCopyNotes says "Copy notes"
@@ -2181,7 +2181,7 @@ func (msgs Messages) DetailCopyNotes() string {
 //
 // The accessible name of the username row that copies it.
 func DetailCopyUsername() string {
-	return Catalog.Say("detailCopyUsername", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyUsername() })
 }
 
 // DetailCopyUsername says "Copy username"
@@ -2197,7 +2197,7 @@ func (msgs Messages) DetailCopyUsername() string {
 //
 // The accessible name of the password row that copies it.
 func DetailCopyPassword() string {
-	return Catalog.Say("detailCopyPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyPassword() })
 }
 
 // DetailCopyPassword says "Copy password"
@@ -2213,7 +2213,7 @@ func (msgs Messages) DetailCopyPassword() string {
 //
 // The accessible name of the code row that copies it.
 func DetailCopyOneTimeCode() string {
-	return Catalog.Say("detailCopyOneTimeCode", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyOneTimeCode() })
 }
 
 // DetailCopyOneTimeCode says "Copy one-time code"
@@ -2229,7 +2229,7 @@ func (msgs Messages) DetailCopyOneTimeCode() string {
 //
 // The accessible name of the cardholder row that copies it.
 func DetailCopyCardholder() string {
-	return Catalog.Say("detailCopyCardholder", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyCardholder() })
 }
 
 // DetailCopyCardholder says "Copy cardholder name"
@@ -2245,7 +2245,7 @@ func (msgs Messages) DetailCopyCardholder() string {
 //
 // The accessible name of the card number row that copies it.
 func DetailCopyCardNumber() string {
-	return Catalog.Say("detailCopyCardNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyCardNumber() })
 }
 
 // DetailCopyCardNumber says "Copy number"
@@ -2261,7 +2261,7 @@ func (msgs Messages) DetailCopyCardNumber() string {
 //
 // The accessible name of the expiry row that copies it.
 func DetailCopyExpiry() string {
-	return Catalog.Say("detailCopyExpiry", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyExpiry() })
 }
 
 // DetailCopyExpiry says "Copy expiry date"
@@ -2277,7 +2277,7 @@ func (msgs Messages) DetailCopyExpiry() string {
 //
 // The accessible name of the card verification number row that copies it.
 func DetailCopySecurityCode() string {
-	return Catalog.Say("detailCopySecurityCode", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopySecurityCode() })
 }
 
 // DetailCopySecurityCode says "Copy security code"
@@ -2293,7 +2293,7 @@ func (msgs Messages) DetailCopySecurityCode() string {
 //
 // The accessible name of the address row that copies it.
 func DetailCopyAddress() string {
-	return Catalog.Say("detailCopyAddress", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyAddress() })
 }
 
 // DetailCopyAddress says "Copy address"
@@ -2309,7 +2309,7 @@ func (msgs Messages) DetailCopyAddress() string {
 //
 // The accessible name of the private key row that copies it.
 func DetailCopyPrivateKey() string {
-	return Catalog.Say("detailCopyPrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyPrivateKey() })
 }
 
 // DetailCopyPrivateKey says "Copy private key"
@@ -2325,7 +2325,7 @@ func (msgs Messages) DetailCopyPrivateKey() string {
 //
 // The accessible name of the public key row that copies it.
 func DetailCopyPublicKey() string {
-	return Catalog.Say("detailCopyPublicKey", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyPublicKey() })
 }
 
 // DetailCopyPublicKey says "Copy public key"
@@ -2341,7 +2341,7 @@ func (msgs Messages) DetailCopyPublicKey() string {
 //
 // The accessible name of the fingerprint row that copies it.
 func DetailCopyFingerprint() string {
-	return Catalog.Say("detailCopyFingerprint", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyFingerprint() })
 }
 
 // DetailCopyFingerprint says "Copy fingerprint"
@@ -2357,7 +2357,7 @@ func (msgs Messages) DetailCopyFingerprint() string {
 //
 // The menu item that copies a login's website.
 func DetailCopyWebsite() string {
-	return Catalog.Say("detailCopyWebsite", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailCopyWebsite() })
 }
 
 // DetailCopyWebsite says "Copy website"
@@ -2373,7 +2373,7 @@ func (msgs Messages) DetailCopyWebsite() string {
 //
 // The accessible name of a website row that opens it, and its tooltip.
 func DetailOpenWebsite() string {
-	return Catalog.Say("detailOpenWebsite", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailOpenWebsite() })
 }
 
 // DetailOpenWebsite says "Open website"
@@ -2389,7 +2389,7 @@ func (msgs Messages) DetailOpenWebsite() string {
 //
 // The menu item that reveals a card's number.
 func DetailShowNumber() string {
-	return Catalog.Say("detailShowNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailShowNumber() })
 }
 
 // DetailShowNumber says "Show number"
@@ -2405,7 +2405,7 @@ func (msgs Messages) DetailShowNumber() string {
 //
 // The menu item that hides a card's number.
 func DetailHideNumber() string {
-	return Catalog.Say("detailHideNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailHideNumber() })
 }
 
 // DetailHideNumber says "Hide number"
@@ -2421,7 +2421,7 @@ func (msgs Messages) DetailHideNumber() string {
 //
 // The menu item that reveals a card's security code.
 func DetailShowSecurityCode() string {
-	return Catalog.Say("detailShowSecurityCode", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailShowSecurityCode() })
 }
 
 // DetailShowSecurityCode says "Show security code"
@@ -2437,7 +2437,7 @@ func (msgs Messages) DetailShowSecurityCode() string {
 //
 // The menu item that hides a card's security code.
 func DetailHideSecurityCode() string {
-	return Catalog.Say("detailHideSecurityCode", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailHideSecurityCode() })
 }
 
 // DetailHideSecurityCode says "Hide security code"
@@ -2453,7 +2453,7 @@ func (msgs Messages) DetailHideSecurityCode() string {
 //
 // The menu item that reveals an SSH key's private key.
 func DetailShowPrivateKey() string {
-	return Catalog.Say("detailShowPrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailShowPrivateKey() })
 }
 
 // DetailShowPrivateKey says "Show private key"
@@ -2469,7 +2469,7 @@ func (msgs Messages) DetailShowPrivateKey() string {
 //
 // The menu item that hides an SSH key's private key.
 func DetailHidePrivateKey() string {
-	return Catalog.Say("detailHidePrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailHidePrivateKey() })
 }
 
 // DetailHidePrivateKey says "Hide private key"
@@ -2485,7 +2485,7 @@ func (msgs Messages) DetailHidePrivateKey() string {
 //
 // The menu item that reveals a secret identity value.
 func DetailShowValue() string {
-	return Catalog.Say("detailShowValue", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailShowValue() })
 }
 
 // DetailShowValue says "Show value"
@@ -2501,7 +2501,7 @@ func (msgs Messages) DetailShowValue() string {
 //
 // The menu item that hides a secret identity value.
 func DetailHideValue() string {
-	return Catalog.Say("detailHideValue", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailHideValue() })
 }
 
 // DetailHideValue says "Hide value"
@@ -2517,7 +2517,7 @@ func (msgs Messages) DetailHideValue() string {
 //
 // The star button and its accessible name while the item is not a favorite.
 func DetailFavAdd() string {
-	return Catalog.Say("detailFavAdd", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailFavAdd() })
 }
 
 // DetailFavAdd says "Add to favorites"
@@ -2533,7 +2533,7 @@ func (msgs Messages) DetailFavAdd() string {
 //
 // The star button and its accessible name while the item is a favorite.
 func DetailFavRemove() string {
-	return Catalog.Say("detailFavRemove", nil)
+	return i18n.Say(func(l string) string { return In(l).DetailFavRemove() })
 }
 
 // DetailFavRemove says "Remove from favorites"
@@ -2549,7 +2549,7 @@ func (msgs Messages) DetailFavRemove() string {
 //
 // The label of the notes row and of the notes field of the item form.
 func FieldNotes() string {
-	return Catalog.Say("fieldNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldNotes() })
 }
 
 // FieldNotes says "Notes"
@@ -2565,7 +2565,7 @@ func (msgs Messages) FieldNotes() string {
 //
 // The label of the username row and field.
 func FieldUsername() string {
-	return Catalog.Say("fieldUsername", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldUsername() })
 }
 
 // FieldUsername says "Username"
@@ -2581,7 +2581,7 @@ func (msgs Messages) FieldUsername() string {
 //
 // The label of the password row and field.
 func FieldPassword() string {
-	return Catalog.Say("fieldPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPassword() })
 }
 
 // FieldPassword says "Password"
@@ -2597,7 +2597,7 @@ func (msgs Messages) FieldPassword() string {
 //
 // The label of the one-time code row of a login.
 func FieldOneTimeCode() string {
-	return Catalog.Say("fieldOneTimeCode", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldOneTimeCode() })
 }
 
 // FieldOneTimeCode says "One-Time Code"
@@ -2613,7 +2613,7 @@ func (msgs Messages) FieldOneTimeCode() string {
 //
 // The label of the passkey row of a login.
 func FieldPasskey() string {
-	return Catalog.Say("fieldPasskey", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPasskey() })
 }
 
 // FieldPasskey says "Passkey"
@@ -2629,7 +2629,7 @@ func (msgs Messages) FieldPasskey() string {
 //
 // The label of the websites rows of a login and of the websites field.
 func FieldWebsites() string {
-	return Catalog.Say("fieldWebsites", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldWebsites() })
 }
 
 // FieldWebsites says "Websites"
@@ -2645,7 +2645,7 @@ func (msgs Messages) FieldWebsites() string {
 //
 // The label of the cardholder row of a card.
 func FieldCardholder() string {
-	return Catalog.Say("fieldCardholder", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldCardholder() })
 }
 
 // FieldCardholder says "Cardholder"
@@ -2661,7 +2661,7 @@ func (msgs Messages) FieldCardholder() string {
 //
 // The label of the number row of a card.
 func FieldCardNumber() string {
-	return Catalog.Say("fieldCardNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldCardNumber() })
 }
 
 // FieldCardNumber says "Card Number"
@@ -2677,7 +2677,7 @@ func (msgs Messages) FieldCardNumber() string {
 //
 // The label of the expiry row of a card.
 func FieldExpiryDate() string {
-	return Catalog.Say("fieldExpiryDate", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldExpiryDate() })
 }
 
 // FieldExpiryDate says "Expiry Date"
@@ -2693,7 +2693,7 @@ func (msgs Messages) FieldExpiryDate() string {
 //
 // The label of the security code row of a card.
 func FieldVerificationNumber() string {
-	return Catalog.Say("fieldVerificationNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldVerificationNumber() })
 }
 
 // FieldVerificationNumber says "Verification Number"
@@ -2710,7 +2710,7 @@ func (msgs Messages) FieldVerificationNumber() string {
 // The label of the name row of an identity and of the item form's name
 // field.
 func FieldName() string {
-	return Catalog.Say("fieldName", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldName() })
 }
 
 // FieldName says "Name"
@@ -2727,7 +2727,7 @@ func (msgs Messages) FieldName() string {
 //
 // The label of the company row and field of an identity.
 func FieldCompany() string {
-	return Catalog.Say("fieldCompany", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldCompany() })
 }
 
 // FieldCompany says "Company"
@@ -2743,7 +2743,7 @@ func (msgs Messages) FieldCompany() string {
 //
 // The label of the social security number row and field of an identity.
 func FieldSSN() string {
-	return Catalog.Say("fieldSSN", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldSSN() })
 }
 
 // FieldSSN says "SSN"
@@ -2759,7 +2759,7 @@ func (msgs Messages) FieldSSN() string {
 //
 // The label of the passport number row of an identity.
 func FieldPassportNumber() string {
-	return Catalog.Say("fieldPassportNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPassportNumber() })
 }
 
 // FieldPassportNumber says "Passport Number"
@@ -2775,7 +2775,7 @@ func (msgs Messages) FieldPassportNumber() string {
 //
 // The label of the license number row of an identity.
 func FieldLicenseNumber() string {
-	return Catalog.Say("fieldLicenseNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldLicenseNumber() })
 }
 
 // FieldLicenseNumber says "License Number"
@@ -2791,7 +2791,7 @@ func (msgs Messages) FieldLicenseNumber() string {
 //
 // The label of the email row and field of an identity.
 func FieldEmail() string {
-	return Catalog.Say("fieldEmail", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldEmail() })
 }
 
 // FieldEmail says "Email"
@@ -2807,7 +2807,7 @@ func (msgs Messages) FieldEmail() string {
 //
 // The label of the phone row and field of an identity.
 func FieldPhone() string {
-	return Catalog.Say("fieldPhone", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPhone() })
 }
 
 // FieldPhone says "Phone"
@@ -2823,7 +2823,7 @@ func (msgs Messages) FieldPhone() string {
 //
 // The label of the address row and field of an identity.
 func FieldAddress() string {
-	return Catalog.Say("fieldAddress", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldAddress() })
 }
 
 // FieldAddress says "Address"
@@ -2839,7 +2839,7 @@ func (msgs Messages) FieldAddress() string {
 //
 // The label of the private key row of an SSH key.
 func FieldPrivateKey() string {
-	return Catalog.Say("fieldPrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPrivateKey() })
 }
 
 // FieldPrivateKey says "Private Key"
@@ -2855,7 +2855,7 @@ func (msgs Messages) FieldPrivateKey() string {
 //
 // The label of the public key row of an SSH key.
 func FieldPublicKey() string {
-	return Catalog.Say("fieldPublicKey", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldPublicKey() })
 }
 
 // FieldPublicKey says "Public Key"
@@ -2871,7 +2871,7 @@ func (msgs Messages) FieldPublicKey() string {
 //
 // The label of the fingerprint row and field of an SSH key.
 func FieldFingerprint() string {
-	return Catalog.Say("fieldFingerprint", nil)
+	return i18n.Say(func(l string) string { return In(l).FieldFingerprint() })
 }
 
 // FieldFingerprint says "Fingerprint"
@@ -2887,7 +2887,7 @@ func (msgs Messages) FieldFingerprint() string {
 //
 // The title of the new item dialog.
 func EditorNewItem() string {
-	return Catalog.Say("editorNewItem", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNewItem() })
 }
 
 // EditorNewItem says "New item"
@@ -2903,7 +2903,7 @@ func (msgs Messages) EditorNewItem() string {
 //
 // The title of the item dialog while an item is edited.
 func EditorEditType(type_ string) string {
-	return Catalog.Say("editorEditType", map[string]any{"type": type_})
+	return i18n.Say(func(l string) string { return In(l).EditorEditType(type_) })
 }
 
 // EditorEditType says "Edit {type}"
@@ -2919,7 +2919,7 @@ func (msgs Messages) EditorEditType(type_ string) string {
 //
 // The line under the new item dialog's title.
 func EditorAddNewType(type_ string) string {
-	return Catalog.Say("editorAddNewType", map[string]any{"type": type_})
+	return i18n.Say(func(l string) string { return In(l).EditorAddNewType(type_) })
 }
 
 // EditorAddNewType says "Add a new {type} to your vault."
@@ -2935,7 +2935,7 @@ func (msgs Messages) EditorAddNewType(type_ string) string {
 //
 // The line under the edit item dialog's title.
 func EditorUpdateNote() string {
-	return Catalog.Say("editorUpdateNote", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorUpdateNote() })
 }
 
 // EditorUpdateNote says "Update fields stored in your encrypted vault."
@@ -2951,7 +2951,7 @@ func (msgs Messages) EditorUpdateNote() string {
 //
 // The error under the item form's name field when it is empty.
 func EditorNameRequired() string {
-	return Catalog.Say("editorNameRequired", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNameRequired() })
 }
 
 // EditorNameRequired says "Give the item a name."
@@ -2967,7 +2967,7 @@ func (msgs Messages) EditorNameRequired() string {
 //
 // The heading over a login's editable fields.
 func EditorSectionCredentials() string {
-	return Catalog.Say("editorSectionCredentials", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionCredentials() })
 }
 
 // EditorSectionCredentials says "CREDENTIALS"
@@ -2983,7 +2983,7 @@ func (msgs Messages) EditorSectionCredentials() string {
 //
 // The heading over a card's editable fields.
 func EditorSectionCardDetails() string {
-	return Catalog.Say("editorSectionCardDetails", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionCardDetails() })
 }
 
 // EditorSectionCardDetails says "CARD DETAILS"
@@ -2999,7 +2999,7 @@ func (msgs Messages) EditorSectionCardDetails() string {
 //
 // The heading over an identity's editable fields.
 func EditorSectionIdentityDetails() string {
-	return Catalog.Say("editorSectionIdentityDetails", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionIdentityDetails() })
 }
 
 // EditorSectionIdentityDetails says "IDENTITY DETAILS"
@@ -3015,7 +3015,7 @@ func (msgs Messages) EditorSectionIdentityDetails() string {
 //
 // The heading over an SSH key's editable fields.
 func EditorSectionSSHKeyPair() string {
-	return Catalog.Say("editorSectionSSHKeyPair", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionSSHKeyPair() })
 }
 
 // EditorSectionSSHKeyPair says "SSH KEY PAIR"
@@ -3031,7 +3031,7 @@ func (msgs Messages) EditorSectionSSHKeyPair() string {
 //
 // The heading over a secure note's editable text.
 func EditorSectionSecureNote() string {
-	return Catalog.Say("editorSectionSecureNote", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionSecureNote() })
 }
 
 // EditorSectionSecureNote says "SECURE NOTE"
@@ -3047,7 +3047,7 @@ func (msgs Messages) EditorSectionSecureNote() string {
 //
 // The heading over the notes and custom fields of the item form.
 func EditorSectionAdditional() string {
-	return Catalog.Say("editorSectionAdditional", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSectionAdditional() })
 }
 
 // EditorSectionAdditional says "ADDITIONAL DETAILS"
@@ -3063,7 +3063,7 @@ func (msgs Messages) EditorSectionAdditional() string {
 //
 // The placeholder of a secure note's text area.
 func EditorNotesPlaceholder() string {
-	return Catalog.Say("editorNotesPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNotesPlaceholder() })
 }
 
 // EditorNotesPlaceholder says "Write your note…"
@@ -3079,7 +3079,7 @@ func (msgs Messages) EditorNotesPlaceholder() string {
 //
 // The placeholder of the notes text area of the other types.
 func EditorOptionalNotes() string {
-	return Catalog.Say("editorOptionalNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorOptionalNotes() })
 }
 
 // EditorOptionalNotes says "Optional notes"
@@ -3095,7 +3095,7 @@ func (msgs Messages) EditorOptionalNotes() string {
 //
 // The note beside the shield in the item form's footer.
 func EditorEncrypted() string {
-	return Catalog.Say("editorEncrypted", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorEncrypted() })
 }
 
 // EditorEncrypted says "End-to-end encrypted"
@@ -3111,7 +3111,7 @@ func (msgs Messages) EditorEncrypted() string {
 //
 // The placeholder of the item form's name field.
 func EditorNamePlaceholder() string {
-	return Catalog.Say("editorNamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNamePlaceholder() })
 }
 
 // EditorNamePlaceholder says "e.g. GitHub"
@@ -3127,7 +3127,7 @@ func (msgs Messages) EditorNamePlaceholder() string {
 //
 // The label of the folder picker of the item form.
 func EditorFolderLabel() string {
-	return Catalog.Say("editorFolderLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderLabel() })
 }
 
 // EditorFolderLabel says "Folder"
@@ -3143,7 +3143,7 @@ func (msgs Messages) EditorFolderLabel() string {
 //
 // The folder picker's option for an item in no folder.
 func EditorNoFolder() string {
-	return Catalog.Say("editorNoFolder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNoFolder() })
 }
 
 // EditorNoFolder says "No folder"
@@ -3159,7 +3159,7 @@ func (msgs Messages) EditorNoFolder() string {
 //
 // The label over the item form's custom fields.
 func EditorCustomFields() string {
-	return Catalog.Say("editorCustomFields", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCustomFields() })
 }
 
 // EditorCustomFields says "Custom fields"
@@ -3175,7 +3175,7 @@ func (msgs Messages) EditorCustomFields() string {
 //
 // The button that adds a custom field to the item form.
 func EditorAddField() string {
-	return Catalog.Say("editorAddField", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorAddField() })
 }
 
 // EditorAddField says "Add field"
@@ -3191,7 +3191,7 @@ func (msgs Messages) EditorAddField() string {
 //
 // The note the item form shows while it has no custom field.
 func EditorNoCustomFields() string {
-	return Catalog.Say("editorNoCustomFields", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorNoCustomFields() })
 }
 
 // EditorNoCustomFields says "No custom fields yet."
@@ -3207,7 +3207,7 @@ func (msgs Messages) EditorNoCustomFields() string {
 //
 // The accessible name and placeholder of a custom field's name input.
 func EditorFieldName() string {
-	return Catalog.Say("editorFieldName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldName() })
 }
 
 // EditorFieldName says "Field name"
@@ -3223,7 +3223,7 @@ func (msgs Messages) EditorFieldName() string {
 //
 // The accessible name of a custom field's value input.
 func EditorFieldValue() string {
-	return Catalog.Say("editorFieldValue", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldValue() })
 }
 
 // EditorFieldValue says "Field value"
@@ -3239,7 +3239,7 @@ func (msgs Messages) EditorFieldValue() string {
 //
 // The placeholder of a custom field's value input.
 func EditorFieldValuePlaceholder() string {
-	return Catalog.Say("editorFieldValuePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldValuePlaceholder() })
 }
 
 // EditorFieldValuePlaceholder says "Value"
@@ -3255,7 +3255,7 @@ func (msgs Messages) EditorFieldValuePlaceholder() string {
 //
 // The accessible name of a custom field's kind picker.
 func EditorFieldKind() string {
-	return Catalog.Say("editorFieldKind", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldKind() })
 }
 
 // EditorFieldKind says "Field kind"
@@ -3271,7 +3271,7 @@ func (msgs Messages) EditorFieldKind() string {
 //
 // The button that takes a custom field out of the item form.
 func EditorRemoveField() string {
-	return Catalog.Say("editorRemoveField", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorRemoveField() })
 }
 
 // EditorRemoveField says "Remove field"
@@ -3287,7 +3287,7 @@ func (msgs Messages) EditorRemoveField() string {
 //
 // The custom field kind that shows its value as text.
 func EditorFieldKindText() string {
-	return Catalog.Say("editorFieldKindText", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldKindText() })
 }
 
 // EditorFieldKindText says "Text"
@@ -3303,7 +3303,7 @@ func (msgs Messages) EditorFieldKindText() string {
 //
 // The custom field kind that hides its value.
 func EditorFieldKindHidden() string {
-	return Catalog.Say("editorFieldKindHidden", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldKindHidden() })
 }
 
 // EditorFieldKindHidden says "Hidden"
@@ -3319,7 +3319,7 @@ func (msgs Messages) EditorFieldKindHidden() string {
 //
 // The custom field kind whose value is a switch.
 func EditorFieldKindBoolean() string {
-	return Catalog.Say("editorFieldKindBoolean", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFieldKindBoolean() })
 }
 
 // EditorFieldKindBoolean says "Boolean"
@@ -3335,7 +3335,7 @@ func (msgs Messages) EditorFieldKindBoolean() string {
 //
 // The item form's re-prompt switch and its accessible name.
 func EditorReprompt() string {
-	return Catalog.Say("editorReprompt", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorReprompt() })
 }
 
 // EditorReprompt says "Ask for the master password again"
@@ -3351,7 +3351,7 @@ func (msgs Messages) EditorReprompt() string {
 //
 // The line under the re-prompt switch.
 func EditorRepromptHint() string {
-	return Catalog.Say("editorRepromptHint", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorRepromptHint() })
 }
 
 // EditorRepromptHint says "Before this item’s secrets show."
@@ -3367,7 +3367,7 @@ func (msgs Messages) EditorRepromptHint() string {
 //
 // The placeholder of the password field of the item form.
 func EditorPasswordPlaceholder() string {
-	return Catalog.Say("editorPasswordPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPasswordPlaceholder() })
 }
 
 // EditorPasswordPlaceholder says "Enter or generate a password"
@@ -3383,7 +3383,7 @@ func (msgs Messages) EditorPasswordPlaceholder() string {
 //
 // The word on the button that generates a password.
 func EditorGenerate() string {
-	return Catalog.Say("editorGenerate", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorGenerate() })
 }
 
 // EditorGenerate says "Generate"
@@ -3399,7 +3399,7 @@ func (msgs Messages) EditorGenerate() string {
 //
 // The accessible name of the button that generates a password.
 func EditorGeneratePassword() string {
-	return Catalog.Say("editorGeneratePassword", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorGeneratePassword() })
 }
 
 // EditorGeneratePassword says "Generate password"
@@ -3415,7 +3415,7 @@ func (msgs Messages) EditorGeneratePassword() string {
 //
 // The tooltip of the button that generates a password.
 func EditorGenerateTooltip() string {
-	return Catalog.Say("editorGenerateTooltip", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorGenerateTooltip() })
 }
 
 // EditorGenerateTooltip says "Generate a strong password"
@@ -3431,7 +3431,7 @@ func (msgs Messages) EditorGenerateTooltip() string {
 //
 // The label of the login's TOTP secret field.
 func EditorOneTimeCodeLabel() string {
-	return Catalog.Say("editorOneTimeCodeLabel", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorOneTimeCodeLabel() })
 }
 
 // EditorOneTimeCodeLabel says "One-time code secret"
@@ -3447,7 +3447,7 @@ func (msgs Messages) EditorOneTimeCodeLabel() string {
 //
 // The placeholder of the login's TOTP secret field.
 func EditorOneTimeCodePlaceholder() string {
-	return Catalog.Say("editorOneTimeCodePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorOneTimeCodePlaceholder() })
 }
 
 // EditorOneTimeCodePlaceholder says "Base32 secret, e.g. JBSWY3DPEHPK3PXP"
@@ -3463,7 +3463,7 @@ func (msgs Messages) EditorOneTimeCodePlaceholder() string {
 //
 // The placeholder of the websites text area.
 func EditorWebsitesPlaceholder() string {
-	return Catalog.Say("editorWebsitesPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorWebsitesPlaceholder() })
 }
 
 // EditorWebsitesPlaceholder says "https://example.com"
@@ -3479,7 +3479,7 @@ func (msgs Messages) EditorWebsitesPlaceholder() string {
 //
 // The hint under the websites text area.
 func EditorOneURLPerLine() string {
-	return Catalog.Say("editorOneURLPerLine", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorOneURLPerLine() })
 }
 
 // EditorOneURLPerLine says "One URL per line."
@@ -3495,7 +3495,7 @@ func (msgs Messages) EditorOneURLPerLine() string {
 //
 // The label of the cardholder name field of the item form.
 func EditorCardholderName() string {
-	return Catalog.Say("editorCardholderName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCardholderName() })
 }
 
 // EditorCardholderName says "Cardholder name"
@@ -3511,7 +3511,7 @@ func (msgs Messages) EditorCardholderName() string {
 //
 // The placeholder of the cardholder name field.
 func EditorCardholderPlaceholder() string {
-	return Catalog.Say("editorCardholderPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCardholderPlaceholder() })
 }
 
 // EditorCardholderPlaceholder says "Name on card"
@@ -3527,7 +3527,7 @@ func (msgs Messages) EditorCardholderPlaceholder() string {
 //
 // The label of the card brand field.
 func EditorBrand() string {
-	return Catalog.Say("editorBrand", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorBrand() })
 }
 
 // EditorBrand says "Brand"
@@ -3543,7 +3543,7 @@ func (msgs Messages) EditorBrand() string {
 //
 // The label of the card number field.
 func EditorCardNumber() string {
-	return Catalog.Say("editorCardNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCardNumber() })
 }
 
 // EditorCardNumber says "Number"
@@ -3559,7 +3559,7 @@ func (msgs Messages) EditorCardNumber() string {
 //
 // The label of the card expiry month field.
 func EditorExpMonth() string {
-	return Catalog.Say("editorExpMonth", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorExpMonth() })
 }
 
 // EditorExpMonth says "Exp. month"
@@ -3575,7 +3575,7 @@ func (msgs Messages) EditorExpMonth() string {
 //
 // The label of the card expiry year field.
 func EditorExpYear() string {
-	return Catalog.Say("editorExpYear", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorExpYear() })
 }
 
 // EditorExpYear says "Exp. year"
@@ -3591,7 +3591,7 @@ func (msgs Messages) EditorExpYear() string {
 //
 // The label of the card security code field.
 func EditorSecurityCode() string {
-	return Catalog.Say("editorSecurityCode", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorSecurityCode() })
 }
 
 // EditorSecurityCode says "Security code"
@@ -3607,7 +3607,7 @@ func (msgs Messages) EditorSecurityCode() string {
 //
 // The label of an identity's title field.
 func EditorTitle() string {
-	return Catalog.Say("editorTitle", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorTitle() })
 }
 
 // EditorTitle says "Title"
@@ -3623,7 +3623,7 @@ func (msgs Messages) EditorTitle() string {
 //
 // The label of the first name field.
 func EditorFirstName() string {
-	return Catalog.Say("editorFirstName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFirstName() })
 }
 
 // EditorFirstName says "First name"
@@ -3639,7 +3639,7 @@ func (msgs Messages) EditorFirstName() string {
 //
 // The label of the middle name field.
 func EditorMiddleName() string {
-	return Catalog.Say("editorMiddleName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorMiddleName() })
 }
 
 // EditorMiddleName says "Middle name"
@@ -3655,7 +3655,7 @@ func (msgs Messages) EditorMiddleName() string {
 //
 // The label of the last name field.
 func EditorLastName() string {
-	return Catalog.Say("editorLastName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorLastName() })
 }
 
 // EditorLastName says "Last name"
@@ -3671,7 +3671,7 @@ func (msgs Messages) EditorLastName() string {
 //
 // The label of the city field.
 func EditorCity() string {
-	return Catalog.Say("editorCity", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCity() })
 }
 
 // EditorCity says "City"
@@ -3687,7 +3687,7 @@ func (msgs Messages) EditorCity() string {
 //
 // The label of the state or province field.
 func EditorState() string {
-	return Catalog.Say("editorState", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorState() })
 }
 
 // EditorState says "State"
@@ -3703,7 +3703,7 @@ func (msgs Messages) EditorState() string {
 //
 // The label of the postal code field.
 func EditorPostalCode() string {
-	return Catalog.Say("editorPostalCode", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPostalCode() })
 }
 
 // EditorPostalCode says "Postal code"
@@ -3719,7 +3719,7 @@ func (msgs Messages) EditorPostalCode() string {
 //
 // The label of the country field.
 func EditorCountry() string {
-	return Catalog.Say("editorCountry", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCountry() })
 }
 
 // EditorCountry says "Country"
@@ -3735,7 +3735,7 @@ func (msgs Messages) EditorCountry() string {
 //
 // The label of the first address line field.
 func EditorAddress() string {
-	return Catalog.Say("editorAddress", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorAddress() })
 }
 
 // EditorAddress says "Address"
@@ -3751,7 +3751,7 @@ func (msgs Messages) EditorAddress() string {
 //
 // The label of the second address line field.
 func EditorAddress2() string {
-	return Catalog.Say("editorAddress2", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorAddress2() })
 }
 
 // EditorAddress2 says "Address 2"
@@ -3767,7 +3767,7 @@ func (msgs Messages) EditorAddress2() string {
 //
 // The placeholder of the first address line field.
 func EditorStreetPlaceholder() string {
-	return Catalog.Say("editorStreetPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorStreetPlaceholder() })
 }
 
 // EditorStreetPlaceholder says "Street address"
@@ -3783,7 +3783,7 @@ func (msgs Messages) EditorStreetPlaceholder() string {
 //
 // The placeholder of the second address line field.
 func EditorAddress2Placeholder() string {
-	return Catalog.Say("editorAddress2Placeholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorAddress2Placeholder() })
 }
 
 // EditorAddress2Placeholder says "Apt, suite"
@@ -3799,7 +3799,7 @@ func (msgs Messages) EditorAddress2Placeholder() string {
 //
 // The label of the private key text area.
 func EditorPrivateKey() string {
-	return Catalog.Say("editorPrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPrivateKey() })
 }
 
 // EditorPrivateKey says "Private key"
@@ -3815,7 +3815,7 @@ func (msgs Messages) EditorPrivateKey() string {
 //
 // The label of the public key text area.
 func EditorPublicKey() string {
-	return Catalog.Say("editorPublicKey", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPublicKey() })
 }
 
 // EditorPublicKey says "Public key"
@@ -3831,7 +3831,7 @@ func (msgs Messages) EditorPublicKey() string {
 //
 // The title of the dialog that adds a folder.
 func EditorFolderNew() string {
-	return Catalog.Say("editorFolderNew", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderNew() })
 }
 
 // EditorFolderNew says "New folder"
@@ -3847,7 +3847,7 @@ func (msgs Messages) EditorFolderNew() string {
 //
 // The title of the dialog that renames a folder.
 func EditorFolderRename() string {
-	return Catalog.Say("editorFolderRename", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderRename() })
 }
 
 // EditorFolderRename says "Rename folder"
@@ -3863,7 +3863,7 @@ func (msgs Messages) EditorFolderRename() string {
 //
 // The title of the dialog that adds a folder inside another.
 func EditorFolderNewSubfolder() string {
-	return Catalog.Say("editorFolderNewSubfolder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderNewSubfolder() })
 }
 
 // EditorFolderNewSubfolder says "New subfolder"
@@ -3879,7 +3879,7 @@ func (msgs Messages) EditorFolderNewSubfolder() string {
 //
 // The placeholder of the name field of the new folder dialog.
 func EditorFolderNewPlaceholder() string {
-	return Catalog.Say("editorFolderNewPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderNewPlaceholder() })
 }
 
 // EditorFolderNewPlaceholder says "e.g. Work or Work/Dev"
@@ -3895,7 +3895,7 @@ func (msgs Messages) EditorFolderNewPlaceholder() string {
 //
 // The placeholder of the name field of the rename folder dialog.
 func EditorFolderRenamePlaceholder() string {
-	return Catalog.Say("editorFolderRenamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderRenamePlaceholder() })
 }
 
 // EditorFolderRenamePlaceholder says "e.g. Work"
@@ -3911,7 +3911,7 @@ func (msgs Messages) EditorFolderRenamePlaceholder() string {
 //
 // The placeholder of the name field of the new subfolder dialog.
 func EditorFolderSubPlaceholder() string {
-	return Catalog.Say("editorFolderSubPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderSubPlaceholder() })
 }
 
 // EditorFolderSubPlaceholder says "e.g. Dev"
@@ -3927,7 +3927,7 @@ func (msgs Messages) EditorFolderSubPlaceholder() string {
 //
 // The line under the folder dialog's title.
 func EditorFolderOrganize() string {
-	return Catalog.Say("editorFolderOrganize", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderOrganize() })
 }
 
 // EditorFolderOrganize says "Organize related vault entries."
@@ -3943,7 +3943,7 @@ func (msgs Messages) EditorFolderOrganize() string {
 //
 // The line under the new subfolder dialog's title, naming its parent.
 func EditorInsideFolder(path string) string {
-	return Catalog.Say("editorInsideFolder", map[string]any{"path": path})
+	return i18n.Say(func(l string) string { return In(l).EditorInsideFolder(path) })
 }
 
 // EditorInsideFolder says "Inside {path}"
@@ -3959,7 +3959,7 @@ func (msgs Messages) EditorInsideFolder(path string) string {
 //
 // The error under the folder dialog's name field.
 func EditorFolderErrName() string {
-	return Catalog.Say("editorFolderErrName", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderErrName() })
 }
 
 // EditorFolderErrName says "Enter a name for the folder."
@@ -3975,7 +3975,7 @@ func (msgs Messages) EditorFolderErrName() string {
 //
 // The hint under the folder dialog's name field.
 func EditorFolderHint() string {
-	return Catalog.Say("editorFolderHint", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFolderHint() })
 }
 
 // EditorFolderHint says "Use / or \\ to nest levels, as Work/Dev."
@@ -3991,7 +3991,7 @@ func (msgs Messages) EditorFolderHint() string {
 //
 // The title of the confirmation that deletes an item for good.
 func EditorDeleteItemTitle(name string) string {
-	return Catalog.Say("editorDeleteItemTitle", map[string]any{"name": name})
+	return i18n.Say(func(l string) string { return In(l).EditorDeleteItemTitle(name) })
 }
 
 // EditorDeleteItemTitle says "Delete “{name}”?"
@@ -4007,7 +4007,7 @@ func (msgs Messages) EditorDeleteItemTitle(name string) string {
 //
 // The message of the confirmation that deletes an item for good.
 func EditorDeleteItemMessage() string {
-	return Catalog.Say("editorDeleteItemMessage", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorDeleteItemMessage() })
 }
 
 // EditorDeleteItemMessage says "This removes the item from the vault for good. You can’t undo this."
@@ -4023,7 +4023,7 @@ func (msgs Messages) EditorDeleteItemMessage() string {
 //
 // The title of the confirmation that deletes a folder.
 func EditorDeleteFolderTitle(name string) string {
-	return Catalog.Say("editorDeleteFolderTitle", map[string]any{"name": name})
+	return i18n.Say(func(l string) string { return In(l).EditorDeleteFolderTitle(name) })
 }
 
 // EditorDeleteFolderTitle says "Delete folder “{name}”?"
@@ -4039,7 +4039,7 @@ func (msgs Messages) EditorDeleteFolderTitle(name string) string {
 //
 // The message of the confirmation that deletes a folder.
 func EditorDeleteFolderMessage() string {
-	return Catalog.Say("editorDeleteFolderMessage", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorDeleteFolderMessage() })
 }
 
 // EditorDeleteFolderMessage says "Its items stay in the vault, without a folder."
@@ -4055,7 +4055,7 @@ func (msgs Messages) EditorDeleteFolderMessage() string {
 //
 // The user menu's status while the vault is locked.
 func MenuLocked() string {
-	return Catalog.Say("menuLocked", nil)
+	return i18n.Say(func(l string) string { return In(l).MenuLocked() })
 }
 
 // MenuLocked says "Locked"
@@ -4072,7 +4072,7 @@ func (msgs Messages) MenuLocked() string {
 // The user menu's status while the vault is unlocked and has no sync
 // status.
 func MenuUnlocked() string {
-	return Catalog.Say("menuUnlocked", nil)
+	return i18n.Say(func(l string) string { return In(l).MenuUnlocked() })
 }
 
 // MenuUnlocked says "Unlocked"
@@ -4089,7 +4089,7 @@ func (msgs Messages) MenuUnlocked() string {
 //
 // The user menu's status while the vault is unlocked, with its sync status.
 func MenuUnlockedWith(status string) string {
-	return Catalog.Say("menuUnlockedWith", map[string]any{"status": status})
+	return i18n.Say(func(l string) string { return In(l).MenuUnlockedWith(status) })
 }
 
 // MenuUnlockedWith says "Unlocked · {status}"
@@ -4105,7 +4105,7 @@ func (msgs Messages) MenuUnlockedWith(status string) string {
 //
 // The user menu item that locks the vault.
 func MenuLockNow() string {
-	return Catalog.Say("menuLockNow", nil)
+	return i18n.Say(func(l string) string { return In(l).MenuLockNow() })
 }
 
 // MenuLockNow says "Lock now"
@@ -4121,7 +4121,7 @@ func (msgs Messages) MenuLockNow() string {
 //
 // The user menu item and the Preferences button that sign out.
 func MenuSignOut() string {
-	return Catalog.Say("menuSignOut", nil)
+	return i18n.Say(func(l string) string { return In(l).MenuSignOut() })
 }
 
 // MenuSignOut says "Sign out"
@@ -4137,7 +4137,7 @@ func (msgs Messages) MenuSignOut() string {
 //
 // The user menu item that opens the About tab.
 func MenuAboutApp(app string) string {
-	return Catalog.Say("menuAboutApp", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).MenuAboutApp(app) })
 }
 
 // MenuAboutApp says "About {app}"
@@ -4153,7 +4153,7 @@ func (msgs Messages) MenuAboutApp(app string) string {
 //
 // The line under the Session expired toast.
 func ToastSessionExpiredBody() string {
-	return Catalog.Say("toastSessionExpiredBody", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastSessionExpiredBody() })
 }
 
 // ToastSessionExpiredBody says "Log in again to sync changes with the server."
@@ -4169,7 +4169,7 @@ func (msgs Messages) ToastSessionExpiredBody() string {
 //
 // The title of the toast shown when a sync failed.
 func ToastCouldNotSync() string {
-	return Catalog.Say("toastCouldNotSync", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastCouldNotSync() })
 }
 
 // ToastCouldNotSync says "Could not sync"
@@ -4185,7 +4185,7 @@ func (msgs Messages) ToastCouldNotSync() string {
 //
 // The title of the toast shown when the vault has no server.
 func ToastNotConnected() string {
-	return Catalog.Say("toastNotConnected", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastNotConnected() })
 }
 
 // ToastNotConnected says "Not connected"
@@ -4201,7 +4201,7 @@ func (msgs Messages) ToastNotConnected() string {
 //
 // The line under the Not connected toast.
 func ToastNotConnectedBody() string {
-	return Catalog.Say("toastNotConnectedBody", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastNotConnectedBody() })
 }
 
 // ToastNotConnectedBody says "This vault is not connected to a server."
@@ -4217,7 +4217,7 @@ func (msgs Messages) ToastNotConnectedBody() string {
 //
 // The title of the toast shown when an edit meets a locked vault.
 func ToastLocked() string {
-	return Catalog.Say("toastLocked", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastLocked() })
 }
 
 // ToastLocked says "The vault is locked"
@@ -4233,7 +4233,7 @@ func (msgs Messages) ToastLocked() string {
 //
 // The line under the locked vault toast.
 func ToastLockedBody() string {
-	return Catalog.Say("toastLockedBody", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastLockedBody() })
 }
 
 // ToastLockedBody says "Unlock it to make changes."
@@ -4249,7 +4249,7 @@ func (msgs Messages) ToastLockedBody() string {
 //
 // The title of the toast shown when the server refused a request.
 func ToastServerError() string {
-	return Catalog.Say("toastServerError", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastServerError() })
 }
 
 // ToastServerError says "Server error"
@@ -4265,7 +4265,7 @@ func (msgs Messages) ToastServerError() string {
 //
 // The title of the toast shown when a save failed.
 func ToastCouldNotSave() string {
-	return Catalog.Say("toastCouldNotSave", nil)
+	return i18n.Say(func(l string) string { return In(l).ToastCouldNotSave() })
 }
 
 // ToastCouldNotSave says "Could not save"
@@ -4281,7 +4281,7 @@ func (msgs Messages) ToastCouldNotSave() string {
 //
 // The Preferences sidebar's General tab.
 func PrefsNavGeneral() string {
-	return Catalog.Say("prefsNavGeneral", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNavGeneral() })
 }
 
 // PrefsNavGeneral says "General"
@@ -4297,7 +4297,7 @@ func (msgs Messages) PrefsNavGeneral() string {
 //
 // The Preferences sidebar's Security tab.
 func PrefsNavSecurity() string {
-	return Catalog.Say("prefsNavSecurity", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNavSecurity() })
 }
 
 // PrefsNavSecurity says "Security"
@@ -4313,7 +4313,7 @@ func (msgs Messages) PrefsNavSecurity() string {
 //
 // The Preferences sidebar's Quick Access tab.
 func PrefsNavQuickAccess() string {
-	return Catalog.Say("prefsNavQuickAccess", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNavQuickAccess() })
 }
 
 // PrefsNavQuickAccess says "Quick Access"
@@ -4329,7 +4329,7 @@ func (msgs Messages) PrefsNavQuickAccess() string {
 //
 // The Preferences sidebar's Account tab.
 func PrefsNavAccount() string {
-	return Catalog.Say("prefsNavAccount", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNavAccount() })
 }
 
 // PrefsNavAccount says "Account"
@@ -4345,7 +4345,7 @@ func (msgs Messages) PrefsNavAccount() string {
 //
 // The Preferences sidebar's About tab.
 func PrefsNavAbout() string {
-	return Catalog.Say("prefsNavAbout", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNavAbout() })
 }
 
 // PrefsNavAbout says "About"
@@ -4361,7 +4361,7 @@ func (msgs Messages) PrefsNavAbout() string {
 //
 // The heading of the Account tab's content pane.
 func PrefsHeadAccount() string {
-	return Catalog.Say("prefsHeadAccount", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsHeadAccount() })
 }
 
 // PrefsHeadAccount says "Account & Sync"
@@ -4377,7 +4377,7 @@ func (msgs Messages) PrefsHeadAccount() string {
 //
 // The heading over the appearance settings; shown in capitals.
 func PrefsSectionAppearance() string {
-	return Catalog.Say("prefsSectionAppearance", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionAppearance() })
 }
 
 // PrefsSectionAppearance says "Appearance"
@@ -4393,7 +4393,7 @@ func (msgs Messages) PrefsSectionAppearance() string {
 //
 // The heading over the startup settings; shown in capitals.
 func PrefsSectionStartup() string {
-	return Catalog.Say("prefsSectionStartup", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionStartup() })
 }
 
 // PrefsSectionStartup says "Startup"
@@ -4409,7 +4409,7 @@ func (msgs Messages) PrefsSectionStartup() string {
 //
 // The heading over the locking settings; shown in capitals.
 func PrefsSectionAutoLock() string {
-	return Catalog.Say("prefsSectionAutoLock", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionAutoLock() })
 }
 
 // PrefsSectionAutoLock says "Auto-Lock"
@@ -4425,7 +4425,7 @@ func (msgs Messages) PrefsSectionAutoLock() string {
 //
 // The heading over the clipboard settings; shown in capitals.
 func PrefsSectionClipboard() string {
-	return Catalog.Say("prefsSectionClipboard", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionClipboard() })
 }
 
 // PrefsSectionClipboard says "Clipboard"
@@ -4441,7 +4441,7 @@ func (msgs Messages) PrefsSectionClipboard() string {
 //
 // The heading over the Quick Access shortcut settings; shown in capitals.
 func PrefsSectionGlobalShortcut() string {
-	return Catalog.Say("prefsSectionGlobalShortcut", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionGlobalShortcut() })
 }
 
 // PrefsSectionGlobalShortcut says "Global Shortcut"
@@ -4457,7 +4457,7 @@ func (msgs Messages) PrefsSectionGlobalShortcut() string {
 //
 // The heading over the recent items settings; shown in capitals.
 func PrefsSectionHistory() string {
-	return Catalog.Say("prefsSectionHistory", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionHistory() })
 }
 
 // PrefsSectionHistory says "History"
@@ -4474,7 +4474,7 @@ func (msgs Messages) PrefsSectionHistory() string {
 // The heading over the account settings of a signed-out app; shown in
 // capitals.
 func PrefsSectionAccount() string {
-	return Catalog.Say("prefsSectionAccount", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionAccount() })
 }
 
 // PrefsSectionAccount says "Account"
@@ -4491,7 +4491,7 @@ func (msgs Messages) PrefsSectionAccount() string {
 //
 // The heading over the signed-in account; shown in capitals.
 func PrefsSectionSignedIn() string {
-	return Catalog.Say("prefsSectionSignedIn", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionSignedIn() })
 }
 
 // PrefsSectionSignedIn says "Signed-in Account"
@@ -4508,7 +4508,7 @@ func (msgs Messages) PrefsSectionSignedIn() string {
 // The heading over the offline cache and sign-out settings; shown in
 // capitals.
 func PrefsSectionOffline() string {
-	return Catalog.Say("prefsSectionOffline", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionOffline() })
 }
 
 // PrefsSectionOffline says "Offline Cache & Session"
@@ -4525,7 +4525,7 @@ func (msgs Messages) PrefsSectionOffline() string {
 //
 // The heading over the runtime and storage details; shown in capitals.
 func PrefsSectionSystemStorage() string {
-	return Catalog.Say("prefsSectionSystemStorage", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionSystemStorage() })
 }
 
 // PrefsSectionSystemStorage says "System & Storage"
@@ -4541,7 +4541,7 @@ func (msgs Messages) PrefsSectionSystemStorage() string {
 //
 // The heading over the keyboard shortcut list; shown in capitals.
 func PrefsSectionShortcuts() string {
-	return Catalog.Say("prefsSectionShortcuts", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionShortcuts() })
 }
 
 // PrefsSectionShortcuts says "Keyboard Shortcuts"
@@ -4557,7 +4557,7 @@ func (msgs Messages) PrefsSectionShortcuts() string {
 //
 // The title of the theme setting.
 func PrefsTheme() string {
-	return Catalog.Say("prefsTheme", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsTheme() })
 }
 
 // PrefsTheme says "Theme"
@@ -4573,7 +4573,7 @@ func (msgs Messages) PrefsTheme() string {
 //
 // The description of the theme setting.
 func PrefsThemeDesc(app string) string {
-	return Catalog.Say("prefsThemeDesc", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).PrefsThemeDesc(app) })
 }
 
 // PrefsThemeDesc says "Choose how {app} looks across windows and Quick Access."
@@ -4589,7 +4589,7 @@ func (msgs Messages) PrefsThemeDesc(app string) string {
 //
 // The theme that follows the system's appearance.
 func PrefsThemeSystem() string {
-	return Catalog.Say("prefsThemeSystem", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsThemeSystem() })
 }
 
 // PrefsThemeSystem says "System"
@@ -4605,7 +4605,7 @@ func (msgs Messages) PrefsThemeSystem() string {
 //
 // The light theme.
 func PrefsThemeLight() string {
-	return Catalog.Say("prefsThemeLight", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsThemeLight() })
 }
 
 // PrefsThemeLight says "Light"
@@ -4621,7 +4621,7 @@ func (msgs Messages) PrefsThemeLight() string {
 //
 // The dark theme.
 func PrefsThemeDark() string {
-	return Catalog.Say("prefsThemeDark", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsThemeDark() })
 }
 
 // PrefsThemeDark says "Dark"
@@ -4637,7 +4637,7 @@ func (msgs Messages) PrefsThemeDark() string {
 //
 // The title of the language setting.
 func PrefsLanguage() string {
-	return Catalog.Say("prefsLanguage", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLanguage() })
 }
 
 // PrefsLanguage says "Language"
@@ -4653,7 +4653,7 @@ func (msgs Messages) PrefsLanguage() string {
 //
 // The description of the language setting.
 func PrefsLanguageDesc(app string) string {
-	return Catalog.Say("prefsLanguageDesc", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).PrefsLanguageDesc(app) })
 }
 
 // PrefsLanguageDesc says "Choose the language {app} and Quick Access display text in."
@@ -4669,7 +4669,7 @@ func (msgs Messages) PrefsLanguageDesc(app string) string {
 //
 // The language option that follows the user's system language.
 func PrefsLanguageSystem() string {
-	return Catalog.Say("prefsLanguageSystem", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLanguageSystem() })
 }
 
 // PrefsLanguageSystem says "System"
@@ -4685,7 +4685,7 @@ func (msgs Messages) PrefsLanguageSystem() string {
 //
 // The title and accessible name of the open-at-login switch.
 func PrefsLaunchAtLogin() string {
-	return Catalog.Say("prefsLaunchAtLogin", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLaunchAtLogin() })
 }
 
 // PrefsLaunchAtLogin says "Launch at login"
@@ -4701,7 +4701,7 @@ func (msgs Messages) PrefsLaunchAtLogin() string {
 //
 // The description of the open-at-login switch.
 func PrefsLaunchAtLoginDesc(app string) string {
-	return Catalog.Say("prefsLaunchAtLoginDesc", map[string]any{"app": app})
+	return i18n.Say(func(l string) string { return In(l).PrefsLaunchAtLoginDesc(app) })
 }
 
 // PrefsLaunchAtLoginDesc says "Automatically start {app} when you sign in to your computer."
@@ -4717,7 +4717,7 @@ func (msgs Messages) PrefsLaunchAtLoginDesc(app string) string {
 //
 // The title and accessible name of the start-hidden switch.
 func PrefsStartHidden() string {
-	return Catalog.Say("prefsStartHidden", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsStartHidden() })
 }
 
 // PrefsStartHidden says "Start hidden in menu bar"
@@ -4733,7 +4733,7 @@ func (msgs Messages) PrefsStartHidden() string {
 //
 // The description of the start-hidden switch.
 func PrefsStartHiddenDesc() string {
-	return Catalog.Say("prefsStartHiddenDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsStartHiddenDesc() })
 }
 
 // PrefsStartHiddenDesc says "Keep the main window hidden when launched automatically at login."
@@ -4749,7 +4749,7 @@ func (msgs Messages) PrefsStartHiddenDesc() string {
 //
 // The title and accessible name of the auto-lock picker.
 func PrefsLockAfter() string {
-	return Catalog.Say("prefsLockAfter", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockAfter() })
 }
 
 // PrefsLockAfter says "Lock after inactivity"
@@ -4765,7 +4765,7 @@ func (msgs Messages) PrefsLockAfter() string {
 //
 // The description of the auto-lock picker.
 func PrefsLockAfterDesc() string {
-	return Catalog.Say("prefsLockAfterDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockAfterDesc() })
 }
 
 // PrefsLockAfterDesc says "Automatically lock the vault after the computer is idle."
@@ -4781,7 +4781,7 @@ func (msgs Messages) PrefsLockAfterDesc() string {
 //
 // The title and accessible name of the lock-on-screen-lock switch.
 func PrefsLockOnScreenLock() string {
-	return Catalog.Say("prefsLockOnScreenLock", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockOnScreenLock() })
 }
 
 // PrefsLockOnScreenLock says "Lock when screen locks"
@@ -4797,7 +4797,7 @@ func (msgs Messages) PrefsLockOnScreenLock() string {
 //
 // The description of the lock-on-screen-lock switch.
 func PrefsLockOnScreenLockDesc() string {
-	return Catalog.Say("prefsLockOnScreenLockDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockOnScreenLockDesc() })
 }
 
 // PrefsLockOnScreenLockDesc says "Lock the vault immediately when your computer screen locks."
@@ -4813,7 +4813,7 @@ func (msgs Messages) PrefsLockOnScreenLockDesc() string {
 //
 // The title and accessible name of the lock-on-sleep switch.
 func PrefsLockOnSleep() string {
-	return Catalog.Say("prefsLockOnSleep", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockOnSleep() })
 }
 
 // PrefsLockOnSleep says "Lock on system sleep"
@@ -4829,7 +4829,7 @@ func (msgs Messages) PrefsLockOnSleep() string {
 //
 // The description of the lock-on-sleep switch.
 func PrefsLockOnSleepDesc() string {
-	return Catalog.Say("prefsLockOnSleepDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsLockOnSleepDesc() })
 }
 
 // PrefsLockOnSleepDesc says "Lock the vault when your computer goes to sleep."
@@ -4845,7 +4845,7 @@ func (msgs Messages) PrefsLockOnSleepDesc() string {
 //
 // The title and accessible name of the clipboard clear picker.
 func PrefsClearClipboard() string {
-	return Catalog.Say("prefsClearClipboard", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClearClipboard() })
 }
 
 // PrefsClearClipboard says "Clear clipboard after copying"
@@ -4861,7 +4861,7 @@ func (msgs Messages) PrefsClearClipboard() string {
 //
 // The description of the clipboard clear picker.
 func PrefsClearClipboardDesc() string {
-	return Catalog.Say("prefsClearClipboardDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClearClipboardDesc() })
 }
 
 // PrefsClearClipboardDesc says "Automatically clear copied secrets unless you copied something else."
@@ -4877,7 +4877,7 @@ func (msgs Messages) PrefsClearClipboardDesc() string {
 //
 // The title and accessible name of the Quick Access shortcut switch.
 func PrefsEnableQuickAccess() string {
-	return Catalog.Say("prefsEnableQuickAccess", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsEnableQuickAccess() })
 }
 
 // PrefsEnableQuickAccess says "Enable Quick Access shortcut"
@@ -4893,7 +4893,7 @@ func (msgs Messages) PrefsEnableQuickAccess() string {
 //
 // The description of the Quick Access shortcut switch.
 func PrefsEnableQuickAccessDesc() string {
-	return Catalog.Say("prefsEnableQuickAccessDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsEnableQuickAccessDesc() })
 }
 
 // PrefsEnableQuickAccessDesc says "Summon Quick Access from any application using the keyboard."
@@ -4909,7 +4909,7 @@ func (msgs Messages) PrefsEnableQuickAccessDesc() string {
 //
 // The title of the shortcut recorder setting.
 func PrefsShortcut() string {
-	return Catalog.Say("prefsShortcut", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcut() })
 }
 
 // PrefsShortcut says "Shortcut"
@@ -4925,7 +4925,7 @@ func (msgs Messages) PrefsShortcut() string {
 //
 // The description of the shortcut recorder setting.
 func PrefsShortcutDesc() string {
-	return Catalog.Say("prefsShortcutDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutDesc() })
 }
 
 // PrefsShortcutDesc says "Click the field and press your desired key combination."
@@ -4941,7 +4941,7 @@ func (msgs Messages) PrefsShortcutDesc() string {
 //
 // The accessible name of the shortcut recorder.
 func PrefsRecordShortcut() string {
-	return Catalog.Say("prefsRecordShortcut", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRecordShortcut() })
 }
 
 // PrefsRecordShortcut says "Record Quick Access shortcut"
@@ -4957,7 +4957,7 @@ func (msgs Messages) PrefsRecordShortcut() string {
 //
 // The tooltip of the shortcut recorder.
 func PrefsRecordTooltip() string {
-	return Catalog.Say("prefsRecordTooltip", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRecordTooltip() })
 }
 
 // PrefsRecordTooltip says "Click and press a new shortcut"
@@ -4973,7 +4973,7 @@ func (msgs Messages) PrefsRecordTooltip() string {
 //
 // What the shortcut recorder shows while it listens.
 func PrefsPressKeys() string {
-	return Catalog.Say("prefsPressKeys", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsPressKeys() })
 }
 
 // PrefsPressKeys says "Press keys…"
@@ -4989,7 +4989,7 @@ func (msgs Messages) PrefsPressKeys() string {
 //
 // The accessible name of the button that restores the default shortcut.
 func PrefsResetShortcut() string {
-	return Catalog.Say("prefsResetShortcut", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsResetShortcut() })
 }
 
 // PrefsResetShortcut says "Reset shortcut"
@@ -5005,7 +5005,7 @@ func (msgs Messages) PrefsResetShortcut() string {
 //
 // The word on the button that restores the default shortcut.
 func PrefsReset() string {
-	return Catalog.Say("prefsReset", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsReset() })
 }
 
 // PrefsReset says "Reset"
@@ -5021,7 +5021,7 @@ func (msgs Messages) PrefsReset() string {
 //
 // The note shown after a shortcut was recorded.
 func PrefsShortcutUpdated() string {
-	return Catalog.Say("prefsShortcutUpdated", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutUpdated() })
 }
 
 // PrefsShortcutUpdated says "Shortcut updated."
@@ -5037,7 +5037,7 @@ func (msgs Messages) PrefsShortcutUpdated() string {
 //
 // The title of the recent items setting.
 func PrefsRecentItems() string {
-	return Catalog.Say("prefsRecentItems", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRecentItems() })
 }
 
 // PrefsRecentItems says "Recent items"
@@ -5053,7 +5053,7 @@ func (msgs Messages) PrefsRecentItems() string {
 //
 // The description of the recent items setting.
 func PrefsRecentItemsDesc() string {
-	return Catalog.Say("prefsRecentItemsDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRecentItemsDesc() })
 }
 
 // PrefsRecentItemsDesc says "Clear the list of recently opened items shown in Quick Access."
@@ -5069,7 +5069,7 @@ func (msgs Messages) PrefsRecentItemsDesc() string {
 //
 // The accessible name of the button that clears the recent items.
 func PrefsClearRecent() string {
-	return Catalog.Say("prefsClearRecent", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClearRecent() })
 }
 
 // PrefsClearRecent says "Clear recent items"
@@ -5085,7 +5085,7 @@ func (msgs Messages) PrefsClearRecent() string {
 //
 // The word on the button that clears the recent items.
 func PrefsClear() string {
-	return Catalog.Say("prefsClear", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClear() })
 }
 
 // PrefsClear says "Clear"
@@ -5101,7 +5101,7 @@ func (msgs Messages) PrefsClear() string {
 //
 // The title of the account row while nobody is signed in.
 func PrefsNotSignedIn() string {
-	return Catalog.Say("prefsNotSignedIn", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNotSignedIn() })
 }
 
 // PrefsNotSignedIn says "Not signed in"
@@ -5117,7 +5117,7 @@ func (msgs Messages) PrefsNotSignedIn() string {
 //
 // The description of the account row while nobody is signed in.
 func PrefsNotSignedInDesc() string {
-	return Catalog.Say("prefsNotSignedInDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsNotSignedInDesc() })
 }
 
 // PrefsNotSignedInDesc says "Log in to your vault to manage sync and offline cache settings."
@@ -5133,7 +5133,7 @@ func (msgs Messages) PrefsNotSignedInDesc() string {
 //
 // The title of the sync status row.
 func PrefsSyncStatus() string {
-	return Catalog.Say("prefsSyncStatus", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSyncStatus() })
 }
 
 // PrefsSyncStatus says "Sync status"
@@ -5149,7 +5149,7 @@ func (msgs Messages) PrefsSyncStatus() string {
 //
 // The description of the sync status row.
 func PrefsSyncStatusDesc() string {
-	return Catalog.Say("prefsSyncStatusDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSyncStatusDesc() })
 }
 
 // PrefsSyncStatusDesc says "Live updates keep your vault in sync across devices."
@@ -5165,7 +5165,7 @@ func (msgs Messages) PrefsSyncStatusDesc() string {
 //
 // The title of the device ID row.
 func PrefsDeviceID() string {
-	return Catalog.Say("prefsDeviceID", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsDeviceID() })
 }
 
 // PrefsDeviceID says "Device ID"
@@ -5181,7 +5181,7 @@ func (msgs Messages) PrefsDeviceID() string {
 //
 // The description of the device ID row.
 func PrefsDeviceIDDesc() string {
-	return Catalog.Say("prefsDeviceIDDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsDeviceIDDesc() })
 }
 
 // PrefsDeviceIDDesc says "Identifies this desktop installation to your server."
@@ -5197,7 +5197,7 @@ func (msgs Messages) PrefsDeviceIDDesc() string {
 //
 // The title of the offline vault cache row.
 func PrefsOfflineCache() string {
-	return Catalog.Say("prefsOfflineCache", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOfflineCache() })
 }
 
 // PrefsOfflineCache says "Offline vault cache"
@@ -5213,7 +5213,7 @@ func (msgs Messages) PrefsOfflineCache() string {
 //
 // The description of the offline vault cache row, with how much it holds.
 func PrefsOfflineCacheDesc(items int, folders int) string {
-	return Catalog.Say("prefsOfflineCacheDesc", map[string]any{"items": items, "folders": folders})
+	return i18n.Say(func(l string) string { return In(l).PrefsOfflineCacheDesc(items, folders) })
 }
 
 // PrefsOfflineCacheDesc says "Encrypted snapshot stored locally ({items, plural, one {# item} other {# items}}, {folders, plural, one {# folder} ot…"
@@ -5229,7 +5229,7 @@ func (msgs Messages) PrefsOfflineCacheDesc(items int, folders int) string {
 //
 // The accessible name of the button that clears the offline cache.
 func PrefsClearCache() string {
-	return Catalog.Say("prefsClearCache", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClearCache() })
 }
 
 // PrefsClearCache says "Clear offline cache"
@@ -5245,7 +5245,7 @@ func (msgs Messages) PrefsClearCache() string {
 //
 // The word on the button that clears the offline cache.
 func PrefsClearCacheButton() string {
-	return Catalog.Say("prefsClearCacheButton", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsClearCacheButton() })
 }
 
 // PrefsClearCacheButton says "Clear cache"
@@ -5261,7 +5261,7 @@ func (msgs Messages) PrefsClearCacheButton() string {
 //
 // The description of the sign-out row.
 func PrefsSignOutDesc() string {
-	return Catalog.Say("prefsSignOutDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsSignOutDesc() })
 }
 
 // PrefsSignOutDesc says "Remove local session tokens and encrypted cache from this device."
@@ -5277,7 +5277,7 @@ func (msgs Messages) PrefsSignOutDesc() string {
 //
 // The accessible name of the button that copies the version details.
 func PrefsCopyInfo() string {
-	return Catalog.Say("prefsCopyInfo", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsCopyInfo() })
 }
 
 // PrefsCopyInfo says "Copy version info"
@@ -5293,7 +5293,7 @@ func (msgs Messages) PrefsCopyInfo() string {
 //
 // The word on the button that copies the version details.
 func PrefsCopyInfoButton() string {
-	return Catalog.Say("prefsCopyInfoButton", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsCopyInfoButton() })
 }
 
 // PrefsCopyInfoButton says "Copy info"
@@ -5309,7 +5309,7 @@ func (msgs Messages) PrefsCopyInfoButton() string {
 //
 // The line under the app's name in the About tab.
 func PrefsTagline() string {
-	return Catalog.Say("prefsTagline", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsTagline() })
 }
 
 // PrefsTagline says "End-to-end encrypted Bitwarden & Vaultwarden desktop client."
@@ -5325,7 +5325,7 @@ func (msgs Messages) PrefsTagline() string {
 //
 // The title of the runtime row.
 func PrefsRuntime() string {
-	return Catalog.Say("prefsRuntime", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRuntime() })
 }
 
 // PrefsRuntime says "Runtime"
@@ -5341,7 +5341,7 @@ func (msgs Messages) PrefsRuntime() string {
 //
 // The description of the runtime row.
 func PrefsRuntimeDesc() string {
-	return Catalog.Say("prefsRuntimeDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsRuntimeDesc() })
 }
 
 // PrefsRuntimeDesc says "Platform architecture and Go toolchain version."
@@ -5358,7 +5358,7 @@ func (msgs Messages) PrefsRuntimeDesc() string {
 // The runtime row's value: the platform, its architecture and the Go
 // version.
 func PrefsRuntimeValue(os string, arch string, go_ string) string {
-	return Catalog.Say("prefsRuntimeValue", map[string]any{"os": os, "arch": arch, "go": go_})
+	return i18n.Say(func(l string) string { return In(l).PrefsRuntimeValue(os, arch, go_) })
 }
 
 // PrefsRuntimeValue says "{os}/{arch} · {go}"
@@ -5375,7 +5375,7 @@ func (msgs Messages) PrefsRuntimeValue(os string, arch string, go_ string) strin
 //
 // The title of the encryption row.
 func PrefsEncryption() string {
-	return Catalog.Say("prefsEncryption", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsEncryption() })
 }
 
 // PrefsEncryption says "Encryption"
@@ -5391,7 +5391,7 @@ func (msgs Messages) PrefsEncryption() string {
 //
 // The description of the encryption row.
 func PrefsEncryptionDesc() string {
-	return Catalog.Say("prefsEncryptionDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsEncryptionDesc() })
 }
 
 // PrefsEncryptionDesc says "Local vault cache and sealed tokens use zero-knowledge encryption."
@@ -5407,7 +5407,7 @@ func (msgs Messages) PrefsEncryptionDesc() string {
 //
 // The title of the data directory row.
 func PrefsDataDirectory() string {
-	return Catalog.Say("prefsDataDirectory", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsDataDirectory() })
 }
 
 // PrefsDataDirectory says "Data directory"
@@ -5423,7 +5423,7 @@ func (msgs Messages) PrefsDataDirectory() string {
 //
 // The accessible name of the button that opens the data directory.
 func PrefsOpenDataFolder() string {
-	return Catalog.Say("prefsOpenDataFolder", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOpenDataFolder() })
 }
 
 // PrefsOpenDataFolder says "Open data folder"
@@ -5439,7 +5439,7 @@ func (msgs Messages) PrefsOpenDataFolder() string {
 //
 // The word on the button that opens the data directory.
 func PrefsOpenFolder() string {
-	return Catalog.Say("prefsOpenFolder", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOpenFolder() })
 }
 
 // PrefsOpenFolder says "Open folder"
@@ -5455,7 +5455,7 @@ func (msgs Messages) PrefsOpenFolder() string {
 //
 // The keyboard shortcut list's row for the vault-wide search.
 func PrefsShortcutSearch() string {
-	return Catalog.Say("prefsShortcutSearch", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutSearch() })
 }
 
 // PrefsShortcutSearch says "Search all items"
@@ -5471,7 +5471,7 @@ func (msgs Messages) PrefsShortcutSearch() string {
 //
 // The description of the vault-wide search shortcut.
 func PrefsShortcutSearchDesc() string {
-	return Catalog.Say("prefsShortcutSearchDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutSearchDesc() })
 }
 
 // PrefsShortcutSearchDesc says "Jump to any item across folders and types."
@@ -5487,7 +5487,7 @@ func (msgs Messages) PrefsShortcutSearchDesc() string {
 //
 // The keyboard shortcut list's row for a new item.
 func PrefsShortcutNewItem() string {
-	return Catalog.Say("prefsShortcutNewItem", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutNewItem() })
 }
 
 // PrefsShortcutNewItem says "New item"
@@ -5503,7 +5503,7 @@ func (msgs Messages) PrefsShortcutNewItem() string {
 //
 // The description of the new item shortcut.
 func PrefsShortcutNewItemDesc() string {
-	return Catalog.Say("prefsShortcutNewItemDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutNewItemDesc() })
 }
 
 // PrefsShortcutNewItemDesc says "Create a new login, card, identity, SSH key, or note."
@@ -5519,7 +5519,7 @@ func (msgs Messages) PrefsShortcutNewItemDesc() string {
 //
 // The keyboard shortcut list's row for locking the vault.
 func PrefsShortcutLock() string {
-	return Catalog.Say("prefsShortcutLock", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutLock() })
 }
 
 // PrefsShortcutLock says "Lock vault"
@@ -5535,7 +5535,7 @@ func (msgs Messages) PrefsShortcutLock() string {
 //
 // The description of the lock vault shortcut.
 func PrefsShortcutLockDesc() string {
-	return Catalog.Say("prefsShortcutLockDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutLockDesc() })
 }
 
 // PrefsShortcutLockDesc says "Clear decryption keys and lock the vault immediately."
@@ -5551,7 +5551,7 @@ func (msgs Messages) PrefsShortcutLockDesc() string {
 //
 // The keyboard shortcut list's row for the Preferences window.
 func PrefsShortcutPrefs() string {
-	return Catalog.Say("prefsShortcutPrefs", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutPrefs() })
 }
 
 // PrefsShortcutPrefs says "Preferences"
@@ -5567,7 +5567,7 @@ func (msgs Messages) PrefsShortcutPrefs() string {
 //
 // The description of the Preferences shortcut.
 func PrefsShortcutPrefsDesc() string {
-	return Catalog.Say("prefsShortcutPrefsDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutPrefsDesc() })
 }
 
 // PrefsShortcutPrefsDesc says "Open this settings window from anywhere in the app."
@@ -5583,7 +5583,7 @@ func (msgs Messages) PrefsShortcutPrefsDesc() string {
 //
 // The keyboard shortcut list's row for Quick Access.
 func PrefsShortcutQuickAccess() string {
-	return Catalog.Say("prefsShortcutQuickAccess", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutQuickAccess() })
 }
 
 // PrefsShortcutQuickAccess says "Quick Access"
@@ -5599,7 +5599,7 @@ func (msgs Messages) PrefsShortcutQuickAccess() string {
 //
 // The description of the Quick Access shortcut.
 func PrefsShortcutQuickAccessDesc() string {
-	return Catalog.Say("prefsShortcutQuickAccessDesc", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutQuickAccessDesc() })
 }
 
 // PrefsShortcutQuickAccessDesc says "Summon the floating launcher from any application."
@@ -5615,7 +5615,7 @@ func (msgs Messages) PrefsShortcutQuickAccessDesc() string {
 //
 // What the Quick Access shortcut row shows while the shortcut is off.
 func PrefsShortcutDisabled() string {
-	return Catalog.Say("prefsShortcutDisabled", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutDisabled() })
 }
 
 // PrefsShortcutDisabled says "Disabled"
@@ -5632,7 +5632,7 @@ func (msgs Messages) PrefsShortcutDisabled() string {
 // The Preferences sidebar's version line, and the start of the copied
 // version info.
 func PrefsVersion(app string, version string) string {
-	return Catalog.Say("prefsVersion", map[string]any{"app": app, "version": version})
+	return i18n.Say(func(l string) string { return In(l).PrefsVersion(app, version) })
 }
 
 // PrefsVersion says "{app} {version}"
@@ -5649,7 +5649,7 @@ func (msgs Messages) PrefsVersion(app string, version string) string {
 //
 // The version details the About tab copies to the clipboard.
 func PrefsVersionInfo(app string, version string, os string, arch string, go_ string) string {
-	return Catalog.Say("prefsVersionInfo", map[string]any{"app": app, "version": version, "os": os, "arch": arch, "go": go_})
+	return i18n.Say(func(l string) string { return In(l).PrefsVersionInfo(app, version, os, arch, go_) })
 }
 
 // PrefsVersionInfo says "{app} {version} ({os}/{arch}, {go})"
@@ -5665,7 +5665,7 @@ func (msgs Messages) PrefsVersionInfo(app string, version string, os string, arc
 //
 // The auto-lock and clipboard pickers' option that never does it.
 func PrefsOptionNever() string {
-	return Catalog.Say("prefsOptionNever", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOptionNever() })
 }
 
 // PrefsOptionNever says "Never"
@@ -5681,7 +5681,7 @@ func (msgs Messages) PrefsOptionNever() string {
 //
 // One minute, in the auto-lock and clipboard pickers.
 func PrefsOption1Minute() string {
-	return Catalog.Say("prefsOption1Minute", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption1Minute() })
 }
 
 // PrefsOption1Minute says "1 minute"
@@ -5697,7 +5697,7 @@ func (msgs Messages) PrefsOption1Minute() string {
 //
 // Two minutes, in the clipboard picker.
 func PrefsOption2Minutes() string {
-	return Catalog.Say("prefsOption2Minutes", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption2Minutes() })
 }
 
 // PrefsOption2Minutes says "2 minutes"
@@ -5713,7 +5713,7 @@ func (msgs Messages) PrefsOption2Minutes() string {
 //
 // Five minutes, in the auto-lock picker.
 func PrefsOption5Minutes() string {
-	return Catalog.Say("prefsOption5Minutes", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption5Minutes() })
 }
 
 // PrefsOption5Minutes says "5 minutes"
@@ -5729,7 +5729,7 @@ func (msgs Messages) PrefsOption5Minutes() string {
 //
 // Fifteen minutes, in the auto-lock picker.
 func PrefsOption15Minutes() string {
-	return Catalog.Say("prefsOption15Minutes", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption15Minutes() })
 }
 
 // PrefsOption15Minutes says "15 minutes"
@@ -5745,7 +5745,7 @@ func (msgs Messages) PrefsOption15Minutes() string {
 //
 // Thirty minutes, in the auto-lock picker.
 func PrefsOption30Minutes() string {
-	return Catalog.Say("prefsOption30Minutes", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption30Minutes() })
 }
 
 // PrefsOption30Minutes says "30 minutes"
@@ -5761,7 +5761,7 @@ func (msgs Messages) PrefsOption30Minutes() string {
 //
 // One hour, in the auto-lock picker.
 func PrefsOption1Hour() string {
-	return Catalog.Say("prefsOption1Hour", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption1Hour() })
 }
 
 // PrefsOption1Hour says "1 hour"
@@ -5777,7 +5777,7 @@ func (msgs Messages) PrefsOption1Hour() string {
 //
 // Fifteen seconds, in the clipboard picker.
 func PrefsOption15Seconds() string {
-	return Catalog.Say("prefsOption15Seconds", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption15Seconds() })
 }
 
 // PrefsOption15Seconds says "15 seconds"
@@ -5793,7 +5793,7 @@ func (msgs Messages) PrefsOption15Seconds() string {
 //
 // Thirty seconds, in the clipboard picker.
 func PrefsOption30Seconds() string {
-	return Catalog.Say("prefsOption30Seconds", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsOption30Seconds() })
 }
 
 // PrefsOption30Seconds says "30 seconds"
@@ -5809,7 +5809,7 @@ func (msgs Messages) PrefsOption30Seconds() string {
 //
 // The error the shortcut recorder shows for a key it cannot bind.
 func PrefsShortcutErrKey() string {
-	return Catalog.Say("prefsShortcutErrKey", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutErrKey() })
 }
 
 // PrefsShortcutErrKey says "That key cannot be used in a global shortcut."
@@ -5826,7 +5826,7 @@ func (msgs Messages) PrefsShortcutErrKey() string {
 // The error the shortcut recorder shows for a key without a modifier, on
 // macOS.
 func PrefsShortcutErrModMac() string {
-	return Catalog.Say("prefsShortcutErrModMac", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutErrModMac() })
 }
 
 // PrefsShortcutErrModMac says "Include ⌘, ⌃, or ⌥ in the shortcut."
@@ -5844,7 +5844,7 @@ func (msgs Messages) PrefsShortcutErrModMac() string {
 // The error the shortcut recorder shows for a key without a modifier, off
 // macOS.
 func PrefsShortcutErrMod() string {
-	return Catalog.Say("prefsShortcutErrMod", nil)
+	return i18n.Say(func(l string) string { return In(l).PrefsShortcutErrMod() })
 }
 
 // PrefsShortcutErrMod says "Include Ctrl, Alt, or Win in the shortcut."
@@ -5861,7 +5861,7 @@ func (msgs Messages) PrefsShortcutErrMod() string {
 //
 // The Quick Access search field's placeholder and accessible name.
 func QaSearchVault() string {
-	return Catalog.Say("qaSearchVault", nil)
+	return i18n.Say(func(l string) string { return In(l).QaSearchVault() })
 }
 
 // QaSearchVault says "Search vault"
@@ -5877,7 +5877,7 @@ func (msgs Messages) QaSearchVault() string {
 //
 // The heading over the items used last in Quick Access.
 func QaRecent() string {
-	return Catalog.Say("qaRecent", nil)
+	return i18n.Say(func(l string) string { return In(l).QaRecent() })
 }
 
 // QaRecent says "Recent"
@@ -5893,7 +5893,7 @@ func (msgs Messages) QaRecent() string {
 //
 // The note Quick Access shows while the vault is locked or closed.
 func QaUnlockToSearch() string {
-	return Catalog.Say("qaUnlockToSearch", nil)
+	return i18n.Say(func(l string) string { return In(l).QaUnlockToSearch() })
 }
 
 // QaUnlockToSearch says "Unlock the vault to search it."
@@ -5909,7 +5909,7 @@ func (msgs Messages) QaUnlockToSearch() string {
 //
 // The note Quick Access shows before anything was used.
 func QaNoItems() string {
-	return Catalog.Say("qaNoItems", nil)
+	return i18n.Say(func(l string) string { return In(l).QaNoItems() })
 }
 
 // QaNoItems says "No items yet — type to search the vault."
@@ -5925,7 +5925,7 @@ func (msgs Messages) QaNoItems() string {
 //
 // The note Quick Access shows when the query finds nothing.
 func QaNoResults() string {
-	return Catalog.Say("qaNoResults", nil)
+	return i18n.Say(func(l string) string { return In(l).QaNoResults() })
 }
 
 // QaNoResults says "No items found."
@@ -5941,7 +5941,7 @@ func (msgs Messages) QaNoResults() string {
 //
 // The hint beside the → key in Quick Access's footer.
 func QaDetails() string {
-	return Catalog.Say("qaDetails", nil)
+	return i18n.Say(func(l string) string { return In(l).QaDetails() })
 }
 
 // QaDetails says "Details"
@@ -5958,7 +5958,7 @@ func (msgs Messages) QaDetails() string {
 // The back button of the item detail page, and the hint in Quick Access's
 // footer.
 func QaBack() string {
-	return Catalog.Say("qaBack", nil)
+	return i18n.Say(func(l string) string { return In(l).QaBack() })
 }
 
 // QaBack says "Back"
@@ -5975,7 +5975,7 @@ func (msgs Messages) QaBack() string {
 //
 // The hint beside the ↑↓ keys in the detail page's footer.
 func QaChooseField() string {
-	return Catalog.Say("qaChooseField", nil)
+	return i18n.Say(func(l string) string { return In(l).QaChooseField() })
 }
 
 // QaChooseField says "Choose field"
@@ -5991,7 +5991,7 @@ func (msgs Messages) QaChooseField() string {
 //
 // What the detail page's footer says right after a field was copied.
 func QaCopied() string {
-	return Catalog.Say("qaCopied", nil)
+	return i18n.Say(func(l string) string { return In(l).QaCopied() })
 }
 
 // QaCopied says "✓ Copied"
@@ -6007,7 +6007,7 @@ func (msgs Messages) QaCopied() string {
 //
 // What Quick Access's list footer says after a shortcut copied a field.
 func QaCopiedField(field string) string {
-	return Catalog.Say("qaCopiedField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).QaCopiedField(field) })
 }
 
 // QaCopiedField says "✓ Copied {field}"
@@ -6023,7 +6023,7 @@ func (msgs Messages) QaCopiedField(field string) string {
 //
 // The detail page's footer: what Enter copies.
 func QaCopyField(field string) string {
-	return Catalog.Say("qaCopyField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).QaCopyField(field) })
 }
 
 // QaCopyField says "↵ Copy {field}"
@@ -6039,7 +6039,7 @@ func (msgs Messages) QaCopyField(field string) string {
 //
 // The note the detail page shows for an item with no field.
 func QaNoFields() string {
-	return Catalog.Say("qaNoFields", nil)
+	return i18n.Say(func(l string) string { return In(l).QaNoFields() })
 }
 
 // QaNoFields says "No fields to show."
@@ -6055,7 +6055,7 @@ func (msgs Messages) QaNoFields() string {
 //
 // The hint beside the copy shortcut of a login's username.
 func QaQuickUsername() string {
-	return Catalog.Say("qaQuickUsername", nil)
+	return i18n.Say(func(l string) string { return In(l).QaQuickUsername() })
 }
 
 // QaQuickUsername says "Username"
@@ -6071,7 +6071,7 @@ func (msgs Messages) QaQuickUsername() string {
 //
 // The hint beside the copy shortcut of a login's password.
 func QaQuickPassword() string {
-	return Catalog.Say("qaQuickPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).QaQuickPassword() })
 }
 
 // QaQuickPassword says "Password"
@@ -6087,7 +6087,7 @@ func (msgs Messages) QaQuickPassword() string {
 //
 // The hint beside the copy shortcut of a login's one-time code.
 func QaQuickOTP() string {
-	return Catalog.Say("qaQuickOTP", nil)
+	return i18n.Say(func(l string) string { return In(l).QaQuickOTP() })
 }
 
 // QaQuickOTP says "TOTP"
@@ -6103,7 +6103,7 @@ func (msgs Messages) QaQuickOTP() string {
 //
 // The button of a secret field that reveals it.
 func QaShowField(field string) string {
-	return Catalog.Say("qaShowField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).QaShowField(field) })
 }
 
 // QaShowField says "Show {field}"
@@ -6119,7 +6119,7 @@ func (msgs Messages) QaShowField(field string) string {
 //
 // The button of a revealed secret field that hides it.
 func QaHideField(field string) string {
-	return Catalog.Say("qaHideField", map[string]any{"field": field})
+	return i18n.Say(func(l string) string { return In(l).QaHideField(field) })
 }
 
 // QaHideField says "Hide {field}"
@@ -6135,7 +6135,7 @@ func (msgs Messages) QaHideField(field string) string {
 //
 // The button of a website field that opens it, and its tooltip.
 func QaOpenWebsite() string {
-	return Catalog.Say("qaOpenWebsite", nil)
+	return i18n.Say(func(l string) string { return In(l).QaOpenWebsite() })
 }
 
 // QaOpenWebsite says "Open website"
@@ -6151,7 +6151,7 @@ func (msgs Messages) QaOpenWebsite() string {
 //
 // The detail page's label for a login's username.
 func QaFieldUsername() string {
-	return Catalog.Say("qaFieldUsername", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldUsername() })
 }
 
 // QaFieldUsername says "username"
@@ -6167,7 +6167,7 @@ func (msgs Messages) QaFieldUsername() string {
 //
 // The detail page's label for a login's password.
 func QaFieldPassword() string {
-	return Catalog.Say("qaFieldPassword", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPassword() })
 }
 
 // QaFieldPassword says "password"
@@ -6183,7 +6183,7 @@ func (msgs Messages) QaFieldPassword() string {
 //
 // The detail page's label for a login's passkey.
 func QaFieldPasskey() string {
-	return Catalog.Say("qaFieldPasskey", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPasskey() })
 }
 
 // QaFieldPasskey says "passkey"
@@ -6199,7 +6199,7 @@ func (msgs Messages) QaFieldPasskey() string {
 //
 // The detail page's label for a login's one-time code secret.
 func QaFieldOTP() string {
-	return Catalog.Say("qaFieldOTP", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldOTP() })
 }
 
 // QaFieldOTP says "otp"
@@ -6215,7 +6215,7 @@ func (msgs Messages) QaFieldOTP() string {
 //
 // What the detail page's footer calls a login's one-time code.
 func QaFieldOneTimeCode() string {
-	return Catalog.Say("qaFieldOneTimeCode", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldOneTimeCode() })
 }
 
 // QaFieldOneTimeCode says "one-time code"
@@ -6231,7 +6231,7 @@ func (msgs Messages) QaFieldOneTimeCode() string {
 //
 // The detail page's label for a login's website.
 func QaFieldWebsite() string {
-	return Catalog.Say("qaFieldWebsite", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldWebsite() })
 }
 
 // QaFieldWebsite says "website"
@@ -6247,7 +6247,7 @@ func (msgs Messages) QaFieldWebsite() string {
 //
 // The detail page's label for an item's notes.
 func QaFieldNotes() string {
-	return Catalog.Say("qaFieldNotes", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldNotes() })
 }
 
 // QaFieldNotes says "notes"
@@ -6263,7 +6263,7 @@ func (msgs Messages) QaFieldNotes() string {
 //
 // The detail page's label for a card's cardholder name.
 func QaFieldCardholder() string {
-	return Catalog.Say("qaFieldCardholder", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldCardholder() })
 }
 
 // QaFieldCardholder says "cardholder"
@@ -6279,7 +6279,7 @@ func (msgs Messages) QaFieldCardholder() string {
 //
 // The detail page's label for a card's number.
 func QaFieldNumber() string {
-	return Catalog.Say("qaFieldNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldNumber() })
 }
 
 // QaFieldNumber says "number"
@@ -6295,7 +6295,7 @@ func (msgs Messages) QaFieldNumber() string {
 //
 // The detail page's label for a card's expiry date.
 func QaFieldExpiryDate() string {
-	return Catalog.Say("qaFieldExpiryDate", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldExpiryDate() })
 }
 
 // QaFieldExpiryDate says "expiry date"
@@ -6311,7 +6311,7 @@ func (msgs Messages) QaFieldExpiryDate() string {
 //
 // The detail page's label for a card's security code.
 func QaFieldVerificationNumber() string {
-	return Catalog.Say("qaFieldVerificationNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldVerificationNumber() })
 }
 
 // QaFieldVerificationNumber says "verification number"
@@ -6327,7 +6327,7 @@ func (msgs Messages) QaFieldVerificationNumber() string {
 //
 // The detail page's label for an identity's name.
 func QaFieldName() string {
-	return Catalog.Say("qaFieldName", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldName() })
 }
 
 // QaFieldName says "name"
@@ -6343,7 +6343,7 @@ func (msgs Messages) QaFieldName() string {
 //
 // The detail page's label for an identity's company.
 func QaFieldCompany() string {
-	return Catalog.Say("qaFieldCompany", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldCompany() })
 }
 
 // QaFieldCompany says "company"
@@ -6359,7 +6359,7 @@ func (msgs Messages) QaFieldCompany() string {
 //
 // The detail page's label for an identity's social security number.
 func QaFieldSSN() string {
-	return Catalog.Say("qaFieldSSN", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldSSN() })
 }
 
 // QaFieldSSN says "ssn"
@@ -6375,7 +6375,7 @@ func (msgs Messages) QaFieldSSN() string {
 //
 // The detail page's label for an identity's passport number.
 func QaFieldPassportNumber() string {
-	return Catalog.Say("qaFieldPassportNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPassportNumber() })
 }
 
 // QaFieldPassportNumber says "passport number"
@@ -6391,7 +6391,7 @@ func (msgs Messages) QaFieldPassportNumber() string {
 //
 // The detail page's label for an identity's license number.
 func QaFieldLicenseNumber() string {
-	return Catalog.Say("qaFieldLicenseNumber", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldLicenseNumber() })
 }
 
 // QaFieldLicenseNumber says "license number"
@@ -6407,7 +6407,7 @@ func (msgs Messages) QaFieldLicenseNumber() string {
 //
 // The detail page's label for an identity's email address.
 func QaFieldEmail() string {
-	return Catalog.Say("qaFieldEmail", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldEmail() })
 }
 
 // QaFieldEmail says "email"
@@ -6423,7 +6423,7 @@ func (msgs Messages) QaFieldEmail() string {
 //
 // The detail page's label for an identity's phone number.
 func QaFieldPhone() string {
-	return Catalog.Say("qaFieldPhone", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPhone() })
 }
 
 // QaFieldPhone says "phone"
@@ -6439,7 +6439,7 @@ func (msgs Messages) QaFieldPhone() string {
 //
 // The detail page's label for an identity's address.
 func QaFieldAddress() string {
-	return Catalog.Say("qaFieldAddress", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldAddress() })
 }
 
 // QaFieldAddress says "address"
@@ -6455,7 +6455,7 @@ func (msgs Messages) QaFieldAddress() string {
 //
 // The detail page's label for an SSH key's private key.
 func QaFieldPrivateKey() string {
-	return Catalog.Say("qaFieldPrivateKey", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPrivateKey() })
 }
 
 // QaFieldPrivateKey says "private key"
@@ -6471,7 +6471,7 @@ func (msgs Messages) QaFieldPrivateKey() string {
 //
 // The detail page's label for an SSH key's public key.
 func QaFieldPublicKey() string {
-	return Catalog.Say("qaFieldPublicKey", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldPublicKey() })
 }
 
 // QaFieldPublicKey says "public key"
@@ -6487,7 +6487,7 @@ func (msgs Messages) QaFieldPublicKey() string {
 //
 // The detail page's label for an SSH key's fingerprint.
 func QaFieldFingerprint() string {
-	return Catalog.Say("qaFieldFingerprint", nil)
+	return i18n.Say(func(l string) string { return In(l).QaFieldFingerprint() })
 }
 
 // QaFieldFingerprint says "fingerprint"
@@ -6503,7 +6503,7 @@ func (msgs Messages) QaFieldFingerprint() string {
 //
 // How a login's website is matched while it has no match of its own.
 func UriMatchDefault() string {
-	return Catalog.Say("uriMatchDefault", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchDefault() })
 }
 
 // UriMatchDefault says "Default"
@@ -6519,7 +6519,7 @@ func (msgs Messages) UriMatchDefault() string {
 //
 // The website match that matches the site's host.
 func UriMatchHost() string {
-	return Catalog.Say("uriMatchHost", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchHost() })
 }
 
 // UriMatchHost says "Host"
@@ -6535,7 +6535,7 @@ func (msgs Messages) UriMatchHost() string {
 //
 // The website match that matches addresses starting like the field.
 func UriMatchStart() string {
-	return Catalog.Say("uriMatchStart", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchStart() })
 }
 
 // UriMatchStart says "Starts with"
@@ -6551,7 +6551,7 @@ func (msgs Messages) UriMatchStart() string {
 //
 // The website match that matches the address exactly.
 func UriMatchExact() string {
-	return Catalog.Say("uriMatchExact", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchExact() })
 }
 
 // UriMatchExact says "Exact"
@@ -6567,7 +6567,7 @@ func (msgs Messages) UriMatchExact() string {
 //
 // The website match that matches the field as a regular expression.
 func UriMatchRegex() string {
-	return Catalog.Say("uriMatchRegex", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchRegex() })
 }
 
 // UriMatchRegex says "Regex"
@@ -6583,7 +6583,7 @@ func (msgs Messages) UriMatchRegex() string {
 //
 // The website match that never matches.
 func UriMatchNever() string {
-	return Catalog.Say("uriMatchNever", nil)
+	return i18n.Say(func(l string) string { return In(l).UriMatchNever() })
 }
 
 // UriMatchNever says "Never"
@@ -6599,7 +6599,7 @@ func (msgs Messages) UriMatchNever() string {
 //
 // What an item is, under its name: its type and its folder.
 func QaFieldSuffix(type_ string, folder string) string {
-	return Catalog.Say("qaFieldSuffix", map[string]any{"type": type_, "folder": folder})
+	return i18n.Say(func(l string) string { return In(l).QaFieldSuffix(type_, folder) })
 }
 
 // QaFieldSuffix says "{type} · {folder}"
@@ -6615,7 +6615,7 @@ func (msgs Messages) QaFieldSuffix(type_ string, folder string) string {
 //
 // Example text in an identity's title field.
 func EditorIdentityTitlePlaceholder() string {
-	return Catalog.Say("editorIdentityTitlePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorIdentityTitlePlaceholder() })
 }
 
 // EditorIdentityTitlePlaceholder says "Mr."
@@ -6631,7 +6631,7 @@ func (msgs Messages) EditorIdentityTitlePlaceholder() string {
 //
 // Placeholder in an identity's first name field.
 func EditorFirstNamePlaceholder() string {
-	return Catalog.Say("editorFirstNamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorFirstNamePlaceholder() })
 }
 
 // EditorFirstNamePlaceholder says "First"
@@ -6647,7 +6647,7 @@ func (msgs Messages) EditorFirstNamePlaceholder() string {
 //
 // Placeholder in an identity's last name field.
 func EditorLastNamePlaceholder() string {
-	return Catalog.Say("editorLastNamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorLastNamePlaceholder() })
 }
 
 // EditorLastNamePlaceholder says "Last"
@@ -6663,7 +6663,7 @@ func (msgs Messages) EditorLastNamePlaceholder() string {
 //
 // Placeholder in an identity's company field.
 func EditorCompanyPlaceholder() string {
-	return Catalog.Say("editorCompanyPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCompanyPlaceholder() })
 }
 
 // EditorCompanyPlaceholder says "Company"
@@ -6679,7 +6679,7 @@ func (msgs Messages) EditorCompanyPlaceholder() string {
 //
 // Placeholder in an email field.
 func EditorEmailPlaceholder() string {
-	return Catalog.Say("editorEmailPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorEmailPlaceholder() })
 }
 
 // EditorEmailPlaceholder says "you@example.com"
@@ -6695,7 +6695,7 @@ func (msgs Messages) EditorEmailPlaceholder() string {
 //
 // Placeholder in an identity's phone field.
 func EditorPhonePlaceholder() string {
-	return Catalog.Say("editorPhonePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPhonePlaceholder() })
 }
 
 // EditorPhonePlaceholder says "+1 555 0100"
@@ -6711,7 +6711,7 @@ func (msgs Messages) EditorPhonePlaceholder() string {
 //
 // Placeholder in an identity's username field.
 func EditorUsernamePlaceholder() string {
-	return Catalog.Say("editorUsernamePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorUsernamePlaceholder() })
 }
 
 // EditorUsernamePlaceholder says "Username"
@@ -6727,7 +6727,7 @@ func (msgs Messages) EditorUsernamePlaceholder() string {
 //
 // Placeholder in an identity's city field.
 func EditorCityPlaceholder() string {
-	return Catalog.Say("editorCityPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCityPlaceholder() })
 }
 
 // EditorCityPlaceholder says "City"
@@ -6743,7 +6743,7 @@ func (msgs Messages) EditorCityPlaceholder() string {
 //
 // Placeholder in an identity's state field.
 func EditorStatePlaceholder() string {
-	return Catalog.Say("editorStatePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorStatePlaceholder() })
 }
 
 // EditorStatePlaceholder says "State"
@@ -6759,7 +6759,7 @@ func (msgs Messages) EditorStatePlaceholder() string {
 //
 // Placeholder in an identity's postal code field.
 func EditorPostalCodePlaceholder() string {
-	return Catalog.Say("editorPostalCodePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPostalCodePlaceholder() })
 }
 
 // EditorPostalCodePlaceholder says "00000"
@@ -6775,7 +6775,7 @@ func (msgs Messages) EditorPostalCodePlaceholder() string {
 //
 // Placeholder in an identity's country field.
 func EditorCountryPlaceholder() string {
-	return Catalog.Say("editorCountryPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorCountryPlaceholder() })
 }
 
 // EditorCountryPlaceholder says "Country"
@@ -6791,7 +6791,7 @@ func (msgs Messages) EditorCountryPlaceholder() string {
 //
 // Placeholder in an identity's passport number field.
 func EditorPassportPlaceholder() string {
-	return Catalog.Say("editorPassportPlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorPassportPlaceholder() })
 }
 
 // EditorPassportPlaceholder says "Passport number"
@@ -6807,7 +6807,7 @@ func (msgs Messages) EditorPassportPlaceholder() string {
 //
 // Placeholder in an identity's license number field.
 func EditorLicensePlaceholder() string {
-	return Catalog.Say("editorLicensePlaceholder", nil)
+	return i18n.Say(func(l string) string { return In(l).EditorLicensePlaceholder() })
 }
 
 // EditorLicensePlaceholder says "License number"
@@ -6816,4 +6816,272 @@ func EditorLicensePlaceholder() string {
 // Placeholder in an identity's license number field.
 func (msgs Messages) EditorLicensePlaceholder() string {
 	return Catalog.Format(msgs.locale, "editorLicensePlaceholder", nil)
+}
+
+// AuthUnlockWithTouchID says "Unlock with Touch ID"
+// in the language the app shows.
+//
+// The button on the lock screen that triggers Touch ID authentication.
+func AuthUnlockWithTouchID() string {
+	return i18n.Say(func(l string) string { return In(l).AuthUnlockWithTouchID() })
+}
+
+// AuthUnlockWithTouchID says "Unlock with Touch ID"
+// in the language of msgs.
+//
+// The button on the lock screen that triggers Touch ID authentication.
+func (msgs Messages) AuthUnlockWithTouchID() string {
+	return Catalog.Format(msgs.locale, "authUnlockWithTouchID", nil)
+}
+
+// AuthTouchIDPromptUnlock says "unlock your Vanguard vault"
+// in the language the app shows.
+//
+// The reason string shown in the macOS Touch ID prompt when unlocking the
+// vault.
+func AuthTouchIDPromptUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDPromptUnlock() })
+}
+
+// AuthTouchIDPromptUnlock says "unlock your Vanguard vault"
+// in the language of msgs.
+//
+// The reason string shown in the macOS Touch ID prompt when unlocking the
+// vault.
+func (msgs Messages) AuthTouchIDPromptUnlock() string {
+	return Catalog.Format(msgs.locale, "authTouchIDPromptUnlock", nil)
+}
+
+// AuthTouchIDPromptEnable says "enable Touch ID unlock for Vanguard"
+// in the language the app shows.
+//
+// The reason string shown in the macOS Touch ID prompt when turning on
+// Touch ID unlock in Preferences.
+func AuthTouchIDPromptEnable() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDPromptEnable() })
+}
+
+// AuthTouchIDPromptEnable says "enable Touch ID unlock for Vanguard"
+// in the language of msgs.
+//
+// The reason string shown in the macOS Touch ID prompt when turning on
+// Touch ID unlock in Preferences.
+func (msgs Messages) AuthTouchIDPromptEnable() string {
+	return Catalog.Format(msgs.locale, "authTouchIDPromptEnable", nil)
+}
+
+// AuthTouchIDErrNotRecognized says "Touch ID was not recognized. Try again or enter your master password."
+// in the language the app shows.
+//
+// Error shown when a Touch ID scan does not match.
+func AuthTouchIDErrNotRecognized() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDErrNotRecognized() })
+}
+
+// AuthTouchIDErrNotRecognized says "Touch ID was not recognized. Try again or enter your master password."
+// in the language of msgs.
+//
+// Error shown when a Touch ID scan does not match.
+func (msgs Messages) AuthTouchIDErrNotRecognized() string {
+	return Catalog.Format(msgs.locale, "authTouchIDErrNotRecognized", nil)
+}
+
+// AuthTouchIDErrLockout says "Touch ID is locked after too many failed attempts. Enter your master password to unlock."
+// in the language the app shows.
+//
+// Error shown when macOS locks Touch ID after repeated failures.
+func AuthTouchIDErrLockout() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDErrLockout() })
+}
+
+// AuthTouchIDErrLockout says "Touch ID is locked after too many failed attempts. Enter your master password to unlock."
+// in the language of msgs.
+//
+// Error shown when macOS locks Touch ID after repeated failures.
+func (msgs Messages) AuthTouchIDErrLockout() string {
+	return Catalog.Format(msgs.locale, "authTouchIDErrLockout", nil)
+}
+
+// AuthTouchIDErrBiometryChanged says "Your Touch ID fingerprints changed. Unlock with your master password and enable Touch ID again."
+// in the language the app shows.
+//
+// Error shown when enrolled fingerprints changed and invalidated the Secure
+// Enclave key.
+func AuthTouchIDErrBiometryChanged() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDErrBiometryChanged() })
+}
+
+// AuthTouchIDErrBiometryChanged says "Your Touch ID fingerprints changed. Unlock with your master password and enable Touch ID again."
+// in the language of msgs.
+//
+// Error shown when enrolled fingerprints changed and invalidated the Secure
+// Enclave key.
+func (msgs Messages) AuthTouchIDErrBiometryChanged() string {
+	return Catalog.Format(msgs.locale, "authTouchIDErrBiometryChanged", nil)
+}
+
+// AuthTouchIDErrInvalid says "Saved Touch ID key is no longer valid. Unlock with your master password and enable Touch ID again."
+// in the language the app shows.
+//
+// Error shown when the stored Touch ID enrollment is invalid or mismatched.
+func AuthTouchIDErrInvalid() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDErrInvalid() })
+}
+
+// AuthTouchIDErrInvalid says "Saved Touch ID key is no longer valid. Unlock with your master password and enable Touch ID again."
+// in the language of msgs.
+//
+// Error shown when the stored Touch ID enrollment is invalid or mismatched.
+func (msgs Messages) AuthTouchIDErrInvalid() string {
+	return Catalog.Format(msgs.locale, "authTouchIDErrInvalid", nil)
+}
+
+// AuthTouchIDErrUnavailable says "Touch ID is currently unavailable. Enter your master password to unlock."
+// in the language the app shows.
+//
+// Error shown when Touch ID cannot be evaluated.
+func AuthTouchIDErrUnavailable() string {
+	return i18n.Say(func(l string) string { return In(l).AuthTouchIDErrUnavailable() })
+}
+
+// AuthTouchIDErrUnavailable says "Touch ID is currently unavailable. Enter your master password to unlock."
+// in the language of msgs.
+//
+// Error shown when Touch ID cannot be evaluated.
+func (msgs Messages) AuthTouchIDErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "authTouchIDErrUnavailable", nil)
+}
+
+// PrefsSectionBiometrics says "Unlock"
+// in the language the app shows.
+//
+// Section heading in Security preferences for biometric unlock.
+func PrefsSectionBiometrics() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionBiometrics() })
+}
+
+// PrefsSectionBiometrics says "Unlock"
+// in the language of msgs.
+//
+// Section heading in Security preferences for biometric unlock.
+func (msgs Messages) PrefsSectionBiometrics() string {
+	return Catalog.Format(msgs.locale, "prefsSectionBiometrics", nil)
+}
+
+// PrefsTouchID says "Unlock with Touch ID"
+// in the language the app shows.
+//
+// Label for the Touch ID unlock switch in Security preferences.
+func PrefsTouchID() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchID() })
+}
+
+// PrefsTouchID says "Unlock with Touch ID"
+// in the language of msgs.
+//
+// Label for the Touch ID unlock switch in Security preferences.
+func (msgs Messages) PrefsTouchID() string {
+	return Catalog.Format(msgs.locale, "prefsTouchID", nil)
+}
+
+// PrefsTouchIDDesc says "Use Touch ID instead of typing your master password when unlocking the vault."
+// in the language the app shows.
+//
+// Description under the Touch ID unlock switch.
+func PrefsTouchIDDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDDesc() })
+}
+
+// PrefsTouchIDDesc says "Use Touch ID instead of typing your master password when unlocking the vault."
+// in the language of msgs.
+//
+// Description under the Touch ID unlock switch.
+func (msgs Messages) PrefsTouchIDDesc() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDDesc", nil)
+}
+
+// PrefsTouchIDHardwareNote says "Protected by the Secure Enclave — works even after quitting and reopening the app."
+// in the language the app shows.
+//
+// Status note when Touch ID uses hardware-backed Secure Enclave wrapping.
+func PrefsTouchIDHardwareNote() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDHardwareNote() })
+}
+
+// PrefsTouchIDHardwareNote says "Protected by the Secure Enclave — works even after quitting and reopening the app."
+// in the language of msgs.
+//
+// Status note when Touch ID uses hardware-backed Secure Enclave wrapping.
+func (msgs Messages) PrefsTouchIDHardwareNote() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDHardwareNote", nil)
+}
+
+// PrefsTouchIDSessionNote says "Session-only mode: hardware key wrapping is unavailable on this Mac, so Touch ID works while the app stays open and r…"
+// in the language the app shows.
+//
+// Fallback notice when Touch ID falls back to in-memory session-only mode.
+func PrefsTouchIDSessionNote() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDSessionNote() })
+}
+
+// PrefsTouchIDSessionNote says "Session-only mode: hardware key wrapping is unavailable on this Mac, so Touch ID works while the app stays open and r…"
+// in the language of msgs.
+//
+// Fallback notice when Touch ID falls back to in-memory session-only mode.
+func (msgs Messages) PrefsTouchIDSessionNote() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDSessionNote", nil)
+}
+
+// PrefsTouchIDNeedUnlock says "Unlock your vault with your master password before enabling Touch ID."
+// in the language the app shows.
+//
+// Inline message when the user tries to enable Touch ID while the vault is
+// locked.
+func PrefsTouchIDNeedUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDNeedUnlock() })
+}
+
+// PrefsTouchIDNeedUnlock says "Unlock your vault with your master password before enabling Touch ID."
+// in the language of msgs.
+//
+// Inline message when the user tries to enable Touch ID while the vault is
+// locked.
+func (msgs Messages) PrefsTouchIDNeedUnlock() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDNeedUnlock", nil)
+}
+
+// PrefsTouchIDNeedSignIn says "Sign in to an account before enabling Touch ID."
+// in the language the app shows.
+//
+// Inline message when the user tries to enable Touch ID without a signed-in
+// account.
+func PrefsTouchIDNeedSignIn() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDNeedSignIn() })
+}
+
+// PrefsTouchIDNeedSignIn says "Sign in to an account before enabling Touch ID."
+// in the language of msgs.
+//
+// Inline message when the user tries to enable Touch ID without a signed-in
+// account.
+func (msgs Messages) PrefsTouchIDNeedSignIn() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDNeedSignIn", nil)
+}
+
+// PrefsTouchIDFallbackToast says "Touch ID enabled in session-only mode (requires master password after restart)."
+// in the language the app shows.
+//
+// Inline note shown when Secure Enclave enrollment falls back to
+// session-only mode.
+func PrefsTouchIDFallbackToast() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsTouchIDFallbackToast() })
+}
+
+// PrefsTouchIDFallbackToast says "Touch ID enabled in session-only mode (requires master password after restart)."
+// in the language of msgs.
+//
+// Inline note shown when Secure Enclave enrollment falls back to
+// session-only mode.
+func (msgs Messages) PrefsTouchIDFallbackToast() string {
+	return Catalog.Format(msgs.locale, "prefsTouchIDFallbackToast", nil)
 }

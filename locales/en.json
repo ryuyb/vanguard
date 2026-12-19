@@ -1835,5 +1835,70 @@
   "editorLicensePlaceholder": "License number",
   "@editorLicensePlaceholder": {
     "description": "Placeholder in an identity's license number field."
+  },
+
+  "authUnlockWithTouchID": "Unlock with Touch ID",
+  "@authUnlockWithTouchID": {
+    "description": "The button on the lock screen that triggers Touch ID authentication."
+  },
+  "authTouchIDPromptUnlock": "unlock your Vanguard vault",
+  "@authTouchIDPromptUnlock": {
+    "description": "The reason string shown in the macOS Touch ID prompt when unlocking the vault."
+  },
+  "authTouchIDPromptEnable": "enable Touch ID unlock for Vanguard",
+  "@authTouchIDPromptEnable": {
+    "description": "The reason string shown in the macOS Touch ID prompt when turning on Touch ID unlock in Preferences."
+  },
+  "authTouchIDErrNotRecognized": "Touch ID was not recognized. Try again or enter your master password.",
+  "@authTouchIDErrNotRecognized": {
+    "description": "Error shown when a Touch ID scan does not match."
+  },
+  "authTouchIDErrLockout": "Touch ID is locked after too many failed attempts. Enter your master password to unlock.",
+  "@authTouchIDErrLockout": {
+    "description": "Error shown when macOS locks Touch ID after repeated failures."
+  },
+  "authTouchIDErrBiometryChanged": "Your Touch ID fingerprints changed. Unlock with your master password and enable Touch ID again.",
+  "@authTouchIDErrBiometryChanged": {
+    "description": "Error shown when enrolled fingerprints changed and invalidated the Secure Enclave key."
+  },
+  "authTouchIDErrInvalid": "Saved Touch ID key is no longer valid. Unlock with your master password and enable Touch ID again.",
+  "@authTouchIDErrInvalid": {
+    "description": "Error shown when the stored Touch ID enrollment is invalid or mismatched."
+  },
+  "authTouchIDErrUnavailable": "Touch ID is currently unavailable. Enter your master password to unlock.",
+  "@authTouchIDErrUnavailable": {
+    "description": "Error shown when Touch ID cannot be evaluated."
+  },
+  "prefsSectionBiometrics": "Unlock",
+  "@prefsSectionBiometrics": {
+    "description": "Section heading in Security preferences for biometric unlock."
+  },
+  "prefsTouchID": "Unlock with Touch ID",
+  "@prefsTouchID": {
+    "description": "Label for the Touch ID unlock switch in Security preferences."
+  },
+  "prefsTouchIDDesc": "Use Touch ID instead of typing your master password when unlocking the vault.",
+  "@prefsTouchIDDesc": {
+    "description": "Description under the Touch ID unlock switch."
+  },
+  "prefsTouchIDHardwareNote": "Protected by the Secure Enclave — works even after quitting and reopening the app.",
+  "@prefsTouchIDHardwareNote": {
+    "description": "Status note when Touch ID uses hardware-backed Secure Enclave wrapping."
+  },
+  "prefsTouchIDSessionNote": "Session-only mode: hardware key wrapping is unavailable on this Mac, so Touch ID works while the app stays open and requires your master password after a restart.",
+  "@prefsTouchIDSessionNote": {
+    "description": "Fallback notice when Touch ID falls back to in-memory session-only mode."
+  },
+  "prefsTouchIDNeedUnlock": "Unlock your vault with your master password before enabling Touch ID.",
+  "@prefsTouchIDNeedUnlock": {
+    "description": "Inline message when the user tries to enable Touch ID while the vault is locked."
+  },
+  "prefsTouchIDNeedSignIn": "Sign in to an account before enabling Touch ID.",
+  "@prefsTouchIDNeedSignIn": {
+    "description": "Inline message when the user tries to enable Touch ID without a signed-in account."
+  },
+  "prefsTouchIDFallbackToast": "Touch ID enabled in session-only mode (requires master password after restart).",
+  "@prefsTouchIDFallbackToast": {
+    "description": "Inline note shown when Secure Enclave enrollment falls back to session-only mode."
   }
 }

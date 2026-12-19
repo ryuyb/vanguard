@@ -137,6 +137,10 @@ func (s *Session) markTokenExpired() { s.tokenExpired.Store(true) }
 // decrypted until the master password unwraps the user key again. When
 // sealed tokens are present, plaintext tokens are dropped from RAM too.
 func (s *Session) DropKeys() {
+	clear(s.masterKey)
+	clear(s.stretchEnc)
+	clear(s.stretchMac)
+	clear(s.userKey)
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
 	s.mu.Lock()
@@ -149,6 +153,41 @@ func (s *Session) DropKeys() {
 		}
 	}
 	s.mu.Unlock()
+}
+
+// ExportUserKey returns a fresh copy of the 64-byte vault user key while the
+// session is unlocked (for biometric enrollment). Callers should zero the
+// returned slice once wrapped.
+func (s *Session) ExportUserKey() ([]byte, error) {
+	if s.Locked() {
+		return nil, errors.New("session is locked")
+	}
+	cp := make([]byte, len(s.userKey))
+	copy(cp, s.userKey)
+	return cp, nil
+}
+
+// UnlockWithUserKey unlocks the session directly with the 64-byte user key
+// recovered via biometric unlock, without re-deriving the master key.
+func (s *Session) UnlockWithUserKey(userKey []byte) error {
+	if len(userKey) != 64 {
+		return errors.New("invalid user key length")
+	}
+	cp := make([]byte, 64)
+	copy(cp, userKey)
+	clear(s.masterKey)
+	clear(s.stretchEnc)
+	clear(s.stretchMac)
+	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
+	s.userKey = cp
+	s.encKey, s.macKey = cp[:32], cp[32:]
+	s.mu.Lock()
+	sealed := s.EncryptedTokens
+	if sealed != "" {
+		_ = s.unsealTokensLocked(sealed)
+	}
+	s.mu.Unlock()
+	return nil
 }
 
 // crypto.DeriveMasterKey derives the master key and its stretched half from a

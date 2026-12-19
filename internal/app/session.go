@@ -150,6 +150,8 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 	if sess == nil || a.unlocking.Peek() {
 		return
 	}
+	a.cancelBiometricPrompt()
+	a.bioErr.Set("")
 	a.unlocking.Set(true)
 	go func() {
 		if err := sess.UnlockWith(password); err != nil {
@@ -167,20 +169,28 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 			if a.session != sess {
 				return
 			}
-			if hasCache {
-				a.applySyncedVault(cached)
-				a.lastSyncedAt = syncedAt
-				a.syncStatus.Set(cachedStatusLabel(syncedAt))
-			}
-			a.locked.Set(false)
-			if sess.HasTokens() {
-				a.startPush()
-				a.beginSyncQuiet()
-			} else {
-				a.syncStatus.Set(locales.SyncSessionExpired())
-			}
+			a.bioSessionKey.clear()
+			a.finishRemoteUnlock(sess, cached, syncedAt, hasCache)
 		})
 	}()
+}
+
+// finishRemoteUnlock transitions the UI out of the locked state once a server
+// session has been unlocked by either master password or Touch ID.
+func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, syncedAt time.Time, hasCache bool) {
+	if hasCache {
+		a.applySyncedVault(cached)
+		a.lastSyncedAt = syncedAt
+		a.syncStatus.Set(cachedStatusLabel(syncedAt))
+	}
+	a.locked.Set(false)
+	a.refreshBiometricState()
+	if sess.HasTokens() {
+		a.startPush()
+		a.beginSyncQuiet()
+	} else {
+		a.syncStatus.Set(locales.SyncSessionExpired())
+	}
 }
 
 // applySyncedVault replaces the vault with a fresh sync, keeping the choice
@@ -343,9 +353,11 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.user = user{Name: a.account.Name, Email: sess.Email}
 	a.wireSessionPersistence(sess)
 	a.persistActiveSession(sess)
+	a.bioSessionKey.clear()
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
+	a.refreshBiometricState()
 	a.applySyncedVault(v)
 	a.startPush()
 	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))

@@ -16,7 +16,26 @@ import (
 	"github.com/egoist/mygo"
 )
 
-const persistVersion = 1
+const (
+	persistVersion = 1
+	touchIDVersion = 1
+)
+
+// touchIDEnrollment is stored in PathUserData/touchid.json (0600). It holds
+// only the Secure Enclave key handle (opaque hardware-bound blob) and the
+// AES-256-GCM encrypted user key; never plaintext key material.
+type touchIDEnrollment struct {
+	Version              int    `json:"version"`
+	UserID               string `json:"userId"`
+	Server               string `json:"server"`
+	EncryptedUserKeyHash string `json:"encryptedUserKeyHash"`
+	SEBlob               []byte `json:"seBlob"`
+	EphemeralPublicKey   []byte `json:"ephemeralPublicKey"`
+	Salt                 []byte `json:"salt"`
+	Nonce                []byte `json:"nonce"`
+	Ciphertext           []byte `json:"ciphertext"`
+	Tag                  []byte `json:"tag"`
+}
 
 // persistedState is stored in PathUserData/state.json. It never holds the
 // master password, master key, user key, or plaintext OAuth tokens: the user
@@ -71,6 +90,7 @@ func newUserDataStore() *persistStore {
 func (p *persistStore) statePath() string      { return filepath.Join(p.dir, "state.json") }
 func (p *persistStore) vaultCachePath() string { return filepath.Join(p.dir, "vault-cache.json") }
 func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "recent-apps.json") }
+func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
 
 func (p *persistStore) loadState() (persistedState, error) {
 	p.mu.Lock()
@@ -154,6 +174,42 @@ func (p *persistStore) removeRecent() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err := os.Remove(p.recentPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) loadTouchID() (touchIDEnrollment, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := os.ReadFile(p.touchIDPath())
+	if err != nil {
+		return touchIDEnrollment{}, err
+	}
+	var e touchIDEnrollment
+	if err := json.Unmarshal(data, &e); err != nil {
+		return touchIDEnrollment{}, err
+	}
+	return e, nil
+}
+
+func (p *persistStore) saveTouchID(e touchIDEnrollment) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.Version == 0 {
+		e.Version = touchIDVersion
+	}
+	data, err := json.MarshalIndent(e, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(p.touchIDPath(), data, 0o600)
+}
+
+func (p *persistStore) removeTouchID() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.touchIDPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil
@@ -307,6 +363,9 @@ func (a *app) clearPersistedSession() {
 	if err := a.store.removeRecent(); err != nil {
 		log.Printf("removing recent items: %v", err)
 	}
+	if err := a.store.removeTouchID(); err != nil {
+		log.Printf("removing touch id enrollment: %v", err)
+	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
 		st.Server = a.server
@@ -400,7 +459,9 @@ func (a *app) restorePersisted() bool {
 	}
 	a.user = user{Name: name, Email: acc.Email}
 	a.vault.Set(vault.Vault{})
+	a.bioLockGen++
 	a.locked.Set(true)
 	a.screen.Set(screenVault)
+	a.refreshBiometricState()
 	return true
 }

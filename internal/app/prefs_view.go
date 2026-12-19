@@ -147,7 +147,9 @@ var (
 		s.Hover(s.BorderColor(cAccent)),
 	)
 	prefsRecordHint = s.Of(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cAccent))
-	prefsInlineErr  = s.Of(s.Padding(0, 16, 12, 16), s.FontSize(11.5), s.TextColor(cDanger))
+	prefsInlineErr  = s.Of(s.Padding(0, 16, 12, 16), s.FontSize(11.5), s.TextColor(cDanger), s.LineHeight(1.4), s.Wrap(true))
+	prefsInlineNote = s.Of(s.Padding(0, 16, 12, 16), s.FontSize(11.5), s.TextColor(cTextMuted), s.LineHeight(1.45), s.Wrap(true))
+	prefsInlineWarn = s.Of(s.Padding(0, 16, 12, 16), s.FontSize(11.5), s.TextColor(cAccent), s.LineHeight(1.45), s.Wrap(true))
 	prefsInlineOk   = s.Of(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cSuccess))
 )
 
@@ -378,6 +380,37 @@ func (a *app) prefsGeneralTab() {
 }
 
 func (a *app) prefsSecurityTab() {
+	ui.Show(a.bioAvailable.Get, func() {
+		prefsSection(locales.PrefsSectionBiometrics(), func() {
+			prefsSettingRow(true, locales.PrefsTouchID(), locales.PrefsTouchIDDesc(), func() {
+				sw := ui.NewSignal(a.prefTouchID.Peek())
+				ui.Watch(a.prefTouchID.Get, func(v, _ bool) {
+					if sw.Peek() != v {
+						sw.Set(v)
+					}
+				})
+				ui.Watch(sw.Get, func(v, prev bool) {
+					if v != prev && v != a.prefTouchID.Peek() {
+						a.setTouchIDPreference(v)
+					}
+				})
+				ui.Switch(sw, "").Label(locales.PrefsTouchID())
+			})
+			ui.Show(func() bool { return a.prefTouchID.Get() && a.bioModeSig.Get() == bioModeHardware }, func() {
+				ui.Text(locales.PrefsTouchIDHardwareNote()).Style(prefsInlineNote)
+			})
+			ui.Show(func() bool { return a.prefTouchID.Get() && a.bioModeSig.Get() == bioModeSession }, func() {
+				ui.Text(locales.PrefsTouchIDSessionNote()).Style(prefsInlineWarn)
+			})
+			ui.Show(func() bool { return a.bioPrefsNotice.Get() != "" && a.bioModeSig.Get() != bioModeSession }, func() {
+				ui.Text(func() string { return a.bioPrefsNotice.Get() }).Style(prefsInlineWarn)
+			})
+			ui.Show(func() bool { return a.bioPrefsErr.Get() != "" }, func() {
+				ui.Text(func() string { return a.bioPrefsErr.Get() }).Style(prefsInlineErr)
+			})
+		})
+	})
+
 	prefsSection(locales.PrefsSectionAutoLock(), func() {
 		prefsSettingRow(true, locales.PrefsLockAfter(), locales.PrefsLockAfterDesc(), func() {
 			sel := ui.NewSignal(a.prefAutoLock.Peek())

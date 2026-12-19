@@ -436,5 +436,22 @@
   "editorPostalCodePlaceholder": "000000",
   "editorCountryPlaceholder": "国家/地区",
   "editorPassportPlaceholder": "护照号码",
-  "editorLicensePlaceholder": "驾照号码"
+  "editorLicensePlaceholder": "驾照号码",
+
+  "authUnlockWithTouchID": "使用触控 ID 解锁",
+  "authTouchIDPromptUnlock": "解锁你的 Vanguard 保险库",
+  "authTouchIDPromptEnable": "为 Vanguard 开启触控 ID 解锁",
+  "authTouchIDErrNotRecognized": "未能识别指纹，请重试或输入主密码。",
+  "authTouchIDErrLockout": "触控 ID 因尝试次数过多已锁定，请输入主密码解锁。",
+  "authTouchIDErrBiometryChanged": "系统指纹已变更，请使用主密码解锁后重新开启触控 ID。",
+  "authTouchIDErrInvalid": "触控 ID 凭证已失效，请使用主密码解锁后重新开启。",
+  "authTouchIDErrUnavailable": "触控 ID 当前不可用，请输入主密码解锁。",
+  "prefsSectionBiometrics": "解锁方式",
+  "prefsTouchID": "使用触控 ID 解锁",
+  "prefsTouchIDDesc": "解锁保险库时使用触控 ID，无需重复输入主密码。",
+  "prefsTouchIDHardwareNote": "由安全隔区硬件保护，退出并重新打开应用后也可直接使用触控 ID 解锁。",
+  "prefsTouchIDSessionNote": "仅限当前会话模式：此 Mac 不支持安全隔区硬件密钥封装，触控 ID 仅在应用运行期间有效，退出重启后需输入主密码。",
+  "prefsTouchIDNeedUnlock": "请先使用主密码解锁保险库，再开启触控 ID。",
+  "prefsTouchIDNeedSignIn": "请先登录账号，再开启触控 ID。",
+  "prefsTouchIDFallbackToast": "已降级为会话级模式开启触控 ID（重启应用后需输入主密码）。"
 }

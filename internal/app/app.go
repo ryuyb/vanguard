@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 
@@ -153,9 +154,27 @@ type app struct {
 	prefAutoLock       *ui.Signal[string]
 	prefLockScreen     *ui.Signal[bool]
 	prefLockSleep      *ui.Signal[bool]
+	prefTouchID        *ui.Signal[bool]
 	prefClipClear      *ui.Signal[string]
 	prefQuickEnabled   *ui.Signal[bool]
 	prefQuickShortcut  *ui.Signal[string]
+
+	// Biometric (Touch ID) unlock state: primary hardware-backed Secure Enclave
+	// mode plus automatic in-memory session-only fallback.
+	bio                biounlock.Unlocker
+	bioStatus          biounlock.Status
+	bioMode            string // "", "hardware", "session"
+	bioSessionKey      sessionKeyVault
+	bioLockGen         uint64
+	bioAutoPromptedGen uint64
+	bioCancel          context.CancelFunc
+	bioAvailable       *ui.Signal[bool]
+	bioModeSig         *ui.Signal[string]
+	bioBusy            *ui.Signal[bool]
+	bioErr             *ui.Signal[string]
+	bioPrefsErr        *ui.Signal[string]
+	bioPrefsNotice     *ui.Signal[string]
+	bioCanUnlock       *ui.Signal[bool]
 
 	// Security monitors and smart clipboard auto-clear state.
 	stopMonitors      func()
@@ -224,9 +243,18 @@ func newApp() *app {
 		prefAutoLock:       ui.NewSignal("15 minutes"),
 		prefLockScreen:     ui.NewSignal(true),
 		prefLockSleep:      ui.NewSignal(true),
+		prefTouchID:        ui.NewSignal(false),
 		prefClipClear:      ui.NewSignal("30 seconds"),
 		prefQuickEnabled:   ui.NewSignal(true),
 		prefQuickShortcut:  ui.NewSignal(launcher.Shortcut),
+
+		bioAvailable:   ui.NewSignal(false),
+		bioModeSig:     ui.NewSignal(""),
+		bioBusy:        ui.NewSignal(false),
+		bioErr:         ui.NewSignal(""),
+		bioPrefsErr:    ui.NewSignal(""),
+		bioPrefsNotice: ui.NewSignal(""),
+		bioCanUnlock:   ui.NewSignal(false),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.vault.Get()

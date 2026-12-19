@@ -117,9 +117,11 @@ func (a *app) lock() {
 	a.confirmOpen.Set(false)
 	a.revealed = map[string]*ui.Signal[bool]{}
 	if a.session != nil {
+		a.sealSessionKeyForLock()
 		a.session.DropKeys()
 		a.vault.Set(vault.Vault{})
 	}
+	a.onVaultLocked()
 	a.locked.Set(true)
 }
 
@@ -158,6 +160,7 @@ func (a *app) unlock(password string) bool {
 // vault dropped, and persisted session state cleared.
 func (a *app) signOut() {
 	a.stopPush()
+	a.clearBiometricsOnSignOut()
 	a.unlocking.Set(false)
 	if a.session != nil {
 		a.session.DropKeys()
@@ -259,6 +262,22 @@ var (
 		s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.22)}),
 		s.Hover(s.Background(cAccentHover)),
 		uiColorFast,
+	)
+	authTouchIDBtn = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(8),
+		s.Width(s.Fill), s.Height(40), s.Radius(10),
+		s.FontSize(13.5), s.FontWeight(s.Medium),
+		s.Background(cCardBg), s.TextColor(cTextPrimary),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.04)}),
+		s.Hover(s.Background(cHoverBg), s.BorderColor(cInputBorderFocus.Alpha(0.45))),
+		uiColorFast,
+	)
+	authBioErr = s.Of(
+		s.Width(s.Fill), s.FontSize(12), s.TextColor(s.Palette.Danger),
+		s.LineHeight(1.4), s.TextAlign(s.Center), s.Wrap(true),
+		s.Enter(s.Opacity(0), s.Y(-3)),
+		uiFadeFast,
 	)
 	authAlt   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5))
 	authMuted = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted))
@@ -710,9 +729,27 @@ func (a *app) lockedView() {
 			}
 			return locales.AuthUnlockButton()
 		}).Style(authSubmit).OnClick(submit)
+		ui.Show(a.bioCanUnlock.Get, func() {
+			ui.Row().Style(authTouchIDBtn).
+				Role(ui.RoleButton).
+				Label(locales.AuthUnlockWithTouchID()).
+				Focusable().
+				OnClick(func() { a.triggerBiometricUnlock() }).
+				Children(func() {
+					ui.Icon(touchIDSVG).Style(s.Width(17), s.Height(17), s.TextColor(cAccent), s.NoShrink(true))
+					ui.Text(locales.AuthUnlockWithTouchID())
+				})
+		})
+		ui.Show(func() bool { return a.bioErr.Get() != "" }, func() {
+			ui.Text(func() string { return a.bioErr.Get() }).Style(authBioErr)
+		})
 		ui.Row().Style(authAlt).Children(func() {
 			ui.Link(locales.AuthLogOutLink(), "").OnClick(func() { a.signOut() }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
+
+	if a.canBiometricUnlock() {
+		a.after(120*time.Millisecond, a.maybeAutoPromptTouchID)
+	}
 }

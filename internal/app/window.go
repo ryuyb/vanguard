@@ -30,6 +30,9 @@ func (a *app) openPreferencesWindow() {
 		return
 	}
 	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
+	a.bioPrefsErr.Set("")
+	a.bioPrefsNotice.Set("")
+	a.refreshBiometricStatus()
 	if a.prefsWin == nil {
 		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
 			Title:           locales.WindowPreferences(),
@@ -87,6 +90,7 @@ func (a *app) show() {
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyRegular)
 	a.win.Show()
 	a.win.Focus()
+	a.maybeAutoPromptTouchID()
 }
 
 // toggle shows the window, or hides it when it shows and has the focus.
@@ -106,6 +110,7 @@ func (a *app) ready() {
 		a.store = newUserDataStore()
 	}
 	a.restorePersisted()
+	a.initBiometrics()
 	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
 	a.applyThemePreference()
 
@@ -240,6 +245,8 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.quick.Quitting = true
 		a.stopSecurityMonitors()
 		a.cancelClipboardClear()
+		a.cancelBiometricPrompt()
+		a.bioSessionKey.clear()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})
