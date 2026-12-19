@@ -162,6 +162,21 @@ type Field struct {
 	Type  FieldType
 }
 
+// Attachment is one encrypted file attached to a cipher. Its binary content
+// is stored separately on the server and downloaded on demand.
+type Attachment struct {
+	ID       string
+	FileName string
+	Size     int64
+	SizeName string
+	// Key is the server's EncString wrapping the attachment's 64-byte symmetric
+	// key under the account user key (empty for legacy attachments encrypted
+	// directly with the user key).
+	Key string
+	// URL is the last-known download URL reported by the server.
+	URL string
+}
+
 // Cipher is one item of the vault, as Vaultwarden keeps it: a type, a name,
 // a folder, and the data of its type. Only the data of its type is set.
 type Cipher struct {
@@ -185,7 +200,8 @@ type Cipher struct {
 	Identity *Identity
 	SSHKey   *SSHKey
 
-	Fields []Field
+	Fields      []Field
+	Attachments []Attachment
 
 	// PasswordHistory is the encrypted password history as the server
 	// keeps it, carried back on save.

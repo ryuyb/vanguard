@@ -76,6 +76,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
+	a.syncFileMenuState()
 }
 
 // resetVaultView puts the vault's filters and dialogs back where a fresh
@@ -95,6 +96,7 @@ func (a *app) resetVaultView() {
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
 	a.confirmOpen.Set(false)
+	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
 }
 
@@ -115,6 +117,7 @@ func (a *app) lock() {
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
 	a.confirmOpen.Set(false)
+	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	if a.session != nil {
 		a.sealSessionKeyForLock()
@@ -124,6 +127,7 @@ func (a *app) lock() {
 	a.onVaultLocked()
 	a.onVaultLockedPIN()
 	a.locked.Set(true)
+	a.syncFileMenuState()
 }
 
 // unlock opens the vault again when password is the account's master
@@ -140,6 +144,7 @@ func (a *app) unlock(password string) bool {
 			a.syncStatus.Set(cachedStatusLabel(syncedAt))
 		}
 		a.locked.Set(false)
+		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
 			a.beginSyncQuiet()
@@ -152,6 +157,7 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.syncFileMenuState()
 	return true
 }
 
@@ -172,9 +178,11 @@ func (a *app) signOut() {
 	a.syncStatus.Set("")
 	a.lastSyncedAt = time.Time{}
 	a.clearPersistedSession()
+	a.clearLocalAttachments()
 	a.locked.Set(false)
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
+	a.syncFileMenuState()
 }
 
 // serverAddr is the server address the forms start with: the one the

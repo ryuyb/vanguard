@@ -2094,5 +2094,607 @@
   "prefsAccessibilityNote": "Without this permission, pressing Enter copies to the clipboard instead. After enabling Vanguard in System Settings, click Check again.",
   "@prefsAccessibilityNote": {
     "description": "Inline helper note when macOS Accessibility permission is not yet granted."
+  },
+
+  "menuImportDataEllipsis": "Import Data…",
+  "@menuImportDataEllipsis": {
+    "description": "Menu item label to open the Import Data dialog."
+  },
+  "menuExportVaultEllipsis": "Export Vault…",
+  "@menuExportVaultEllipsis": {
+    "description": "Menu item label to open the Export Vault dialog."
+  },
+  "prefsSectionVaultData": "Vault Data",
+  "@prefsSectionVaultData": {
+    "description": "Section heading in Account preferences for import and export."
+  },
+  "prefsImportData": "Import data",
+  "@prefsImportData": {
+    "description": "Row title for importing vault data in Account preferences."
+  },
+  "prefsImportDataDesc": "Import items from Bitwarden, 1Password (.1pux / CSV), Apple Passwords, or browsers.",
+  "@prefsImportDataDesc": {
+    "description": "Row description for importing vault data in Account preferences."
+  },
+  "prefsImportButton": "Import…",
+  "@prefsImportButton": {
+    "description": "Button label to open the import dialog from preferences."
+  },
+  "prefsExportVault": "Export vault",
+  "@prefsExportVault": {
+    "description": "Row title for exporting vault data in Account preferences."
+  },
+  "prefsExportVaultDesc": "Back up your vault as Argon2id-encrypted JSON, plain JSON, ZIP (with attachments), or CSV.",
+  "@prefsExportVaultDesc": {
+    "description": "Row description for exporting vault data in Account preferences."
+  },
+  "prefsExportButton": "Export…",
+  "@prefsExportButton": {
+    "description": "Button label to open the export dialog from preferences."
+  },
+
+  "emptyVaultTitle": "Your vault is empty",
+  "@emptyVaultTitle": {
+    "description": "Empty-state title shown when the vault contains zero active items."
+  },
+  "emptyVaultHint": "Create your first item, or import passwords from another password manager.",
+  "@emptyVaultHint": {
+    "description": "Empty-state subtitle shown when the vault contains zero active items."
+  },
+  "emptyVaultImportButton": "Import from another tool…",
+  "@emptyVaultImportButton": {
+    "description": "Secondary CTA button in the empty vault state to open the import dialog."
+  },
+
+  "exportDialogTitle": "Export Vault",
+  "@exportDialogTitle": {
+    "description": "Title of the Export Vault modal dialog."
+  },
+  "exportDialogSubtitle": "{items} items, {folders} folders (excluding Trash)",
+  "@exportDialogSubtitle": {
+    "description": "Subtitle of the Export Vault dialog showing export scope.",
+    "placeholders": {
+      "items": { "type": "int", "example": "128" },
+      "folders": { "type": "int", "example": "9" }
+    }
+  },
+  "exportFormatLabel": "File format",
+  "@exportFormatLabel": {
+    "description": "Label above the export format picker."
+  },
+  "exportFormatEncJSON": "Encrypted JSON",
+  "@exportFormatEncJSON": {
+    "description": "Segmented button label for password-protected Bitwarden encrypted JSON export."
+  },
+  "exportFormatPlainJSON": "Plain JSON",
+  "@exportFormatPlainJSON": {
+    "description": "Segmented button label for unencrypted Bitwarden JSON export."
+  },
+  "exportFormatCSV": "CSV",
+  "@exportFormatCSV": {
+    "description": "Segmented button label for Bitwarden CSV export."
+  },
+  "exportBadgeEncrypted": "Recommended · Argon2id",
+  "@exportBadgeEncrypted": {
+    "description": "Badge beside format label when Encrypted JSON is selected."
+  },
+  "exportBadgePlain": "Unencrypted · Handle with care",
+  "@exportBadgePlain": {
+    "description": "Badge beside format label when Plain JSON is selected."
+  },
+  "exportBadgeCSV": "Unencrypted · Logins & notes only",
+  "@exportBadgeCSV": {
+    "description": "Badge beside format label when CSV is selected."
+  },
+  "exportBannerEncrypted": "Encrypted with Argon2id + AES-256-CBC/HMAC using a standalone file password. Preserves all 5 item types and folders, and can be imported into any Bitwarden or Vaultwarden account.",
+  "@exportBannerEncrypted": {
+    "description": "Informational banner for password-protected encrypted JSON export."
+  },
+  "exportBannerPlain": "Plaintext warning: anyone who can read this file can see all of your passwords and keys. Delete it securely once you finish migrating.",
+  "@exportBannerPlain": {
+    "description": "Risk warning banner for unencrypted JSON export."
+  },
+  "exportBannerCSV": "Plaintext warning: CSV exports only Logins and Secure Notes ({supported} of {total} items). Cards, Identities, and SSH keys are not included.",
+  "@exportBannerCSV": {
+    "description": "Risk and limitation banner for CSV export.",
+    "placeholders": {
+      "supported": { "type": "int", "example": "110" },
+      "total": { "type": "int", "example": "128" }
+    }
+  },
+  "exportFilePwdSection": "File Encryption Password",
+  "@exportFilePwdSection": {
+    "description": "Section header for the backup file password inputs."
+  },
+  "exportFilePwdLabel": "File password",
+  "@exportFilePwdLabel": {
+    "description": "Field label for the backup file password."
+  },
+  "exportFilePwdPlaceholder": "At least 8 characters",
+  "@exportFilePwdPlaceholder": {
+    "description": "Placeholder for the backup file password."
+  },
+  "exportFilePwdConfirmLabel": "Confirm file password",
+  "@exportFilePwdConfirmLabel": {
+    "description": "Field label for confirming the backup file password."
+  },
+  "exportFilePwdConfirmPlaceholder": "Re-enter file password",
+  "@exportFilePwdConfirmPlaceholder": {
+    "description": "Placeholder for confirming the backup file password."
+  },
+  "exportFilePwdHint": "Independent from your master password. Store it safely — encrypted backups cannot be recovered without it.",
+  "@exportFilePwdHint": {
+    "description": "Helper hint below file password fields."
+  },
+  "exportVerifySection": "Verification",
+  "@exportVerifySection": {
+    "description": "Section header for master password re-authentication before exporting."
+  },
+  "exportMasterPwdLabel": "Enter your master password to confirm export",
+  "@exportMasterPwdLabel": {
+    "description": "Field label for master password verification in the export dialog."
+  },
+  "exportMasterPwdPlaceholder": "Current account master password",
+  "@exportMasterPwdPlaceholder": {
+    "description": "Placeholder for master password verification in the export dialog."
+  },
+  "exportFootNote": "Saved with 0600 permissions · Works offline",
+  "@exportFootNote": {
+    "description": "Quiet footer note in the export dialog."
+  },
+  "exportSubmitEncrypted": "Choose Location & Export…",
+  "@exportSubmitEncrypted": {
+    "description": "Primary submit button label for encrypted JSON export."
+  },
+  "exportSubmitPlain": "Confirm & Export Plaintext…",
+  "@exportSubmitPlain": {
+    "description": "Primary submit button label for unencrypted JSON export."
+  },
+  "exportSubmitCSV": "Confirm & Export CSV…",
+  "@exportSubmitCSV": {
+    "description": "Primary submit button label for CSV export."
+  },
+  "exportBusy": "Exporting…",
+  "@exportBusy": {
+    "description": "Submit button label while verifying password and writing the export file."
+  },
+  "exportSaveDialogTitle": "Export Vault",
+  "@exportSaveDialogTitle": {
+    "description": "Title of the native save-file dialog when exporting."
+  },
+  "exportErrFilePwdRequired": "Enter a password to encrypt the backup file.",
+  "@exportErrFilePwdRequired": {
+    "description": "Validation error when the export file password is empty."
+  },
+  "exportErrFilePwdShort": "Use at least 8 characters for the file password.",
+  "@exportErrFilePwdShort": {
+    "description": "Validation error when the export file password is fewer than 8 characters."
+  },
+  "exportErrFilePwdConfirm": "Re-enter the file password to confirm.",
+  "@exportErrFilePwdConfirm": {
+    "description": "Validation error when the export confirm password is empty."
+  },
+  "exportErrFilePwdMismatch": "The file passwords do not match.",
+  "@exportErrFilePwdMismatch": {
+    "description": "Validation error when the export file password and confirmation do not match."
+  },
+  "exportErrMasterRequired": "Enter your master password to confirm.",
+  "@exportErrMasterRequired": {
+    "description": "Validation error when master password is empty in export dialog."
+  },
+  "exportToastSuccessTitle": "Vault exported",
+  "@exportToastSuccessTitle": {
+    "description": "Toast title after successfully exporting the vault."
+  },
+  "exportToastSuccessBody": "Saved {items} items and {folders} folders to {file}.",
+  "@exportToastSuccessBody": {
+    "description": "Toast description after exporting the vault.",
+    "placeholders": {
+      "items": { "type": "int", "example": "128" },
+      "folders": { "type": "int", "example": "9" },
+      "file": { "type": "String", "example": "vanguard-export-20261219.json" }
+    }
+  },
+  "exportToastPlainReminder": "Saved {items} items in plaintext to {file}. Delete it safely after use.",
+  "@exportToastPlainReminder": {
+    "description": "Toast description after exporting plaintext JSON or CSV.",
+    "placeholders": {
+      "items": { "type": "int", "example": "110" },
+      "file": { "type": "String", "example": "vanguard-export-20261219.csv" }
+    }
+  },
+
+  "importDialogTitle": "Import Data",
+  "@importDialogTitle": {
+    "description": "Title of the Import Data modal dialog."
+  },
+  "importDialogSubtitle": "Supports Bitwarden, 1Password (.1pux / CSV), Apple Passwords, and browsers",
+  "@importDialogSubtitle": {
+    "description": "Subtitle of the Import Data modal dialog."
+  },
+  "importFormatLabel": "Source format",
+  "@importFormatLabel": {
+    "description": "Label for the source format selector in the Import dialog."
+  },
+  "importFormatAuto": "Auto-detect format (Recommended)",
+  "@importFormatAuto": {
+    "description": "Option to automatically detect the import file format."
+  },
+  "importFormatBWJSON": "Bitwarden (JSON / Encrypted JSON)",
+  "@importFormatBWJSON": {
+    "description": "Format label for Bitwarden JSON exports."
+  },
+  "importFormatBWEncJSON": "Bitwarden Encrypted JSON",
+  "@importFormatBWEncJSON": {
+    "description": "Detected format label for Bitwarden encrypted JSON exports."
+  },
+  "importFormatBWCSV": "Bitwarden (CSV)",
+  "@importFormatBWCSV": {
+    "description": "Format label for Bitwarden CSV exports."
+  },
+  "importFormat1PUX": "1Password (.1pux)",
+  "@importFormat1PUX": {
+    "description": "Format label for 1Password 1PUX exports."
+  },
+  "importFormat1PCSV": "1Password (CSV)",
+  "@importFormat1PCSV": {
+    "description": "Format label for 1Password CSV exports."
+  },
+  "importFormatAppleCSV": "Apple Passwords / Safari (CSV)",
+  "@importFormatAppleCSV": {
+    "description": "Format label for Apple Passwords / Safari CSV exports."
+  },
+  "importFormatChromeCSV": "Chrome / Edge / Brave (CSV)",
+  "@importFormatChromeCSV": {
+    "description": "Format label for Chromium browser CSV exports."
+  },
+  "importFormatFirefoxCSV": "Firefox (CSV)",
+  "@importFormatFirefoxCSV": {
+    "description": "Format label for Firefox CSV exports."
+  },
+  "importChooseFileTitle": "Choose a backup or export file",
+  "@importChooseFileTitle": {
+    "description": "Prompt text inside the file picker card before a file is chosen."
+  },
+  "importChooseFileHint": "Supports .json, .zip, .csv, and .1pux (up to 50 MB)",
+  "@importChooseFileHint": {
+    "description": "Secondary hint inside the file picker card."
+  },
+  "importChooseFileButton": "Choose File…",
+  "@importChooseFileButton": {
+    "description": "Button label to open the native file chooser."
+  },
+  "importChangeFileButton": "Change",
+  "@importChangeFileButton": {
+    "description": "Button label to pick a different import file."
+  },
+  "importOpenDialogTitle": "Select File to Import",
+  "@importOpenDialogTitle": {
+    "description": "Title of the native open-file dialog when importing."
+  },
+  "importFileParsedMeta": "{size} · Parsed locally",
+  "@importFileParsedMeta": {
+    "description": "Metadata line under the chosen file name after parsing.",
+    "placeholders": {
+      "size": { "type": "String", "example": "186 KB" }
+    }
+  },
+  "importFileLockedMeta": "{size} · Password required to decrypt",
+  "@importFileLockedMeta": {
+    "description": "Metadata line under an encrypted JSON file before unlocking.",
+    "placeholders": {
+      "size": { "type": "String", "example": "244 KB" }
+    }
+  },
+  "importUnlockTitle": "Password-protected Bitwarden export detected",
+  "@importUnlockTitle": {
+    "description": "Heading of the inline file-password unlock section."
+  },
+  "importUnlockPlaceholder": "Enter the backup file password",
+  "@importUnlockPlaceholder": {
+    "description": "Placeholder for the export file password input."
+  },
+  "importUnlockButton": "Decrypt & Preview",
+  "@importUnlockButton": {
+    "description": "Button to decrypt a password-protected JSON export for preview."
+  },
+  "importUnlockingButton": "Decrypting…",
+  "@importUnlockingButton": {
+    "description": "Button label while deriving keys to decrypt the import file."
+  },
+  "importUnlockHint": "Decrypted locally for preview. Nothing is uploaded until you confirm.",
+  "@importUnlockHint": {
+    "description": "Helper hint under the encrypted file unlock input."
+  },
+  "importPreviewSection": "Import Preview",
+  "@importPreviewSection": {
+    "description": "Section label for the import preview summary card."
+  },
+  "importPreviewSummary": "{items} items · {folders} folders",
+  "@importPreviewSummary": {
+    "description": "Summary count in the import preview header.",
+    "placeholders": {
+      "items": { "type": "int", "example": "128" },
+      "folders": { "type": "int", "example": "9" }
+    }
+  },
+  "importFolderSummary": "Folders: {created} new, {reused} existing reused",
+  "@importFolderSummary": {
+    "description": "Line summarizing how many folders will be created vs reused.",
+    "placeholders": {
+      "created": { "type": "int", "example": "6" },
+      "reused": { "type": "int", "example": "3" }
+    }
+  },
+  "importWarningsToggle": "{count} notes",
+  "@importWarningsToggle": {
+    "description": "Clickable badge to expand or collapse import conversion warnings.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "importTargetFolderLabel": "Import into folder",
+  "@importTargetFolderLabel": {
+    "description": "Label for the optional target folder dropdown."
+  },
+  "importTargetFolderKeep": "Keep original folder structure",
+  "@importTargetFolderKeep": {
+    "description": "Default target folder option preserving source folder paths."
+  },
+  "importSkipDuplicates": "Skip items already in your vault",
+  "@importSkipDuplicates": {
+    "description": "Checkbox label to skip duplicate items during import."
+  },
+  "importDuplicatesDetected": "{count} duplicates found",
+  "@importDuplicatesDetected": {
+    "description": "Badge showing how many duplicates matched existing vault items.",
+    "placeholders": {
+      "count": { "type": "int", "example": "14" }
+    }
+  },
+  "importSkipDuplicatesDesc": "Matches by type, name, username, password, and primary URL to prevent duplicate entries.",
+  "@importSkipDuplicatesDesc": {
+    "description": "Helper description under the skip duplicates checkbox."
+  },
+  "importProgressTitle": "Encrypting and uploading to server…",
+  "@importProgressTitle": {
+    "description": "Heading shown while batch-uploading imported ciphers."
+  },
+  "importProgressBatch": "Batch {batch} of {totalBatches} · Syncing automatically when done",
+  "@importProgressBatch": {
+    "description": "Subtitle under the import progress bar.",
+    "placeholders": {
+      "batch": { "type": "int", "example": "1" },
+      "totalBatches": { "type": "int", "example": "3" }
+    }
+  },
+  "importFootNote": "Encrypted locally before upload",
+  "@importFootNote": {
+    "description": "Quiet footer note in the import dialog."
+  },
+  "importSubmitCount": "Import {count} Items",
+  "@importSubmitCount": {
+    "description": "Primary submit button label showing how many items will be imported.",
+    "placeholders": {
+      "count": { "type": "int", "example": "114" }
+    }
+  },
+  "importSubmitEmpty": "Choose a file first",
+  "@importSubmitEmpty": {
+    "description": "Disabled submit button label before a file is parsed."
+  },
+  "importSubmitNeedUnlock": "Decrypt file first",
+  "@importSubmitNeedUnlock": {
+    "description": "Disabled submit button label while waiting for encrypted file password."
+  },
+  "importSubmitNoNew": "All items already exist",
+  "@importSubmitNoNew": {
+    "description": "Disabled submit button label when all parsed items are skipped as duplicates."
+  },
+  "importBusy": "Importing…",
+  "@importBusy": {
+    "description": "Submit button label while importing."
+  },
+  "importErrUnsupported": "Unsupported or unrecognized file format. Check the selected format and try again.",
+  "@importErrUnsupported": {
+    "description": "Error shown when a file cannot be recognized as any supported format."
+  },
+  "importErrTooLarge": "File is too large (maximum supported size is 50 MB).",
+  "@importErrTooLarge": {
+    "description": "Error shown when an import file exceeds 50 MB."
+  },
+  "importErrEmpty": "This file contains no items to import.",
+  "@importErrEmpty": {
+    "description": "Error shown when a parsed file has zero items."
+  },
+  "importErrWrongPassword": "Incorrect file password. Please try again.",
+  "@importErrWrongPassword": {
+    "description": "Error shown when decrypting a password-protected JSON export fails."
+  },
+  "importErrAccountMismatch": "This encrypted export is bound to a different Bitwarden account key and cannot be decrypted here.",
+  "@importErrAccountMismatch": {
+    "description": "Error shown when an account-restricted encrypted JSON cannot be decrypted with the current account."
+  },
+  "importErrOffline": "Importing into a remote vault requires an active server connection. Please reconnect or sign in again.",
+  "@importErrOffline": {
+    "description": "Error shown when trying to import while a remote session has no valid tokens or is offline."
+  },
+  "importToastSuccessTitle": "Import complete",
+  "@importToastSuccessTitle": {
+    "description": "Toast title after successfully importing items."
+  },
+  "importToastSuccessBody": "Imported {imported} items ({skipped} duplicates skipped).",
+  "@importToastSuccessBody": {
+    "description": "Toast description after importing with skipped duplicates.",
+    "placeholders": {
+      "imported": { "type": "int", "example": "114" },
+      "skipped": { "type": "int", "example": "14" }
+    }
+  },
+  "importToastSuccessNoSkip": "Imported {imported} items into your vault.",
+  "@importToastSuccessNoSkip": {
+    "description": "Toast description after importing when zero items were skipped.",
+    "placeholders": {
+      "imported": { "type": "int", "example": "128" }
+    }
+  },
+  "fileMenuLabel": "File",
+  "@fileMenuLabel": {
+    "description": "Top-level File menu title in the application menu bar."
+  },
+  "fileMenuCloseWindow": "Close Window",
+  "@fileMenuCloseWindow": {
+    "description": "Close Window item in the File menu."
+  },
+
+  "fieldAttachments": "Attachments",
+  "@fieldAttachments": {
+    "description": "Section/field heading for a cipher's attached files."
+  },
+  "detailDownloadCue": "Download",
+  "@detailDownloadCue": {
+    "description": "Hover action cue on an attachment row in the detail pane."
+  },
+  "detailDownloadAttachment": "Download {name}",
+  "@detailDownloadAttachment": {
+    "description": "Accessible label for downloading a specific attachment.",
+    "placeholders": {
+      "name": { "type": "String", "example": "recovery.pdf" }
+    }
+  },
+  "detailDeleteAttachment": "Delete attachment",
+  "@detailDeleteAttachment": {
+    "description": "Menu item to delete an attachment from an item."
+  },
+  "detailDeleteAttachmentTitle": "Delete \"{name}\"?",
+  "@detailDeleteAttachmentTitle": {
+    "description": "Confirmation dialog title when deleting an attachment.",
+    "placeholders": {
+      "name": { "type": "String", "example": "recovery.pdf" }
+    }
+  },
+  "detailDeleteAttachmentMessage": "This attachment will be permanently deleted from the item.",
+  "@detailDeleteAttachmentMessage": {
+    "description": "Confirmation dialog message when deleting an attachment."
+  },
+  "detailAddAttachment": "Attach file…",
+  "@detailAddAttachment": {
+    "description": "Item action menu entry to attach a file directly to a cipher."
+  },
+  "editorAttachments": "Attachments",
+  "@editorAttachments": {
+    "description": "Section label for attachments inside the item editor dialog."
+  },
+  "editorAttachFile": "+ Attach file…",
+  "@editorAttachFile": {
+    "description": "Button label inside the item editor dialog to pick a file to attach."
+  },
+  "editorNoAttachments": "No attachments yet.",
+  "@editorNoAttachments": {
+    "description": "Empty hint inside the item editor's attachments section."
+  },
+  "editorAttachmentPending": "Pending",
+  "@editorAttachmentPending": {
+    "description": "Badge shown on newly queued attachments before saving the item."
+  },
+  "editorRemoveAttachment": "Remove attachment",
+  "@editorRemoveAttachment": {
+    "description": "Accessible label for removing an attachment row in the editor."
+  },
+  "attachmentOpenTitle": "Choose File to Attach",
+  "@attachmentOpenTitle": {
+    "description": "Native file picker title when attaching a file to a cipher."
+  },
+  "attachmentSaveTitle": "Save Attachment",
+  "@attachmentSaveTitle": {
+    "description": "Native save dialog title when downloading a cipher attachment."
+  },
+  "attachmentErrTooLarge": "File exceeds the maximum attachment size (100 MB).",
+  "@attachmentErrTooLarge": {
+    "description": "Error shown when a chosen attachment file exceeds 100 MB."
+  },
+  "attachmentToastDownloadedTitle": "Attachment saved",
+  "@attachmentToastDownloadedTitle": {
+    "description": "Toast title after saving a downloaded attachment."
+  },
+  "attachmentToastDownloadedBody": "Saved {file}.",
+  "@attachmentToastDownloadedBody": {
+    "description": "Toast description after saving a downloaded attachment.",
+    "placeholders": {
+      "file": { "type": "String", "example": "recovery.pdf" }
+    }
+  },
+  "attachmentToastUploadedTitle": "Attachment uploaded",
+  "@attachmentToastUploadedTitle": {
+    "description": "Toast title after uploading an attachment."
+  },
+  "attachmentToastUploadedBody": "Attached {file}.",
+  "@attachmentToastUploadedBody": {
+    "description": "Toast description after uploading an attachment.",
+    "placeholders": {
+      "file": { "type": "String", "example": "recovery.pdf" }
+    }
+  },
+  "attachmentToastDeletedTitle": "Attachment deleted",
+  "@attachmentToastDeletedTitle": {
+    "description": "Toast title after deleting an attachment."
+  },
+  "attachmentToastDeletedBody": "Deleted {file}.",
+  "@attachmentToastDeletedBody": {
+    "description": "Toast description after deleting an attachment.",
+    "placeholders": {
+      "file": { "type": "String", "example": "recovery.pdf" }
+    }
+  },
+  "attachmentToastErrorTitle": "Attachment error",
+  "@attachmentToastErrorTitle": {
+    "description": "Toast title when an attachment upload, download, or delete fails."
+  },
+
+  "exportFormatZIP": "ZIP",
+  "@exportFormatZIP": {
+    "description": "Segmented button label for Bitwarden ZIP export with attachments."
+  },
+  "exportBadgeZIP": "Unencrypted · With attachments",
+  "@exportBadgeZIP": {
+    "description": "Badge beside format label when ZIP export is selected."
+  },
+  "exportBannerZIP": "Plaintext warning: packages data.json and {attachments} attachment files unencrypted into a ZIP archive. Delete it safely after use.",
+  "@exportBannerZIP": {
+    "description": "Risk warning banner for ZIP export with attachments.",
+    "placeholders": {
+      "attachments": { "type": "int", "example": "4" }
+    }
+  },
+  "exportBannerEncryptedWithAttachments": "Encrypted with Argon2id + AES-256-CBC/HMAC. Preserves all 5 item types and folders (excludes {attachments} file attachments — choose ZIP to include them).",
+  "@exportBannerEncryptedWithAttachments": {
+    "description": "Info banner for encrypted JSON when the vault contains file attachments.",
+    "placeholders": {
+      "attachments": { "type": "int", "example": "4" }
+    }
+  },
+  "exportSubmitZIP": "Confirm & Export ZIP…",
+  "@exportSubmitZIP": {
+    "description": "Primary submit button label for ZIP export."
+  },
+  "exportToastZIPReminder": "Saved {items} items and {attachments} attachments in plaintext to {file}. Delete it safely after use.",
+  "@exportToastZIPReminder": {
+    "description": "Toast description after exporting a plaintext ZIP archive.",
+    "placeholders": {
+      "items": { "type": "int", "example": "128" },
+      "attachments": { "type": "int", "example": "4" },
+      "file": { "type": "String", "example": "vanguard-export-20261219.zip" }
+    }
+  },
+  "importFormatBWZIP": "Bitwarden ZIP (with attachments)",
+  "@importFormatBWZIP": {
+    "description": "Format label for Bitwarden ZIP archives containing data.json and attachments."
+  },
+  "importPreviewAttachments": "{count} attachments",
+  "@importPreviewAttachments": {
+    "description": "Attachment count pill in the import preview summary.",
+    "placeholders": {
+      "count": { "type": "int", "example": "4" }
+    }
   }
 }

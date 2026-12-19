@@ -7867,3 +7867,2081 @@ func PrefsAccessibilityNote() string {
 func (msgs Messages) PrefsAccessibilityNote() string {
 	return Catalog.Format(msgs.locale, "prefsAccessibilityNote", nil)
 }
+
+// MenuImportDataEllipsis says "Import Data…"
+// in the language the app shows.
+//
+// Menu item label to open the Import Data dialog.
+func MenuImportDataEllipsis() string {
+	return i18n.Say(func(l string) string { return In(l).MenuImportDataEllipsis() })
+}
+
+// MenuImportDataEllipsis says "Import Data…"
+// in the language of msgs.
+//
+// Menu item label to open the Import Data dialog.
+func (msgs Messages) MenuImportDataEllipsis() string {
+	return Catalog.Format(msgs.locale, "menuImportDataEllipsis", nil)
+}
+
+// MenuExportVaultEllipsis says "Export Vault…"
+// in the language the app shows.
+//
+// Menu item label to open the Export Vault dialog.
+func MenuExportVaultEllipsis() string {
+	return i18n.Say(func(l string) string { return In(l).MenuExportVaultEllipsis() })
+}
+
+// MenuExportVaultEllipsis says "Export Vault…"
+// in the language of msgs.
+//
+// Menu item label to open the Export Vault dialog.
+func (msgs Messages) MenuExportVaultEllipsis() string {
+	return Catalog.Format(msgs.locale, "menuExportVaultEllipsis", nil)
+}
+
+// PrefsSectionVaultData says "Vault Data"
+// in the language the app shows.
+//
+// Section heading in Account preferences for import and export.
+func PrefsSectionVaultData() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionVaultData() })
+}
+
+// PrefsSectionVaultData says "Vault Data"
+// in the language of msgs.
+//
+// Section heading in Account preferences for import and export.
+func (msgs Messages) PrefsSectionVaultData() string {
+	return Catalog.Format(msgs.locale, "prefsSectionVaultData", nil)
+}
+
+// PrefsImportData says "Import data"
+// in the language the app shows.
+//
+// Row title for importing vault data in Account preferences.
+func PrefsImportData() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsImportData() })
+}
+
+// PrefsImportData says "Import data"
+// in the language of msgs.
+//
+// Row title for importing vault data in Account preferences.
+func (msgs Messages) PrefsImportData() string {
+	return Catalog.Format(msgs.locale, "prefsImportData", nil)
+}
+
+// PrefsImportDataDesc says "Import items from Bitwarden, 1Password (.1pux / CSV), Apple Passwords, or browsers."
+// in the language the app shows.
+//
+// Row description for importing vault data in Account preferences.
+func PrefsImportDataDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsImportDataDesc() })
+}
+
+// PrefsImportDataDesc says "Import items from Bitwarden, 1Password (.1pux / CSV), Apple Passwords, or browsers."
+// in the language of msgs.
+//
+// Row description for importing vault data in Account preferences.
+func (msgs Messages) PrefsImportDataDesc() string {
+	return Catalog.Format(msgs.locale, "prefsImportDataDesc", nil)
+}
+
+// PrefsImportButton says "Import…"
+// in the language the app shows.
+//
+// Button label to open the import dialog from preferences.
+func PrefsImportButton() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsImportButton() })
+}
+
+// PrefsImportButton says "Import…"
+// in the language of msgs.
+//
+// Button label to open the import dialog from preferences.
+func (msgs Messages) PrefsImportButton() string {
+	return Catalog.Format(msgs.locale, "prefsImportButton", nil)
+}
+
+// PrefsExportVault says "Export vault"
+// in the language the app shows.
+//
+// Row title for exporting vault data in Account preferences.
+func PrefsExportVault() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsExportVault() })
+}
+
+// PrefsExportVault says "Export vault"
+// in the language of msgs.
+//
+// Row title for exporting vault data in Account preferences.
+func (msgs Messages) PrefsExportVault() string {
+	return Catalog.Format(msgs.locale, "prefsExportVault", nil)
+}
+
+// PrefsExportVaultDesc says "Back up your vault as Argon2id-encrypted JSON, plain JSON, ZIP (with attachments), or CSV."
+// in the language the app shows.
+//
+// Row description for exporting vault data in Account preferences.
+func PrefsExportVaultDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsExportVaultDesc() })
+}
+
+// PrefsExportVaultDesc says "Back up your vault as Argon2id-encrypted JSON, plain JSON, ZIP (with attachments), or CSV."
+// in the language of msgs.
+//
+// Row description for exporting vault data in Account preferences.
+func (msgs Messages) PrefsExportVaultDesc() string {
+	return Catalog.Format(msgs.locale, "prefsExportVaultDesc", nil)
+}
+
+// PrefsExportButton says "Export…"
+// in the language the app shows.
+//
+// Button label to open the export dialog from preferences.
+func PrefsExportButton() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsExportButton() })
+}
+
+// PrefsExportButton says "Export…"
+// in the language of msgs.
+//
+// Button label to open the export dialog from preferences.
+func (msgs Messages) PrefsExportButton() string {
+	return Catalog.Format(msgs.locale, "prefsExportButton", nil)
+}
+
+// EmptyVaultTitle says "Your vault is empty"
+// in the language the app shows.
+//
+// Empty-state title shown when the vault contains zero active items.
+func EmptyVaultTitle() string {
+	return i18n.Say(func(l string) string { return In(l).EmptyVaultTitle() })
+}
+
+// EmptyVaultTitle says "Your vault is empty"
+// in the language of msgs.
+//
+// Empty-state title shown when the vault contains zero active items.
+func (msgs Messages) EmptyVaultTitle() string {
+	return Catalog.Format(msgs.locale, "emptyVaultTitle", nil)
+}
+
+// EmptyVaultHint says "Create your first item, or import passwords from another password manager."
+// in the language the app shows.
+//
+// Empty-state subtitle shown when the vault contains zero active items.
+func EmptyVaultHint() string {
+	return i18n.Say(func(l string) string { return In(l).EmptyVaultHint() })
+}
+
+// EmptyVaultHint says "Create your first item, or import passwords from another password manager."
+// in the language of msgs.
+//
+// Empty-state subtitle shown when the vault contains zero active items.
+func (msgs Messages) EmptyVaultHint() string {
+	return Catalog.Format(msgs.locale, "emptyVaultHint", nil)
+}
+
+// EmptyVaultImportButton says "Import from another tool…"
+// in the language the app shows.
+//
+// Secondary CTA button in the empty vault state to open the import dialog.
+func EmptyVaultImportButton() string {
+	return i18n.Say(func(l string) string { return In(l).EmptyVaultImportButton() })
+}
+
+// EmptyVaultImportButton says "Import from another tool…"
+// in the language of msgs.
+//
+// Secondary CTA button in the empty vault state to open the import dialog.
+func (msgs Messages) EmptyVaultImportButton() string {
+	return Catalog.Format(msgs.locale, "emptyVaultImportButton", nil)
+}
+
+// ExportDialogTitle says "Export Vault"
+// in the language the app shows.
+//
+// Title of the Export Vault modal dialog.
+func ExportDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ExportDialogTitle() })
+}
+
+// ExportDialogTitle says "Export Vault"
+// in the language of msgs.
+//
+// Title of the Export Vault modal dialog.
+func (msgs Messages) ExportDialogTitle() string {
+	return Catalog.Format(msgs.locale, "exportDialogTitle", nil)
+}
+
+// ExportDialogSubtitle says "{items} items, {folders} folders (excluding Trash)"
+// in the language the app shows.
+//
+// Subtitle of the Export Vault dialog showing export scope.
+func ExportDialogSubtitle(items int, folders int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportDialogSubtitle(items, folders) })
+}
+
+// ExportDialogSubtitle says "{items} items, {folders} folders (excluding Trash)"
+// in the language of msgs.
+//
+// Subtitle of the Export Vault dialog showing export scope.
+func (msgs Messages) ExportDialogSubtitle(items int, folders int) string {
+	return Catalog.Format(msgs.locale, "exportDialogSubtitle", map[string]any{"items": items, "folders": folders})
+}
+
+// ExportFormatLabel says "File format"
+// in the language the app shows.
+//
+// Label above the export format picker.
+func ExportFormatLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFormatLabel() })
+}
+
+// ExportFormatLabel says "File format"
+// in the language of msgs.
+//
+// Label above the export format picker.
+func (msgs Messages) ExportFormatLabel() string {
+	return Catalog.Format(msgs.locale, "exportFormatLabel", nil)
+}
+
+// ExportFormatEncJSON says "Encrypted JSON"
+// in the language the app shows.
+//
+// Segmented button label for password-protected Bitwarden encrypted JSON
+// export.
+func ExportFormatEncJSON() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFormatEncJSON() })
+}
+
+// ExportFormatEncJSON says "Encrypted JSON"
+// in the language of msgs.
+//
+// Segmented button label for password-protected Bitwarden encrypted JSON
+// export.
+func (msgs Messages) ExportFormatEncJSON() string {
+	return Catalog.Format(msgs.locale, "exportFormatEncJSON", nil)
+}
+
+// ExportFormatPlainJSON says "Plain JSON"
+// in the language the app shows.
+//
+// Segmented button label for unencrypted Bitwarden JSON export.
+func ExportFormatPlainJSON() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFormatPlainJSON() })
+}
+
+// ExportFormatPlainJSON says "Plain JSON"
+// in the language of msgs.
+//
+// Segmented button label for unencrypted Bitwarden JSON export.
+func (msgs Messages) ExportFormatPlainJSON() string {
+	return Catalog.Format(msgs.locale, "exportFormatPlainJSON", nil)
+}
+
+// ExportFormatCSV says "CSV"
+// in the language the app shows.
+//
+// Segmented button label for Bitwarden CSV export.
+func ExportFormatCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFormatCSV() })
+}
+
+// ExportFormatCSV says "CSV"
+// in the language of msgs.
+//
+// Segmented button label for Bitwarden CSV export.
+func (msgs Messages) ExportFormatCSV() string {
+	return Catalog.Format(msgs.locale, "exportFormatCSV", nil)
+}
+
+// ExportBadgeEncrypted says "Recommended · Argon2id"
+// in the language the app shows.
+//
+// Badge beside format label when Encrypted JSON is selected.
+func ExportBadgeEncrypted() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBadgeEncrypted() })
+}
+
+// ExportBadgeEncrypted says "Recommended · Argon2id"
+// in the language of msgs.
+//
+// Badge beside format label when Encrypted JSON is selected.
+func (msgs Messages) ExportBadgeEncrypted() string {
+	return Catalog.Format(msgs.locale, "exportBadgeEncrypted", nil)
+}
+
+// ExportBadgePlain says "Unencrypted · Handle with care"
+// in the language the app shows.
+//
+// Badge beside format label when Plain JSON is selected.
+func ExportBadgePlain() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBadgePlain() })
+}
+
+// ExportBadgePlain says "Unencrypted · Handle with care"
+// in the language of msgs.
+//
+// Badge beside format label when Plain JSON is selected.
+func (msgs Messages) ExportBadgePlain() string {
+	return Catalog.Format(msgs.locale, "exportBadgePlain", nil)
+}
+
+// ExportBadgeCSV says "Unencrypted · Logins & notes only"
+// in the language the app shows.
+//
+// Badge beside format label when CSV is selected.
+func ExportBadgeCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBadgeCSV() })
+}
+
+// ExportBadgeCSV says "Unencrypted · Logins & notes only"
+// in the language of msgs.
+//
+// Badge beside format label when CSV is selected.
+func (msgs Messages) ExportBadgeCSV() string {
+	return Catalog.Format(msgs.locale, "exportBadgeCSV", nil)
+}
+
+// ExportBannerEncrypted says "Encrypted with Argon2id + AES-256-CBC/HMAC using a standalone file password. Preserves all 5 item types and folders, …"
+// in the language the app shows.
+//
+// Informational banner for password-protected encrypted JSON export.
+func ExportBannerEncrypted() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBannerEncrypted() })
+}
+
+// ExportBannerEncrypted says "Encrypted with Argon2id + AES-256-CBC/HMAC using a standalone file password. Preserves all 5 item types and folders, …"
+// in the language of msgs.
+//
+// Informational banner for password-protected encrypted JSON export.
+func (msgs Messages) ExportBannerEncrypted() string {
+	return Catalog.Format(msgs.locale, "exportBannerEncrypted", nil)
+}
+
+// ExportBannerPlain says "Plaintext warning: anyone who can read this file can see all of your passwords and keys. Delete it securely once you …"
+// in the language the app shows.
+//
+// Risk warning banner for unencrypted JSON export.
+func ExportBannerPlain() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBannerPlain() })
+}
+
+// ExportBannerPlain says "Plaintext warning: anyone who can read this file can see all of your passwords and keys. Delete it securely once you …"
+// in the language of msgs.
+//
+// Risk warning banner for unencrypted JSON export.
+func (msgs Messages) ExportBannerPlain() string {
+	return Catalog.Format(msgs.locale, "exportBannerPlain", nil)
+}
+
+// ExportBannerCSV says "Plaintext warning: CSV exports only Logins and Secure Notes ({supported} of {total} items). Cards, Identities, and SS…"
+// in the language the app shows.
+//
+// Risk and limitation banner for CSV export.
+func ExportBannerCSV(supported int, total int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportBannerCSV(supported, total) })
+}
+
+// ExportBannerCSV says "Plaintext warning: CSV exports only Logins and Secure Notes ({supported} of {total} items). Cards, Identities, and SS…"
+// in the language of msgs.
+//
+// Risk and limitation banner for CSV export.
+func (msgs Messages) ExportBannerCSV(supported int, total int) string {
+	return Catalog.Format(msgs.locale, "exportBannerCSV", map[string]any{"supported": supported, "total": total})
+}
+
+// ExportFilePwdSection says "File Encryption Password"
+// in the language the app shows.
+//
+// Section header for the backup file password inputs.
+func ExportFilePwdSection() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdSection() })
+}
+
+// ExportFilePwdSection says "File Encryption Password"
+// in the language of msgs.
+//
+// Section header for the backup file password inputs.
+func (msgs Messages) ExportFilePwdSection() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdSection", nil)
+}
+
+// ExportFilePwdLabel says "File password"
+// in the language the app shows.
+//
+// Field label for the backup file password.
+func ExportFilePwdLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdLabel() })
+}
+
+// ExportFilePwdLabel says "File password"
+// in the language of msgs.
+//
+// Field label for the backup file password.
+func (msgs Messages) ExportFilePwdLabel() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdLabel", nil)
+}
+
+// ExportFilePwdPlaceholder says "At least 8 characters"
+// in the language the app shows.
+//
+// Placeholder for the backup file password.
+func ExportFilePwdPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdPlaceholder() })
+}
+
+// ExportFilePwdPlaceholder says "At least 8 characters"
+// in the language of msgs.
+//
+// Placeholder for the backup file password.
+func (msgs Messages) ExportFilePwdPlaceholder() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdPlaceholder", nil)
+}
+
+// ExportFilePwdConfirmLabel says "Confirm file password"
+// in the language the app shows.
+//
+// Field label for confirming the backup file password.
+func ExportFilePwdConfirmLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdConfirmLabel() })
+}
+
+// ExportFilePwdConfirmLabel says "Confirm file password"
+// in the language of msgs.
+//
+// Field label for confirming the backup file password.
+func (msgs Messages) ExportFilePwdConfirmLabel() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdConfirmLabel", nil)
+}
+
+// ExportFilePwdConfirmPlaceholder says "Re-enter file password"
+// in the language the app shows.
+//
+// Placeholder for confirming the backup file password.
+func ExportFilePwdConfirmPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdConfirmPlaceholder() })
+}
+
+// ExportFilePwdConfirmPlaceholder says "Re-enter file password"
+// in the language of msgs.
+//
+// Placeholder for confirming the backup file password.
+func (msgs Messages) ExportFilePwdConfirmPlaceholder() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdConfirmPlaceholder", nil)
+}
+
+// ExportFilePwdHint says "Independent from your master password. Store it safely — encrypted backups cannot be recovered without it."
+// in the language the app shows.
+//
+// Helper hint below file password fields.
+func ExportFilePwdHint() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFilePwdHint() })
+}
+
+// ExportFilePwdHint says "Independent from your master password. Store it safely — encrypted backups cannot be recovered without it."
+// in the language of msgs.
+//
+// Helper hint below file password fields.
+func (msgs Messages) ExportFilePwdHint() string {
+	return Catalog.Format(msgs.locale, "exportFilePwdHint", nil)
+}
+
+// ExportVerifySection says "Verification"
+// in the language the app shows.
+//
+// Section header for master password re-authentication before exporting.
+func ExportVerifySection() string {
+	return i18n.Say(func(l string) string { return In(l).ExportVerifySection() })
+}
+
+// ExportVerifySection says "Verification"
+// in the language of msgs.
+//
+// Section header for master password re-authentication before exporting.
+func (msgs Messages) ExportVerifySection() string {
+	return Catalog.Format(msgs.locale, "exportVerifySection", nil)
+}
+
+// ExportMasterPwdLabel says "Enter your master password to confirm export"
+// in the language the app shows.
+//
+// Field label for master password verification in the export dialog.
+func ExportMasterPwdLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ExportMasterPwdLabel() })
+}
+
+// ExportMasterPwdLabel says "Enter your master password to confirm export"
+// in the language of msgs.
+//
+// Field label for master password verification in the export dialog.
+func (msgs Messages) ExportMasterPwdLabel() string {
+	return Catalog.Format(msgs.locale, "exportMasterPwdLabel", nil)
+}
+
+// ExportMasterPwdPlaceholder says "Current account master password"
+// in the language the app shows.
+//
+// Placeholder for master password verification in the export dialog.
+func ExportMasterPwdPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ExportMasterPwdPlaceholder() })
+}
+
+// ExportMasterPwdPlaceholder says "Current account master password"
+// in the language of msgs.
+//
+// Placeholder for master password verification in the export dialog.
+func (msgs Messages) ExportMasterPwdPlaceholder() string {
+	return Catalog.Format(msgs.locale, "exportMasterPwdPlaceholder", nil)
+}
+
+// ExportFootNote says "Saved with 0600 permissions · Works offline"
+// in the language the app shows.
+//
+// Quiet footer note in the export dialog.
+func ExportFootNote() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFootNote() })
+}
+
+// ExportFootNote says "Saved with 0600 permissions · Works offline"
+// in the language of msgs.
+//
+// Quiet footer note in the export dialog.
+func (msgs Messages) ExportFootNote() string {
+	return Catalog.Format(msgs.locale, "exportFootNote", nil)
+}
+
+// ExportSubmitEncrypted says "Choose Location & Export…"
+// in the language the app shows.
+//
+// Primary submit button label for encrypted JSON export.
+func ExportSubmitEncrypted() string {
+	return i18n.Say(func(l string) string { return In(l).ExportSubmitEncrypted() })
+}
+
+// ExportSubmitEncrypted says "Choose Location & Export…"
+// in the language of msgs.
+//
+// Primary submit button label for encrypted JSON export.
+func (msgs Messages) ExportSubmitEncrypted() string {
+	return Catalog.Format(msgs.locale, "exportSubmitEncrypted", nil)
+}
+
+// ExportSubmitPlain says "Confirm & Export Plaintext…"
+// in the language the app shows.
+//
+// Primary submit button label for unencrypted JSON export.
+func ExportSubmitPlain() string {
+	return i18n.Say(func(l string) string { return In(l).ExportSubmitPlain() })
+}
+
+// ExportSubmitPlain says "Confirm & Export Plaintext…"
+// in the language of msgs.
+//
+// Primary submit button label for unencrypted JSON export.
+func (msgs Messages) ExportSubmitPlain() string {
+	return Catalog.Format(msgs.locale, "exportSubmitPlain", nil)
+}
+
+// ExportSubmitCSV says "Confirm & Export CSV…"
+// in the language the app shows.
+//
+// Primary submit button label for CSV export.
+func ExportSubmitCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ExportSubmitCSV() })
+}
+
+// ExportSubmitCSV says "Confirm & Export CSV…"
+// in the language of msgs.
+//
+// Primary submit button label for CSV export.
+func (msgs Messages) ExportSubmitCSV() string {
+	return Catalog.Format(msgs.locale, "exportSubmitCSV", nil)
+}
+
+// ExportBusy says "Exporting…"
+// in the language the app shows.
+//
+// Submit button label while verifying password and writing the export file.
+func ExportBusy() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBusy() })
+}
+
+// ExportBusy says "Exporting…"
+// in the language of msgs.
+//
+// Submit button label while verifying password and writing the export file.
+func (msgs Messages) ExportBusy() string {
+	return Catalog.Format(msgs.locale, "exportBusy", nil)
+}
+
+// ExportSaveDialogTitle says "Export Vault"
+// in the language the app shows.
+//
+// Title of the native save-file dialog when exporting.
+func ExportSaveDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ExportSaveDialogTitle() })
+}
+
+// ExportSaveDialogTitle says "Export Vault"
+// in the language of msgs.
+//
+// Title of the native save-file dialog when exporting.
+func (msgs Messages) ExportSaveDialogTitle() string {
+	return Catalog.Format(msgs.locale, "exportSaveDialogTitle", nil)
+}
+
+// ExportErrFilePwdRequired says "Enter a password to encrypt the backup file."
+// in the language the app shows.
+//
+// Validation error when the export file password is empty.
+func ExportErrFilePwdRequired() string {
+	return i18n.Say(func(l string) string { return In(l).ExportErrFilePwdRequired() })
+}
+
+// ExportErrFilePwdRequired says "Enter a password to encrypt the backup file."
+// in the language of msgs.
+//
+// Validation error when the export file password is empty.
+func (msgs Messages) ExportErrFilePwdRequired() string {
+	return Catalog.Format(msgs.locale, "exportErrFilePwdRequired", nil)
+}
+
+// ExportErrFilePwdShort says "Use at least 8 characters for the file password."
+// in the language the app shows.
+//
+// Validation error when the export file password is fewer than 8
+// characters.
+func ExportErrFilePwdShort() string {
+	return i18n.Say(func(l string) string { return In(l).ExportErrFilePwdShort() })
+}
+
+// ExportErrFilePwdShort says "Use at least 8 characters for the file password."
+// in the language of msgs.
+//
+// Validation error when the export file password is fewer than 8
+// characters.
+func (msgs Messages) ExportErrFilePwdShort() string {
+	return Catalog.Format(msgs.locale, "exportErrFilePwdShort", nil)
+}
+
+// ExportErrFilePwdConfirm says "Re-enter the file password to confirm."
+// in the language the app shows.
+//
+// Validation error when the export confirm password is empty.
+func ExportErrFilePwdConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).ExportErrFilePwdConfirm() })
+}
+
+// ExportErrFilePwdConfirm says "Re-enter the file password to confirm."
+// in the language of msgs.
+//
+// Validation error when the export confirm password is empty.
+func (msgs Messages) ExportErrFilePwdConfirm() string {
+	return Catalog.Format(msgs.locale, "exportErrFilePwdConfirm", nil)
+}
+
+// ExportErrFilePwdMismatch says "The file passwords do not match."
+// in the language the app shows.
+//
+// Validation error when the export file password and confirmation do not
+// match.
+func ExportErrFilePwdMismatch() string {
+	return i18n.Say(func(l string) string { return In(l).ExportErrFilePwdMismatch() })
+}
+
+// ExportErrFilePwdMismatch says "The file passwords do not match."
+// in the language of msgs.
+//
+// Validation error when the export file password and confirmation do not
+// match.
+func (msgs Messages) ExportErrFilePwdMismatch() string {
+	return Catalog.Format(msgs.locale, "exportErrFilePwdMismatch", nil)
+}
+
+// ExportErrMasterRequired says "Enter your master password to confirm."
+// in the language the app shows.
+//
+// Validation error when master password is empty in export dialog.
+func ExportErrMasterRequired() string {
+	return i18n.Say(func(l string) string { return In(l).ExportErrMasterRequired() })
+}
+
+// ExportErrMasterRequired says "Enter your master password to confirm."
+// in the language of msgs.
+//
+// Validation error when master password is empty in export dialog.
+func (msgs Messages) ExportErrMasterRequired() string {
+	return Catalog.Format(msgs.locale, "exportErrMasterRequired", nil)
+}
+
+// ExportToastSuccessTitle says "Vault exported"
+// in the language the app shows.
+//
+// Toast title after successfully exporting the vault.
+func ExportToastSuccessTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ExportToastSuccessTitle() })
+}
+
+// ExportToastSuccessTitle says "Vault exported"
+// in the language of msgs.
+//
+// Toast title after successfully exporting the vault.
+func (msgs Messages) ExportToastSuccessTitle() string {
+	return Catalog.Format(msgs.locale, "exportToastSuccessTitle", nil)
+}
+
+// ExportToastSuccessBody says "Saved {items} items and {folders} folders to {file}."
+// in the language the app shows.
+//
+// Toast description after exporting the vault.
+func ExportToastSuccessBody(items int, folders int, file string) string {
+	return i18n.Say(func(l string) string { return In(l).ExportToastSuccessBody(items, folders, file) })
+}
+
+// ExportToastSuccessBody says "Saved {items} items and {folders} folders to {file}."
+// in the language of msgs.
+//
+// Toast description after exporting the vault.
+func (msgs Messages) ExportToastSuccessBody(items int, folders int, file string) string {
+	return Catalog.Format(msgs.locale, "exportToastSuccessBody", map[string]any{"items": items, "folders": folders, "file": file})
+}
+
+// ExportToastPlainReminder says "Saved {items} items in plaintext to {file}. Delete it safely after use."
+// in the language the app shows.
+//
+// Toast description after exporting plaintext JSON or CSV.
+func ExportToastPlainReminder(items int, file string) string {
+	return i18n.Say(func(l string) string { return In(l).ExportToastPlainReminder(items, file) })
+}
+
+// ExportToastPlainReminder says "Saved {items} items in plaintext to {file}. Delete it safely after use."
+// in the language of msgs.
+//
+// Toast description after exporting plaintext JSON or CSV.
+func (msgs Messages) ExportToastPlainReminder(items int, file string) string {
+	return Catalog.Format(msgs.locale, "exportToastPlainReminder", map[string]any{"items": items, "file": file})
+}
+
+// ImportDialogTitle says "Import Data"
+// in the language the app shows.
+//
+// Title of the Import Data modal dialog.
+func ImportDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportDialogTitle() })
+}
+
+// ImportDialogTitle says "Import Data"
+// in the language of msgs.
+//
+// Title of the Import Data modal dialog.
+func (msgs Messages) ImportDialogTitle() string {
+	return Catalog.Format(msgs.locale, "importDialogTitle", nil)
+}
+
+// ImportDialogSubtitle says "Supports Bitwarden, 1Password (.1pux / CSV), Apple Passwords, and browsers"
+// in the language the app shows.
+//
+// Subtitle of the Import Data modal dialog.
+func ImportDialogSubtitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportDialogSubtitle() })
+}
+
+// ImportDialogSubtitle says "Supports Bitwarden, 1Password (.1pux / CSV), Apple Passwords, and browsers"
+// in the language of msgs.
+//
+// Subtitle of the Import Data modal dialog.
+func (msgs Messages) ImportDialogSubtitle() string {
+	return Catalog.Format(msgs.locale, "importDialogSubtitle", nil)
+}
+
+// ImportFormatLabel says "Source format"
+// in the language the app shows.
+//
+// Label for the source format selector in the Import dialog.
+func ImportFormatLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatLabel() })
+}
+
+// ImportFormatLabel says "Source format"
+// in the language of msgs.
+//
+// Label for the source format selector in the Import dialog.
+func (msgs Messages) ImportFormatLabel() string {
+	return Catalog.Format(msgs.locale, "importFormatLabel", nil)
+}
+
+// ImportFormatAuto says "Auto-detect format (Recommended)"
+// in the language the app shows.
+//
+// Option to automatically detect the import file format.
+func ImportFormatAuto() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatAuto() })
+}
+
+// ImportFormatAuto says "Auto-detect format (Recommended)"
+// in the language of msgs.
+//
+// Option to automatically detect the import file format.
+func (msgs Messages) ImportFormatAuto() string {
+	return Catalog.Format(msgs.locale, "importFormatAuto", nil)
+}
+
+// ImportFormatBWJSON says "Bitwarden (JSON / Encrypted JSON)"
+// in the language the app shows.
+//
+// Format label for Bitwarden JSON exports.
+func ImportFormatBWJSON() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatBWJSON() })
+}
+
+// ImportFormatBWJSON says "Bitwarden (JSON / Encrypted JSON)"
+// in the language of msgs.
+//
+// Format label for Bitwarden JSON exports.
+func (msgs Messages) ImportFormatBWJSON() string {
+	return Catalog.Format(msgs.locale, "importFormatBWJSON", nil)
+}
+
+// ImportFormatBWEncJSON says "Bitwarden Encrypted JSON"
+// in the language the app shows.
+//
+// Detected format label for Bitwarden encrypted JSON exports.
+func ImportFormatBWEncJSON() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatBWEncJSON() })
+}
+
+// ImportFormatBWEncJSON says "Bitwarden Encrypted JSON"
+// in the language of msgs.
+//
+// Detected format label for Bitwarden encrypted JSON exports.
+func (msgs Messages) ImportFormatBWEncJSON() string {
+	return Catalog.Format(msgs.locale, "importFormatBWEncJSON", nil)
+}
+
+// ImportFormatBWCSV says "Bitwarden (CSV)"
+// in the language the app shows.
+//
+// Format label for Bitwarden CSV exports.
+func ImportFormatBWCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatBWCSV() })
+}
+
+// ImportFormatBWCSV says "Bitwarden (CSV)"
+// in the language of msgs.
+//
+// Format label for Bitwarden CSV exports.
+func (msgs Messages) ImportFormatBWCSV() string {
+	return Catalog.Format(msgs.locale, "importFormatBWCSV", nil)
+}
+
+// ImportFormat1PUX says "1Password (.1pux)"
+// in the language the app shows.
+//
+// Format label for 1Password 1PUX exports.
+func ImportFormat1PUX() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormat1PUX() })
+}
+
+// ImportFormat1PUX says "1Password (.1pux)"
+// in the language of msgs.
+//
+// Format label for 1Password 1PUX exports.
+func (msgs Messages) ImportFormat1PUX() string {
+	return Catalog.Format(msgs.locale, "importFormat1PUX", nil)
+}
+
+// ImportFormat1PCSV says "1Password (CSV)"
+// in the language the app shows.
+//
+// Format label for 1Password CSV exports.
+func ImportFormat1PCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormat1PCSV() })
+}
+
+// ImportFormat1PCSV says "1Password (CSV)"
+// in the language of msgs.
+//
+// Format label for 1Password CSV exports.
+func (msgs Messages) ImportFormat1PCSV() string {
+	return Catalog.Format(msgs.locale, "importFormat1PCSV", nil)
+}
+
+// ImportFormatAppleCSV says "Apple Passwords / Safari (CSV)"
+// in the language the app shows.
+//
+// Format label for Apple Passwords / Safari CSV exports.
+func ImportFormatAppleCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatAppleCSV() })
+}
+
+// ImportFormatAppleCSV says "Apple Passwords / Safari (CSV)"
+// in the language of msgs.
+//
+// Format label for Apple Passwords / Safari CSV exports.
+func (msgs Messages) ImportFormatAppleCSV() string {
+	return Catalog.Format(msgs.locale, "importFormatAppleCSV", nil)
+}
+
+// ImportFormatChromeCSV says "Chrome / Edge / Brave (CSV)"
+// in the language the app shows.
+//
+// Format label for Chromium browser CSV exports.
+func ImportFormatChromeCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatChromeCSV() })
+}
+
+// ImportFormatChromeCSV says "Chrome / Edge / Brave (CSV)"
+// in the language of msgs.
+//
+// Format label for Chromium browser CSV exports.
+func (msgs Messages) ImportFormatChromeCSV() string {
+	return Catalog.Format(msgs.locale, "importFormatChromeCSV", nil)
+}
+
+// ImportFormatFirefoxCSV says "Firefox (CSV)"
+// in the language the app shows.
+//
+// Format label for Firefox CSV exports.
+func ImportFormatFirefoxCSV() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatFirefoxCSV() })
+}
+
+// ImportFormatFirefoxCSV says "Firefox (CSV)"
+// in the language of msgs.
+//
+// Format label for Firefox CSV exports.
+func (msgs Messages) ImportFormatFirefoxCSV() string {
+	return Catalog.Format(msgs.locale, "importFormatFirefoxCSV", nil)
+}
+
+// ImportChooseFileTitle says "Choose a backup or export file"
+// in the language the app shows.
+//
+// Prompt text inside the file picker card before a file is chosen.
+func ImportChooseFileTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportChooseFileTitle() })
+}
+
+// ImportChooseFileTitle says "Choose a backup or export file"
+// in the language of msgs.
+//
+// Prompt text inside the file picker card before a file is chosen.
+func (msgs Messages) ImportChooseFileTitle() string {
+	return Catalog.Format(msgs.locale, "importChooseFileTitle", nil)
+}
+
+// ImportChooseFileHint says "Supports .json, .zip, .csv, and .1pux (up to 50 MB)"
+// in the language the app shows.
+//
+// Secondary hint inside the file picker card.
+func ImportChooseFileHint() string {
+	return i18n.Say(func(l string) string { return In(l).ImportChooseFileHint() })
+}
+
+// ImportChooseFileHint says "Supports .json, .zip, .csv, and .1pux (up to 50 MB)"
+// in the language of msgs.
+//
+// Secondary hint inside the file picker card.
+func (msgs Messages) ImportChooseFileHint() string {
+	return Catalog.Format(msgs.locale, "importChooseFileHint", nil)
+}
+
+// ImportChooseFileButton says "Choose File…"
+// in the language the app shows.
+//
+// Button label to open the native file chooser.
+func ImportChooseFileButton() string {
+	return i18n.Say(func(l string) string { return In(l).ImportChooseFileButton() })
+}
+
+// ImportChooseFileButton says "Choose File…"
+// in the language of msgs.
+//
+// Button label to open the native file chooser.
+func (msgs Messages) ImportChooseFileButton() string {
+	return Catalog.Format(msgs.locale, "importChooseFileButton", nil)
+}
+
+// ImportChangeFileButton says "Change"
+// in the language the app shows.
+//
+// Button label to pick a different import file.
+func ImportChangeFileButton() string {
+	return i18n.Say(func(l string) string { return In(l).ImportChangeFileButton() })
+}
+
+// ImportChangeFileButton says "Change"
+// in the language of msgs.
+//
+// Button label to pick a different import file.
+func (msgs Messages) ImportChangeFileButton() string {
+	return Catalog.Format(msgs.locale, "importChangeFileButton", nil)
+}
+
+// ImportOpenDialogTitle says "Select File to Import"
+// in the language the app shows.
+//
+// Title of the native open-file dialog when importing.
+func ImportOpenDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportOpenDialogTitle() })
+}
+
+// ImportOpenDialogTitle says "Select File to Import"
+// in the language of msgs.
+//
+// Title of the native open-file dialog when importing.
+func (msgs Messages) ImportOpenDialogTitle() string {
+	return Catalog.Format(msgs.locale, "importOpenDialogTitle", nil)
+}
+
+// ImportFileParsedMeta says "{size} · Parsed locally"
+// in the language the app shows.
+//
+// Metadata line under the chosen file name after parsing.
+func ImportFileParsedMeta(size string) string {
+	return i18n.Say(func(l string) string { return In(l).ImportFileParsedMeta(size) })
+}
+
+// ImportFileParsedMeta says "{size} · Parsed locally"
+// in the language of msgs.
+//
+// Metadata line under the chosen file name after parsing.
+func (msgs Messages) ImportFileParsedMeta(size string) string {
+	return Catalog.Format(msgs.locale, "importFileParsedMeta", map[string]any{"size": size})
+}
+
+// ImportFileLockedMeta says "{size} · Password required to decrypt"
+// in the language the app shows.
+//
+// Metadata line under an encrypted JSON file before unlocking.
+func ImportFileLockedMeta(size string) string {
+	return i18n.Say(func(l string) string { return In(l).ImportFileLockedMeta(size) })
+}
+
+// ImportFileLockedMeta says "{size} · Password required to decrypt"
+// in the language of msgs.
+//
+// Metadata line under an encrypted JSON file before unlocking.
+func (msgs Messages) ImportFileLockedMeta(size string) string {
+	return Catalog.Format(msgs.locale, "importFileLockedMeta", map[string]any{"size": size})
+}
+
+// ImportUnlockTitle says "Password-protected Bitwarden export detected"
+// in the language the app shows.
+//
+// Heading of the inline file-password unlock section.
+func ImportUnlockTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUnlockTitle() })
+}
+
+// ImportUnlockTitle says "Password-protected Bitwarden export detected"
+// in the language of msgs.
+//
+// Heading of the inline file-password unlock section.
+func (msgs Messages) ImportUnlockTitle() string {
+	return Catalog.Format(msgs.locale, "importUnlockTitle", nil)
+}
+
+// ImportUnlockPlaceholder says "Enter the backup file password"
+// in the language the app shows.
+//
+// Placeholder for the export file password input.
+func ImportUnlockPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUnlockPlaceholder() })
+}
+
+// ImportUnlockPlaceholder says "Enter the backup file password"
+// in the language of msgs.
+//
+// Placeholder for the export file password input.
+func (msgs Messages) ImportUnlockPlaceholder() string {
+	return Catalog.Format(msgs.locale, "importUnlockPlaceholder", nil)
+}
+
+// ImportUnlockButton says "Decrypt & Preview"
+// in the language the app shows.
+//
+// Button to decrypt a password-protected JSON export for preview.
+func ImportUnlockButton() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUnlockButton() })
+}
+
+// ImportUnlockButton says "Decrypt & Preview"
+// in the language of msgs.
+//
+// Button to decrypt a password-protected JSON export for preview.
+func (msgs Messages) ImportUnlockButton() string {
+	return Catalog.Format(msgs.locale, "importUnlockButton", nil)
+}
+
+// ImportUnlockingButton says "Decrypting…"
+// in the language the app shows.
+//
+// Button label while deriving keys to decrypt the import file.
+func ImportUnlockingButton() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUnlockingButton() })
+}
+
+// ImportUnlockingButton says "Decrypting…"
+// in the language of msgs.
+//
+// Button label while deriving keys to decrypt the import file.
+func (msgs Messages) ImportUnlockingButton() string {
+	return Catalog.Format(msgs.locale, "importUnlockingButton", nil)
+}
+
+// ImportUnlockHint says "Decrypted locally for preview. Nothing is uploaded until you confirm."
+// in the language the app shows.
+//
+// Helper hint under the encrypted file unlock input.
+func ImportUnlockHint() string {
+	return i18n.Say(func(l string) string { return In(l).ImportUnlockHint() })
+}
+
+// ImportUnlockHint says "Decrypted locally for preview. Nothing is uploaded until you confirm."
+// in the language of msgs.
+//
+// Helper hint under the encrypted file unlock input.
+func (msgs Messages) ImportUnlockHint() string {
+	return Catalog.Format(msgs.locale, "importUnlockHint", nil)
+}
+
+// ImportPreviewSection says "Import Preview"
+// in the language the app shows.
+//
+// Section label for the import preview summary card.
+func ImportPreviewSection() string {
+	return i18n.Say(func(l string) string { return In(l).ImportPreviewSection() })
+}
+
+// ImportPreviewSection says "Import Preview"
+// in the language of msgs.
+//
+// Section label for the import preview summary card.
+func (msgs Messages) ImportPreviewSection() string {
+	return Catalog.Format(msgs.locale, "importPreviewSection", nil)
+}
+
+// ImportPreviewSummary says "{items} items · {folders} folders"
+// in the language the app shows.
+//
+// Summary count in the import preview header.
+func ImportPreviewSummary(items int, folders int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportPreviewSummary(items, folders) })
+}
+
+// ImportPreviewSummary says "{items} items · {folders} folders"
+// in the language of msgs.
+//
+// Summary count in the import preview header.
+func (msgs Messages) ImportPreviewSummary(items int, folders int) string {
+	return Catalog.Format(msgs.locale, "importPreviewSummary", map[string]any{"items": items, "folders": folders})
+}
+
+// ImportFolderSummary says "Folders: {created} new, {reused} existing reused"
+// in the language the app shows.
+//
+// Line summarizing how many folders will be created vs reused.
+func ImportFolderSummary(created int, reused int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportFolderSummary(created, reused) })
+}
+
+// ImportFolderSummary says "Folders: {created} new, {reused} existing reused"
+// in the language of msgs.
+//
+// Line summarizing how many folders will be created vs reused.
+func (msgs Messages) ImportFolderSummary(created int, reused int) string {
+	return Catalog.Format(msgs.locale, "importFolderSummary", map[string]any{"created": created, "reused": reused})
+}
+
+// ImportWarningsToggle says "{count} notes"
+// in the language the app shows.
+//
+// Clickable badge to expand or collapse import conversion warnings.
+func ImportWarningsToggle(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportWarningsToggle(count) })
+}
+
+// ImportWarningsToggle says "{count} notes"
+// in the language of msgs.
+//
+// Clickable badge to expand or collapse import conversion warnings.
+func (msgs Messages) ImportWarningsToggle(count int) string {
+	return Catalog.Format(msgs.locale, "importWarningsToggle", map[string]any{"count": count})
+}
+
+// ImportTargetFolderLabel says "Import into folder"
+// in the language the app shows.
+//
+// Label for the optional target folder dropdown.
+func ImportTargetFolderLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ImportTargetFolderLabel() })
+}
+
+// ImportTargetFolderLabel says "Import into folder"
+// in the language of msgs.
+//
+// Label for the optional target folder dropdown.
+func (msgs Messages) ImportTargetFolderLabel() string {
+	return Catalog.Format(msgs.locale, "importTargetFolderLabel", nil)
+}
+
+// ImportTargetFolderKeep says "Keep original folder structure"
+// in the language the app shows.
+//
+// Default target folder option preserving source folder paths.
+func ImportTargetFolderKeep() string {
+	return i18n.Say(func(l string) string { return In(l).ImportTargetFolderKeep() })
+}
+
+// ImportTargetFolderKeep says "Keep original folder structure"
+// in the language of msgs.
+//
+// Default target folder option preserving source folder paths.
+func (msgs Messages) ImportTargetFolderKeep() string {
+	return Catalog.Format(msgs.locale, "importTargetFolderKeep", nil)
+}
+
+// ImportSkipDuplicates says "Skip items already in your vault"
+// in the language the app shows.
+//
+// Checkbox label to skip duplicate items during import.
+func ImportSkipDuplicates() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSkipDuplicates() })
+}
+
+// ImportSkipDuplicates says "Skip items already in your vault"
+// in the language of msgs.
+//
+// Checkbox label to skip duplicate items during import.
+func (msgs Messages) ImportSkipDuplicates() string {
+	return Catalog.Format(msgs.locale, "importSkipDuplicates", nil)
+}
+
+// ImportDuplicatesDetected says "{count} duplicates found"
+// in the language the app shows.
+//
+// Badge showing how many duplicates matched existing vault items.
+func ImportDuplicatesDetected(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportDuplicatesDetected(count) })
+}
+
+// ImportDuplicatesDetected says "{count} duplicates found"
+// in the language of msgs.
+//
+// Badge showing how many duplicates matched existing vault items.
+func (msgs Messages) ImportDuplicatesDetected(count int) string {
+	return Catalog.Format(msgs.locale, "importDuplicatesDetected", map[string]any{"count": count})
+}
+
+// ImportSkipDuplicatesDesc says "Matches by type, name, username, password, and primary URL to prevent duplicate entries."
+// in the language the app shows.
+//
+// Helper description under the skip duplicates checkbox.
+func ImportSkipDuplicatesDesc() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSkipDuplicatesDesc() })
+}
+
+// ImportSkipDuplicatesDesc says "Matches by type, name, username, password, and primary URL to prevent duplicate entries."
+// in the language of msgs.
+//
+// Helper description under the skip duplicates checkbox.
+func (msgs Messages) ImportSkipDuplicatesDesc() string {
+	return Catalog.Format(msgs.locale, "importSkipDuplicatesDesc", nil)
+}
+
+// ImportProgressTitle says "Encrypting and uploading to server…"
+// in the language the app shows.
+//
+// Heading shown while batch-uploading imported ciphers.
+func ImportProgressTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportProgressTitle() })
+}
+
+// ImportProgressTitle says "Encrypting and uploading to server…"
+// in the language of msgs.
+//
+// Heading shown while batch-uploading imported ciphers.
+func (msgs Messages) ImportProgressTitle() string {
+	return Catalog.Format(msgs.locale, "importProgressTitle", nil)
+}
+
+// ImportProgressBatch says "Batch {batch} of {totalBatches} · Syncing automatically when done"
+// in the language the app shows.
+//
+// Subtitle under the import progress bar.
+func ImportProgressBatch(batch int, totalBatches int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportProgressBatch(batch, totalBatches) })
+}
+
+// ImportProgressBatch says "Batch {batch} of {totalBatches} · Syncing automatically when done"
+// in the language of msgs.
+//
+// Subtitle under the import progress bar.
+func (msgs Messages) ImportProgressBatch(batch int, totalBatches int) string {
+	return Catalog.Format(msgs.locale, "importProgressBatch", map[string]any{"batch": batch, "totalBatches": totalBatches})
+}
+
+// ImportFootNote says "Encrypted locally before upload"
+// in the language the app shows.
+//
+// Quiet footer note in the import dialog.
+func ImportFootNote() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFootNote() })
+}
+
+// ImportFootNote says "Encrypted locally before upload"
+// in the language of msgs.
+//
+// Quiet footer note in the import dialog.
+func (msgs Messages) ImportFootNote() string {
+	return Catalog.Format(msgs.locale, "importFootNote", nil)
+}
+
+// ImportSubmitCount says "Import {count} Items"
+// in the language the app shows.
+//
+// Primary submit button label showing how many items will be imported.
+func ImportSubmitCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportSubmitCount(count) })
+}
+
+// ImportSubmitCount says "Import {count} Items"
+// in the language of msgs.
+//
+// Primary submit button label showing how many items will be imported.
+func (msgs Messages) ImportSubmitCount(count int) string {
+	return Catalog.Format(msgs.locale, "importSubmitCount", map[string]any{"count": count})
+}
+
+// ImportSubmitEmpty says "Choose a file first"
+// in the language the app shows.
+//
+// Disabled submit button label before a file is parsed.
+func ImportSubmitEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSubmitEmpty() })
+}
+
+// ImportSubmitEmpty says "Choose a file first"
+// in the language of msgs.
+//
+// Disabled submit button label before a file is parsed.
+func (msgs Messages) ImportSubmitEmpty() string {
+	return Catalog.Format(msgs.locale, "importSubmitEmpty", nil)
+}
+
+// ImportSubmitNeedUnlock says "Decrypt file first"
+// in the language the app shows.
+//
+// Disabled submit button label while waiting for encrypted file password.
+func ImportSubmitNeedUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSubmitNeedUnlock() })
+}
+
+// ImportSubmitNeedUnlock says "Decrypt file first"
+// in the language of msgs.
+//
+// Disabled submit button label while waiting for encrypted file password.
+func (msgs Messages) ImportSubmitNeedUnlock() string {
+	return Catalog.Format(msgs.locale, "importSubmitNeedUnlock", nil)
+}
+
+// ImportSubmitNoNew says "All items already exist"
+// in the language the app shows.
+//
+// Disabled submit button label when all parsed items are skipped as
+// duplicates.
+func ImportSubmitNoNew() string {
+	return i18n.Say(func(l string) string { return In(l).ImportSubmitNoNew() })
+}
+
+// ImportSubmitNoNew says "All items already exist"
+// in the language of msgs.
+//
+// Disabled submit button label when all parsed items are skipped as
+// duplicates.
+func (msgs Messages) ImportSubmitNoNew() string {
+	return Catalog.Format(msgs.locale, "importSubmitNoNew", nil)
+}
+
+// ImportBusy says "Importing…"
+// in the language the app shows.
+//
+// Submit button label while importing.
+func ImportBusy() string {
+	return i18n.Say(func(l string) string { return In(l).ImportBusy() })
+}
+
+// ImportBusy says "Importing…"
+// in the language of msgs.
+//
+// Submit button label while importing.
+func (msgs Messages) ImportBusy() string {
+	return Catalog.Format(msgs.locale, "importBusy", nil)
+}
+
+// ImportErrUnsupported says "Unsupported or unrecognized file format. Check the selected format and try again."
+// in the language the app shows.
+//
+// Error shown when a file cannot be recognized as any supported format.
+func ImportErrUnsupported() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrUnsupported() })
+}
+
+// ImportErrUnsupported says "Unsupported or unrecognized file format. Check the selected format and try again."
+// in the language of msgs.
+//
+// Error shown when a file cannot be recognized as any supported format.
+func (msgs Messages) ImportErrUnsupported() string {
+	return Catalog.Format(msgs.locale, "importErrUnsupported", nil)
+}
+
+// ImportErrTooLarge says "File is too large (maximum supported size is 50 MB)."
+// in the language the app shows.
+//
+// Error shown when an import file exceeds 50 MB.
+func ImportErrTooLarge() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrTooLarge() })
+}
+
+// ImportErrTooLarge says "File is too large (maximum supported size is 50 MB)."
+// in the language of msgs.
+//
+// Error shown when an import file exceeds 50 MB.
+func (msgs Messages) ImportErrTooLarge() string {
+	return Catalog.Format(msgs.locale, "importErrTooLarge", nil)
+}
+
+// ImportErrEmpty says "This file contains no items to import."
+// in the language the app shows.
+//
+// Error shown when a parsed file has zero items.
+func ImportErrEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrEmpty() })
+}
+
+// ImportErrEmpty says "This file contains no items to import."
+// in the language of msgs.
+//
+// Error shown when a parsed file has zero items.
+func (msgs Messages) ImportErrEmpty() string {
+	return Catalog.Format(msgs.locale, "importErrEmpty", nil)
+}
+
+// ImportErrWrongPassword says "Incorrect file password. Please try again."
+// in the language the app shows.
+//
+// Error shown when decrypting a password-protected JSON export fails.
+func ImportErrWrongPassword() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrWrongPassword() })
+}
+
+// ImportErrWrongPassword says "Incorrect file password. Please try again."
+// in the language of msgs.
+//
+// Error shown when decrypting a password-protected JSON export fails.
+func (msgs Messages) ImportErrWrongPassword() string {
+	return Catalog.Format(msgs.locale, "importErrWrongPassword", nil)
+}
+
+// ImportErrAccountMismatch says "This encrypted export is bound to a different Bitwarden account key and cannot be decrypted here."
+// in the language the app shows.
+//
+// Error shown when an account-restricted encrypted JSON cannot be decrypted
+// with the current account.
+func ImportErrAccountMismatch() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrAccountMismatch() })
+}
+
+// ImportErrAccountMismatch says "This encrypted export is bound to a different Bitwarden account key and cannot be decrypted here."
+// in the language of msgs.
+//
+// Error shown when an account-restricted encrypted JSON cannot be decrypted
+// with the current account.
+func (msgs Messages) ImportErrAccountMismatch() string {
+	return Catalog.Format(msgs.locale, "importErrAccountMismatch", nil)
+}
+
+// ImportErrOffline says "Importing into a remote vault requires an active server connection. Please reconnect or sign in again."
+// in the language the app shows.
+//
+// Error shown when trying to import while a remote session has no valid
+// tokens or is offline.
+func ImportErrOffline() string {
+	return i18n.Say(func(l string) string { return In(l).ImportErrOffline() })
+}
+
+// ImportErrOffline says "Importing into a remote vault requires an active server connection. Please reconnect or sign in again."
+// in the language of msgs.
+//
+// Error shown when trying to import while a remote session has no valid
+// tokens or is offline.
+func (msgs Messages) ImportErrOffline() string {
+	return Catalog.Format(msgs.locale, "importErrOffline", nil)
+}
+
+// ImportToastSuccessTitle says "Import complete"
+// in the language the app shows.
+//
+// Toast title after successfully importing items.
+func ImportToastSuccessTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ImportToastSuccessTitle() })
+}
+
+// ImportToastSuccessTitle says "Import complete"
+// in the language of msgs.
+//
+// Toast title after successfully importing items.
+func (msgs Messages) ImportToastSuccessTitle() string {
+	return Catalog.Format(msgs.locale, "importToastSuccessTitle", nil)
+}
+
+// ImportToastSuccessBody says "Imported {imported} items ({skipped} duplicates skipped)."
+// in the language the app shows.
+//
+// Toast description after importing with skipped duplicates.
+func ImportToastSuccessBody(imported int, skipped int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportToastSuccessBody(imported, skipped) })
+}
+
+// ImportToastSuccessBody says "Imported {imported} items ({skipped} duplicates skipped)."
+// in the language of msgs.
+//
+// Toast description after importing with skipped duplicates.
+func (msgs Messages) ImportToastSuccessBody(imported int, skipped int) string {
+	return Catalog.Format(msgs.locale, "importToastSuccessBody", map[string]any{"imported": imported, "skipped": skipped})
+}
+
+// ImportToastSuccessNoSkip says "Imported {imported} items into your vault."
+// in the language the app shows.
+//
+// Toast description after importing when zero items were skipped.
+func ImportToastSuccessNoSkip(imported int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportToastSuccessNoSkip(imported) })
+}
+
+// ImportToastSuccessNoSkip says "Imported {imported} items into your vault."
+// in the language of msgs.
+//
+// Toast description after importing when zero items were skipped.
+func (msgs Messages) ImportToastSuccessNoSkip(imported int) string {
+	return Catalog.Format(msgs.locale, "importToastSuccessNoSkip", map[string]any{"imported": imported})
+}
+
+// FileMenuLabel says "File"
+// in the language the app shows.
+//
+// Top-level File menu title in the application menu bar.
+func FileMenuLabel() string {
+	return i18n.Say(func(l string) string { return In(l).FileMenuLabel() })
+}
+
+// FileMenuLabel says "File"
+// in the language of msgs.
+//
+// Top-level File menu title in the application menu bar.
+func (msgs Messages) FileMenuLabel() string {
+	return Catalog.Format(msgs.locale, "fileMenuLabel", nil)
+}
+
+// FileMenuCloseWindow says "Close Window"
+// in the language the app shows.
+//
+// Close Window item in the File menu.
+func FileMenuCloseWindow() string {
+	return i18n.Say(func(l string) string { return In(l).FileMenuCloseWindow() })
+}
+
+// FileMenuCloseWindow says "Close Window"
+// in the language of msgs.
+//
+// Close Window item in the File menu.
+func (msgs Messages) FileMenuCloseWindow() string {
+	return Catalog.Format(msgs.locale, "fileMenuCloseWindow", nil)
+}
+
+// FieldAttachments says "Attachments"
+// in the language the app shows.
+//
+// Section/field heading for a cipher's attached files.
+func FieldAttachments() string {
+	return i18n.Say(func(l string) string { return In(l).FieldAttachments() })
+}
+
+// FieldAttachments says "Attachments"
+// in the language of msgs.
+//
+// Section/field heading for a cipher's attached files.
+func (msgs Messages) FieldAttachments() string {
+	return Catalog.Format(msgs.locale, "fieldAttachments", nil)
+}
+
+// DetailDownloadCue says "Download"
+// in the language the app shows.
+//
+// Hover action cue on an attachment row in the detail pane.
+func DetailDownloadCue() string {
+	return i18n.Say(func(l string) string { return In(l).DetailDownloadCue() })
+}
+
+// DetailDownloadCue says "Download"
+// in the language of msgs.
+//
+// Hover action cue on an attachment row in the detail pane.
+func (msgs Messages) DetailDownloadCue() string {
+	return Catalog.Format(msgs.locale, "detailDownloadCue", nil)
+}
+
+// DetailDownloadAttachment says "Download {name}"
+// in the language the app shows.
+//
+// Accessible label for downloading a specific attachment.
+func DetailDownloadAttachment(name string) string {
+	return i18n.Say(func(l string) string { return In(l).DetailDownloadAttachment(name) })
+}
+
+// DetailDownloadAttachment says "Download {name}"
+// in the language of msgs.
+//
+// Accessible label for downloading a specific attachment.
+func (msgs Messages) DetailDownloadAttachment(name string) string {
+	return Catalog.Format(msgs.locale, "detailDownloadAttachment", map[string]any{"name": name})
+}
+
+// DetailDeleteAttachment says "Delete attachment"
+// in the language the app shows.
+//
+// Menu item to delete an attachment from an item.
+func DetailDeleteAttachment() string {
+	return i18n.Say(func(l string) string { return In(l).DetailDeleteAttachment() })
+}
+
+// DetailDeleteAttachment says "Delete attachment"
+// in the language of msgs.
+//
+// Menu item to delete an attachment from an item.
+func (msgs Messages) DetailDeleteAttachment() string {
+	return Catalog.Format(msgs.locale, "detailDeleteAttachment", nil)
+}
+
+// DetailDeleteAttachmentTitle says "Delete \"{name}\"?"
+// in the language the app shows.
+//
+// Confirmation dialog title when deleting an attachment.
+func DetailDeleteAttachmentTitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).DetailDeleteAttachmentTitle(name) })
+}
+
+// DetailDeleteAttachmentTitle says "Delete \"{name}\"?"
+// in the language of msgs.
+//
+// Confirmation dialog title when deleting an attachment.
+func (msgs Messages) DetailDeleteAttachmentTitle(name string) string {
+	return Catalog.Format(msgs.locale, "detailDeleteAttachmentTitle", map[string]any{"name": name})
+}
+
+// DetailDeleteAttachmentMessage says "This attachment will be permanently deleted from the item."
+// in the language the app shows.
+//
+// Confirmation dialog message when deleting an attachment.
+func DetailDeleteAttachmentMessage() string {
+	return i18n.Say(func(l string) string { return In(l).DetailDeleteAttachmentMessage() })
+}
+
+// DetailDeleteAttachmentMessage says "This attachment will be permanently deleted from the item."
+// in the language of msgs.
+//
+// Confirmation dialog message when deleting an attachment.
+func (msgs Messages) DetailDeleteAttachmentMessage() string {
+	return Catalog.Format(msgs.locale, "detailDeleteAttachmentMessage", nil)
+}
+
+// DetailAddAttachment says "Attach file…"
+// in the language the app shows.
+//
+// Item action menu entry to attach a file directly to a cipher.
+func DetailAddAttachment() string {
+	return i18n.Say(func(l string) string { return In(l).DetailAddAttachment() })
+}
+
+// DetailAddAttachment says "Attach file…"
+// in the language of msgs.
+//
+// Item action menu entry to attach a file directly to a cipher.
+func (msgs Messages) DetailAddAttachment() string {
+	return Catalog.Format(msgs.locale, "detailAddAttachment", nil)
+}
+
+// EditorAttachments says "Attachments"
+// in the language the app shows.
+//
+// Section label for attachments inside the item editor dialog.
+func EditorAttachments() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAttachments() })
+}
+
+// EditorAttachments says "Attachments"
+// in the language of msgs.
+//
+// Section label for attachments inside the item editor dialog.
+func (msgs Messages) EditorAttachments() string {
+	return Catalog.Format(msgs.locale, "editorAttachments", nil)
+}
+
+// EditorAttachFile says "+ Attach file…"
+// in the language the app shows.
+//
+// Button label inside the item editor dialog to pick a file to attach.
+func EditorAttachFile() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAttachFile() })
+}
+
+// EditorAttachFile says "+ Attach file…"
+// in the language of msgs.
+//
+// Button label inside the item editor dialog to pick a file to attach.
+func (msgs Messages) EditorAttachFile() string {
+	return Catalog.Format(msgs.locale, "editorAttachFile", nil)
+}
+
+// EditorNoAttachments says "No attachments yet."
+// in the language the app shows.
+//
+// Empty hint inside the item editor's attachments section.
+func EditorNoAttachments() string {
+	return i18n.Say(func(l string) string { return In(l).EditorNoAttachments() })
+}
+
+// EditorNoAttachments says "No attachments yet."
+// in the language of msgs.
+//
+// Empty hint inside the item editor's attachments section.
+func (msgs Messages) EditorNoAttachments() string {
+	return Catalog.Format(msgs.locale, "editorNoAttachments", nil)
+}
+
+// EditorAttachmentPending says "Pending"
+// in the language the app shows.
+//
+// Badge shown on newly queued attachments before saving the item.
+func EditorAttachmentPending() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAttachmentPending() })
+}
+
+// EditorAttachmentPending says "Pending"
+// in the language of msgs.
+//
+// Badge shown on newly queued attachments before saving the item.
+func (msgs Messages) EditorAttachmentPending() string {
+	return Catalog.Format(msgs.locale, "editorAttachmentPending", nil)
+}
+
+// EditorRemoveAttachment says "Remove attachment"
+// in the language the app shows.
+//
+// Accessible label for removing an attachment row in the editor.
+func EditorRemoveAttachment() string {
+	return i18n.Say(func(l string) string { return In(l).EditorRemoveAttachment() })
+}
+
+// EditorRemoveAttachment says "Remove attachment"
+// in the language of msgs.
+//
+// Accessible label for removing an attachment row in the editor.
+func (msgs Messages) EditorRemoveAttachment() string {
+	return Catalog.Format(msgs.locale, "editorRemoveAttachment", nil)
+}
+
+// AttachmentOpenTitle says "Choose File to Attach"
+// in the language the app shows.
+//
+// Native file picker title when attaching a file to a cipher.
+func AttachmentOpenTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentOpenTitle() })
+}
+
+// AttachmentOpenTitle says "Choose File to Attach"
+// in the language of msgs.
+//
+// Native file picker title when attaching a file to a cipher.
+func (msgs Messages) AttachmentOpenTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentOpenTitle", nil)
+}
+
+// AttachmentSaveTitle says "Save Attachment"
+// in the language the app shows.
+//
+// Native save dialog title when downloading a cipher attachment.
+func AttachmentSaveTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentSaveTitle() })
+}
+
+// AttachmentSaveTitle says "Save Attachment"
+// in the language of msgs.
+//
+// Native save dialog title when downloading a cipher attachment.
+func (msgs Messages) AttachmentSaveTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentSaveTitle", nil)
+}
+
+// AttachmentErrTooLarge says "File exceeds the maximum attachment size (100 MB)."
+// in the language the app shows.
+//
+// Error shown when a chosen attachment file exceeds 100 MB.
+func AttachmentErrTooLarge() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentErrTooLarge() })
+}
+
+// AttachmentErrTooLarge says "File exceeds the maximum attachment size (100 MB)."
+// in the language of msgs.
+//
+// Error shown when a chosen attachment file exceeds 100 MB.
+func (msgs Messages) AttachmentErrTooLarge() string {
+	return Catalog.Format(msgs.locale, "attachmentErrTooLarge", nil)
+}
+
+// AttachmentToastDownloadedTitle says "Attachment saved"
+// in the language the app shows.
+//
+// Toast title after saving a downloaded attachment.
+func AttachmentToastDownloadedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastDownloadedTitle() })
+}
+
+// AttachmentToastDownloadedTitle says "Attachment saved"
+// in the language of msgs.
+//
+// Toast title after saving a downloaded attachment.
+func (msgs Messages) AttachmentToastDownloadedTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentToastDownloadedTitle", nil)
+}
+
+// AttachmentToastDownloadedBody says "Saved {file}."
+// in the language the app shows.
+//
+// Toast description after saving a downloaded attachment.
+func AttachmentToastDownloadedBody(file string) string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastDownloadedBody(file) })
+}
+
+// AttachmentToastDownloadedBody says "Saved {file}."
+// in the language of msgs.
+//
+// Toast description after saving a downloaded attachment.
+func (msgs Messages) AttachmentToastDownloadedBody(file string) string {
+	return Catalog.Format(msgs.locale, "attachmentToastDownloadedBody", map[string]any{"file": file})
+}
+
+// AttachmentToastUploadedTitle says "Attachment uploaded"
+// in the language the app shows.
+//
+// Toast title after uploading an attachment.
+func AttachmentToastUploadedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastUploadedTitle() })
+}
+
+// AttachmentToastUploadedTitle says "Attachment uploaded"
+// in the language of msgs.
+//
+// Toast title after uploading an attachment.
+func (msgs Messages) AttachmentToastUploadedTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentToastUploadedTitle", nil)
+}
+
+// AttachmentToastUploadedBody says "Attached {file}."
+// in the language the app shows.
+//
+// Toast description after uploading an attachment.
+func AttachmentToastUploadedBody(file string) string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastUploadedBody(file) })
+}
+
+// AttachmentToastUploadedBody says "Attached {file}."
+// in the language of msgs.
+//
+// Toast description after uploading an attachment.
+func (msgs Messages) AttachmentToastUploadedBody(file string) string {
+	return Catalog.Format(msgs.locale, "attachmentToastUploadedBody", map[string]any{"file": file})
+}
+
+// AttachmentToastDeletedTitle says "Attachment deleted"
+// in the language the app shows.
+//
+// Toast title after deleting an attachment.
+func AttachmentToastDeletedTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastDeletedTitle() })
+}
+
+// AttachmentToastDeletedTitle says "Attachment deleted"
+// in the language of msgs.
+//
+// Toast title after deleting an attachment.
+func (msgs Messages) AttachmentToastDeletedTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentToastDeletedTitle", nil)
+}
+
+// AttachmentToastDeletedBody says "Deleted {file}."
+// in the language the app shows.
+//
+// Toast description after deleting an attachment.
+func AttachmentToastDeletedBody(file string) string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastDeletedBody(file) })
+}
+
+// AttachmentToastDeletedBody says "Deleted {file}."
+// in the language of msgs.
+//
+// Toast description after deleting an attachment.
+func (msgs Messages) AttachmentToastDeletedBody(file string) string {
+	return Catalog.Format(msgs.locale, "attachmentToastDeletedBody", map[string]any{"file": file})
+}
+
+// AttachmentToastErrorTitle says "Attachment error"
+// in the language the app shows.
+//
+// Toast title when an attachment upload, download, or delete fails.
+func AttachmentToastErrorTitle() string {
+	return i18n.Say(func(l string) string { return In(l).AttachmentToastErrorTitle() })
+}
+
+// AttachmentToastErrorTitle says "Attachment error"
+// in the language of msgs.
+//
+// Toast title when an attachment upload, download, or delete fails.
+func (msgs Messages) AttachmentToastErrorTitle() string {
+	return Catalog.Format(msgs.locale, "attachmentToastErrorTitle", nil)
+}
+
+// ExportFormatZIP says "ZIP"
+// in the language the app shows.
+//
+// Segmented button label for Bitwarden ZIP export with attachments.
+func ExportFormatZIP() string {
+	return i18n.Say(func(l string) string { return In(l).ExportFormatZIP() })
+}
+
+// ExportFormatZIP says "ZIP"
+// in the language of msgs.
+//
+// Segmented button label for Bitwarden ZIP export with attachments.
+func (msgs Messages) ExportFormatZIP() string {
+	return Catalog.Format(msgs.locale, "exportFormatZIP", nil)
+}
+
+// ExportBadgeZIP says "Unencrypted · With attachments"
+// in the language the app shows.
+//
+// Badge beside format label when ZIP export is selected.
+func ExportBadgeZIP() string {
+	return i18n.Say(func(l string) string { return In(l).ExportBadgeZIP() })
+}
+
+// ExportBadgeZIP says "Unencrypted · With attachments"
+// in the language of msgs.
+//
+// Badge beside format label when ZIP export is selected.
+func (msgs Messages) ExportBadgeZIP() string {
+	return Catalog.Format(msgs.locale, "exportBadgeZIP", nil)
+}
+
+// ExportBannerZIP says "Plaintext warning: packages data.json and {attachments} attachment files unencrypted into a ZIP archive. Delete it sa…"
+// in the language the app shows.
+//
+// Risk warning banner for ZIP export with attachments.
+func ExportBannerZIP(attachments int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportBannerZIP(attachments) })
+}
+
+// ExportBannerZIP says "Plaintext warning: packages data.json and {attachments} attachment files unencrypted into a ZIP archive. Delete it sa…"
+// in the language of msgs.
+//
+// Risk warning banner for ZIP export with attachments.
+func (msgs Messages) ExportBannerZIP(attachments int) string {
+	return Catalog.Format(msgs.locale, "exportBannerZIP", map[string]any{"attachments": attachments})
+}
+
+// ExportBannerEncryptedWithAttachments says "Encrypted with Argon2id + AES-256-CBC/HMAC. Preserves all 5 item types and folders (excludes {attachments} file attac…"
+// in the language the app shows.
+//
+// Info banner for encrypted JSON when the vault contains file attachments.
+func ExportBannerEncryptedWithAttachments(attachments int) string {
+	return i18n.Say(func(l string) string { return In(l).ExportBannerEncryptedWithAttachments(attachments) })
+}
+
+// ExportBannerEncryptedWithAttachments says "Encrypted with Argon2id + AES-256-CBC/HMAC. Preserves all 5 item types and folders (excludes {attachments} file attac…"
+// in the language of msgs.
+//
+// Info banner for encrypted JSON when the vault contains file attachments.
+func (msgs Messages) ExportBannerEncryptedWithAttachments(attachments int) string {
+	return Catalog.Format(msgs.locale, "exportBannerEncryptedWithAttachments", map[string]any{"attachments": attachments})
+}
+
+// ExportSubmitZIP says "Confirm & Export ZIP…"
+// in the language the app shows.
+//
+// Primary submit button label for ZIP export.
+func ExportSubmitZIP() string {
+	return i18n.Say(func(l string) string { return In(l).ExportSubmitZIP() })
+}
+
+// ExportSubmitZIP says "Confirm & Export ZIP…"
+// in the language of msgs.
+//
+// Primary submit button label for ZIP export.
+func (msgs Messages) ExportSubmitZIP() string {
+	return Catalog.Format(msgs.locale, "exportSubmitZIP", nil)
+}
+
+// ExportToastZIPReminder says "Saved {items} items and {attachments} attachments in plaintext to {file}. Delete it safely after use."
+// in the language the app shows.
+//
+// Toast description after exporting a plaintext ZIP archive.
+func ExportToastZIPReminder(items int, attachments int, file string) string {
+	return i18n.Say(func(l string) string { return In(l).ExportToastZIPReminder(items, attachments, file) })
+}
+
+// ExportToastZIPReminder says "Saved {items} items and {attachments} attachments in plaintext to {file}. Delete it safely after use."
+// in the language of msgs.
+//
+// Toast description after exporting a plaintext ZIP archive.
+func (msgs Messages) ExportToastZIPReminder(items int, attachments int, file string) string {
+	return Catalog.Format(msgs.locale, "exportToastZIPReminder", map[string]any{"items": items, "attachments": attachments, "file": file})
+}
+
+// ImportFormatBWZIP says "Bitwarden ZIP (with attachments)"
+// in the language the app shows.
+//
+// Format label for Bitwarden ZIP archives containing data.json and
+// attachments.
+func ImportFormatBWZIP() string {
+	return i18n.Say(func(l string) string { return In(l).ImportFormatBWZIP() })
+}
+
+// ImportFormatBWZIP says "Bitwarden ZIP (with attachments)"
+// in the language of msgs.
+//
+// Format label for Bitwarden ZIP archives containing data.json and
+// attachments.
+func (msgs Messages) ImportFormatBWZIP() string {
+	return Catalog.Format(msgs.locale, "importFormatBWZIP", nil)
+}
+
+// ImportPreviewAttachments says "{count} attachments"
+// in the language the app shows.
+//
+// Attachment count pill in the import preview summary.
+func ImportPreviewAttachments(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ImportPreviewAttachments(count) })
+}
+
+// ImportPreviewAttachments says "{count} attachments"
+// in the language of msgs.
+//
+// Attachment count pill in the import preview summary.
+func (msgs Messages) ImportPreviewAttachments(count int) string {
+	return Catalog.Format(msgs.locale, "importPreviewAttachments", map[string]any{"count": count})
+}

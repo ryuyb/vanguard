@@ -198,6 +198,104 @@ func DecryptString(s string, encKey, macKey []byte) (string, error) {
 	return string(b), nil
 }
 
+// EncryptFileBytes encrypts binary attachment content in Bitwarden's
+// EncArrayBuffer format (type 2):
+//
+//	[0x02] || IV (16 bytes) || MAC (32 bytes) || AES-256-CBC PKCS#7 ciphertext
+//
+// where MAC = HMAC-SHA256(macKey, IV || ciphertext).
+func EncryptFileBytes(plain, encKey, macKey []byte) ([]byte, error) {
+	if len(encKey) != 32 || len(macKey) != 32 {
+		return nil, errors.New("encrypt keys must be 32 bytes")
+	}
+	iv := make([]byte, aes.BlockSize)
+	if _, err := rand.Read(iv); err != nil {
+		return nil, err
+	}
+	block, err := aes.NewCipher(encKey)
+	if err != nil {
+		return nil, err
+	}
+	pad := aes.BlockSize - len(plain)%aes.BlockSize
+	padded := make([]byte, len(plain)+pad)
+	copy(padded, plain)
+	for i := len(plain); i < len(padded); i++ {
+		padded[i] = byte(pad)
+	}
+	ct := make([]byte, len(padded))
+	cipherpkg.NewCBCEncrypter(block, iv).CryptBlocks(ct, padded)
+	clear(padded)
+
+	mac := hmac.New(sha256.New, macKey)
+	mac.Write(iv)
+	mac.Write(ct)
+	sum := mac.Sum(nil)
+
+	out := make([]byte, 0, 1+len(iv)+len(sum)+len(ct))
+	out = append(out, encTypeAesCbc256Hmac256)
+	out = append(out, iv...)
+	out = append(out, sum...)
+	out = append(out, ct...)
+	return out, nil
+}
+
+// DecryptFileBytes decrypts a Bitwarden EncArrayBuffer attachment blob.
+// Supports type 2 (AES-256-CBC + HMAC-SHA256) and legacy type 0 (AES-256-CBC).
+func DecryptFileBytes(blob, encKey, macKey []byte) ([]byte, error) {
+	if len(blob) < 1+aes.BlockSize {
+		return nil, errors.New("attachment blob too short")
+	}
+	if len(encKey) != 32 {
+		return nil, errors.New("missing key")
+	}
+	encType := blob[0]
+	var iv, ct []byte
+	switch encType {
+	case encTypeAesCbc256:
+		iv = blob[1 : 1+aes.BlockSize]
+		ct = blob[1+aes.BlockSize:]
+	case encTypeAesCbc256Hmac256:
+		const macStart = 1 + aes.BlockSize
+		const ctStart = macStart + sha256.Size
+		if len(blob) < ctStart+aes.BlockSize {
+			return nil, errors.New("attachment blob too short for MAC")
+		}
+		if len(macKey) != 32 {
+			return nil, errors.New("invalid MAC key")
+		}
+		iv = blob[1:macStart]
+		wantMAC := blob[macStart:ctStart]
+		ct = blob[ctStart:]
+		h := hmac.New(sha256.New, macKey)
+		h.Write(iv)
+		h.Write(ct)
+		if !hmac.Equal(h.Sum(nil), wantMAC) {
+			return nil, errors.New("attachment MAC mismatch")
+		}
+	default:
+		return nil, fmt.Errorf("unsupported attachment encryption type %d", encType)
+	}
+	if len(ct) == 0 || len(ct)%aes.BlockSize != 0 {
+		return nil, errors.New("invalid attachment ciphertext length")
+	}
+	block, err := aes.NewCipher(encKey)
+	if err != nil {
+		return nil, err
+	}
+	plain := make([]byte, len(ct))
+	cipherpkg.NewCBCDecrypter(block, iv).CryptBlocks(plain, ct)
+	pad := int(plain[len(plain)-1])
+	if pad < 1 || pad > aes.BlockSize || pad > len(plain) {
+		return nil, errors.New("invalid attachment padding")
+	}
+	for _, b := range plain[len(plain)-pad:] {
+		if int(b) != pad {
+			return nil, errors.New("invalid attachment padding")
+		}
+	}
+	return plain[:len(plain)-pad], nil
+}
+
 // NewUserKey makes the 64-byte user key: 32 bytes to encrypt with and 32 to
 // compute the MAC with.
 func NewUserKey() ([]byte, error) {

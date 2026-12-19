@@ -820,6 +820,23 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 		}
 	})
 
+	prefsSection(locales.PrefsSectionVaultData(), func() {
+		prefsSettingRow(true, locales.PrefsImportData(), locales.PrefsImportDataDesc(), func() {
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsImportData()).Focusable().
+				OnClick(func() {
+					a.closePreferences()
+					a.post(a.openImportDialog)
+				}).Children(func() { ui.Text(locales.PrefsImportButton()) })
+		})
+		prefsSettingRow(false, locales.PrefsExportVault(), locales.PrefsExportVaultDesc(), func() {
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsExportVault()).Focusable().
+				OnClick(func() {
+					a.closePreferences()
+					a.post(a.openExportDialog)
+				}).Children(func() { ui.Text(locales.PrefsExportButton()) })
+		})
+	})
+
 	prefsSection(locales.PrefsSectionOffline(), func() {
 		v := a.vault.Get()
 		cacheDesc := locales.PrefsOfflineCacheDesc(len(v.Ciphers), len(v.Folders))

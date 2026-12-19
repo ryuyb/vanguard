@@ -24,10 +24,11 @@ type draft struct {
 
 	name, folder, notes *ui.Signal[string]
 
-	// Custom fields, the rows the form edits, and whether the item asks
-	// for the master password again before it shows.
-	fields   *ui.Signal[[]*editField]
-	reprompt *ui.Signal[bool]
+	// Custom fields, attachments, and whether the item asks for the master
+	// password again before it shows.
+	fields      *ui.Signal[[]*editField]
+	attachments *ui.Signal[[]*editAttachment]
+	reprompt    *ui.Signal[bool]
 
 	// login
 	username, password, totp, websites *ui.Signal[string]
@@ -104,6 +105,28 @@ func (ef *editField) field() (vault.Field, bool) {
 	return f, true
 }
 
+// editAttachment is either an existing vault.Attachment (id != "") or a
+// newly staged file waiting to be uploaded on Save (id == "", data != nil).
+type editAttachment struct {
+	id       string
+	fileName string
+	sizeName string
+	orig     vault.Attachment
+	data     []byte
+}
+
+func sameEditAttachments(a, b []*editAttachment) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
 // sameEditFields reports whether two field row lists are the same rows.
 func sameEditFields(a, b []*editField) bool {
 	if len(a) != len(b) {
@@ -137,6 +160,16 @@ func newDraft(orig vault.Cipher) *draft {
 		rows = append(rows, newEditField(f))
 	}
 	d.fields = ui.NewSignalFunc(rows, sameEditFields)
+	attRows := make([]*editAttachment, 0, len(orig.Attachments))
+	for _, att := range orig.Attachments {
+		attRows = append(attRows, &editAttachment{
+			id:       att.ID,
+			fileName: att.FileName,
+			sizeName: attachmentSizeLabel(att),
+			orig:     att,
+		})
+	}
+	d.attachments = ui.NewSignalFunc(attRows, sameEditAttachments)
 	var l vault.Login
 	if orig.Login != nil {
 		l = *orig.Login
@@ -235,7 +268,27 @@ func (d *draft) cipher(name string) vault.Cipher {
 	case vault.TypeNote:
 		c.Login, c.Card, c.Identity, c.SSHKey = nil, nil, nil, nil
 	}
+	c.Attachments = append([]vault.Attachment(nil), d.orig.Attachments...)
 	return c
+}
+
+// attachmentChanges returns newly staged files and existing attachment IDs
+// removed by the user in the editor.
+func (d *draft) attachmentChanges() (additions []pendingAttachment, removedIDs []string) {
+	kept := map[string]bool{}
+	for _, ea := range d.attachments.Peek() {
+		if ea.id == "" {
+			additions = append(additions, pendingAttachment{fileName: ea.fileName, data: ea.data})
+		} else {
+			kept[ea.id] = true
+		}
+	}
+	for _, orig := range d.orig.Attachments {
+		if !kept[orig.ID] {
+			removedIDs = append(removedIDs, orig.ID)
+		}
+	}
+	return additions, removedIDs
 }
 
 // editorForm is the item form shared by New item and Edit: dynamic type header,
@@ -336,6 +389,7 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 					a.notesArea(d, locales.FieldNotes(), locales.EditorOptionalNotes())
 				})
 				a.customFields(d.fields)
+				a.attachmentsSection(d.attachments)
 			})
 
 			a.repromptField(d.reprompt)
@@ -455,6 +509,74 @@ func (a *app) customFields(fields *ui.Signal[[]*editField]) {
 			ui.For(fields, func(ef *editField) *editField { return ef }, func(ef *editField) {
 				a.customFieldRow(fields, ef)
 			})
+		})
+	})
+}
+
+// attachmentsSection lets the user view existing attachments, stage new files,
+// or mark attachments for removal before saving the cipher.
+func (a *app) attachmentsSection(attachments *ui.Signal[[]*editAttachment]) {
+	errSig := ui.NewSignal("")
+	ui.Column().Style(dlgField, s.PaddingTop(6), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider)).Children(func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
+			ui.Text(locales.EditorAttachments()).Style(dlgLabel)
+			ui.Text(locales.EditorAttachFile()).Style(dlgLink).Role(ui.RoleButton).Label(locales.EditorAttachFile()).Focusable().
+				OnClick(func() {
+					errSig.Set("")
+					a.pickAttachmentFile(func(fileName string, data []byte, errMsg string) {
+						if errMsg != "" {
+							errSig.Set(errMsg)
+							return
+						}
+						attachments.Update(func(rows []*editAttachment) []*editAttachment {
+							return append(slices.Clone(rows), &editAttachment{
+								fileName: fileName,
+								sizeName: formatByteSize(len(data)),
+								data:     data,
+							})
+						})
+					})
+				})
+		})
+		ui.Show(func() bool { return len(attachments.Get()) == 0 }, func() {
+			ui.Text(locales.EditorNoAttachments()).Style(dlgHint)
+		})
+		ui.Column().Style(dlgFieldRows).Children(func() {
+			ui.For(attachments, func(ea *editAttachment) *editAttachment { return ea }, func(ea *editAttachment) {
+				ui.Row().Style(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+					s.Padding(6, 10), s.Radius(8), s.Background(cCardBg),
+					s.BorderWidth(1), s.BorderColor(cCardBorder),
+				).Children(func() {
+					ui.Icon(paperclipSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(ea.fileName).Style(s.Grow(1), s.Basis(0), s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+					if ea.id == "" {
+						ui.Box().Style(portBadge, s.Background(cAccentSoft), s.TextColor(cAccent)).Children(func() {
+							ui.Text(locales.EditorAttachmentPending())
+						})
+					}
+					if ea.sizeName != "" {
+						ui.Text(ea.sizeName).Style(s.FontSize(11), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
+					}
+					ui.Box().Style(dlgRowRemove).Role(ui.RoleButton).Label(locales.EditorRemoveAttachment()).Focusable().
+						OnClick(func() {
+							attachments.Update(func(rows []*editAttachment) []*editAttachment {
+								out := make([]*editAttachment, 0, len(rows))
+								for _, r := range rows {
+									if r != ea {
+										out = append(out, r)
+									}
+								}
+								return out
+							})
+						}).Children(func() {
+						ui.Icon(minusSVG).Style(s.Width(12), s.Height(12))
+					})
+				})
+			})
+		})
+		ui.Show(func() bool { return errSig.Get() != "" }, func() {
+			ui.Text(func() string { return errSig.Get() }).Style(dlgError, s.Wrap(true))
 		})
 	})
 }

@@ -84,6 +84,49 @@ type WireField struct {
 	Type  int     `json:"type"`
 }
 
+// FlexSize unmarshals Bitwarden's attachment size field, which servers emit
+// as either a JSON string ("1234") or an integer (1234).
+type FlexSize int64
+
+func (fs *FlexSize) UnmarshalJSON(data []byte) error {
+	if len(data) == 0 || string(data) == "null" {
+		*fs = 0
+		return nil
+	}
+	var n int64
+	if err := json.Unmarshal(data, &n); err == nil {
+		*fs = FlexSize(n)
+		return nil
+	}
+	var s string
+	if err := json.Unmarshal(data, &s); err == nil {
+		if s == "" {
+			*fs = 0
+			return nil
+		}
+		var parsed int64
+		if _, err := fmt.Sscan(s, &parsed); err != nil {
+			return err
+		}
+		*fs = FlexSize(parsed)
+		return nil
+	}
+	return fmt.Errorf("invalid attachment size %s", string(data))
+}
+
+func (fs FlexSize) MarshalJSON() ([]byte, error) {
+	return json.Marshal(fmt.Sprintf("%d", int64(fs)))
+}
+
+type WireAttachment struct {
+	ID       string   `json:"id"`
+	URL      string   `json:"url"`
+	FileName string   `json:"fileName"`
+	Size     FlexSize `json:"size"`
+	SizeName string   `json:"sizeName"`
+	Key      *string  `json:"key"`
+}
+
 type WireCipher struct {
 	ID              string          `json:"id"`
 	Type            int             `json:"type"`
@@ -92,8 +135,9 @@ type WireCipher struct {
 	FolderID        *string         `json:"folderId"`
 	Favorite        bool            `json:"favorite"`
 	Reprompt        int             `json:"reprompt"`
-	Fields          []WireField     `json:"fields"`
-	Login           *WireLogin      `json:"login"`
+	Fields          []WireField      `json:"fields"`
+	Attachments     []WireAttachment `json:"attachments"`
+	Login           *WireLogin       `json:"login"`
 	Card            *WireCard       `json:"card"`
 	Identity        *WireIdentity   `json:"identity"`
 	SSHKey          *WireSSHKey     `json:"sshKey"`
@@ -243,6 +287,23 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 				ft = vault.FieldBoolean
 			}
 			c.Fields = append(c.Fields, vault.Field{Name: fn, Value: fv, Type: ft})
+		}
+	}
+	if len(w.Attachments) > 0 {
+		c.Attachments = make([]vault.Attachment, 0, len(w.Attachments))
+		for _, a := range w.Attachments {
+			fn, err := s.Dec(a.FileName)
+			if err != nil {
+				return vault.Cipher{}, err
+			}
+			c.Attachments = append(c.Attachments, vault.Attachment{
+				ID:       a.ID,
+				FileName: fn,
+				Size:     int64(a.Size),
+				SizeName: a.SizeName,
+				Key:      derefString(a.Key),
+				URL:      a.URL,
+			})
 		}
 	}
 	switch c.Type {

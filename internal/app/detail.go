@@ -28,14 +28,40 @@ func (a *app) detailPane() {
 	}
 	ui.Box().Style(detail).Children(func() {
 		ui.Show(func() bool { return a.chosenCipher.Get().ID == "" }, func() {
+			isVaultEmpty := func() bool {
+				return a.vault.Get().Count(vault.Filter{Scope: vault.ScopeAll}) == 0
+			}
 			ui.Column().Style(emptyState).Children(func() {
 				ui.Box().Style(emptyTile).Children(func() {
-					ui.Icon(theme.AllIcon).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
+					ui.Icon(func() *ui.SVG {
+						if isVaultEmpty() {
+							return shieldSVG
+						}
+						return theme.AllIcon
+					}).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
 				})
-				ui.Text(locales.DetailChooseItem()).Style(emptyTitle)
 				ui.Text(func() string {
+					if isVaultEmpty() {
+						return locales.EmptyVaultTitle()
+					}
+					return locales.DetailChooseItem()
+				}).Style(emptyTitle)
+				ui.Text(func() string {
+					if isVaultEmpty() {
+						return locales.EmptyVaultHint()
+					}
 					return locales.DetailChooseItemHint(keys.Keys("CmdOrCtrl+K"))
 				}).Style(mutedText)
+				ui.Show(isVaultEmpty, func() {
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.PaddingTop(6)).Children(func() {
+						ui.Row().Style(dlgSave).Role(ui.RoleButton).Label(locales.TopNewItem()).Focusable().
+							OnClick(a.newItem).
+							Children(func() { ui.Text(locales.TopNewItemButton()) })
+						ui.Row().Style(dlgCancel).Role(ui.RoleButton).Label(locales.EmptyVaultImportButton()).Focusable().
+							OnClick(a.openImportDialog).
+							Children(func() { ui.Text(locales.EmptyVaultImportButton()) })
+					})
+				})
 			})
 		})
 		ui.For(chosen, func(c vault.Cipher) string { return c.ID }, a.detailView)
@@ -133,6 +159,7 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 		return
 	}
 	m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
+	m.Item(locales.DetailAddAttachment()).OnClick(func() { a.attachFileToCipher(c) })
 	m.Separator()
 	m.Item(locales.DetailMoveToTrash()).Danger().OnClick(func() { a.TrashCipher(c, true) })
 }
@@ -266,7 +293,10 @@ func (a *app) renderDetailRow(row detailRow, rowStyle s.Attr) {
 				PopoverMenuButton(func(m *ui.Menu) {
 					for _, act := range row.more {
 						act := act
-						m.Item(act.label()).OnClick(act.do)
+						item := m.Item(act.label()).OnClick(act.do)
+						if act.danger {
+							item.Danger()
+						}
 					}
 				}, ui.PopoverMenuButtonOptions{
 					Placement: ui.Placement{Side: ui.SideBottom, Align: s.End},
@@ -290,6 +320,9 @@ func (a *app) looseFields(c vault.Cipher) {
 	}
 	if notes := a.notesRows(c); len(notes) > 0 {
 		a.card(notes)
+	}
+	if atts := a.attachmentRows(c); len(atts) > 0 {
+		a.card(atts)
 	}
 }
 

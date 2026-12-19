@@ -1,18 +1,63 @@
 package app
 
 import (
+	"vanguard/locales"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
 )
 
 // setUpAppMenu gives the app bar its menu instead of the default one: the
-// default has no "Check for Updates…" item. The app menu keeps the standard
-// items of RoleAppMenu with the update item after About, as the updater
-// plugin's docs say. It is the same on every platform: macOS shows the
-// app's menu bar, and Linux and Windows give it to every window without a
-// menu of its own.
+// default has no "Check for Updates…" item and no File import/export actions.
+// It is the same on every platform: macOS shows the app's menu bar, and Linux
+// and Windows give it to every window without a menu of its own.
 func (a *app) setUpAppMenu() {
 	a.updateItem = updater.MenuItem()
+	unlocked := a.canUsePortability()
+
+	a.fileNewItem = &mygo.MenuItem{
+		Label:       locales.TopNewItem(),
+		Accelerator: "CmdOrCtrl+N",
+		Disabled:    !unlocked,
+		Click: func(*mygo.MenuItem, *mygo.Window) {
+			a.post(func() {
+				if a.canUsePortability() {
+					a.show()
+					a.newItem()
+				}
+			})
+		},
+	}
+	a.fileImportItem = &mygo.MenuItem{
+		Label:    locales.MenuImportDataEllipsis(),
+		Disabled: !unlocked,
+		Click: func(*mygo.MenuItem, *mygo.Window) {
+			a.post(a.openImportDialog)
+		},
+	}
+	a.fileExportItem = &mygo.MenuItem{
+		Label:    locales.MenuExportVaultEllipsis(),
+		Disabled: !unlocked,
+		Click: func(*mygo.MenuItem, *mygo.Window) {
+			a.post(a.openExportDialog)
+		},
+	}
+	a.fileCloseItem = &mygo.MenuItem{
+		Role: mygo.RoleClose,
+	}
+	a.fileMenu = &mygo.MenuItem{
+		Label: locales.FileMenuLabel(),
+		Role:  mygo.RoleFileMenu,
+		Submenu: []*mygo.MenuItem{
+			a.fileNewItem,
+			mygo.Separator(),
+			a.fileImportItem,
+			a.fileExportItem,
+			mygo.Separator(),
+			a.fileCloseItem,
+		},
+	}
+
 	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
 		{Role: mygo.RoleAppMenu, Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleAbout},
@@ -26,19 +71,44 @@ func (a *app) setUpAppMenu() {
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		}},
-		{Role: mygo.RoleFileMenu},
+		a.fileMenu,
 		{Role: mygo.RoleEditMenu},
 		{Role: mygo.RoleViewMenu},
 		{Role: mygo.RoleWindowMenu},
 	}))
 }
 
-// relabelUpdateItem gives the "Check for Updates…" item the label of the
-// language the app changed to. The updater's other windows read the language
-// when they open.
+// syncFileMenuState enables File menu vault actions only while signed in and unlocked.
+func (a *app) syncFileMenuState() {
+	enabled := a.canUsePortability()
+	if a.fileNewItem != nil {
+		a.fileNewItem.SetEnabled(enabled)
+	}
+	if a.fileImportItem != nil {
+		a.fileImportItem.SetEnabled(enabled)
+	}
+	if a.fileExportItem != nil {
+		a.fileExportItem.SetEnabled(enabled)
+	}
+}
+
+// relabelUpdateItem gives the "Check for Updates…" item and File menu items
+// the labels of the language the app changed to.
 func (a *app) relabelUpdateItem() {
 	if a.updateItem != nil {
 		a.updateItem.SetLabel(updater.MenuItem().Label)
+	}
+	if a.fileMenu != nil {
+		a.fileMenu.SetLabel(locales.FileMenuLabel())
+	}
+	if a.fileNewItem != nil {
+		a.fileNewItem.SetLabel(locales.TopNewItem())
+	}
+	if a.fileImportItem != nil {
+		a.fileImportItem.SetLabel(locales.MenuImportDataEllipsis())
+	}
+	if a.fileExportItem != nil {
+		a.fileExportItem.SetLabel(locales.MenuExportVaultEllipsis())
 	}
 }
 

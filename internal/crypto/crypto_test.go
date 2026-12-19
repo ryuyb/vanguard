@@ -166,3 +166,52 @@ func TestJWTSubject(t *testing.T) {
 		t.Errorf("JWTSubject(bad) = %q", got)
 	}
 }
+
+func TestEncryptDecryptFileBytes(t *testing.T) {
+	encKey := make([]byte, 32)
+	macKey := make([]byte, 32)
+	for i := range encKey {
+		encKey[i] = byte(i + 5)
+		macKey[i] = byte(i + 55)
+	}
+	samples := [][]byte{
+		{},
+		[]byte("short"),
+		[]byte("exact-16-bytes!!"),
+		make([]byte, 4099),
+	}
+	for i := range samples[3] {
+		samples[3][i] = byte(i * 31)
+	}
+	for _, plain := range samples {
+		blob, err := EncryptFileBytes(plain, encKey, macKey)
+		if err != nil {
+			t.Fatalf("EncryptFileBytes(len=%d): %v", len(plain), err)
+		}
+		if blob[0] != encTypeAesCbc256Hmac256 {
+			t.Fatalf("blob[0] = %d, want 2", blob[0])
+		}
+		got, err := DecryptFileBytes(blob, encKey, macKey)
+		if err != nil {
+			t.Fatalf("DecryptFileBytes(len=%d): %v", len(plain), err)
+		}
+		if !ConstTimeEqual(got, plain) {
+			t.Fatalf("round-trip mismatch for len=%d", len(plain))
+		}
+		// Flipping a ciphertext byte fails MAC verification.
+		tampered := append([]byte(nil), blob...)
+		tampered[len(tampered)-1] ^= 0xFF
+		if _, err := DecryptFileBytes(tampered, encKey, macKey); err == nil {
+			t.Fatalf("tampered blob (len=%d) unexpectedly decrypted", len(plain))
+		}
+		// Legacy type 0 (strip MAC bytes [17:49]) also decrypts cleanly.
+		legacy := make([]byte, 0, len(blob)-32)
+		legacy = append(legacy, encTypeAesCbc256)
+		legacy = append(legacy, blob[1:17]...)
+		legacy = append(legacy, blob[49:]...)
+		gotLegacy, err := DecryptFileBytes(legacy, encKey, nil)
+		if err != nil || !ConstTimeEqual(gotLegacy, plain) {
+			t.Fatalf("legacy type 0 decrypt (len=%d) failed: %v", len(plain), err)
+		}
+	}
+}

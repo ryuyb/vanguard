@@ -181,6 +181,7 @@ func (a *app) ready() {
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)
 	a.setUpAppMenu()
+	a.syncFileMenuState()
 	// The window's title and the tray's tooltip are set once, so they follow
 	// the language as it changes; the tray's menu is made again each time it
 	// opens, so it says the language on its own. The "Check for Updates…"
@@ -276,6 +277,7 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.quitting = true
 		a.quick.Quitting = true
 		a.stopSecurityMonitors()
+		a.closePortabilityDialogs()
 		a.cancelClipboardClear()
 		a.cancelBiometricPrompt()
 		a.bioSessionKey.clear()

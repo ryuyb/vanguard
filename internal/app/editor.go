@@ -178,6 +178,8 @@ func (a *app) dialogs() {
 			},
 		},
 	)
+	a.exportDialog()
+	a.importDialog()
 }
 
 // commit saves a cipher: an existing one is replaced, a new one is added
@@ -464,7 +466,8 @@ func (a *app) newItemEditor(panel ui.Element) {
 	a.editorForm(panel, locales.EditorNewItem(), d, true, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = ""
-		stored := a.commit(c, false)
+		additions, removed := d.attachmentChanges()
+		stored := a.commitWithAttachments(c, false, additions, removed)
 		a.newOpen.Set(false)
 		a.showNew(stored)
 	})
@@ -479,7 +482,8 @@ func (a *app) itemEditor(panel ui.Element, orig vault.Cipher) {
 		c.ID = orig.ID
 		c.CreatedAt = orig.CreatedAt
 		c.DeletedAt = orig.DeletedAt
-		a.commit(c, true)
+		additions, removed := d.attachmentChanges()
+		a.commitWithAttachments(c, true, additions, removed)
 		a.editing.Set(nil)
 	})
 }

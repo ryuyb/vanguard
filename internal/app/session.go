@@ -185,6 +185,7 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 		a.syncStatus.Set(cachedStatusLabel(syncedAt))
 	}
 	a.locked.Set(false)
+	a.syncFileMenuState()
 	a.refreshBiometricState()
 	a.hydrateSessionPIN(sess)
 	if sess.HasTokens() {
@@ -360,6 +361,7 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
+	a.syncFileMenuState()
 	a.refreshBiometricState()
 	a.refreshPINState()
 	a.applySyncedVault(v)

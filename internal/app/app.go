@@ -105,6 +105,21 @@ type app struct {
 	confirmMessage *ui.Signal[string]
 	confirmDo      func()
 
+	// Import / Export dialogs and background task state.
+	importOpen        *ui.Signal[bool]
+	exportOpen        *ui.Signal[bool]
+	exportBusy        *ui.Signal[bool]
+	importBusy        *ui.Signal[bool]
+	importProgress    *ui.Signal[bitwarden.ImportProgress]
+	importCancel      context.CancelFunc
+	exportKDFOverride crypto.KDFParams
+	openFileDialogFn  func(mygo.OpenDialogOptions) ([]string, error)
+	saveFileDialogFn  func(mygo.SaveDialogOptions) (string, error)
+
+	// In-memory attachment binaries for local/test vaults without a remote server.
+	localAttachmentsMu sync.Mutex
+	localAttachments   map[string][]byte
+
 	// session is the connection to the Vaultwarden server: its keys and
 	// client. nil while the app runs on the seeded local vault (the
 	// tests) or after signing out.
@@ -219,7 +234,12 @@ type app struct {
 
 	// updateItem is the "Check for Updates…" item of the app menu, whose
 	// label relabelUpdateItem keeps in the language the app shows.
-	updateItem *mygo.MenuItem
+	updateItem     *mygo.MenuItem
+	fileMenu       *mygo.MenuItem
+	fileNewItem    *mygo.MenuItem
+	fileImportItem *mygo.MenuItem
+	fileExportItem *mygo.MenuItem
+	fileCloseItem  *mygo.MenuItem
 }
 
 func newApp() *app {
@@ -247,6 +267,12 @@ func newApp() *app {
 		confirmOpen:    ui.NewSignal(false),
 		confirmTitle:   ui.NewSignal(""),
 		confirmMessage: ui.NewSignal(""),
+
+		importOpen:     ui.NewSignal(false),
+		exportOpen:     ui.NewSignal(false),
+		exportBusy:     ui.NewSignal(false),
+		importBusy:     ui.NewSignal(false),
+		importProgress: ui.NewSignal(bitwarden.ImportProgress{}),
 
 		revealed:  map[string]*ui.Signal[bool]{},
 		expanded:  ui.NewSet[string](),

@@ -23,8 +23,9 @@ type rowAction struct {
 // rowMenuAction is a secondary action placed inside the row's right-hand
 // dropdown menu (e.g. Show/Hide secret, Copy website).
 type rowMenuAction struct {
-	label func() string
-	do    func()
+	label  func() string
+	do     func()
+	danger bool
 }
 
 // detailRow is one line of the detail pane: its label, value, optional idle
@@ -473,6 +474,55 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 		if f.Type == vault.FieldHidden {
 			row.more = []rowMenuAction{
 				revealMenuAction(shown, locales.DetailShowField(f.Name), locales.DetailHideField(f.Name)),
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+// attachmentRows renders each cipher attachment as a clickable row whose
+// primary hover cue downloads the file and whose menu also allows deletion.
+func (a *app) attachmentRows(c vault.Cipher) []detailRow {
+	if len(c.Attachments) == 0 {
+		return nil
+	}
+	rows := make([]detailRow, 0, len(c.Attachments))
+	for i, att := range c.Attachments {
+		att := att
+		lbl := ""
+		if i == 0 {
+			lbl = locales.FieldAttachments()
+		}
+		sizeTxt := attachmentSizeLabel(att)
+		row := detailRow{
+			label:       lbl,
+			moreSubject: att.FileName,
+			value: func(a *app) {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7)).Children(func() {
+					ui.Icon(paperclipSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(att.FileName).Style(fieldValueSm)
+				})
+			},
+			primary: &rowAction{
+				cue:   locales.DetailDownloadCue(),
+				label: locales.DetailDownloadAttachment(att.FileName),
+				do:    func() { a.downloadAttachment(c, att) },
+			},
+			more: []rowMenuAction{
+				staticMenuAction(locales.DetailDownloadAttachment(att.FileName), func() {
+					a.downloadAttachment(c, att)
+				}),
+				{
+					label:  func() string { return locales.DetailDeleteAttachment() },
+					do:     func() { a.confirmDeleteAttachment(c, att) },
+					danger: true,
+				},
+			},
+		}
+		if sizeTxt != "" {
+			row.adorn = func(a *app) {
+				ui.Text(sizeTxt).Style(s.FontSize(11.5), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
 			}
 		}
 		rows = append(rows, row)
