@@ -1,12 +1,33 @@
 # vanguard
 
-A password manager of native UI, built with [MyGo](https://mygo.run).
+A desktop client for [Vaultwarden](https://github.com/dani-garcia/vaultwarden) and Bitwarden, with a 1Password-style quick access panel. Built with [MyGo](https://mygo.run).
 
-![vanguard — the main window](docs/screenshots/vault.png)
+![vanguard, the main window](docs/screenshots/vault.png)
+
+## What it does
+
+vanguard talks to a self-hosted Vaultwarden or Bitwarden server with the
+Bitwarden API and keeps the vault in a three-column window. A separate
+panel opens over whatever you are doing, as 1Password's Quick Access does.
+
+- Summon the panel from any app with `⌘⇧Space` (`Ctrl+Shift+Space` off
+  macOS), search the vault by name or by letters in order, and press `→`
+  to open the chosen item's fields.
+- Press `Enter` on the username, password or one-time code in the panel,
+  and it lands in the input field you were typing in before; the clipboard
+  is restored after. Other fields copy to the clipboard.
+- Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
+  Linux.
+- Changes made on another device arrive through the server's push socket,
+  with a sync status dot in the top bar.
+- Installed copies update themselves from signed GitHub releases.
+- The interface is in English and Simplified Chinese.
 
 ## Contents
 
+- [What it does](#what-it-does)
 - [Screenshots](#screenshots)
+- [Install](#install)
 - [Getting started](#getting-started)
 - [Releasing](#releasing)
 - [Layout](#layout)
@@ -67,6 +88,26 @@ details with its copy shortcuts.
 
 The screenshots are rendered by the tests, so they stay in step with the
 code: see [Getting started](#getting-started).
+
+## Install
+
+macOS and Linux:
+
+```sh
+curl -fsSL https://github.com/ryuyb/vanguard/releases/latest/download/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://github.com/ryuyb/vanguard/releases/latest/download/install.ps1 | iex
+```
+
+Or download an installer from the
+[latest release](https://github.com/ryuyb/vanguard/releases/latest):
+`.dmg` for macOS (Apple Silicon and Intel), the setup `.exe` for Windows,
+and `.deb` or `.rpm` for Linux. The install scripts put the app in your
+user's application folder, with a desktop entry on Linux.
 
 ## Getting started
 
@@ -328,8 +369,8 @@ does: a header with the back button, the type's icon tile, the name and its
 type and folder, then one card of the item's fields in the main window's
 order, and a footer. ↑ ↓ choose a field, tinted with the accent and scrolled into
 view; the page opens on its first field, as the list opens on its first
-row, and Enter copies the chosen one. The fields the copy shortcuts take —
-username, password and one-time code — show their keys at the row's end, and
+row, and Enter copies the chosen one. The fields the copy shortcuts take
+(username, password and one-time code) show their keys at the row's end, and
 the shortcuts work on that page too; the footer names the keys that leave it
 (← or Esc, Back) beside ↑↓ (Choose field) and the copy of the chosen field.
 Secrets reveal with the eye and websites open in the browser, and the
@@ -346,15 +387,15 @@ and the recent items' heading when it shows); the sizer keeps the top edge
 where it is as the height changes.
 
 A jump of several rows animates, stepped by a frame loop: `nextHeight` eases
-out over about 215ms, and stops when it arrives. A change of one row — what
-each key typed makes — lands in one step instead, so the panel keeps up with
+out over about 215ms, and stops when it arrives. A change of one row, what
+each key typed makes, lands in one step instead, so the panel keeps up with
 the typing, and so does every change when the desktop asks for less motion.
 
 That stepping is `sizer` (`internal/launcher/sizer.go`), which knows nothing of launchers: it
 takes the height its content asks for and moves the window to it. A launcher
 says `size.Want(height(rows, cols))` and is done.
 
-It is a panel — a nonactivating `NSPanel` — so it floats over every app and
+It is a panel (a nonactivating `NSPanel`), so it floats over every app and
 takes the keyboard without stealing the active app's menu bar. It hides
 rather than closes on Esc, ⌘W or a click elsewhere, so summoning it again is
 instant.
