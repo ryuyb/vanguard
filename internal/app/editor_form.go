@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"vanguard/internal/theme"
 
@@ -56,11 +57,11 @@ var fieldKinds = []string{"text", "hidden", "boolean"}
 func fieldKindLabel(kind string) string {
 	switch kind {
 	case "hidden":
-		return "Hidden"
+		return locales.EditorFieldKindHidden()
 	case "boolean":
-		return "Boolean"
+		return locales.EditorFieldKindBoolean()
 	}
-	return "Text"
+	return locales.EditorFieldKindText()
 }
 
 // newEditField makes a form row from a stored field.
@@ -248,7 +249,7 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 	saveIt := func() {
 		n := strings.TrimSpace(d.name.Peek())
 		if n == "" {
-			nameErr.Set("Give the item a name.")
+			nameErr.Set(locales.EditorNameRequired())
 			return
 		}
 		save(d, n)
@@ -268,12 +269,12 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 			ui.Text(title).Style(dlgTitle)
 			ui.Text(func() string {
 				if isNew {
-					return "Add a new " + strings.ToLower(d.kind.Get().Noun()) + " to your vault."
+					return locales.EditorAddNewType(lowerNounLabel(d.kind.Get()))
 				}
-				return "Update fields stored in your encrypted vault."
+				return locales.EditorUpdateNote()
 			}).Style(dlgSub)
 		})
-		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label("Close").Tooltip("Close").Focusable().
+		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label(locales.CommonClose()).Tooltip(locales.CommonClose()).Focusable().
 			OnClick(closeDlg).Children(func() {
 			ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
 		})
@@ -302,37 +303,37 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 				switch d.kind.Get() {
 				case vault.TypeLogin:
 					ui.Column().Style(dlgSection).Children(func() {
-						ui.Text("CREDENTIALS").Style(dlgSectionHead)
+						ui.Text(locales.EditorSectionCredentials()).Style(dlgSectionHead)
 						a.loginFields(d)
 					})
 				case vault.TypeCard:
 					ui.Column().Style(dlgSection).Children(func() {
-						ui.Text("CARD DETAILS").Style(dlgSectionHead)
+						ui.Text(locales.EditorSectionCardDetails()).Style(dlgSectionHead)
 						a.cardFields(d)
 					})
 				case vault.TypeIdentity:
 					ui.Column().Style(dlgSection).Children(func() {
-						ui.Text("IDENTITY DETAILS").Style(dlgSectionHead)
+						ui.Text(locales.EditorSectionIdentityDetails()).Style(dlgSectionHead)
 						a.identityFields(d)
 					})
 				case vault.TypeSSHKey:
 					ui.Column().Style(dlgSection).Children(func() {
-						ui.Text("SSH KEY PAIR").Style(dlgSectionHead)
+						ui.Text(locales.EditorSectionSSHKeyPair()).Style(dlgSectionHead)
 						a.sshFields(d)
 					})
 				case vault.TypeNote:
 					ui.Column().Style(dlgSection).Children(func() {
-						ui.Text("SECURE NOTE").Style(dlgSectionHead)
-						a.notesArea(d, "Notes", "Write your note…")
+						ui.Text(locales.EditorSectionSecureNote()).Style(dlgSectionHead)
+						a.notesArea(d, locales.FieldNotes(), locales.EditorNotesPlaceholder())
 					})
 				}
 			})
 
 			// Notes & Custom fields card.
 			ui.Column().Style(dlgSection).Children(func() {
-				ui.Text("ADDITIONAL DETAILS").Style(dlgSectionHead)
+				ui.Text(locales.EditorSectionAdditional()).Style(dlgSectionHead)
 				ui.Show(func() bool { return d.kind.Get() != vault.TypeNote }, func() {
-					a.notesArea(d, "Notes", "Optional notes")
+					a.notesArea(d, locales.FieldNotes(), locales.EditorOptionalNotes())
 				})
 				a.customFields(d.fields)
 			})
@@ -344,31 +345,31 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 	ui.Row().Style(dlgFoot).Children(func() {
 		ui.Row().Style(dlgFootNote).Children(func() {
 			ui.Icon(shieldSVG).Style(s.Width(13), s.Height(13), s.TextColor(cSuccess), s.NoShrink(true))
-			ui.Text("End-to-end encrypted")
+			ui.Text(locales.EditorEncrypted())
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-			ui.Button("Cancel").Style(dlgCancel).OnClick(closeDlg)
-			ui.PrimaryButton("Save").Style(dlgSave).OnClick(saveIt)
+			ui.Button(locales.CommonCancel()).Style(dlgCancel).OnClick(closeDlg)
+			ui.PrimaryButton(locales.CommonSave()).Style(dlgSave).OnClick(saveIt)
 		})
 	})
 }
 
 // nameField is the name input of the item form, with its error under it.
 func (a *app) nameField(name, err *ui.Signal[string]) {
-	ui.Field("Name", func() {
-		ui.TextInput(name).Placeholder("e.g. GitHub").Style(dlgInput).AutoFocus()
+	ui.Field(locales.FieldName(), func() {
+		ui.TextInput(name).Placeholder(locales.EditorNamePlaceholder()).Style(dlgInput).AutoFocus()
 	}).Error(func() string {
 		if err.Get() == "" {
 			return ""
 		}
-		return "Give the item a name."
+		return locales.EditorNameRequired()
 	})
 }
 
 // folderField is the folder picker of the item form: None, or one of the
 // vault's folders.
 func (a *app) folderField(selected *ui.Signal[string]) {
-	ui.Field("Folder", func() {
+	ui.Field(locales.EditorFolderLabel(), func() {
 		options := func() []string {
 			v := a.vault.Get()
 			ids := make([]string, 0, len(v.Folders)+1)
@@ -384,13 +385,13 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 		}
 		ui.SelectNamed(selected, options, func(id string) string {
 			if id == "" {
-				return "No folder"
+				return locales.EditorNoFolder()
 			}
 			if name := a.vault.Get().FolderName(id); name != "" {
 				return name
 			}
-			return "No folder"
-		}).Label("Folder").Style(dlgSelect)
+			return locales.EditorNoFolder()
+		}).Label(locales.EditorFolderLabel()).Style(dlgSelect)
 	})
 }
 
@@ -404,13 +405,13 @@ func (a *app) typePicker(kind *ui.Signal[vault.CipherType]) {
 					return typePickOn
 				}
 				return typePick
-			})).Role(ui.RoleButton).Label(t.Noun()).Focusable().
+			})).Role(ui.RoleButton).Label(typeNounLabel(t)).Focusable().
 				OnClick(func() { kind.Set(t) }).Children(func() {
 				ui.Show(func() bool { return kind.Get() == t }, func() {
 					ui.Box().Style(typePickPill)
 				})
 				ui.Icon(theme.TypeIcon(t)).Style(s.Width(14), s.Height(14), s.TextColor(theme.TypeColor(t)))
-				ui.Text(t.Label()).Style(s.SingleLine(true))
+				ui.Text(typeGroupLabel(t)).Style(s.SingleLine(true))
 			})
 		}
 	})
@@ -439,8 +440,8 @@ func (a *app) notesArea(d *draft, label, placeholder string) {
 func (a *app) customFields(fields *ui.Signal[[]*editField]) {
 	ui.Column().Style(dlgField).Children(func() {
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-			ui.Text("Custom fields").Style(dlgLabel)
-			ui.Text("Add field").Style(dlgLink).Role(ui.RoleButton).Label("Add field").Focusable().
+			ui.Text(locales.EditorCustomFields()).Style(dlgLabel)
+			ui.Text(locales.EditorAddField()).Style(dlgLink).Role(ui.RoleButton).Label(locales.EditorAddField()).Focusable().
 				OnClick(func() {
 					fields.Update(func(rows []*editField) []*editField {
 						return append(slices.Clone(rows), newEditField(vault.Field{}))
@@ -448,7 +449,7 @@ func (a *app) customFields(fields *ui.Signal[[]*editField]) {
 				})
 		})
 		ui.Show(func() bool { return len(fields.Get()) == 0 }, func() {
-			ui.Text("No custom fields yet.").Style(dlgHint)
+			ui.Text(locales.EditorNoCustomFields()).Style(dlgHint)
 		})
 		ui.Column().Style(dlgFieldRows).Children(func() {
 			ui.For(fields, func(ef *editField) *editField { return ef }, func(ef *editField) {
@@ -463,7 +464,7 @@ func (a *app) customFields(fields *ui.Signal[[]*editField]) {
 // the form.
 func (a *app) customFieldRow(fields *ui.Signal[[]*editField], ef *editField) {
 	ui.Row().Style(dlgFieldRow).Children(func() {
-		ui.TextInput(ef.name).Placeholder("Name").Label("Field name").Style(dlgInput, s.Grow(1), s.Basis(0))
+		ui.TextInput(ef.name).Placeholder(locales.EditorFieldName()).Label(locales.EditorFieldName()).Style(dlgInput, s.Grow(1), s.Basis(0))
 		ui.Show(func() bool { return ef.kind.Get() == "boolean" }, func() {
 			ui.Box().Style(s.Width(44), s.Height(30), s.NoShrink(true), s.Align(s.Center)).
 				Children(func() { ui.Switch(ef.flag, "") })
@@ -471,12 +472,12 @@ func (a *app) customFieldRow(fields *ui.Signal[[]*editField], ef *editField) {
 		ui.Show(func() bool { return ef.kind.Get() != "boolean" }, func() {
 			ui.TextInput(ef.value).
 				Password(func() bool { return ef.kind.Get() == "hidden" }).
-				Placeholder("Value").Label("Field value").
+				Placeholder(locales.EditorFieldValuePlaceholder()).Label(locales.EditorFieldValue()).
 				Style(dlgInput, s.Grow(1), s.Basis(0))
 		})
-		ui.SelectNamed(ef.kind, fieldKinds, fieldKindLabel).Label("Field kind").
+		ui.SelectNamed(ef.kind, fieldKinds, fieldKindLabel).Label(locales.EditorFieldKind()).
 			Style(s.Width(98), s.NoShrink(true), s.Height(30), s.FontSize(12))
-		ui.Box().Style(dlgRowRemove).Role(ui.RoleButton).Label("Remove field").Focusable().
+		ui.Box().Style(dlgRowRemove).Role(ui.RoleButton).Label(locales.EditorRemoveField()).Focusable().
 			OnClick(func() {
 				fields.Update(func(rows []*editField) []*editField {
 					out := make([]*editField, 0, len(rows))
@@ -498,13 +499,13 @@ func (a *app) customFieldRow(fields *ui.Signal[[]*editField], ef *editField) {
 // it, so a click on the words works too.
 func (a *app) repromptField(on *ui.Signal[bool]) {
 	ui.Row().Style(dlgReprompt).
-		Role(ui.RoleSwitch).Label("Ask for the master password again").Focusable().
+		Role(ui.RoleSwitch).Label(locales.EditorReprompt()).Focusable().
 		OnClick(func() { on.Set(!on.Peek()) }).
 		Children(func() {
 			ui.Switch(on, "")
 			ui.Column().Style(s.Gap(1)).Children(func() {
-				ui.Text("Ask for the master password again").Style(dlgLabel, s.TextColor(cTextPrimary))
-				ui.Text("Before this item’s secrets show.").Style(dlgHint)
+				ui.Text(locales.EditorReprompt()).Style(dlgLabel, s.TextColor(cTextPrimary))
+				ui.Text(locales.EditorRepromptHint()).Style(dlgHint)
 			})
 		})
 }
@@ -532,10 +533,10 @@ func (a *app) monoTextField(label string, value *ui.Signal[string], placeholder 
 func (a *app) editorPasswordField(pw *ui.Signal[string]) {
 	show := ui.NewSignal(false)
 	ui.Column().Style(s.Gap(6)).Children(func() {
-		ui.Field("Password", func() {
+		ui.Field(locales.FieldPassword(), func() {
 			ui.Box().Style(s.Width(s.Fill)).Children(func() {
 				ui.TextInput(pw).
-					Placeholder("Enter or generate a password").
+					Placeholder(locales.EditorPasswordPlaceholder()).
 					Password(func() bool { return !show.Get() }).
 					Style(dlgInputMono, s.PaddingRight(104))
 				ui.Row().Style(
@@ -544,14 +545,14 @@ func (a *app) editorPasswordField(pw *ui.Signal[string]) {
 				).Children(func() {
 					ui.Row().Style(dlgGenBtn).
 						Role(ui.RoleButton).
-						Label("Generate password").
-						Tooltip("Generate a strong password").
+						Label(locales.EditorGeneratePassword()).
+						Tooltip(locales.EditorGenerateTooltip()).
 						Focusable().
 						OnClick(func() {
 							pw.Set(generateStrongPassword(20))
 							show.Set(true)
 						}).Children(func() {
-						ui.Text("Generate")
+						ui.Text(locales.EditorGenerate())
 					})
 					ui.Box().Style(
 						s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
@@ -619,28 +620,28 @@ func generateStrongPassword(n int) string {
 // loginFields are a login's editable fields: username, password (with generator
 // and strength meter), one-time code secret, and websites one per line.
 func (a *app) loginFields(d *draft) {
-	a.textField("Username", d.username, "you@example.com", false)
+	a.textField(locales.FieldUsername(), d.username, locales.EditorEmailPlaceholder(), false)
 	a.editorPasswordField(d.password)
-	a.monoTextField("One-time code secret", d.totp, "Base32 secret, e.g. JBSWY3DPEHPK3PXP")
+	a.monoTextField(locales.EditorOneTimeCodeLabel(), d.totp, locales.EditorOneTimeCodePlaceholder())
 	ui.Column().Style(s.Gap(4)).Children(func() {
-		ui.Field("Websites", func() {
-			ui.TextArea(d.websites).Placeholder("https://example.com").Label("Websites").Style(dlgAreaMono)
+		ui.Field(locales.FieldWebsites(), func() {
+			ui.TextArea(d.websites).Placeholder(locales.EditorWebsitesPlaceholder()).Label(locales.FieldWebsites()).Style(dlgAreaMono)
 		})
-		ui.Text("One URL per line.").Style(dlgHint)
+		ui.Text(locales.EditorOneURLPerLine()).Style(dlgHint)
 	})
 }
 
 // cardFields are a card's editable fields.
 func (a *app) cardFields(d *draft) {
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Cardholder name", d.cardholder, "Name on card")
-		a.smallField("Brand", d.brand, "Visa")
+		a.smallField(locales.EditorCardholderName(), d.cardholder, locales.EditorCardholderPlaceholder())
+		a.smallField(locales.EditorBrand(), d.brand, "Visa")
 	})
-	a.monoTextField("Number", d.number, "•••• •••• •••• ••••")
+	a.monoTextField(locales.EditorCardNumber(), d.number, "•••• •••• •••• ••••")
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Exp. month", d.expMonth, "09")
-		a.smallField("Exp. year", d.expYear, "2028")
-		a.smallField("Security code", d.code, "123")
+		a.smallField(locales.EditorExpMonth(), d.expMonth, "09")
+		a.smallField(locales.EditorExpYear(), d.expYear, "2028")
+		a.smallField(locales.EditorSecurityCode(), d.code, "123")
 	})
 }
 
@@ -648,31 +649,31 @@ func (a *app) cardFields(d *draft) {
 // contact details, and the papers.
 func (a *app) identityFields(d *draft) {
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Title", d.title, "Mr.")
-		a.smallField("First name", d.first, "First")
-		a.smallField("Middle name", d.middle, "")
-		a.smallField("Last name", d.last, "Last")
+		a.smallField(locales.EditorTitle(), d.title, locales.EditorIdentityTitlePlaceholder())
+		a.smallField(locales.EditorFirstName(), d.first, locales.EditorFirstNamePlaceholder())
+		a.smallField(locales.EditorMiddleName(), d.middle, "")
+		a.smallField(locales.EditorLastName(), d.last, locales.EditorLastNamePlaceholder())
 	})
-	a.textField("Company", d.company, "Company", false)
+	a.textField(locales.FieldCompany(), d.company, locales.EditorCompanyPlaceholder(), false)
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Email", d.email, "you@example.com")
-		a.smallField("Phone", d.phone, "+1 555 0100")
+		a.smallField(locales.FieldEmail(), d.email, locales.EditorEmailPlaceholder())
+		a.smallField(locales.FieldPhone(), d.phone, locales.EditorPhonePlaceholder())
 	})
-	a.textField("Username", d.userName, "Username", false)
-	a.textField("Address", d.address1, "Street address", false)
-	a.textField("Address 2", d.address2, "Apt, suite", false)
+	a.textField(locales.FieldUsername(), d.userName, locales.EditorUsernamePlaceholder(), false)
+	a.textField(locales.EditorAddress(), d.address1, locales.EditorStreetPlaceholder(), false)
+	a.textField(locales.EditorAddress2(), d.address2, locales.EditorAddress2Placeholder(), false)
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("City", d.city, "City")
-		a.smallField("State", d.state, "State")
+		a.smallField(locales.EditorCity(), d.city, locales.EditorCityPlaceholder())
+		a.smallField(locales.EditorState(), d.state, locales.EditorStatePlaceholder())
 	})
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Postal code", d.postal, "00000")
-		a.smallField("Country", d.country, "Country")
+		a.smallField(locales.EditorPostalCode(), d.postal, locales.EditorPostalCodePlaceholder())
+		a.smallField(locales.EditorCountry(), d.country, locales.EditorCountryPlaceholder())
 	})
-	a.textField("SSN", d.ssn, "000-00-0000", false)
+	a.textField(locales.FieldSSN(), d.ssn, "000-00-0000", false)
 	ui.Row().Style(dlgRow).Children(func() {
-		a.smallField("Passport number", d.passport, "Passport number")
-		a.smallField("License number", d.lic, "License number")
+		a.smallField(locales.FieldPassportNumber(), d.passport, locales.EditorPassportPlaceholder())
+		a.smallField(locales.FieldLicenseNumber(), d.lic, locales.EditorLicensePlaceholder())
 	})
 }
 
@@ -680,14 +681,14 @@ func (a *app) identityFields(d *draft) {
 // key, and the fingerprint.
 func (a *app) sshFields(d *draft) {
 	ui.Column().Style(dlgField).Children(func() {
-		ui.Text("Private key").Style(dlgLabel)
-		ui.TextArea(d.priv).Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").Label("Private key").Style(dlgAreaMono)
+		ui.Text(locales.EditorPrivateKey()).Style(dlgLabel)
+		ui.TextArea(d.priv).Placeholder("-----BEGIN OPENSSH PRIVATE KEY-----").Label(locales.EditorPrivateKey()).Style(dlgAreaMono)
 	})
 	ui.Column().Style(dlgField).Children(func() {
-		ui.Text("Public key").Style(dlgLabel)
-		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label("Public key").Style(dlgAreaMono)
+		ui.Text(locales.EditorPublicKey()).Style(dlgLabel)
+		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label(locales.EditorPublicKey()).Style(dlgAreaMono)
 	})
-	a.monoTextField("Fingerprint", d.fp, "SHA256:…")
+	a.monoTextField(locales.FieldFingerprint(), d.fp, "SHA256:…")
 }
 
 // joinURIs writes a login's websites as one per line, as the form edits

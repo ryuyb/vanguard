@@ -4,6 +4,7 @@ import (
 	"log"
 	"vanguard/internal/launcher"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -31,7 +32,7 @@ func (a *app) openPreferencesWindow() {
 	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
 	if a.prefsWin == nil {
 		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
-			Title:           "Preferences",
+			Title:           locales.WindowPreferences(),
 			Width:           720,
 			Height:          520,
 			MinWidth:        640,
@@ -112,7 +113,7 @@ func (a *app) ready() {
 		ID:             "main",
 		Icon:           trayIcon(),
 		IconIsTemplate: true,
-		ToolTip:        "vanguard",
+		ToolTip:        locales.AppName(),
 	})
 	if err != nil {
 		log.Fatal("tray: ", err)
@@ -121,7 +122,7 @@ func (a *app) ready() {
 
 	startHidden := a.prefs.StartMinimized && mygo.App.WasOpenedAtLogin()
 	a.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:     "vanguard",
+		Title:     locales.AppName(),
 		Width:     1080,
 		Height:    680,
 		MinWidth:  820,
@@ -160,7 +161,29 @@ func (a *app) ready() {
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)
+	// The window's title and the tray's tooltip are set once, so they follow
+	// the language as it changes; the tray's menu is made again each time it
+	// opens, so it says the language on its own.
+	mygo.App.OnLocaleChanged(func(string) {
+		a.setWindowTitles()
+		a.syncPrefsSignals()
+	})
 	a.setUpQuit(tray)
+}
+
+// setWindowTitles puts the titles of the windows and the tray's tooltip in
+// the language the app shows: they are set once, so a change of language
+// has to set them again.
+func (a *app) setWindowTitles() {
+	if a.win != nil {
+		a.win.SetTitle(locales.AppName())
+	}
+	if a.prefsWin != nil {
+		a.prefsWin.SetTitle(locales.WindowPreferences())
+	}
+	if a.tray != nil {
+		a.tray.SetToolTip(locales.AppName())
+	}
 }
 
 // canSearchVault reports whether the quick-access panel may search the
@@ -196,9 +219,9 @@ func (a *app) setUpMenu(tray *mygo.Tray) {
 			acc = a.prefs.QuickAccessShortcut
 		}
 		menu := mygo.NewMenu([]*mygo.MenuItem{
-			{Label: "Open vanguard", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
-			{Label: "Quick Access…", Accelerator: acc, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
-			{Label: "Preferences…", Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.preferences() }},
+			{Label: locales.TrayOpenApp(locales.AppName()), Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+			{Label: locales.MenuQuickAccessEllipsis(), Accelerator: acc, Click: func(*mygo.MenuItem, *mygo.Window) { a.quick.Show() }},
+			{Label: locales.WindowPreferencesEllipsis(), Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { a.preferences() }},
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		})

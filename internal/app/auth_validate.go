@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 )
@@ -47,7 +48,7 @@ func displayName(email string) string {
 		parts[i] = string(unicode.ToUpper(r)) + p[n:]
 	}
 	if len(parts) == 0 {
-		return "You"
+		return locales.AuthYou()
 	}
 	return strings.Join(parts, " ")
 }
@@ -118,15 +119,15 @@ func passwordScore(pw string) int {
 func passwordScoreLabel(score int) string {
 	switch score {
 	case 0:
-		return "Weak"
+		return locales.AuthStrengthWeak()
 	case 1:
-		return "Fair"
+		return locales.AuthStrengthFair()
 	case 2:
-		return "Good"
+		return locales.AuthStrengthGood()
 	case 3:
-		return "Strong"
+		return locales.AuthStrengthStrong()
 	case 4:
-		return "Fantastic"
+		return locales.AuthStrengthFantastic()
 	}
 	return ""
 }

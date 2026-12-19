@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"vanguard/internal/launcher"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -57,33 +59,36 @@ func normalizePreferences(p Preferences) Preferences {
 	return p
 }
 
-// Label/value tables for the Preferences dropdowns.
+// Label/value tables for the Preferences dropdowns. The labels are the
+// messages the pickers show, so they follow the language the app shows: a
+// picker's choice is its label, and what the label stands for is read back
+// from the same table.
 type intOption struct {
-	label string
+	label func() string
 	value int
 }
 
 var autoLockOptions = []intOption{
-	{"1 minute", 1},
-	{"5 minutes", 5},
-	{"15 minutes", 15},
-	{"30 minutes", 30},
-	{"1 hour", 60},
-	{"Never", 0},
+	{locales.PrefsOption1Minute, 1},
+	{locales.PrefsOption5Minutes, 5},
+	{locales.PrefsOption15Minutes, 15},
+	{locales.PrefsOption30Minutes, 30},
+	{locales.PrefsOption1Hour, 60},
+	{locales.PrefsOptionNever, 0},
 }
 
 var clipboardClearOptions = []intOption{
-	{"Never", 0},
-	{"15 seconds", 15},
-	{"30 seconds", 30},
-	{"1 minute", 60},
-	{"2 minutes", 120},
+	{locales.PrefsOptionNever, 0},
+	{locales.PrefsOption15Seconds, 15},
+	{locales.PrefsOption30Seconds, 30},
+	{locales.PrefsOption1Minute, 60},
+	{locales.PrefsOption2Minutes, 120},
 }
 
 func optionLabels(opts []intOption) []string {
 	out := make([]string, len(opts))
 	for i, o := range opts {
-		out[i] = o.label
+		out[i] = o.label()
 	}
 	return out
 }
@@ -91,19 +96,50 @@ func optionLabels(opts []intOption) []string {
 func labelForInt(opts []intOption, val int) string {
 	for _, o := range opts {
 		if o.value == val {
-			return o.label
+			return o.label()
 		}
 	}
-	return opts[0].label
+	return opts[0].label()
 }
 
 func intForLabel(opts []intOption, label string) (int, bool) {
 	for _, o := range opts {
-		if o.label == label {
+		if o.label() == label {
 			return o.value, true
 		}
 	}
 	return 0, false
+}
+
+// languageOption is one choice of the Language setting: the tag passed to
+// mygo.App.SetLocale and the name the control shows, as a language names
+// itself.
+type languageOption struct {
+	tag   string
+	label string
+}
+
+// languageOptions are the Language setting's choices: the system's
+// language, then each language the app's catalogs are written in. The tags
+// are the languages of the catalog the generated accessors registered with
+// package i18n.
+func languageOptions() []languageOption {
+	out := []languageOption{{"", locales.PrefsLanguageSystem()}}
+	for _, tag := range locales.Catalog.Languages() {
+		name := i18n.Autonym(tag)
+		if name == "" {
+			name = tag
+		}
+		out = append(out, languageOption{tag, name})
+	}
+	return out
+}
+
+// setLocalePreference makes the app show the language of tag, "" to follow
+// the user's languages again, and keeps it for the next launches.
+func (a *app) setLocalePreference(tag string) {
+	a.prefLocale.Set(tag)
+	mygo.App.SetLocale(tag)
 }
 
 // syncPrefsSignals mirrors a.prefs into the reactive signals that the
@@ -120,6 +156,7 @@ func (a *app) syncPrefsSignals() {
 	a.prefClipClear.Set(labelForInt(clipboardClearOptions, a.prefs.ClipboardClearSecs))
 	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)
 	a.prefQuickShortcut.Set(a.prefs.QuickAccessShortcut)
+	a.prefLocale.Set(shownChosenLocale())
 }
 
 func (a *app) applyThemePreference() {
@@ -369,14 +406,14 @@ func recordKeyEvent(e ui.KeyEvent) (acc string, hint string, ok bool) {
 	}
 	keyName, isFunc, valid := acceleratorKeyName(e.Key)
 	if !valid {
-		return "", "That key cannot be used in a global shortcut.", false
+		return "", locales.PrefsShortcutErrKey(), false
 	}
 	hasPrimary := e.Mods&(ui.Super|ui.Ctrl|ui.Alt) != 0
 	if !isFunc && !hasPrimary {
 		if runtime.GOOS == "darwin" {
-			return "", "Include ⌘, ⌃, or ⌥ in the shortcut.", false
+			return "", locales.PrefsShortcutErrModMac(), false
 		}
-		return "", "Include Ctrl, Alt, or Win in the shortcut.", false
+		return "", locales.PrefsShortcutErrMod(), false
 	}
 	var parts []string
 	if runtime.GOOS == "darwin" {
@@ -536,4 +573,15 @@ func acceleratorKeycaps(acc string) []string {
 		}
 	}
 	return out
+}
+
+// shownChosenLocale is the language the app chose, "" while it follows the
+// user's languages. mygo.App.ChosenLocale waits on the main thread, which
+// only an app that runs has: before then, and in the tests, the setting
+// shows the system's language.
+func shownChosenLocale() string {
+	if !mygo.App.IsReady() {
+		return ""
+	}
+	return mygo.App.ChosenLocale()
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -140,7 +141,7 @@ func (a *app) unlock(password string) bool {
 			a.startPush()
 			a.beginSyncQuiet()
 		} else {
-			a.syncStatus.Set("Session expired")
+			a.syncStatus.Set(locales.SyncSessionExpired())
 		}
 		return true
 	}
@@ -301,7 +302,7 @@ func authLogo() {
 }
 
 func (a *app) authServerField(server, serverErr *ui.Signal[string]) {
-	f := ui.Field("Server address", func() {
+	f := ui.Field(locales.AuthServerLabel(), func() {
 		ui.TextInput(server).
 			Placeholder(defaultServer).
 			OnChange(func() { serverErr.Set("") }).
@@ -314,9 +315,9 @@ func (a *app) authServerField(server, serverErr *ui.Signal[string]) {
 // does.
 func eyeLabel(show *ui.Signal[bool]) string {
 	if show.Get() {
-		return "Hide password"
+		return locales.AuthHidePassword()
 	}
-	return "Show password"
+	return locales.AuthShowPassword()
 }
 
 // authField is a labelled single-line field of an auth form: the label,
@@ -403,7 +404,7 @@ func (a *app) strengthMeter(pw *ui.Signal[string]) {
 				}
 			})
 			ui.Text(func() string {
-				return "Strength: " + passwordScoreLabel(score())
+				return locales.AuthStrength(passwordScoreLabel(score()))
 			}).Style(s.Dynamic(func() s.Attr {
 				return s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(passwordScoreColor(score())), uiColorFast)
 			}))
@@ -430,26 +431,26 @@ func (a *app) loginView() {
 		ok := true
 		switch {
 		case e == "":
-			emailErr.Set("Enter your email address.")
+			emailErr.Set(locales.AuthErrEmailRequired())
 			ok = false
 		case !validEmail(e):
-			emailErr.Set("Enter a valid email address.")
+			emailErr.Set(locales.AuthErrEmailInvalid())
 			ok = false
 		default:
 			emailErr.Set("")
 		}
 		if pw == "" {
-			pwErr.Set("Enter your master password.")
+			pwErr.Set(locales.AuthErrPasswordRequired())
 			ok = false
 		} else {
 			pwErr.Set("")
 		}
 		switch {
 		case strings.TrimSpace(server.Peek()) == "":
-			serverErr.Set("Enter your server address.")
+			serverErr.Set(locales.AuthErrServerRequired())
 			ok = false
 		case !srvOK:
-			serverErr.Set("Enter a server address like https://vault.example.com.")
+			serverErr.Set(locales.AuthErrServerInvalid())
 			ok = false
 		default:
 			serverErr.Set("")
@@ -474,29 +475,29 @@ func (a *app) loginView() {
 	a.authShell(356, func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(12)).Children(func() {
 			authLogo()
-			ui.Text("Log in to vanguard").Style(authTitle)
+			ui.Text(locales.AuthLoginTitle(locales.AppName())).Style(authTitle)
 		})
 		ui.Column().Style(authForm).Children(func() {
 			var pwEl ui.Element
 			a.authServerField(server, serverErr)
-			a.authField("Email address", email, "you@example.com", emailErr, true, func() { pwEl.Focus() })
-			pwEl = a.passwordField("Master password", password, "Master password", pwErr, show, false, submit)
-			ui.Checkbox(remember, "Remember my email").Style(s.FontSize(12.5))
+			a.authField(locales.AuthEmailLabel(), email, "you@example.com", emailErr, true, func() { pwEl.Focus() })
+			pwEl = a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, show, false, submit)
+			ui.Checkbox(remember, locales.AuthRememberEmail()).Style(s.FontSize(12.5))
 		})
 		a.authErrorLine()
 		ui.PrimaryButton(func() string {
 			if a.loggingIn.Get() {
-				return "Logging in…"
+				return locales.AuthLoggingIn()
 			}
-			return "Log in"
+			return locales.AuthLoginButton()
 		}).Style(authSubmit).OnClick(func() {
 			if !a.loggingIn.Peek() {
 				submit()
 			}
 		})
 		ui.Row().Style(authAlt).Children(func() {
-			ui.Text("New to vanguard?").Style(authMuted)
-			ui.Link("Create an account", "").OnClick(func() { a.screen.Set(screenRegister) }).
+			ui.Text(locales.AuthNewToApp(locales.AppName())).Style(authMuted)
+			ui.Link(locales.AuthCreateAccountLink(), "").OnClick(func() { a.screen.Set(screenRegister) }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
@@ -528,47 +529,47 @@ func (a *app) registerView() {
 		srv, srvOK := normalizeServer(server.Peek())
 		ok := true
 		if n == "" {
-			nameErr.Set("Enter your name.")
+			nameErr.Set(locales.AuthErrNameRequired())
 			ok = false
 		} else {
 			nameErr.Set("")
 		}
 		switch {
 		case e == "":
-			emailErr.Set("Enter your email address.")
+			emailErr.Set(locales.AuthErrEmailRequired())
 			ok = false
 		case !validEmail(e):
-			emailErr.Set("Enter a valid email address.")
+			emailErr.Set(locales.AuthErrEmailInvalid())
 			ok = false
 		default:
 			emailErr.Set("")
 		}
 		switch {
 		case pw == "":
-			pwErr.Set("Choose a master password.")
+			pwErr.Set(locales.AuthErrPasswordChoose())
 			ok = false
 		case utf8.RuneCountInString(pw) < 8:
-			pwErr.Set("Use at least 8 characters.")
+			pwErr.Set(locales.AuthErrPasswordShort())
 			ok = false
 		default:
 			pwErr.Set("")
 		}
 		switch {
 		case cf == "":
-			confirmErr.Set("Confirm your master password.")
+			confirmErr.Set(locales.AuthErrConfirmRequired())
 			ok = false
 		case cf != pw:
-			confirmErr.Set("Passwords do not match.")
+			confirmErr.Set(locales.AuthErrPasswordMismatch())
 			ok = false
 		default:
 			confirmErr.Set("")
 		}
 		switch {
 		case strings.TrimSpace(server.Peek()) == "":
-			serverErr.Set("Enter your server address.")
+			serverErr.Set(locales.AuthErrServerRequired())
 			ok = false
 		case !srvOK:
-			serverErr.Set("Enter a server address like https://vault.example.com.")
+			serverErr.Set(locales.AuthErrServerInvalid())
 			ok = false
 		default:
 			serverErr.Set("")
@@ -589,43 +590,43 @@ func (a *app) registerView() {
 	a.authShell(400, func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(12)).Children(func() {
 			authLogo()
-			ui.Text("Create your account").Style(authTitle)
+			ui.Text(locales.AuthRegisterTitle()).Style(authTitle)
 		})
 		ui.Column().Style(authForm).Children(func() {
 			a.authServerField(server, serverErr)
 			ui.Row().Style(dlgRow).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-					a.authField("Name", name, "Your name", nameErr, true, nil)
+					a.authField(locales.AuthNameLabel(), name, locales.AuthNamePlaceholder(), nameErr, true, nil)
 				})
 				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-					a.authField("Email address", email, "you@example.com", emailErr, false, nil)
+					a.authField(locales.AuthEmailLabel(), email, "you@example.com", emailErr, false, nil)
 				})
 			})
 			ui.Row().Style(dlgRow).Children(func() {
 				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-					a.passwordField("Master password", password, "Master password", pwErr, showPw, false, nil)
+					a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, showPw, false, nil)
 				})
 				ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-					a.passwordField("Confirm password", confirm, "Confirm password", confirmErr, showConfirm, false, submit)
+					a.passwordField(locales.AuthConfirmPasswordLabel(), confirm, locales.AuthConfirmPasswordLabel(), confirmErr, showConfirm, false, submit)
 				})
 			})
 			a.strengthMeter(password)
-			a.authField("Master password hint (optional)", hint, "A hint that helps you remember", nil, false, nil)
+			a.authField(locales.AuthMasterPasswordHintLabel(), hint, locales.AuthMasterPasswordHintPlaceholder(), nil, false, nil)
 		})
 		a.authErrorLine()
 		ui.PrimaryButton(func() string {
 			if a.loggingIn.Get() {
-				return "Creating account…"
+				return locales.AuthCreatingAccount()
 			}
-			return "Create account"
+			return locales.AuthCreateAccountButton()
 		}).Style(authSubmit).OnClick(func() {
 			if !a.loggingIn.Peek() {
 				submit()
 			}
 		})
 		ui.Row().Style(authAlt).Children(func() {
-			ui.Text("Already have an account?").Style(authMuted)
-			ui.Link("Log in", "").OnClick(func() { a.screen.Set(screenLogin) }).
+			ui.Text(locales.AuthAlreadyHaveAccount()).Style(authMuted)
+			ui.Link(locales.AuthLoginLink(), "").OnClick(func() { a.screen.Set(screenLogin) }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})
@@ -656,12 +657,12 @@ func (a *app) lockedView() {
 		}
 		pw := password.Peek()
 		if pw == "" {
-			pwErr.Set("Enter your master password.")
+			pwErr.Set(locales.AuthErrPasswordRequired())
 			return
 		}
 		if a.session == nil {
 			if !a.unlock(pw) {
-				pwErr.Set("Incorrect master password. Try again.")
+				pwErr.Set(locales.AuthErrWrongPassword())
 				password.Set("")
 				return
 			}
@@ -693,24 +694,24 @@ func (a *app) lockedView() {
 			ui.Box().Style(authAvatar).Children(func() {
 				ui.Text(initial).Style(authAvatarText)
 			})
-			ui.Text("Unlock your vault").Style(authTitle)
+			ui.Text(locales.AuthUnlockTitle()).Style(authTitle)
 			ui.Text(name + " · " + email).Style(authSubtitle)
 			ui.Text(serverHost(a.serverAddr())).Style(authServerPill)
 			if a.account.Hint != "" {
-				ui.Text("Master password hint: " + a.account.Hint).Style(authHintPill)
+				ui.Text(locales.AuthMasterPasswordHint(a.account.Hint)).Style(authHintPill)
 			}
 		})
 		ui.Column().Style(authForm).Children(func() {
-			a.passwordField("Master password", password, "Master password", pwErr, show, true, submit)
+			a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, show, true, submit)
 		})
 		ui.PrimaryButton(func() string {
 			if a.unlocking.Get() {
-				return "Unlocking…"
+				return locales.AuthUnlocking()
 			}
-			return "Unlock"
+			return locales.AuthUnlockButton()
 		}).Style(authSubmit).OnClick(submit)
 		ui.Row().Style(authAlt).Children(func() {
-			ui.Link("Log out", "").OnClick(func() { a.signOut() }).
+			ui.Link(locales.AuthLogOutLink(), "").OnClick(func() { a.signOut() }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})
 	})

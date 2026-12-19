@@ -8,6 +8,9 @@ import (
 	"vanguard/internal/keys"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
+	"vanguard/locales"
+
+	"github.com/egoist/mygo/i18n"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -29,9 +32,9 @@ func (a *app) detailPane() {
 				ui.Box().Style(emptyTile).Children(func() {
 					ui.Icon(theme.AllIcon).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
 				})
-				ui.Text("Choose an item to see its fields").Style(emptyTitle)
+				ui.Text(locales.DetailChooseItem()).Style(emptyTitle)
 				ui.Text(func() string {
-					return "Pick an item from the list, or press " + keys.Keys("CmdOrCtrl+K") + " to search the whole vault."
+					return locales.DetailChooseItemHint(keys.Keys("CmdOrCtrl+K"))
 				}).Style(mutedText)
 			})
 		})
@@ -64,7 +67,7 @@ func (a *app) hero(c vault.Cipher) {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
 			ui.Text(c.Name).Style(heroTitle)
 			ui.Text(func() string {
-				base := vault.Describe(c, a.vault.Get())
+				base := describeCipher(c, a.vault.Get())
 				if host := primaryHost(c); host != "" {
 					return base + " · " + host
 				}
@@ -73,10 +76,10 @@ func (a *app) hero(c vault.Cipher) {
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
 			a.favButton(c)
-			ui.Row().Style(heroButton).Tooltip("Edit item").Label("Edit item").Role(ui.RoleButton).Focusable().
+			ui.Row().Style(heroButton).Tooltip(locales.DetailEditItem()).Label(locales.DetailEditItem()).Role(ui.RoleButton).Focusable().
 				OnClick(func() { a.editCipher(c) }).Children(func() {
 				ui.Icon(editSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextSecondary))
-				ui.Text("Edit")
+				ui.Text(locales.DetailEdit())
 			})
 			a.actionMenu(c)
 		})
@@ -108,17 +111,7 @@ func (a *app) favButton(c vault.Cipher) {
 			return favButtonOn
 		}
 		return favButton
-	})).Tooltip(func() string {
-		if c.Favorite {
-			return "Remove from favorites"
-		}
-		return "Add to favorites"
-	}).Label(func() string {
-		if c.Favorite {
-			return "Remove from favorites"
-		}
-		return "Add to favorites"
-	}).Role(ui.RoleButton).Focusable().OnClick(func() {
+	})).Tooltip(favoriteLabel(c)).Label(favoriteLabel(c)).Role(ui.RoleButton).Focusable().OnClick(func() {
 		a.toggleFavorite(c)
 	}).Children(func() {
 		ui.Icon(func() *ui.SVG {
@@ -134,18 +127,18 @@ func (a *app) favButton(c vault.Cipher) {
 // list's context menu.
 func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 	if c.Deleted() {
-		m.Item("Restore").OnClick(func() { a.TrashCipher(c, false) })
+		m.Item(locales.DetailRestore()).OnClick(func() { a.TrashCipher(c, false) })
 		m.Separator()
-		m.Item("Delete permanently").Danger().OnClick(func() { a.deleteForever(c) })
+		m.Item(locales.DetailDeleteForever()).Danger().OnClick(func() { a.deleteForever(c) })
 		return
 	}
-	m.Item("Edit item").OnClick(func() { a.editCipher(c) })
+	m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
 	m.Separator()
-	m.Item("Move to trash").Danger().OnClick(func() { a.TrashCipher(c, true) })
+	m.Item(locales.DetailMoveToTrash()).Danger().OnClick(func() { a.TrashCipher(c, true) })
 }
 
 func (a *app) actionMenu(c vault.Cipher) {
-	ui.Box().Style(heroIconButton, s.NoShrink(true)).Tooltip("More actions").Label("More actions").
+	ui.Box().Style(heroIconButton, s.NoShrink(true)).Tooltip(locales.DetailMoreActions()).Label(locales.DetailMoreActions()).
 		Role(ui.RoleButton).Focusable().
 		PopoverMenuButton(func(m *ui.Menu) {
 			a.itemMenu(c, m)
@@ -267,8 +260,8 @@ func (a *app) renderDetailRow(row detailRow, rowStyle s.Attr) {
 			}
 			ui.Box().Style(rowMoreBtn).
 				Role(ui.RoleButton).
-				Label("More options for "+subject).
-				Tooltip("More options").
+				Label(locales.DetailMoreOptionsFor(subject)).
+				Tooltip(locales.DetailMoreOptions()).
 				Focusable().
 				PopoverMenuButton(func(m *ui.Menu) {
 					for _, act := range row.more {
@@ -304,20 +297,27 @@ func (a *app) looseFields(c vault.Cipher) {
 func (a *app) meta(c vault.Cipher) {
 	ui.Row().Style(metaBar).Children(func() {
 		ui.Text(func() string {
-			return "Edited " + stamp(c.UpdatedAt) + "  ·  Created " + stamp(c.CreatedAt)
+			return locales.DetailEditedAndCreated(stamp(c.UpdatedAt), stamp(c.CreatedAt))
 		}).Style(metaText)
 		if c.Login != nil && !c.Login.PasswordRevisionDate.IsZero() {
-			ui.Text("Password changed " + stamp(c.Login.PasswordRevisionDate)).Style(metaText)
+			ui.Text(locales.DetailPasswordChanged(stamp(c.Login.PasswordRevisionDate))).Style(metaText)
 		}
 	})
 }
 
-// stamp writes a time as the detail pane shows it.
+// stamp writes a time as the detail pane shows it: the date in the
+// language the app shows, in the user's formats.
 func stamp(t time.Time) string {
 	if t.IsZero() {
 		return "—"
 	}
-	return t.Format("Jan 2, 2006")
+	return i18n.FormatDate(i18n.Locale(), t, i18n.DateOptions{Date: i18n.MediumStyle})
+}
+
+// clock writes a time as a sync status shows it: the hour and the minute,
+// in the language and the clock the user's formats ask for.
+func clock(t time.Time) string {
+	return i18n.FormatDate(i18n.Locale(), t, i18n.DateOptions{Skeleton: "jm"})
 }
 
 // masked is a secret as dots, of the same length. Repeat counts runes, so a

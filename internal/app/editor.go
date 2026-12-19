@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -149,26 +150,26 @@ var (
 // undone. It is called from view, after the three columns.
 func (a *app) dialogs() {
 	ui.DialogFor(a.editing, func(c *vault.Cipher, panel ui.Element) {
-		panel.Label("Edit item").Style(dialogAnim)
+		panel.Label(locales.DetailEditItem()).Style(dialogAnim)
 		a.itemEditor(panel, *c)
 	})
 	ui.Dialog(a.newOpen, func(panel ui.Element) {
-		panel.Label("New item").Style(dialogAnim)
+		panel.Label(locales.EditorNewItem()).Style(dialogAnim)
 		a.newItemEditor(panel)
 	})
 	ui.DialogFor(a.folderDialog, func(req *folderRequest, panel ui.Element) {
 		panel.Style(dialogAnim)
 		if req.ID == "" {
-			panel.Label("New folder")
+			panel.Label(locales.EditorFolderNew())
 		} else {
-			panel.Label("Rename folder")
+			panel.Label(locales.EditorFolderRename())
 		}
 		a.folderEditor(panel, req)
 	})
 	ui.AlertDialog(a.confirmOpen, a.confirmTitle, a.confirmMessage,
-		ui.AlertButton{Label: "Cancel"},
+		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{
-			Label:       "Delete",
+			Label:       locales.CommonDelete(),
 			Destructive: true,
 			OnClick: func() {
 				if a.confirmDo != nil {
@@ -335,7 +336,7 @@ func (a *app) ask(title, message string, do func()) {
 
 // deleteForever asks to remove a cipher from the vault for good.
 func (a *app) deleteForever(c vault.Cipher) {
-	a.ask("Delete “"+c.Name+"”?", "This removes the item from the vault for good. You can’t undo this.", func() {
+	a.ask(locales.EditorDeleteItemTitle(c.Name), locales.EditorDeleteItemMessage(), func() {
 		if a.session != nil {
 			if !a.ensureSessionReady() {
 				return
@@ -357,7 +358,7 @@ func (a *app) deleteForever(c vault.Cipher) {
 // Deleting a folder deletes the folders under it too, so a choice inside
 // one of them is cleared as well.
 func (a *app) removeFolder(f vault.Folder) {
-	a.ask("Delete folder “"+f.Name+"”?", "Its items stay in the vault, without a folder.", func() {
+	a.ask(locales.EditorDeleteFolderTitle(f.Name), locales.EditorDeleteFolderMessage(), func() {
 		drop := a.vault.Peek().FolderSet(f.ID)
 		if a.session != nil {
 			if !a.ensureSessionReady() {
@@ -460,7 +461,7 @@ func (a *app) showNew(c vault.Cipher) {
 // folder, and the fields of the chosen type.
 func (a *app) newItemEditor(panel ui.Element) {
 	d := newDraft(vault.Cipher{Type: vault.TypeLogin, FolderID: a.folder.Peek()})
-	a.editorForm(panel, "New item", d, true, func(d *draft, name string) {
+	a.editorForm(panel, locales.EditorNewItem(), d, true, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = ""
 		stored := a.commit(c, false)
@@ -473,7 +474,7 @@ func (a *app) newItemEditor(panel ui.Element) {
 // starting from what the item holds, and its name, folder, and notes.
 func (a *app) itemEditor(panel ui.Element, orig vault.Cipher) {
 	d := newDraft(orig)
-	a.editorForm(panel, "Edit "+orig.Type.Noun(), d, false, func(d *draft, name string) {
+	a.editorForm(panel, locales.EditorEditType(typeNounLabel(orig.Type)), d, false, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = orig.ID
 		c.CreatedAt = orig.CreatedAt
@@ -495,15 +496,15 @@ func (a *app) renameFolder(f vault.Folder) {
 func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 	name := ui.NewSignal(req.Name)
 	err := ui.NewSignal("")
-	title := "New folder"
-	placeholder := "e.g. Work or Work/Dev"
+	title := locales.EditorFolderNew()
+	placeholder := locales.EditorFolderNewPlaceholder()
 	parentPath := ""
 	if req.ID != "" {
-		title = "Rename folder"
-		placeholder = "e.g. Work"
+		title = locales.EditorFolderRename()
+		placeholder = locales.EditorFolderRenamePlaceholder()
 	} else if req.Parent != "" {
-		title = "New subfolder"
-		placeholder = "e.g. Dev"
+		title = locales.EditorFolderNewSubfolder()
+		placeholder = locales.EditorFolderSubPlaceholder()
 		if f, ok := a.vault.Peek().FolderByID(req.Parent); ok {
 			parentPath = f.Name
 		}
@@ -511,11 +512,11 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 	save := func() {
 		n := strings.TrimSpace(name.Peek())
 		if n == "" {
-			err.Set("Enter a name for the folder.")
+			err.Set(locales.EditorFolderErrName())
 			return
 		}
 		if _, ok := vault.FolderPath(n); !ok {
-			err.Set("Enter a name for the folder.")
+			err.Set(locales.EditorFolderErrName())
 			return
 		}
 		a.commitFolder(req, n)
@@ -528,30 +529,30 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(title).Style(dlgTitle)
 			if parentPath != "" {
-				ui.Text("Inside " + parentPath).Style(dlgSub)
+				ui.Text(locales.EditorInsideFolder(parentPath)).Style(dlgSub)
 			} else {
-				ui.Text("Organize related vault entries.").Style(dlgSub)
+				ui.Text(locales.EditorFolderOrganize()).Style(dlgSub)
 			}
 		})
-		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label("Close").Tooltip("Close").Focusable().
+		ui.Box().Style(dlgClose).Role(ui.RoleButton).Label(locales.CommonClose()).Tooltip(locales.CommonClose()).Focusable().
 			OnClick(func() { a.folderDialog.Set(nil) }).Children(func() {
 			ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
 		})
 	})
 	ui.Column().Style(dlgSection).Children(func() {
-		a.textField("Name", name, placeholder, true)
+		a.textField(locales.FieldName(), name, placeholder, true)
 		ui.Show(func() bool { return err.Get() != "" }, func() {
 			ui.Text(err).Style(dlgError)
 		})
 		ui.Show(func() bool { return req.ID == "" }, func() {
-			ui.Text("Use / or \\ to nest levels, as Work/Dev.").Style(dlgHint)
+			ui.Text(locales.EditorFolderHint()).Style(dlgHint)
 		})
 	})
 	ui.Row().Style(dlgFoot).Children(func() {
 		ui.Box()
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-			ui.Button("Cancel").Style(dlgCancel).OnClick(func() { a.folderDialog.Set(nil) })
-			ui.PrimaryButton("Save").Style(dlgSave).OnClick(save)
+			ui.Button(locales.CommonCancel()).Style(dlgCancel).OnClick(func() { a.folderDialog.Set(nil) })
+			ui.PrimaryButton(locales.CommonSave()).Style(dlgSave).OnClick(save)
 		})
 	})
 }

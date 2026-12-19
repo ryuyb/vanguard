@@ -11,6 +11,7 @@ import (
 	"vanguard/internal/kbd"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -150,37 +151,37 @@ func detailFields(c vault.Cipher) []detailField {
 	case c.Login != nil:
 		l := c.Login
 		if l.Username != "" {
-			add(detailField{label: "username", value: l.Username, kind: fieldPlain, quick: quickUsername})
+			add(detailField{label: locales.QaFieldUsername(), value: l.Username, kind: fieldPlain, quick: quickUsername})
 		}
 		if l.Password != "" {
-			add(detailField{label: "password", value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true, quick: quickPassword})
+			add(detailField{label: locales.QaFieldPassword(), value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true, quick: quickPassword})
 		}
 		for _, p := range l.Passkeys {
-			add(detailField{label: "passkey", value: "Created " + p.CreatedAt.Format("Jan 2, 2006"), kind: fieldInfo, noCopy: true})
+			add(detailField{label: locales.QaFieldPasskey(), value: locales.DetailCreated(formatDate(p.CreatedAt)), kind: fieldInfo, noCopy: true})
 		}
 		if l.TOTP != "" {
-			add(detailField{label: "otp", value: l.TOTP, kind: fieldOTP, mono: true, quick: quickOTP})
+			add(detailField{label: locales.QaFieldOTP(), value: l.TOTP, kind: fieldOTP, mono: true, quick: quickOTP})
 		}
 		for i, u := range l.URIs {
 			label := ""
 			if i == 0 {
-				label = "website"
+				label = locales.QaFieldWebsite()
 			}
 			add(detailField{label: label, value: u.URI, kind: fieldOpen})
 		}
 	case c.Card != nil:
 		k := c.Card
 		if k.CardholderName != "" {
-			add(detailField{label: "cardholder", value: k.CardholderName, kind: fieldPlain})
+			add(detailField{label: locales.QaFieldCardholder(), value: k.CardholderName, kind: fieldPlain})
 		}
 		if k.Number != "" {
-			add(detailField{label: "number", value: k.Number, shown: groupDigits(k.Number, 4), mask: maskNumber(k.Number), kind: fieldSecret, mono: true})
+			add(detailField{label: locales.QaFieldNumber(), value: k.Number, shown: groupDigits(k.Number, 4), mask: maskNumber(k.Number), kind: fieldSecret, mono: true})
 		}
 		if k.ExpMonth != "" || k.ExpYear != "" {
-			add(detailField{label: "expiry date", value: strings.TrimPrefix(k.ExpMonth+"/"+k.ExpYear, "/"), kind: fieldInfo, mono: true})
+			add(detailField{label: locales.QaFieldExpiryDate(), value: strings.TrimPrefix(k.ExpMonth+"/"+k.ExpYear, "/"), kind: fieldInfo, mono: true})
 		}
 		if k.Code != "" {
-			add(detailField{label: "verification number", value: k.Code, mask: maskText(k.Code), kind: fieldSecret, mono: true})
+			add(detailField{label: locales.QaFieldVerificationNumber(), value: k.Code, mask: maskText(k.Code), kind: fieldSecret, mono: true})
 		}
 	case c.Identity != nil:
 		v := c.Identity
@@ -194,31 +195,31 @@ func detailFields(c vault.Cipher) []detailField {
 			}
 			add(f)
 		}
-		addID("name", joinNames(v.Title, v.FirstName, v.MiddleName, v.LastName), false)
-		addID("username", v.Username, false)
-		addID("company", v.Company, false)
-		addID("ssn", v.SSN, true)
-		addID("passport number", v.PassportNumber, true)
-		addID("license number", v.LicenseNumber, true)
-		addID("email", v.Email, false)
-		addID("phone", v.Phone, false)
+		addID(locales.QaFieldName(), joinNames(v.Title, v.FirstName, v.MiddleName, v.LastName), false)
+		addID(locales.QaFieldUsername(), v.Username, false)
+		addID(locales.QaFieldCompany(), v.Company, false)
+		addID(locales.QaFieldSSN(), v.SSN, true)
+		addID(locales.QaFieldPassportNumber(), v.PassportNumber, true)
+		addID(locales.QaFieldLicenseNumber(), v.LicenseNumber, true)
+		addID(locales.QaFieldEmail(), v.Email, false)
+		addID(locales.QaFieldPhone(), v.Phone, false)
 		if address := joinLines(
 			v.Address1, v.Address2, v.Address3,
 			joinComma(v.City, v.State, v.PostalCode),
 			v.Country,
 		); address != "" {
-			add(detailField{label: "address", value: address, kind: fieldPlain, wrap: true})
+			add(detailField{label: locales.QaFieldAddress(), value: address, kind: fieldPlain, wrap: true})
 		}
 	case c.SSHKey != nil:
 		k := c.SSHKey
 		if k.PrivateKey != "" {
-			add(detailField{label: "private key", value: "-----BEGIN OPENSSH PRIVATE KEY-----", clip: k.PrivateKey, mask: maskText("1234567890123456"), kind: fieldSecret, mono: true})
+			add(detailField{label: locales.QaFieldPrivateKey(), value: "-----BEGIN OPENSSH PRIVATE KEY-----", clip: k.PrivateKey, mask: maskText("1234567890123456"), kind: fieldSecret, mono: true})
 		}
 		if k.PublicKey != "" {
-			add(detailField{label: "public key", value: k.PublicKey, kind: fieldPlain, mono: true, wrap: true})
+			add(detailField{label: locales.QaFieldPublicKey(), value: k.PublicKey, kind: fieldPlain, mono: true, wrap: true})
 		}
 		if k.KeyFingerprint != "" {
-			add(detailField{label: "fingerprint", value: k.KeyFingerprint, kind: fieldPlain, mono: true})
+			add(detailField{label: locales.QaFieldFingerprint(), value: k.KeyFingerprint, kind: fieldPlain, mono: true})
 		}
 	}
 	for _, f := range c.Fields {
@@ -229,7 +230,7 @@ func detailFields(c vault.Cipher) []detailField {
 		add(df)
 	}
 	if c.Notes != "" {
-		add(detailField{label: "notes", value: c.Notes, kind: fieldPlain, wrap: true})
+		add(detailField{label: locales.QaFieldNotes(), value: c.Notes, kind: fieldPlain, wrap: true})
 	}
 	return fields
 }
@@ -470,12 +471,12 @@ func (l *Launcher) fieldLabelFor() string {
 		return ""
 	}
 	if f.kind == fieldOTP {
-		return "one-time code"
+		return locales.QaFieldOneTimeCode()
 	}
 	if f.label != "" {
 		return f.label
 	}
-	return "website"
+	return locales.QaFieldWebsite()
 }
 
 // detailPage is the item's page: the header, the fields in one card, and
@@ -504,14 +505,14 @@ func (l *Launcher) detailPage() {
 // the item is (its type and folder).
 func (l *Launcher) detailHeader(c vault.Cipher) {
 	ui.Row().Style(detailBar).Children(func() {
-		ui.Row().Style(backBtn).Tooltip("Back").Label("Back").Role(ui.RoleButton).
+		ui.Row().Style(backBtn).Tooltip(locales.QaBack()).Label(locales.QaBack()).Role(ui.RoleButton).
 			OnClick(l.back).Children(func() {
 			ui.Icon(chevronLeftIcon).Style(s.Width(15), s.Height(15))
 		})
 		theme.CipherTile(c, 34, 9, 17, 14, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(detailTitle)
-			ui.Text(vault.Describe(c, l.vault.Peek())).Style(detailSub)
+			ui.Text(describeCipher(c, l.vault.Peek())).Style(detailSub)
 		})
 	})
 }
@@ -524,7 +525,7 @@ func (l *Launcher) detailFieldsView(c vault.Cipher) {
 		ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
 			ui.Column().Style(detailBodyPad).Children(func() {
 				if len(fields) == 0 {
-					ui.Text("No fields to show.").Style(detailEmpty)
+					ui.Text(locales.QaNoFields()).Style(detailEmpty)
 					return
 				}
 				l.fieldEls = make([]ui.Element, len(fields))
@@ -635,7 +636,7 @@ func fieldTextStyle(f detailField) s.Attr {
 func (l *Launcher) fieldActions(f detailField, revealed *ui.Signal[bool]) {
 	name := f.label
 	if name == "" {
-		name = "website"
+		name = locales.QaFieldWebsite()
 	}
 	switch f.kind {
 	case fieldSecret:
@@ -648,9 +649,9 @@ func (l *Launcher) fieldActions(f detailField, revealed *ui.Signal[bool]) {
 func (l *Launcher) eyeAction(name string, revealed *ui.Signal[bool]) {
 	label := func() string {
 		if revealed.Get() {
-			return "Hide " + name
+			return locales.QaHideField(name)
 		}
-		return "Show " + name
+		return locales.QaShowField(name)
 	}
 	ui.Row().Style(detailBtn).Tooltip(label).Label(label).Role(ui.RoleButton).
 		OnClick(func() { revealed.Update(func(v bool) bool { return !v }) }).Children(func() {
@@ -664,7 +665,7 @@ func (l *Launcher) eyeAction(name string, revealed *ui.Signal[bool]) {
 }
 
 func (l *Launcher) openAction(uri string) {
-	ui.Row().Style(detailBtn).Tooltip("Open website").Label("Open website").Role(ui.RoleButton).
+	ui.Row().Style(detailBtn).Tooltip(locales.QaOpenWebsite()).Label(locales.QaOpenWebsite()).Role(ui.RoleButton).
 		OnClick(func() { _ = mygo.Shell.OpenExternal(uri) }).Children(func() {
 		ui.Icon(openIcon).Style(s.Width(14), s.Height(14), s.TextColor(glassSecondary))
 	})
@@ -675,14 +676,14 @@ func (l *Launcher) openAction(uri string) {
 // copied a moment ago.
 func (l *Launcher) detailFooter() {
 	ui.Row().Style(footer).Children(func() {
-		kbd.HintKeys("Back", kbd.Binding{Key: ui.KeyLeft}, kbd.Binding{Key: ui.KeyEscape})
-		kbd.HintKeys("Choose field", kbd.Binding{Key: ui.KeyUp}, kbd.Binding{Key: ui.KeyDown})
+		kbd.HintKeys(locales.QaBack(), kbd.Binding{Key: ui.KeyLeft}, kbd.Binding{Key: ui.KeyEscape})
+		kbd.HintKeys(locales.QaChooseField(), kbd.Binding{Key: ui.KeyUp}, kbd.Binding{Key: ui.KeyDown})
 		ui.Text(func() string {
 			if l.copied.Get() != "" {
-				return "✓ Copied"
+				return locales.QaCopied()
 			}
 			if label := l.fieldLabelFor(); label != "" {
-				return "↵ Copy " + label
+				return locales.QaCopyField(label)
 			}
 			return ""
 		}).Style(hint, s.Grow(1), s.TextAlign(s.End), s.TextColor(func() s.Color {

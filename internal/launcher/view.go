@@ -6,6 +6,7 @@ import (
 	"vanguard/internal/kbd"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -183,7 +184,7 @@ func (l *Launcher) searchRow() {
 		ui.Icon(searchIcon).Style(glass)
 		// → leaves the field for the chosen item's details, as an input
 		// would otherwise keep it to move the caret.
-		l.input = ui.TextInput(l.query).Placeholder("Search vault").OnSubmit(l.open).
+		l.input = ui.TextInput(l.query).Placeholder(locales.QaSearchVault()).OnSubmit(l.open).
 			OnTextKey(func(k ui.TextKey) bool {
 				if k.Key == ui.KeyRight && k.Mods == 0 {
 					l.enterDetail()
@@ -191,7 +192,7 @@ func (l *Launcher) searchRow() {
 				}
 				return l.listKey(k)
 			})
-		l.input.AutoFocus().Label("Search vault").Style(input)
+		l.input.AutoFocus().Label(locales.QaSearchVault()).Style(input)
 	})
 }
 
@@ -202,7 +203,7 @@ func (l *Launcher) resultsPane() {
 		// The heading says what the rows are only before a search: the
 		// items used last. A search's results speak for themselves.
 		ui.Show(func() bool { return l.query.Get() == "" && found() }, func() {
-			ui.Text("Recent").Style(section)
+			ui.Text(locales.QaRecent()).Style(section)
 		})
 		// The list and the note take turns: the list alone grows, so the
 		// note stays under the heading.
@@ -225,12 +226,12 @@ func (l *Launcher) rows() {
 func (l *Launcher) note() {
 	ui.Text(func() string {
 		if l.enabled != nil && !l.enabled() {
-			return "Unlock the vault to search it."
+			return locales.QaUnlockToSearch()
 		}
 		if l.query.Get() == "" {
-			return "No items yet — type to search the vault."
+			return locales.QaNoItems()
 		}
-		return "No items found."
+		return locales.QaNoResults()
 	}).Style(empty)
 }
 
@@ -246,10 +247,10 @@ func (l *Launcher) footer() {
 				_, _, _, ok := l.quickTarget(q.kind)
 				return ok
 			}, func() {
-				kbd.Hint(q.mods, q.key, q.label)
+				kbd.Hint(q.mods, q.key, q.text())
 			})
 		}
-		kbd.Hint(0, ui.KeyRight, "Details")
+		kbd.Hint(0, ui.KeyRight, locales.QaDetails())
 		ui.Text(func() string { return l.quickNote() }).
 			Style(hint, s.Grow(1), s.TextAlign(s.End), s.TextColor(theme.Success))
 	})

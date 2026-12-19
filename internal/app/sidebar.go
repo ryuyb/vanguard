@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -16,16 +17,16 @@ import (
 func (a *app) rail() {
 	ui.Column().Style(rail).Children(func() {
 		ui.Row().Style(railSectionRow, s.PaddingTop(8)).Children(func() {
-			ui.Text("VAULT").Style(railSectionText)
+			ui.Text(strings.ToUpper(locales.RailVault())).Style(railSectionText)
 		})
-		a.railEntry(vault.ScopeAll, "All items")
-		a.railEntry(vault.ScopeFavorites, "Favorites")
+		a.railEntry(vault.ScopeAll, locales.RailAllItems())
+		a.railEntry(vault.ScopeFavorites, locales.RailFavorites())
 
 		// The Folders section shows even while it is empty, so a new
 		// vault can make its first one.
 		ui.Row().Style(railSectionRow).Children(func() {
-			ui.Text("FOLDERS").Style(railSectionText)
-			a.railButton("New folder", plusSVG, a.newFolder)
+			ui.Text(strings.ToUpper(locales.RailFolders())).Style(railSectionText)
+			a.railButton(locales.RailNewFolder(), plusSVG, a.newFolder)
 		})
 		ui.Column().Style(railTree).Children(func() {
 			ui.For(func() []vault.FolderNode { return a.vault.Get().FolderTree() }, func(n vault.FolderNode) string {
@@ -36,7 +37,7 @@ func (a *app) rail() {
 		})
 		ui.Box().Style(s.Grow(1), s.Basis(0))
 		ui.Box().Style(s.Height(1), s.Margin(8, 12, 6, 12), s.Background(cDivider))
-		a.railEntry(vault.ScopeTrash, "Trash")
+		a.railEntry(vault.ScopeTrash, locales.RailTrash())
 	})
 }
 
@@ -115,19 +116,19 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		a.selected.Set("")
 	}).ContextMenu(func(m *ui.Menu) {
 		f := n.Folder
-		m.Item("New subfolder").OnClick(func() {
+		m.Item(locales.FolderNewSubfolder()).OnClick(func() {
 			a.folderDialog.Set(&folderRequest{Parent: f.ID})
 		})
-		m.Item("Rename folder").OnClick(func() { a.renameFolder(f) })
-		m.Item("Delete folder").Danger().OnClick(func() { a.removeFolder(f) })
+		m.Item(locales.FolderRename()).OnClick(func() { a.renameFolder(f) })
+		m.Item(locales.FolderDelete()).Danger().OnClick(func() { a.removeFolder(f) })
 	}).Children(func() {
 		if hasChildren {
 			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(
 				func() string {
 					if a.expanded.Has(n.Folder.ID) {
-						return "Collapse " + vault.FolderBase(n.Folder.Name)
+						return locales.FolderCollapse(vault.FolderBase(n.Folder.Name))
 					}
-					return "Expand " + vault.FolderBase(n.Folder.Name)
+					return locales.FolderExpand(vault.FolderBase(n.Folder.Name))
 				}).Focusable().OnClick(func() {
 				a.expanded.Toggle(n.Folder.ID)
 			}).Children(func() {

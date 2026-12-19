@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -83,12 +84,12 @@ func (a *app) notesRows(c vault.Cipher) []detailRow {
 	}
 	notes := c.Notes
 	return []detailRow{{
-		label: "Notes",
+		label: locales.FieldNotes(),
 		value: func(a *app) {
 			ui.Text(notes).Style(fieldWrap, s.Wrap(true))
 		},
 		primary: &rowAction{
-			cue: "Copy", label: "Copy notes",
+			cue: locales.DetailCopyCue(), label: locales.DetailCopyNotes(),
 			do: func() { a.copyText(notes) },
 		},
 	}}
@@ -103,10 +104,10 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 	if l.Username != "" {
 		username := l.Username
 		rows = append(rows, detailRow{
-			label: "Username",
+			label: locales.FieldUsername(),
 			value: func(a *app) { ui.Text(username).Style(fieldValueSm) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy username",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyUsername(),
 				do: func() { a.copyText(username) },
 			},
 		})
@@ -119,7 +120,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 		label := passwordScoreLabel(score)
 		dotColor, bgColor, fgColor := strengthBadgeColors(score)
 		rows = append(rows, detailRow{
-			label: "Password",
+			label: locales.FieldPassword(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					if shown.Get() {
@@ -135,11 +136,11 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 				})
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy password",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyPassword(),
 				do: func() { a.copyText(password) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, "Show password", "Hide password"),
+				revealMenuAction(shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
 			},
 		})
 	}
@@ -149,7 +150,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 		// same 30-second period.
 		otpTick := otpTicker()
 		rows = append(rows, detailRow{
-			label: "One-Time Code",
+			label: locales.FieldOneTimeCode(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					otpTick.Get()
@@ -158,7 +159,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			},
 			adorn: func(a *app) { otpDial(otpTick) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy one-time code",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyOneTimeCode(),
 				do: func() { a.copyText(oneTimeCode(l.TOTP)) },
 			},
 		})
@@ -167,11 +168,11 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 	for _, p := range l.Passkeys {
 		p := p
 		rows = append(rows, detailRow{
-			label: "Passkey",
+			label: locales.FieldPasskey(),
 			value: func(a *app) {
 				ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
 					ui.Icon(passkeySVG).Style(s.Width(14), s.Height(14), s.TextColor(cTextMuted), s.NoShrink(true))
-					ui.Text("Created " + p.CreatedAt.Format("Jan 2, 2006")).Style(fieldValueSm)
+					ui.Text(locales.DetailCreated(stamp(p.CreatedAt))).Style(fieldValueSm)
 				})
 			},
 		})
@@ -198,9 +199,9 @@ func (a *app) uriRows(c vault.Cipher) []detailRow {
 		u := u
 		label := ""
 		if i == 0 {
-			label = "Websites"
+			label = locales.FieldWebsites()
 		}
-		match := u.Match.Label()
+		match := uriMatchLabel(u.Match)
 		rows = append(rows, detailRow{
 			label:       label,
 			moreSubject: u.URI,
@@ -218,11 +219,11 @@ func (a *app) uriRows(c vault.Cipher) []detailRow {
 				)
 			},
 			primary: &rowAction{
-				cue: "Open", label: "Open website",
+				cue: locales.DetailOpenCue(), label: locales.DetailOpenWebsite(),
 				do: func() { openURL(u.URI) },
 			},
 			more: []rowMenuAction{
-				staticMenuAction("Copy website", func() { a.copyText(u.URI) }),
+				staticMenuAction(locales.DetailCopyWebsite(), func() { a.copyText(u.URI) }),
 			},
 		})
 	}
@@ -237,10 +238,10 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 	if k.CardholderName != "" {
 		name := k.CardholderName
 		rows = append(rows, detailRow{
-			label: "Cardholder",
+			label: locales.FieldCardholder(),
 			value: func(a *app) { ui.Text(name).Style(fieldValueSm) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy cardholder name",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardholder(),
 				do: func() { a.copyText(name) },
 			},
 		})
@@ -250,7 +251,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 		number := k.Number
 		shown := a.reveal("number:" + c.ID)
 		rows = append(rows, detailRow{
-			label: "Card Number",
+			label: locales.FieldCardNumber(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					if shown.Get() {
@@ -262,11 +263,11 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 				}).Style(fieldMono)
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy number",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardNumber(),
 				do: func() { a.copyText(number) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, "Show number", "Hide number"),
+				revealMenuAction(shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
 			},
 		})
 	}
@@ -274,10 +275,10 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 	if k.ExpMonth != "" || k.ExpYear != "" {
 		expiry := strings.TrimPrefix(k.ExpMonth+"/"+k.ExpYear, "/")
 		rows = append(rows, detailRow{
-			label: "Expiry Date",
+			label: locales.FieldExpiryDate(),
 			value: func(a *app) { ui.Text(expiry).Style(fieldMono) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy expiry date",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyExpiry(),
 				do: func() { a.copyText(expiry) },
 			},
 		})
@@ -287,7 +288,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 		code := k.Code
 		shown := a.reveal("code:" + c.ID)
 		rows = append(rows, detailRow{
-			label: "Verification Number",
+			label: locales.FieldVerificationNumber(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					if shown.Get() {
@@ -297,11 +298,11 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 				}).Style(fieldMono)
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy security code",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopySecurityCode(),
 				do: func() { a.copyText(code) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, "Show security code", "Hide security code"),
+				revealMenuAction(shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
 			},
 		})
 	}
@@ -330,26 +331,26 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 				}).Style(valueStyle(fieldValueSm, mono))
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy " + strings.ToLower(label),
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
 				do: func() { a.copyText(value) },
 			},
 		}
 		if secret {
 			row.more = []rowMenuAction{
-				revealMenuAction(shown, "Show value", "Hide value"),
+				revealMenuAction(shown, locales.DetailShowValue(), locales.DetailHideValue()),
 			}
 		}
 		rows = append(rows, row)
 	}
 
-	add("Name", joinNames(v.Title, v.FirstName, v.MiddleName, v.LastName), false, false)
-	add("Username", v.Username, false, false)
-	add("Company", v.Company, false, false)
-	add("SSN", v.SSN, true, true)
-	add("Passport Number", v.PassportNumber, true, true)
-	add("License Number", v.LicenseNumber, true, true)
-	add("Email", v.Email, false, false)
-	add("Phone", v.Phone, false, false)
+	add(locales.FieldName(), joinNames(v.Title, v.FirstName, v.MiddleName, v.LastName), false, false)
+	add(locales.FieldUsername(), v.Username, false, false)
+	add(locales.FieldCompany(), v.Company, false, false)
+	add(locales.FieldSSN(), v.SSN, true, true)
+	add(locales.FieldPassportNumber(), v.PassportNumber, true, true)
+	add(locales.FieldLicenseNumber(), v.LicenseNumber, true, true)
+	add(locales.FieldEmail(), v.Email, false, false)
+	add(locales.FieldPhone(), v.Phone, false, false)
 
 	if address := joinLines(
 		v.Address1, v.Address2, v.Address3,
@@ -358,10 +359,10 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 	); address != "" {
 		address := address
 		rows = append(rows, detailRow{
-			label: "Address",
+			label: locales.FieldAddress(),
 			value: func(a *app) { ui.Text(address).Style(fieldWrap, s.Wrap(true)) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy address",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyAddress(),
 				do: func() { a.copyText(address) },
 			},
 		})
@@ -378,7 +379,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 		private := k.PrivateKey
 		shown := a.reveal("private:" + c.ID)
 		rows = append(rows, detailRow{
-			label: "Private Key",
+			label: locales.FieldPrivateKey(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					if shown.Get() {
@@ -388,11 +389,11 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 				}).Style(fieldMono)
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy private key",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyPrivateKey(),
 				do: func() { a.copyText(private) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, "Show private key", "Hide private key"),
+				revealMenuAction(shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
 			},
 		})
 	}
@@ -400,7 +401,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 	if k.PublicKey != "" {
 		public := k.PublicKey
 		rows = append(rows, detailRow{
-			label: "Public Key",
+			label: locales.FieldPublicKey(),
 			value: func(a *app) {
 				ui.Text(public).Style(
 					s.FontSize(12), s.Font("SF Mono"),
@@ -409,7 +410,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 				)
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy public key",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyPublicKey(),
 				do: func() { a.copyText(public) },
 			},
 		})
@@ -418,10 +419,10 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 	if k.KeyFingerprint != "" {
 		fp := k.KeyFingerprint
 		rows = append(rows, detailRow{
-			label: "Fingerprint",
+			label: locales.FieldFingerprint(),
 			value: func(a *app) { ui.Text(fp).Style(fieldMono) },
 			primary: &rowAction{
-				cue: "Copy", label: "Copy fingerprint",
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyFingerprint(),
 				do: func() { a.copyText(fp) },
 			},
 		})
@@ -436,12 +437,12 @@ func (a *app) noteRows(c vault.Cipher) []detailRow {
 	}
 	notes := c.Notes
 	return []detailRow{{
-		label: "Notes",
+		label: locales.FieldNotes(),
 		value: func(a *app) {
 			ui.Text(notes).Style(s.FontSize(13.5), s.Font("SF Mono"), s.TextColor(cTextPrimary), s.Wrap(true), s.LineHeight(1.7))
 		},
 		primary: &rowAction{
-			cue: "Copy", label: "Copy notes",
+			cue: locales.DetailCopyCue(), label: locales.DetailCopyNotes(),
 			do: func() { a.copyText(notes) },
 		},
 	}}
@@ -465,13 +466,13 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 				}).Style(valueStyle(fieldValueSm, f.Type == vault.FieldHidden))
 			},
 			primary: &rowAction{
-				cue: "Copy", label: "Copy " + f.Name,
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(f.Name),
 				do: func() { a.copyText(f.Value) },
 			},
 		}
 		if f.Type == vault.FieldHidden {
 			row.more = []rowMenuAction{
-				revealMenuAction(shown, "Show "+f.Name, "Hide "+f.Name),
+				revealMenuAction(shown, locales.DetailShowField(f.Name), locales.DetailHideField(f.Name)),
 			}
 		}
 		rows = append(rows, row)

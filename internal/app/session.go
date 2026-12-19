@@ -7,6 +7,7 @@ import (
 	"time"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -53,7 +54,7 @@ func (a *app) beginSyncWith(quiet bool) {
 		return
 	}
 	a.syncingSig.Set(true)
-	a.syncStatus.Set("Syncing…")
+	a.syncStatus.Set(locales.SyncSyncing())
 	ctx := context.Background()
 	go func() {
 		defer a.syncing.Store(false)
@@ -75,7 +76,7 @@ func (a *app) beginSyncWith(quiet bool) {
 			a.lastSyncedAt = now
 			a.applySyncedVault(v)
 			a.syncingSig.Set(false)
-			a.syncStatus.Set("Synced " + now.Format("15:04"))
+			a.syncStatus.Set(locales.SyncSynced(clock(now)))
 		})
 	}()
 }
@@ -85,33 +86,33 @@ func (a *app) handleSyncError(err error, quiet bool) {
 	switch {
 	case bitwarden.IsAuthRejected(err):
 		a.stopPush()
-		a.syncStatus.Set("Session expired")
-		a.toast("Session expired", "Log in again to sync changes with the server.", "error")
+		a.syncStatus.Set(locales.SyncSessionExpired())
+		a.toast(locales.SyncSessionExpired(), locales.ToastSessionExpiredBody(), "error")
 	case bitwarden.IsNetworkError(err):
 		a.syncStatus.Set(offlineStatusLabel(a.lastSyncedAt))
 		if !quiet {
-			a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
+			a.toast(locales.ToastCouldNotSync(), bitwarden.ErrorMessage(err), "error")
 		}
 	default:
-		a.syncStatus.Set("Not synced")
+		a.syncStatus.Set(locales.SyncNotSynced())
 		if !quiet {
-			a.toast("Could not sync", bitwarden.ErrorMessage(err), "error")
+			a.toast(locales.ToastCouldNotSync(), bitwarden.ErrorMessage(err), "error")
 		}
 	}
 }
 
 func cachedStatusLabel(syncedAt time.Time) string {
 	if syncedAt.IsZero() {
-		return "Cached"
+		return locales.SyncCached()
 	}
-	return "Cached " + syncedAt.Local().Format("15:04")
+	return locales.SyncCachedAt(clock(syncedAt.Local()))
 }
 
 func offlineStatusLabel(syncedAt time.Time) string {
 	if syncedAt.IsZero() {
-		return "Offline"
+		return locales.SyncOffline()
 	}
-	return "Offline · Cached " + syncedAt.Local().Format("15:04")
+	return locales.SyncOfflineCached(clock(syncedAt.Local()))
 }
 
 // loadCachedVault decrypts the session's encrypted snapshot (from memory or
@@ -155,7 +156,7 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 			a.post(func() {
 				a.unlocking.Set(false)
 				if onErr != nil {
-					onErr("Incorrect master password. Try again.")
+					onErr(locales.AuthErrWrongPassword())
 				}
 			})
 			return
@@ -176,7 +177,7 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 				a.startPush()
 				a.beginSyncQuiet()
 			} else {
-				a.syncStatus.Set("Session expired")
+				a.syncStatus.Set(locales.SyncSessionExpired())
 			}
 		})
 	}()
@@ -266,7 +267,7 @@ func (a *app) after(d time.Duration, fn func()) func() {
 // syncNow is the menu's Sync now: a fresh sync, reporting its outcome.
 func (a *app) syncNow() {
 	if a.session == nil {
-		a.toast("Not connected", "This vault is not connected to a server.", "")
+		a.toast(locales.ToastNotConnected(), locales.ToastNotConnectedBody(), "")
 		return
 	}
 	a.beginSync()
@@ -284,7 +285,7 @@ func (a *app) ensureSessionReady() bool {
 		return false
 	}
 	if s.Locked() {
-		a.toast("The vault is locked", "Unlock it to make changes.", "error")
+		a.toast(locales.ToastLocked(), locales.ToastLockedBody(), "error")
 		return false
 	}
 	return true
@@ -301,12 +302,12 @@ func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply f
 			return
 		}
 		if err := sess.EnsureToken(ctx); err != nil {
-			a.post(func() { a.toast("Server error", bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		out, err := call(ctx)
 		if err != nil {
-			a.post(func() { a.toast("Could not save", bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		a.post(func() { apply(out) })
@@ -322,11 +323,11 @@ func runRemoteVoid(a *app, call func(ctx context.Context) error) {
 			return
 		}
 		if err := sess.EnsureToken(ctx); err != nil {
-			a.post(func() { a.toast("Server error", bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
 			return
 		}
 		if err := call(ctx); err != nil {
-			a.post(func() { a.toast("Could not save", bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error") })
 		}
 	}()
 }
@@ -347,7 +348,7 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.resetVaultView()
 	a.applySyncedVault(v)
 	a.startPush()
-	a.syncStatus.Set("Synced " + time.Now().Format("15:04"))
+	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))
 }
 
 // remoteSignIn logs in on the server in the background: prelogin for the
@@ -439,12 +440,12 @@ func friendlyAuthError(err error) string {
 	lower := strings.ToLower(msg)
 	switch {
 	case strings.Contains(lower, "incorrect") || strings.Contains(lower, "invalid password") || strings.Contains(lower, "username or password is incorrect"):
-		return "Incorrect email or master password."
+		return locales.AuthErrBadCredentials()
 	case strings.Contains(lower, "user already exists") || strings.Contains(lower, "registration not allowed"):
-		return "That email address already has an account."
+		return locales.AuthErrAccountExists()
 	}
 	if msg == "" {
-		return "Could not reach the server."
+		return locales.AuthErrUnreachable()
 	}
 	return msg
 }

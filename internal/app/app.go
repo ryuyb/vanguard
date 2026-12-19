@@ -12,6 +12,10 @@ import (
 
 	"vanguard/internal/launcher"
 
+	// The catalogs of the app's messages, registered with package i18n:
+	// their languages become the app's.
+	_ "vanguard/locales"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 )
@@ -143,6 +147,7 @@ type app struct {
 	prefsTab           *ui.Signal[prefsTab]
 	prefsRecording     *ui.Signal[bool]
 	prefTheme          *ui.Signal[string]
+	prefLocale         *ui.Signal[string]
 	prefLaunchAtLogin  *ui.Signal[bool]
 	prefStartMinimized *ui.Signal[bool]
 	prefAutoLock       *ui.Signal[string]
@@ -213,6 +218,7 @@ func newApp() *app {
 		prefsTab:           ui.NewSignal(prefsGeneral),
 		prefsRecording:     ui.NewSignal(false),
 		prefTheme:          ui.NewSignal("system"),
+		prefLocale:         ui.NewSignal(""),
 		prefLaunchAtLogin:  ui.NewSignal(false),
 		prefStartMinimized: ui.NewSignal(false),
 		prefAutoLock:       ui.NewSignal("15 minutes"),

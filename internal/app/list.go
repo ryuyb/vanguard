@@ -6,33 +6,41 @@ import (
 
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-type categoryOption struct {
-	kind  vault.CipherType
-	label string
-	short string
+// The types the category dropdown offers, in its order: every type first,
+// then each of them. Their names come from the app's catalogs.
+var categoryKinds = []vault.CipherType{
+	0,
+	vault.TypeLogin,
+	vault.TypeCard,
+	vault.TypeNote,
+	vault.TypeIdentity,
+	vault.TypeSSHKey,
 }
 
-var categoryOptions = []categoryOption{
-	{0, "All categories", "All"},
-	{vault.TypeLogin, "Logins", "Logins"},
-	{vault.TypeCard, "Cards", "Cards"},
-	{vault.TypeNote, "Secure notes", "Notes"},
-	{vault.TypeIdentity, "Identities", "Identities"},
-	{vault.TypeSSHKey, "SSH keys", "SSH keys"},
-}
-
-func categoryShortLabel(k vault.CipherType) string {
-	for _, opt := range categoryOptions {
-		if opt.kind == k {
-			return opt.short
-		}
+// categoryLabel is a type as the category dropdown names it.
+func categoryLabel(k vault.CipherType) string {
+	if k == 0 {
+		return locales.ListCategoryAll()
 	}
-	return "All"
+	return typeGroupLabel(k)
+}
+
+// categoryShortLabel is a type as the dropdown's button names it, in a
+// word: "All" for every type, "Notes" for secure notes.
+func categoryShortLabel(k vault.CipherType) string {
+	switch k {
+	case 0:
+		return locales.ListCategoryAllShort()
+	case vault.TypeNote:
+		return locales.TypeNotes()
+	}
+	return typeGroupLabel(k)
 }
 
 // items is the second column: a compact toolbar with an expandable search
@@ -57,8 +65,8 @@ func (a *app) listSearchControl() {
 		ui.Show(func() bool { return !expanded() }, func() {
 			ui.Box().Style(listSearchBtn).
 				Role(ui.RoleButton).
-				Label("Filter items").
-				Tooltip("Filter items").
+				Label(locales.ListFilterItems()).
+				Tooltip(locales.ListFilterItems()).
 				Focusable().
 				OnClick(func() { a.listSearchOpen.Set(true) }).
 				Children(func() {
@@ -68,7 +76,7 @@ func (a *app) listSearchControl() {
 		ui.Show(expanded, func() {
 			ui.Box().Style(listSearchWrap).Children(func() {
 				ui.TextInput(a.query).
-					Placeholder("Filter…").
+					Placeholder(locales.ListFilterPlaceholder()).
 					OnTextKey(func(k ui.TextKey) bool {
 						if k.Key == ui.KeyEscape && k.Mods == 0 {
 							a.query.Set("")
@@ -77,7 +85,7 @@ func (a *app) listSearchControl() {
 						}
 						return false
 					}).
-					Label("Filter these items").
+					Label(locales.ListFilterLabel()).
 					AutoFocus().
 					OnFocus(func(focused bool) {
 						if !focused && a.query.Peek() == "" {
@@ -90,8 +98,8 @@ func (a *app) listSearchControl() {
 				})
 				ui.Box().Style(listSearchClose).
 					Role(ui.RoleButton).
-					Label("Close filter").
-					Tooltip("Close filter").
+					Label(locales.ListCloseFilter()).
+					Tooltip(locales.ListCloseFilter()).
 					Focusable().
 					OnClick(func() {
 						a.query.Set("")
@@ -114,8 +122,8 @@ func (a *app) categoryDropdown() {
 		return catTrigger
 	})).
 		Role(ui.RoleButton).
-		Label("Filter by category").
-		Tooltip("Filter by category").
+		Label(locales.ListFilterByCategory()).
+		Tooltip(locales.ListFilterByCategory()).
 		Focusable().
 		OnClick(func() { a.categoryMenuOpen.Set(!a.categoryMenuOpen.Peek()) }).
 		Children(func() {
@@ -143,14 +151,14 @@ func (a *app) categoryDropdown() {
 func (a *app) categoryMenu(panel ui.Element) {
 	panel.Style(catPanel)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
-		for _, opt := range categoryOptions {
-			opt := opt
-			chosen := func() bool { return a.kind.Get() == opt.kind }
+		for _, kind := range categoryKinds {
+			kind := kind
+			chosen := func() bool { return a.kind.Get() == kind }
 			count := func() int {
 				return a.vault.Get().Count(vault.Filter{
 					Scope:  a.scope.Get(),
 					Folder: a.folder.Get(),
-					Type:   opt.kind,
+					Type:   kind,
 				})
 			}
 			ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -158,18 +166,18 @@ func (a *app) categoryMenu(panel ui.Element) {
 					return catItemOn
 				}
 				return catItem
-			})).Role(ui.RoleButton).Label(opt.label).Focusable().OnClick(func() {
-				a.kind.Set(opt.kind)
+			})).Role(ui.RoleButton).Label(categoryLabel(kind)).Focusable().OnClick(func() {
+				a.kind.Set(kind)
 				a.selected.Set("")
 				a.categoryMenuOpen.Set(false)
 			}).Children(func() {
-				ui.Icon(theme.TypeIcon(opt.kind)).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(func() s.Color {
+				ui.Icon(theme.TypeIcon(kind)).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(func() s.Color {
 					if chosen() {
 						return cAccent
 					}
 					return cTextMuted
 				}))
-				ui.Text(opt.label).Style(s.Grow(1), s.SingleLine(true))
+				ui.Text(categoryLabel(kind)).Style(s.Grow(1), s.SingleLine(true))
 				ui.Show(func() bool { return count() > 0 }, func() {
 					ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
 						if chosen() {
@@ -200,10 +208,18 @@ func (a *app) itemList() {
 		ui.Show(func() bool { return !found() }, func() {
 			ui.Column().Style(emptyState).Children(func() {
 				ui.Icon(noMatchSVG).Style(s.Width(28), s.Height(28), s.TextColor(cTextMuted))
-				ui.Text("No items match").Style(mutedText)
+				ui.Text(locales.ListNoMatches()).Style(mutedText)
 			})
 		})
 	})
+}
+
+// favoriteLabel is the star button's word and accessible name for c.
+func favoriteLabel(c vault.Cipher) string {
+	if c.Favorite {
+		return locales.DetailFavRemove()
+	}
+	return locales.DetailFavAdd()
 }
 
 // itemRow is one cipher in the list: its monogram or tinted type tile, name,
@@ -227,17 +243,7 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 				return rowStar
 			}
 			return rowStarIdle
-		})).Tooltip(func() string {
-			if c.Favorite {
-				return "Remove from favorites"
-			}
-			return "Add to favorites"
-		}).Label(func() string {
-			if c.Favorite {
-				return "Remove from favorites"
-			}
-			return "Add to favorites"
-		}).Role(ui.RoleButton).Focusable().OnClick(func() {
+		})).Tooltip(favoriteLabel(c)).Label(favoriteLabel(c)).Role(ui.RoleButton).Focusable().OnClick(func() {
 			a.toggleFavorite(c)
 		}).Children(func() {
 			if c.Favorite {

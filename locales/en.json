@@ -1,0 +1,1839 @@
+{
+  "@@locale": "en",
+
+  "appName": "vanguard",
+  "appNameTitle": "Vanguard",
+  "@appNameTitle": {
+    "description": "The app's name capitalized, in the middle of a sentence."
+  },
+  "@appName": {
+    "description": "The app's name, in window titles, the tray tooltip and the menus. It is not translated."
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "The button that closes a dialog without saving."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "The button that saves a dialog's form."
+  },
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "The destructive button of a confirmation."
+  },
+  "commonClose": "Close",
+  "@commonClose": {
+    "description": "The button that closes a dialog, and its tooltip."
+  },
+  "commonCleared": "Cleared",
+  "@commonCleared": {
+    "description": "The word shown after a list or cache was cleared."
+  },
+  "commonCopied": "Copied",
+  "@commonCopied": {
+    "description": "The word shown after something was copied to the clipboard."
+  },
+
+  "windowPreferences": "Preferences",
+  "@windowPreferences": {
+    "description": "The title of the Preferences window."
+  },
+  "windowPreferencesEllipsis": "Preferences…",
+  "@windowPreferencesEllipsis": {
+    "description": "The menu item that opens the Preferences window."
+  },
+  "menuQuickAccessEllipsis": "Quick Access…",
+  "@menuQuickAccessEllipsis": {
+    "description": "The menu item that summons the Quick Access panel."
+  },
+  "windowQuickAccess": "Quick Access",
+  "@windowQuickAccess": {
+    "description": "The name of the floating search panel, in its window title and the menus."
+  },
+  "trayOpenApp": "Open {app}",
+  "@trayOpenApp": {
+    "description": "The tray menu item that brings the main window back.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" }
+    }
+  },
+  "menuQuit": "Quit {app}",
+  "@menuQuit": {
+    "description": "The menu item that quits the app.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" }
+    }
+  },
+
+  "authLoginTitle": "Log in to {app}",
+  "@authLoginTitle": {
+    "description": "The heading of the log-in screen.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" }
+    }
+  },
+  "authNewToApp": "New to {app}?",
+  "@authNewToApp": {
+    "description": "The line above the link to the sign-up form.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" }
+    }
+  },
+  "authEmailLabel": "Email address",
+  "@authEmailLabel": {
+    "description": "The label of the email field of the log-in and sign-up forms."
+  },
+  "authNameLabel": "Name",
+  "@authNameLabel": {
+    "description": "The label of the name field of the sign-up form."
+  },
+  "authNamePlaceholder": "Your name",
+  "@authNamePlaceholder": {
+    "description": "The placeholder of the name field of the sign-up form."
+  },
+  "authMasterPasswordLabel": "Master password",
+  "@authMasterPasswordLabel": {
+    "description": "The label and placeholder of the master password field."
+  },
+  "authConfirmPasswordLabel": "Confirm password",
+  "@authConfirmPasswordLabel": {
+    "description": "The label and placeholder of the password confirmation field of the sign-up form."
+  },
+  "authServerLabel": "Server address",
+  "@authServerLabel": {
+    "description": "The label of the server address field of the log-in and sign-up forms."
+  },
+  "authRememberEmail": "Remember my email",
+  "@authRememberEmail": {
+    "description": "The check box that keeps the email address for the next log-in."
+  },
+  "authLoginButton": "Log in",
+  "@authLoginButton": {
+    "description": "The primary button of the log-in form."
+  },
+  "authLoggingIn": "Logging in…",
+  "@authLoggingIn": {
+    "description": "The primary button of the log-in form while the server answers."
+  },
+  "authLoginLink": "Log in",
+  "@authLoginLink": {
+    "description": "The link on the sign-up form that goes back to the log-in form."
+  },
+  "authCreateAccountLink": "Create an account",
+  "@authCreateAccountLink": {
+    "description": "The link on the log-in form that opens the sign-up form."
+  },
+  "authRegisterTitle": "Create your account",
+  "@authRegisterTitle": {
+    "description": "The heading of the sign-up screen."
+  },
+  "authCreateAccountButton": "Create account",
+  "@authCreateAccountButton": {
+    "description": "The primary button of the sign-up form."
+  },
+  "authCreatingAccount": "Creating account…",
+  "@authCreatingAccount": {
+    "description": "The primary button of the sign-up form while the server answers."
+  },
+  "authAlreadyHaveAccount": "Already have an account?",
+  "@authAlreadyHaveAccount": {
+    "description": "The line above the link back to the log-in form."
+  },
+  "authMasterPasswordHintLabel": "Master password hint (optional)",
+  "@authMasterPasswordHintLabel": {
+    "description": "The label of the optional hint field of the sign-up form."
+  },
+  "authMasterPasswordHintPlaceholder": "A hint that helps you remember",
+  "@authMasterPasswordHintPlaceholder": {
+    "description": "The placeholder of the optional hint field of the sign-up form."
+  },
+  "authMasterPasswordHint": "Master password hint: {hint}",
+  "@authMasterPasswordHint": {
+    "description": "The hint shown on the unlock screen, under the account's name.",
+    "placeholders": {
+      "hint": { "type": "String", "example": "the one with the horse" }
+    }
+  },
+  "authUnlockTitle": "Unlock your vault",
+  "@authUnlockTitle": {
+    "description": "The heading of the unlock screen."
+  },
+  "authUnlockButton": "Unlock",
+  "@authUnlockButton": {
+    "description": "The primary button of the unlock form."
+  },
+  "authUnlocking": "Unlocking…",
+  "@authUnlocking": {
+    "description": "The primary button of the unlock form while the keys derive."
+  },
+  "authLogOutLink": "Log out",
+  "@authLogOutLink": {
+    "description": "The link on the unlock screen that signs out."
+  },
+  "authShowPassword": "Show password",
+  "@authShowPassword": {
+    "description": "The button and menu item that reveal a hidden secret."
+  },
+  "authHidePassword": "Hide password",
+  "@authHidePassword": {
+    "description": "The button and menu item that hide a revealed secret."
+  },
+  "authStrength": "Strength: {score}",
+  "@authStrength": {
+    "description": "The line beside the sign-up form's password strength meter.",
+    "placeholders": {
+      "score": { "type": "String", "example": "Strong" }
+    }
+  },
+  "authErrNameRequired": "Enter your name.",
+  "@authErrNameRequired": {
+    "description": "The error under the name field when it is empty."
+  },
+  "authErrEmailRequired": "Enter your email address.",
+  "@authErrEmailRequired": {
+    "description": "The error under the email field when it is empty."
+  },
+  "authErrEmailInvalid": "Enter a valid email address.",
+  "@authErrEmailInvalid": {
+    "description": "The error under the email field when it is not an email address."
+  },
+  "authErrPasswordRequired": "Enter your master password.",
+  "@authErrPasswordRequired": {
+    "description": "The error under the master password field when it is empty."
+  },
+  "authErrPasswordChoose": "Choose a master password.",
+  "@authErrPasswordChoose": {
+    "description": "The error under the master password field of the sign-up form when it is empty."
+  },
+  "authErrPasswordShort": "Use at least 8 characters.",
+  "@authErrPasswordShort": {
+    "description": "The error under the master password field when it is too short."
+  },
+  "authErrConfirmRequired": "Confirm your master password.",
+  "@authErrConfirmRequired": {
+    "description": "The error under the confirmation field when it is empty."
+  },
+  "authErrPasswordMismatch": "Passwords do not match.",
+  "@authErrPasswordMismatch": {
+    "description": "The error under the confirmation field when the passwords differ."
+  },
+  "authErrServerRequired": "Enter your server address.",
+  "@authErrServerRequired": {
+    "description": "The error under the server address field when it is empty."
+  },
+  "authErrServerInvalid": "Enter a server address like https://vault.example.com.",
+  "@authErrServerInvalid": {
+    "description": "The error under the server address field when it is not a URL."
+  },
+  "authErrWrongPassword": "Incorrect master password. Try again.",
+  "@authErrWrongPassword": {
+    "description": "The error under the unlock form when the master password is wrong."
+  },
+  "authErrBadCredentials": "Incorrect email or master password.",
+  "@authErrBadCredentials": {
+    "description": "The error under the log-in form when the server rejects the credentials."
+  },
+  "authErrAccountExists": "That email address already has an account.",
+  "@authErrAccountExists": {
+    "description": "The error under the sign-up form when the email is taken."
+  },
+  "authErrUnreachable": "Could not reach the server.",
+  "@authErrUnreachable": {
+    "description": "The error under a form when the server answers nothing."
+  },
+  "authYou": "You",
+  "@authYou": {
+    "description": "The placeholder name of an account whose email has no local part."
+  },
+  "authStrengthWeak": "Weak",
+  "@authStrengthWeak": {
+    "description": "The password strength word for the weakest password."
+  },
+  "authStrengthFair": "Fair",
+  "@authStrengthFair": {
+    "description": "The password strength word above Weak."
+  },
+  "authStrengthGood": "Good",
+  "@authStrengthGood": {
+    "description": "The password strength word above Fair."
+  },
+  "authStrengthStrong": "Strong",
+  "@authStrengthStrong": {
+    "description": "The password strength word above Good."
+  },
+  "authStrengthFantastic": "Fantastic",
+  "@authStrengthFantastic": {
+    "description": "The password strength word for the strongest password."
+  },
+
+  "railVault": "Vault",
+  "@railVault": {
+    "description": "The rail's section heading over the whole vault; shown in capitals."
+  },
+  "railAllItems": "All items",
+  "@railAllItems": {
+    "description": "The rail's entry for every item of the vault."
+  },
+  "railFavorites": "Favorites",
+  "@railFavorites": {
+    "description": "The rail's entry for the favorite items."
+  },
+  "railFolders": "Folders",
+  "@railFolders": {
+    "description": "The rail's section heading over the folder tree; shown in capitals."
+  },
+  "railNewFolder": "New folder",
+  "@railNewFolder": {
+    "description": "The button and dialog title that adds a folder."
+  },
+  "railTrash": "Trash",
+  "@railTrash": {
+    "description": "The rail's entry for the deleted items."
+  },
+  "folderNewSubfolder": "New subfolder",
+  "@folderNewSubfolder": {
+    "description": "The folder menu item and dialog title that adds a folder inside another."
+  },
+  "folderRename": "Rename folder",
+  "@folderRename": {
+    "description": "The folder menu item and dialog title that renames a folder."
+  },
+  "folderDelete": "Delete folder",
+  "@folderDelete": {
+    "description": "The folder menu item that deletes a folder."
+  },
+  "folderCollapse": "Collapse {name}",
+  "@folderCollapse": {
+    "description": "The chevron button of a folder that hides its subfolders.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Work" }
+    }
+  },
+  "folderExpand": "Expand {name}",
+  "@folderExpand": {
+    "description": "The chevron button of a folder that shows its subfolders.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Work" }
+    }
+  },
+
+  "listFilterItems": "Filter items",
+  "@listFilterItems": {
+    "description": "The button that opens the list's filter field, and its tooltip."
+  },
+  "listFilterPlaceholder": "Filter…",
+  "@listFilterPlaceholder": {
+    "description": "The placeholder of the list's filter field."
+  },
+  "listFilterLabel": "Filter these items",
+  "@listFilterLabel": {
+    "description": "The accessible name of the list's filter field."
+  },
+  "listCloseFilter": "Close filter",
+  "@listCloseFilter": {
+    "description": "The button that closes the list's filter field, and its tooltip."
+  },
+  "listFilterByCategory": "Filter by category",
+  "@listFilterByCategory": {
+    "description": "The button that opens the item type picker, and its tooltip."
+  },
+  "listNoMatches": "No items match",
+  "@listNoMatches": {
+    "description": "The note the list shows when the filter leaves no item."
+  },
+  "listCategoryAll": "All categories",
+  "@listCategoryAll": {
+    "description": "The item type picker's option that shows every type."
+  },
+  "listCategoryAllShort": "All",
+  "@listCategoryAllShort": {
+    "description": "The short form of All categories, in the picker's button."
+  },
+
+  "typeLogins": "Logins",
+  "@typeLogins": {
+    "description": "The name of the login type, as the type filter shows it."
+  },
+  "typeNotes": "Notes",
+  "@typeNotes": {
+    "description": "The name of the secure note type, shortened."
+  },
+  "typeSecureNotes": "Secure notes",
+  "@typeSecureNotes": {
+    "description": "The name of the secure note type, as the type picker shows it."
+  },
+  "typeCards": "Cards",
+  "@typeCards": {
+    "description": "The name of the card type."
+  },
+  "typeIdentities": "Identities",
+  "@typeIdentities": {
+    "description": "The name of the identity type."
+  },
+  "typeSSHKeys": "SSH keys",
+  "@typeSSHKeys": {
+    "description": "The name of the SSH key type."
+  },
+  "typeItems": "Items",
+  "@typeItems": {
+    "description": "The name of the items of no type."
+  },
+  "typeNounLogin": "Login",
+  "@typeNounLogin": {
+    "description": "One login, as the detail header and the item form name it."
+  },
+  "typeNounNote": "Secure note",
+  "@typeNounNote": {
+    "description": "One secure note, as the detail header and the item form name it."
+  },
+  "typeNounCard": "Card",
+  "@typeNounCard": {
+    "description": "One card, as the detail header and the item form name it."
+  },
+  "typeNounIdentity": "Identity",
+  "@typeNounIdentity": {
+    "description": "One identity, as the detail header and the item form name it."
+  },
+  "typeNounSSHKey": "SSH key",
+  "@typeNounSSHKey": {
+    "description": "One SSH key, as the detail header and the item form name it."
+  },
+  "typeNounItem": "Item",
+  "@typeNounItem": {
+    "description": "One item of no type."
+  },
+
+  "topNewItem": "New item",
+  "@topNewItem": {
+    "description": "The top bar's button that starts a new item, and its accessible name."
+  },
+  "topNewItemTooltip": "New item ({shortcut})",
+  "@topNewItemTooltip": {
+    "description": "The tooltip of the top bar's new item button, with its shortcut.",
+    "placeholders": {
+      "shortcut": { "type": "String", "example": "⌘N" }
+    }
+  },
+  "topNewItemButton": "New Item",
+  "@topNewItemButton": {
+    "description": "The words on the top bar's new item button."
+  },
+  "searchAllItems": "Search all items",
+  "@searchAllItems": {
+    "description": "The top bar's vault-wide search: its prompt, its placeholder and its accessible name."
+  },
+  "searchPrompt": "Type to search names, usernames, websites, and notes.",
+  "@searchPrompt": {
+    "description": "The note in the search panel while the query is empty."
+  },
+  "searchNoMatches": "No items match",
+  "@searchNoMatches": {
+    "description": "The note in the search panel when the query finds nothing."
+  },
+  "searchKeyHint": "Use ↑ ↓ to move, Enter to open",
+  "@searchKeyHint": {
+    "description": "The note above several search results."
+  },
+
+  "syncSyncing": "Syncing…",
+  "@syncSyncing": {
+    "description": "The sync status while a sync runs, and the Sync now button's label then."
+  },
+  "syncSynced": "Synced {time}",
+  "@syncSynced": {
+    "description": "The sync status after a sync finished, with its time.",
+    "placeholders": {
+      "time": { "type": "String", "example": "2:07 PM" }
+    }
+  },
+  "syncCached": "Cached",
+  "@syncCached": {
+    "description": "The sync status when the vault came from an offline cache of unknown time."
+  },
+  "syncCachedAt": "Cached {time}",
+  "@syncCachedAt": {
+    "description": "The sync status when the vault came from the offline cache, with its time.",
+    "placeholders": {
+      "time": { "type": "String", "example": "2:07 PM" }
+    }
+  },
+  "syncOffline": "Offline",
+  "@syncOffline": {
+    "description": "The sync status while the server cannot be reached and nothing is cached."
+  },
+  "syncOfflineCached": "Offline · Cached {time}",
+  "@syncOfflineCached": {
+    "description": "The sync status while the server cannot be reached, with the time of the cache.",
+    "placeholders": {
+      "time": { "type": "String", "example": "2:07 PM" }
+    }
+  },
+  "syncNotSynced": "Not synced",
+  "@syncNotSynced": {
+    "description": "The sync status when the last sync failed for another reason."
+  },
+  "syncSessionExpired": "Session expired",
+  "@syncSessionExpired": {
+    "description": "The sync status when the server rejected the session's tokens."
+  },
+  "syncLocalVault": "Local vault",
+  "@syncLocalVault": {
+    "description": "The sync status of the seeded vault of no server."
+  },
+  "syncReady": "Ready",
+  "@syncReady": {
+    "description": "The sync status of a session that has not synced yet."
+  },
+  "syncNow": "Sync now",
+  "@syncNow": {
+    "description": "The button and menu item that asks the server for the vault."
+  },
+  "syncConnected": "Connected to {server}",
+  "@syncConnected": {
+    "description": "The tooltip of the sync indicator while the push socket is up.",
+    "placeholders": {
+      "server": { "type": "String", "example": "vault.example.com" }
+    }
+  },
+  "syncNotLive": "Not receiving live updates",
+  "@syncNotLive": {
+    "description": "The tooltip of the sync indicator while the push socket is down."
+  },
+
+  "detailChooseItem": "Choose an item to see its fields",
+  "@detailChooseItem": {
+    "description": "The heading of the detail pane before an item is chosen."
+  },
+  "detailChooseItemHint": "Pick an item from the list, or press {shortcut} to search the whole vault.",
+  "@detailChooseItemHint": {
+    "description": "The line under the detail pane's heading, with the search shortcut.",
+    "placeholders": {
+      "shortcut": { "type": "String", "example": "⌘K" }
+    }
+  },
+  "detailEditItem": "Edit item",
+  "@detailEditItem": {
+    "description": "The hero button, menu item and dialog title that edits an item."
+  },
+  "detailEdit": "Edit",
+  "@detailEdit": {
+    "description": "The word on the hero's edit button."
+  },
+  "detailRestore": "Restore",
+  "@detailRestore": {
+    "description": "The item menu item that takes an item out of the trash."
+  },
+  "detailDeleteForever": "Delete permanently",
+  "@detailDeleteForever": {
+    "description": "The item menu item that removes a trashed item for good."
+  },
+  "detailMoveToTrash": "Move to trash",
+  "@detailMoveToTrash": {
+    "description": "The item menu item that moves an item to the trash."
+  },
+  "detailMoreActions": "More actions",
+  "@detailMoreActions": {
+    "description": "The hero's menu button, and its accessible name."
+  },
+  "detailMoreOptions": "More options",
+  "@detailMoreOptions": {
+    "description": "The tooltip of a field row's dropdown button."
+  },
+  "detailMoreOptionsFor": "More options for {subject}",
+  "@detailMoreOptionsFor": {
+    "description": "The accessible name of a field row's dropdown button.",
+    "placeholders": {
+      "subject": { "type": "String", "example": "Username" }
+    }
+  },
+  "detailCreated": "Created {date}",
+  "@detailCreated": {
+    "description": "When a passkey was made.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 2, 2026" }
+    }
+  },
+  "detailEdited": "Edited {date}",
+  "@detailEdited": {
+    "description": "When the item last changed, in the detail pane's footer.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 14, 2026" }
+    }
+  },
+  "detailPasswordChanged": "Password changed {date}",
+  "@detailPasswordChanged": {
+    "description": "When the login's password last changed, in the detail pane's footer.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Nov 30, 2026" }
+    }
+  },
+  "detailEditedAndCreated": "Edited {edited}  ·  Created {created}",
+  "@detailEditedAndCreated": {
+    "description": "The detail pane's footer: when the item changed and when it was made.",
+    "placeholders": {
+      "edited": { "type": "String", "example": "Dec 14, 2026" },
+      "created": { "type": "String", "example": "Dec 2, 2026" }
+    }
+  },
+  "detailCopyCue": "Copy",
+  "@detailCopyCue": {
+    "description": "The word a field row shows on hover when a click copies it."
+  },
+  "detailOpenCue": "Open",
+  "@detailOpenCue": {
+    "description": "The word a field row shows on hover when a click opens it."
+  },
+  "detailCopyField": "Copy {field}",
+  "@detailCopyField": {
+    "description": "The accessible name of a field row that copies the field.",
+    "placeholders": {
+      "field": { "type": "String", "example": "SSN" }
+    }
+  },
+  "detailShowField": "Show {field}",
+  "@detailShowField": {
+    "description": "The menu item that reveals a hidden custom field.",
+    "placeholders": {
+      "field": { "type": "String", "example": "PIN" }
+    }
+  },
+  "detailHideField": "Hide {field}",
+  "@detailHideField": {
+    "description": "The menu item that hides a revealed custom field.",
+    "placeholders": {
+      "field": { "type": "String", "example": "PIN" }
+    }
+  },
+  "detailCopyNotes": "Copy notes",
+  "@detailCopyNotes": {
+    "description": "The accessible name of the notes row that copies the notes."
+  },
+  "detailCopyUsername": "Copy username",
+  "@detailCopyUsername": {
+    "description": "The accessible name of the username row that copies it."
+  },
+  "detailCopyPassword": "Copy password",
+  "@detailCopyPassword": {
+    "description": "The accessible name of the password row that copies it."
+  },
+  "detailCopyOneTimeCode": "Copy one-time code",
+  "@detailCopyOneTimeCode": {
+    "description": "The accessible name of the code row that copies it."
+  },
+  "detailCopyCardholder": "Copy cardholder name",
+  "@detailCopyCardholder": {
+    "description": "The accessible name of the cardholder row that copies it."
+  },
+  "detailCopyCardNumber": "Copy number",
+  "@detailCopyCardNumber": {
+    "description": "The accessible name of the card number row that copies it."
+  },
+  "detailCopyExpiry": "Copy expiry date",
+  "@detailCopyExpiry": {
+    "description": "The accessible name of the expiry row that copies it."
+  },
+  "detailCopySecurityCode": "Copy security code",
+  "@detailCopySecurityCode": {
+    "description": "The accessible name of the card verification number row that copies it."
+  },
+  "detailCopyAddress": "Copy address",
+  "@detailCopyAddress": {
+    "description": "The accessible name of the address row that copies it."
+  },
+  "detailCopyPrivateKey": "Copy private key",
+  "@detailCopyPrivateKey": {
+    "description": "The accessible name of the private key row that copies it."
+  },
+  "detailCopyPublicKey": "Copy public key",
+  "@detailCopyPublicKey": {
+    "description": "The accessible name of the public key row that copies it."
+  },
+  "detailCopyFingerprint": "Copy fingerprint",
+  "@detailCopyFingerprint": {
+    "description": "The accessible name of the fingerprint row that copies it."
+  },
+  "detailCopyWebsite": "Copy website",
+  "@detailCopyWebsite": {
+    "description": "The menu item that copies a login's website."
+  },
+  "detailOpenWebsite": "Open website",
+  "@detailOpenWebsite": {
+    "description": "The accessible name of a website row that opens it, and its tooltip."
+  },
+  "detailShowNumber": "Show number",
+  "@detailShowNumber": {
+    "description": "The menu item that reveals a card's number."
+  },
+  "detailHideNumber": "Hide number",
+  "@detailHideNumber": {
+    "description": "The menu item that hides a card's number."
+  },
+  "detailShowSecurityCode": "Show security code",
+  "@detailShowSecurityCode": {
+    "description": "The menu item that reveals a card's security code."
+  },
+  "detailHideSecurityCode": "Hide security code",
+  "@detailHideSecurityCode": {
+    "description": "The menu item that hides a card's security code."
+  },
+  "detailShowPrivateKey": "Show private key",
+  "@detailShowPrivateKey": {
+    "description": "The menu item that reveals an SSH key's private key."
+  },
+  "detailHidePrivateKey": "Hide private key",
+  "@detailHidePrivateKey": {
+    "description": "The menu item that hides an SSH key's private key."
+  },
+  "detailShowValue": "Show value",
+  "@detailShowValue": {
+    "description": "The menu item that reveals a secret identity value."
+  },
+  "detailHideValue": "Hide value",
+  "@detailHideValue": {
+    "description": "The menu item that hides a secret identity value."
+  },
+  "detailFavAdd": "Add to favorites",
+  "@detailFavAdd": {
+    "description": "The star button and its accessible name while the item is not a favorite."
+  },
+  "detailFavRemove": "Remove from favorites",
+  "@detailFavRemove": {
+    "description": "The star button and its accessible name while the item is a favorite."
+  },
+
+  "fieldNotes": "Notes",
+  "@fieldNotes": {
+    "description": "The label of the notes row and of the notes field of the item form."
+  },
+  "fieldUsername": "Username",
+  "@fieldUsername": {
+    "description": "The label of the username row and field."
+  },
+  "fieldPassword": "Password",
+  "@fieldPassword": {
+    "description": "The label of the password row and field."
+  },
+  "fieldOneTimeCode": "One-Time Code",
+  "@fieldOneTimeCode": {
+    "description": "The label of the one-time code row of a login."
+  },
+  "fieldPasskey": "Passkey",
+  "@fieldPasskey": {
+    "description": "The label of the passkey row of a login."
+  },
+  "fieldWebsites": "Websites",
+  "@fieldWebsites": {
+    "description": "The label of the websites rows of a login and of the websites field."
+  },
+  "fieldCardholder": "Cardholder",
+  "@fieldCardholder": {
+    "description": "The label of the cardholder row of a card."
+  },
+  "fieldCardNumber": "Card Number",
+  "@fieldCardNumber": {
+    "description": "The label of the number row of a card."
+  },
+  "fieldExpiryDate": "Expiry Date",
+  "@fieldExpiryDate": {
+    "description": "The label of the expiry row of a card."
+  },
+  "fieldVerificationNumber": "Verification Number",
+  "@fieldVerificationNumber": {
+    "description": "The label of the security code row of a card."
+  },
+  "fieldName": "Name",
+  "@fieldName": {
+    "description": "The label of the name row of an identity and of the item form's name field."
+  },
+  "fieldCompany": "Company",
+  "@fieldCompany": {
+    "description": "The label of the company row and field of an identity."
+  },
+  "fieldSSN": "SSN",
+  "@fieldSSN": {
+    "description": "The label of the social security number row and field of an identity."
+  },
+  "fieldPassportNumber": "Passport Number",
+  "@fieldPassportNumber": {
+    "description": "The label of the passport number row of an identity."
+  },
+  "fieldLicenseNumber": "License Number",
+  "@fieldLicenseNumber": {
+    "description": "The label of the license number row of an identity."
+  },
+  "fieldEmail": "Email",
+  "@fieldEmail": {
+    "description": "The label of the email row and field of an identity."
+  },
+  "fieldPhone": "Phone",
+  "@fieldPhone": {
+    "description": "The label of the phone row and field of an identity."
+  },
+  "fieldAddress": "Address",
+  "@fieldAddress": {
+    "description": "The label of the address row and field of an identity."
+  },
+  "fieldPrivateKey": "Private Key",
+  "@fieldPrivateKey": {
+    "description": "The label of the private key row of an SSH key."
+  },
+  "fieldPublicKey": "Public Key",
+  "@fieldPublicKey": {
+    "description": "The label of the public key row of an SSH key."
+  },
+  "fieldFingerprint": "Fingerprint",
+  "@fieldFingerprint": {
+    "description": "The label of the fingerprint row and field of an SSH key."
+  },
+
+  "editorNewItem": "New item",
+  "@editorNewItem": {
+    "description": "The title of the new item dialog."
+  },
+  "editorEditType": "Edit {type}",
+  "@editorEditType": {
+    "description": "The title of the item dialog while an item is edited.",
+    "placeholders": {
+      "type": { "type": "String", "example": "Login" }
+    }
+  },
+  "editorAddNewType": "Add a new {type} to your vault.",
+  "@editorAddNewType": {
+    "description": "The line under the new item dialog's title.",
+    "placeholders": {
+      "type": { "type": "String", "example": "login" }
+    }
+  },
+  "editorUpdateNote": "Update fields stored in your encrypted vault.",
+  "@editorUpdateNote": {
+    "description": "The line under the edit item dialog's title."
+  },
+  "editorNameRequired": "Give the item a name.",
+  "@editorNameRequired": {
+    "description": "The error under the item form's name field when it is empty."
+  },
+  "editorSectionCredentials": "CREDENTIALS",
+  "@editorSectionCredentials": {
+    "description": "The heading over a login's editable fields."
+  },
+  "editorSectionCardDetails": "CARD DETAILS",
+  "@editorSectionCardDetails": {
+    "description": "The heading over a card's editable fields."
+  },
+  "editorSectionIdentityDetails": "IDENTITY DETAILS",
+  "@editorSectionIdentityDetails": {
+    "description": "The heading over an identity's editable fields."
+  },
+  "editorSectionSSHKeyPair": "SSH KEY PAIR",
+  "@editorSectionSSHKeyPair": {
+    "description": "The heading over an SSH key's editable fields."
+  },
+  "editorSectionSecureNote": "SECURE NOTE",
+  "@editorSectionSecureNote": {
+    "description": "The heading over a secure note's editable text."
+  },
+  "editorSectionAdditional": "ADDITIONAL DETAILS",
+  "@editorSectionAdditional": {
+    "description": "The heading over the notes and custom fields of the item form."
+  },
+  "editorNotesPlaceholder": "Write your note…",
+  "@editorNotesPlaceholder": {
+    "description": "The placeholder of a secure note's text area."
+  },
+  "editorOptionalNotes": "Optional notes",
+  "@editorOptionalNotes": {
+    "description": "The placeholder of the notes text area of the other types."
+  },
+  "editorEncrypted": "End-to-end encrypted",
+  "@editorEncrypted": {
+    "description": "The note beside the shield in the item form's footer."
+  },
+  "editorNamePlaceholder": "e.g. GitHub",
+  "@editorNamePlaceholder": {
+    "description": "The placeholder of the item form's name field."
+  },
+  "editorFolderLabel": "Folder",
+  "@editorFolderLabel": {
+    "description": "The label of the folder picker of the item form."
+  },
+  "editorNoFolder": "No folder",
+  "@editorNoFolder": {
+    "description": "The folder picker's option for an item in no folder."
+  },
+  "editorCustomFields": "Custom fields",
+  "@editorCustomFields": {
+    "description": "The label over the item form's custom fields."
+  },
+  "editorAddField": "Add field",
+  "@editorAddField": {
+    "description": "The button that adds a custom field to the item form."
+  },
+  "editorNoCustomFields": "No custom fields yet.",
+  "@editorNoCustomFields": {
+    "description": "The note the item form shows while it has no custom field."
+  },
+  "editorFieldName": "Field name",
+  "@editorFieldName": {
+    "description": "The accessible name and placeholder of a custom field's name input."
+  },
+  "editorFieldValue": "Field value",
+  "@editorFieldValue": {
+    "description": "The accessible name of a custom field's value input."
+  },
+  "editorFieldValuePlaceholder": "Value",
+  "@editorFieldValuePlaceholder": {
+    "description": "The placeholder of a custom field's value input."
+  },
+  "editorFieldKind": "Field kind",
+  "@editorFieldKind": {
+    "description": "The accessible name of a custom field's kind picker."
+  },
+  "editorRemoveField": "Remove field",
+  "@editorRemoveField": {
+    "description": "The button that takes a custom field out of the item form."
+  },
+  "editorFieldKindText": "Text",
+  "@editorFieldKindText": {
+    "description": "The custom field kind that shows its value as text."
+  },
+  "editorFieldKindHidden": "Hidden",
+  "@editorFieldKindHidden": {
+    "description": "The custom field kind that hides its value."
+  },
+  "editorFieldKindBoolean": "Boolean",
+  "@editorFieldKindBoolean": {
+    "description": "The custom field kind whose value is a switch."
+  },
+  "editorReprompt": "Ask for the master password again",
+  "@editorReprompt": {
+    "description": "The item form's re-prompt switch and its accessible name."
+  },
+  "editorRepromptHint": "Before this item’s secrets show.",
+  "@editorRepromptHint": {
+    "description": "The line under the re-prompt switch."
+  },
+  "editorPasswordPlaceholder": "Enter or generate a password",
+  "@editorPasswordPlaceholder": {
+    "description": "The placeholder of the password field of the item form."
+  },
+  "editorGenerate": "Generate",
+  "@editorGenerate": {
+    "description": "The word on the button that generates a password."
+  },
+  "editorGeneratePassword": "Generate password",
+  "@editorGeneratePassword": {
+    "description": "The accessible name of the button that generates a password."
+  },
+  "editorGenerateTooltip": "Generate a strong password",
+  "@editorGenerateTooltip": {
+    "description": "The tooltip of the button that generates a password."
+  },
+  "editorOneTimeCodeLabel": "One-time code secret",
+  "@editorOneTimeCodeLabel": {
+    "description": "The label of the login's TOTP secret field."
+  },
+  "editorOneTimeCodePlaceholder": "Base32 secret, e.g. JBSWY3DPEHPK3PXP",
+  "@editorOneTimeCodePlaceholder": {
+    "description": "The placeholder of the login's TOTP secret field."
+  },
+  "editorWebsitesPlaceholder": "https://example.com",
+  "@editorWebsitesPlaceholder": {
+    "description": "The placeholder of the websites text area."
+  },
+  "editorOneURLPerLine": "One URL per line.",
+  "@editorOneURLPerLine": {
+    "description": "The hint under the websites text area."
+  },
+  "editorCardholderName": "Cardholder name",
+  "@editorCardholderName": {
+    "description": "The label of the cardholder name field of the item form."
+  },
+  "editorCardholderPlaceholder": "Name on card",
+  "@editorCardholderPlaceholder": {
+    "description": "The placeholder of the cardholder name field."
+  },
+  "editorBrand": "Brand",
+  "@editorBrand": {
+    "description": "The label of the card brand field."
+  },
+  "editorCardNumber": "Number",
+  "@editorCardNumber": {
+    "description": "The label of the card number field."
+  },
+  "editorExpMonth": "Exp. month",
+  "@editorExpMonth": {
+    "description": "The label of the card expiry month field."
+  },
+  "editorExpYear": "Exp. year",
+  "@editorExpYear": {
+    "description": "The label of the card expiry year field."
+  },
+  "editorSecurityCode": "Security code",
+  "@editorSecurityCode": {
+    "description": "The label of the card security code field."
+  },
+  "editorTitle": "Title",
+  "@editorTitle": {
+    "description": "The label of an identity's title field."
+  },
+  "editorFirstName": "First name",
+  "@editorFirstName": {
+    "description": "The label of the first name field."
+  },
+  "editorMiddleName": "Middle name",
+  "@editorMiddleName": {
+    "description": "The label of the middle name field."
+  },
+  "editorLastName": "Last name",
+  "@editorLastName": {
+    "description": "The label of the last name field."
+  },
+  "editorCity": "City",
+  "@editorCity": {
+    "description": "The label of the city field."
+  },
+  "editorState": "State",
+  "@editorState": {
+    "description": "The label of the state or province field."
+  },
+  "editorPostalCode": "Postal code",
+  "@editorPostalCode": {
+    "description": "The label of the postal code field."
+  },
+  "editorCountry": "Country",
+  "@editorCountry": {
+    "description": "The label of the country field."
+  },
+  "editorAddress": "Address",
+  "@editorAddress": {
+    "description": "The label of the first address line field."
+  },
+  "editorAddress2": "Address 2",
+  "@editorAddress2": {
+    "description": "The label of the second address line field."
+  },
+  "editorStreetPlaceholder": "Street address",
+  "@editorStreetPlaceholder": {
+    "description": "The placeholder of the first address line field."
+  },
+  "editorAddress2Placeholder": "Apt, suite",
+  "@editorAddress2Placeholder": {
+    "description": "The placeholder of the second address line field."
+  },
+  "editorPrivateKey": "Private key",
+  "@editorPrivateKey": {
+    "description": "The label of the private key text area."
+  },
+  "editorPublicKey": "Public key",
+  "@editorPublicKey": {
+    "description": "The label of the public key text area."
+  },
+  "editorFolderNew": "New folder",
+  "@editorFolderNew": {
+    "description": "The title of the dialog that adds a folder."
+  },
+  "editorFolderRename": "Rename folder",
+  "@editorFolderRename": {
+    "description": "The title of the dialog that renames a folder."
+  },
+  "editorFolderNewSubfolder": "New subfolder",
+  "@editorFolderNewSubfolder": {
+    "description": "The title of the dialog that adds a folder inside another."
+  },
+  "editorFolderNewPlaceholder": "e.g. Work or Work/Dev",
+  "@editorFolderNewPlaceholder": {
+    "description": "The placeholder of the name field of the new folder dialog."
+  },
+  "editorFolderRenamePlaceholder": "e.g. Work",
+  "@editorFolderRenamePlaceholder": {
+    "description": "The placeholder of the name field of the rename folder dialog."
+  },
+  "editorFolderSubPlaceholder": "e.g. Dev",
+  "@editorFolderSubPlaceholder": {
+    "description": "The placeholder of the name field of the new subfolder dialog."
+  },
+  "editorFolderOrganize": "Organize related vault entries.",
+  "@editorFolderOrganize": {
+    "description": "The line under the folder dialog's title."
+  },
+  "editorInsideFolder": "Inside {path}",
+  "@editorInsideFolder": {
+    "description": "The line under the new subfolder dialog's title, naming its parent.",
+    "placeholders": {
+      "path": { "type": "String", "example": "Work" }
+    }
+  },
+  "editorFolderErrName": "Enter a name for the folder.",
+  "@editorFolderErrName": {
+    "description": "The error under the folder dialog's name field."
+  },
+  "editorFolderHint": "Use / or \\ to nest levels, as Work/Dev.",
+  "@editorFolderHint": {
+    "description": "The hint under the folder dialog's name field."
+  },
+  "editorDeleteItemTitle": "Delete “{name}”?",
+  "@editorDeleteItemTitle": {
+    "description": "The title of the confirmation that deletes an item for good.",
+    "placeholders": {
+      "name": { "type": "String", "example": "GitHub" }
+    }
+  },
+  "editorDeleteItemMessage": "This removes the item from the vault for good. You can’t undo this.",
+  "@editorDeleteItemMessage": {
+    "description": "The message of the confirmation that deletes an item for good."
+  },
+  "editorDeleteFolderTitle": "Delete folder “{name}”?",
+  "@editorDeleteFolderTitle": {
+    "description": "The title of the confirmation that deletes a folder.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Bills" }
+    }
+  },
+  "editorDeleteFolderMessage": "Its items stay in the vault, without a folder.",
+  "@editorDeleteFolderMessage": {
+    "description": "The message of the confirmation that deletes a folder."
+  },
+
+  "menuLocked": "Locked",
+  "@menuLocked": {
+    "description": "The user menu's status while the vault is locked."
+  },
+  "menuUnlocked": "Unlocked",
+  "@menuUnlocked": {
+    "description": "The user menu's status while the vault is unlocked and has no sync status."
+  },
+  "menuUnlockedWith": "Unlocked · {status}",
+  "@menuUnlockedWith": {
+    "description": "The user menu's status while the vault is unlocked, with its sync status.",
+    "placeholders": {
+      "status": { "type": "String", "example": "Synced 2:07 PM" }
+    }
+  },
+  "menuLockNow": "Lock now",
+  "@menuLockNow": {
+    "description": "The user menu item that locks the vault."
+  },
+  "menuSignOut": "Sign out",
+  "@menuSignOut": {
+    "description": "The user menu item and the Preferences button that sign out."
+  },
+  "menuAboutApp": "About {app}",
+  "@menuAboutApp": {
+    "description": "The user menu item that opens the About tab.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" }
+    }
+  },
+
+  "toastSessionExpiredBody": "Log in again to sync changes with the server.",
+  "@toastSessionExpiredBody": {
+    "description": "The line under the Session expired toast."
+  },
+  "toastCouldNotSync": "Could not sync",
+  "@toastCouldNotSync": {
+    "description": "The title of the toast shown when a sync failed."
+  },
+  "toastNotConnected": "Not connected",
+  "@toastNotConnected": {
+    "description": "The title of the toast shown when the vault has no server."
+  },
+  "toastNotConnectedBody": "This vault is not connected to a server.",
+  "@toastNotConnectedBody": {
+    "description": "The line under the Not connected toast."
+  },
+  "toastLocked": "The vault is locked",
+  "@toastLocked": {
+    "description": "The title of the toast shown when an edit meets a locked vault."
+  },
+  "toastLockedBody": "Unlock it to make changes.",
+  "@toastLockedBody": {
+    "description": "The line under the locked vault toast."
+  },
+  "toastServerError": "Server error",
+  "@toastServerError": {
+    "description": "The title of the toast shown when the server refused a request."
+  },
+  "toastCouldNotSave": "Could not save",
+  "@toastCouldNotSave": {
+    "description": "The title of the toast shown when a save failed."
+  },
+
+  "prefsNavGeneral": "General",
+  "@prefsNavGeneral": {
+    "description": "The Preferences sidebar's General tab."
+  },
+  "prefsNavSecurity": "Security",
+  "@prefsNavSecurity": {
+    "description": "The Preferences sidebar's Security tab."
+  },
+  "prefsNavQuickAccess": "Quick Access",
+  "@prefsNavQuickAccess": {
+    "description": "The Preferences sidebar's Quick Access tab."
+  },
+  "prefsNavAccount": "Account",
+  "@prefsNavAccount": {
+    "description": "The Preferences sidebar's Account tab."
+  },
+  "prefsNavAbout": "About",
+  "@prefsNavAbout": {
+    "description": "The Preferences sidebar's About tab."
+  },
+  "prefsHeadAccount": "Account & Sync",
+  "@prefsHeadAccount": {
+    "description": "The heading of the Account tab's content pane."
+  },
+  "prefsSectionAppearance": "Appearance",
+  "@prefsSectionAppearance": {
+    "description": "The heading over the appearance settings; shown in capitals."
+  },
+  "prefsSectionStartup": "Startup",
+  "@prefsSectionStartup": {
+    "description": "The heading over the startup settings; shown in capitals."
+  },
+  "prefsSectionAutoLock": "Auto-Lock",
+  "@prefsSectionAutoLock": {
+    "description": "The heading over the locking settings; shown in capitals."
+  },
+  "prefsSectionClipboard": "Clipboard",
+  "@prefsSectionClipboard": {
+    "description": "The heading over the clipboard settings; shown in capitals."
+  },
+  "prefsSectionGlobalShortcut": "Global Shortcut",
+  "@prefsSectionGlobalShortcut": {
+    "description": "The heading over the Quick Access shortcut settings; shown in capitals."
+  },
+  "prefsSectionHistory": "History",
+  "@prefsSectionHistory": {
+    "description": "The heading over the recent items settings; shown in capitals."
+  },
+  "prefsSectionAccount": "Account",
+  "@prefsSectionAccount": {
+    "description": "The heading over the account settings of a signed-out app; shown in capitals."
+  },
+  "prefsSectionSignedIn": "Signed-in Account",
+  "@prefsSectionSignedIn": {
+    "description": "The heading over the signed-in account; shown in capitals."
+  },
+  "prefsSectionOffline": "Offline Cache & Session",
+  "@prefsSectionOffline": {
+    "description": "The heading over the offline cache and sign-out settings; shown in capitals."
+  },
+  "prefsSectionSystemStorage": "System & Storage",
+  "@prefsSectionSystemStorage": {
+    "description": "The heading over the runtime and storage details; shown in capitals."
+  },
+  "prefsSectionShortcuts": "Keyboard Shortcuts",
+  "@prefsSectionShortcuts": {
+    "description": "The heading over the keyboard shortcut list; shown in capitals."
+  },
+  "prefsTheme": "Theme",
+  "@prefsTheme": {
+    "description": "The title of the theme setting."
+  },
+  "prefsThemeDesc": "Choose how {app} looks across windows and Quick Access.",
+  "@prefsThemeDesc": {
+    "description": "The description of the theme setting.",
+    "placeholders": {
+      "app": { "type": "String", "example": "Vanguard" }
+    }
+  },
+  "prefsThemeSystem": "System",
+  "@prefsThemeSystem": {
+    "description": "The theme that follows the system's appearance."
+  },
+  "prefsThemeLight": "Light",
+  "@prefsThemeLight": {
+    "description": "The light theme."
+  },
+  "prefsThemeDark": "Dark",
+  "@prefsThemeDark": {
+    "description": "The dark theme."
+  },
+  "prefsLanguage": "Language",
+  "@prefsLanguage": {
+    "description": "The title of the language setting."
+  },
+  "prefsLanguageDesc": "Choose the language {app} and Quick Access display text in.",
+  "@prefsLanguageDesc": {
+    "description": "The description of the language setting.",
+    "placeholders": {
+      "app": { "type": "String", "example": "Vanguard" }
+    }
+  },
+  "prefsLanguageSystem": "System",
+  "@prefsLanguageSystem": {
+    "description": "The language option that follows the user's system language."
+  },
+  "prefsLaunchAtLogin": "Launch at login",
+  "@prefsLaunchAtLogin": {
+    "description": "The title and accessible name of the open-at-login switch."
+  },
+  "prefsLaunchAtLoginDesc": "Automatically start {app} when you sign in to your computer.",
+  "@prefsLaunchAtLoginDesc": {
+    "description": "The description of the open-at-login switch.",
+    "placeholders": {
+      "app": { "type": "String", "example": "Vanguard" }
+    }
+  },
+  "prefsStartHidden": "Start hidden in menu bar",
+  "@prefsStartHidden": {
+    "description": "The title and accessible name of the start-hidden switch."
+  },
+  "prefsStartHiddenDesc": "Keep the main window hidden when launched automatically at login.",
+  "@prefsStartHiddenDesc": {
+    "description": "The description of the start-hidden switch."
+  },
+  "prefsLockAfter": "Lock after inactivity",
+  "@prefsLockAfter": {
+    "description": "The title and accessible name of the auto-lock picker."
+  },
+  "prefsLockAfterDesc": "Automatically lock the vault after the computer is idle.",
+  "@prefsLockAfterDesc": {
+    "description": "The description of the auto-lock picker."
+  },
+  "prefsLockOnScreenLock": "Lock when screen locks",
+  "@prefsLockOnScreenLock": {
+    "description": "The title and accessible name of the lock-on-screen-lock switch."
+  },
+  "prefsLockOnScreenLockDesc": "Lock the vault immediately when your computer screen locks.",
+  "@prefsLockOnScreenLockDesc": {
+    "description": "The description of the lock-on-screen-lock switch."
+  },
+  "prefsLockOnSleep": "Lock on system sleep",
+  "@prefsLockOnSleep": {
+    "description": "The title and accessible name of the lock-on-sleep switch."
+  },
+  "prefsLockOnSleepDesc": "Lock the vault when your computer goes to sleep.",
+  "@prefsLockOnSleepDesc": {
+    "description": "The description of the lock-on-sleep switch."
+  },
+  "prefsClearClipboard": "Clear clipboard after copying",
+  "@prefsClearClipboard": {
+    "description": "The title and accessible name of the clipboard clear picker."
+  },
+  "prefsClearClipboardDesc": "Automatically clear copied secrets unless you copied something else.",
+  "@prefsClearClipboardDesc": {
+    "description": "The description of the clipboard clear picker."
+  },
+  "prefsEnableQuickAccess": "Enable Quick Access shortcut",
+  "@prefsEnableQuickAccess": {
+    "description": "The title and accessible name of the Quick Access shortcut switch."
+  },
+  "prefsEnableQuickAccessDesc": "Summon Quick Access from any application using the keyboard.",
+  "@prefsEnableQuickAccessDesc": {
+    "description": "The description of the Quick Access shortcut switch."
+  },
+  "prefsShortcut": "Shortcut",
+  "@prefsShortcut": {
+    "description": "The title of the shortcut recorder setting."
+  },
+  "prefsShortcutDesc": "Click the field and press your desired key combination.",
+  "@prefsShortcutDesc": {
+    "description": "The description of the shortcut recorder setting."
+  },
+  "prefsRecordShortcut": "Record Quick Access shortcut",
+  "@prefsRecordShortcut": {
+    "description": "The accessible name of the shortcut recorder."
+  },
+  "prefsRecordTooltip": "Click and press a new shortcut",
+  "@prefsRecordTooltip": {
+    "description": "The tooltip of the shortcut recorder."
+  },
+  "prefsPressKeys": "Press keys…",
+  "@prefsPressKeys": {
+    "description": "What the shortcut recorder shows while it listens."
+  },
+  "prefsResetShortcut": "Reset shortcut",
+  "@prefsResetShortcut": {
+    "description": "The accessible name of the button that restores the default shortcut."
+  },
+  "prefsReset": "Reset",
+  "@prefsReset": {
+    "description": "The word on the button that restores the default shortcut."
+  },
+  "prefsShortcutUpdated": "Shortcut updated.",
+  "@prefsShortcutUpdated": {
+    "description": "The note shown after a shortcut was recorded."
+  },
+  "prefsRecentItems": "Recent items",
+  "@prefsRecentItems": {
+    "description": "The title of the recent items setting."
+  },
+  "prefsRecentItemsDesc": "Clear the list of recently opened items shown in Quick Access.",
+  "@prefsRecentItemsDesc": {
+    "description": "The description of the recent items setting."
+  },
+  "prefsClearRecent": "Clear recent items",
+  "@prefsClearRecent": {
+    "description": "The accessible name of the button that clears the recent items."
+  },
+  "prefsClear": "Clear",
+  "@prefsClear": {
+    "description": "The word on the button that clears the recent items."
+  },
+  "prefsNotSignedIn": "Not signed in",
+  "@prefsNotSignedIn": {
+    "description": "The title of the account row while nobody is signed in."
+  },
+  "prefsNotSignedInDesc": "Log in to your vault to manage sync and offline cache settings.",
+  "@prefsNotSignedInDesc": {
+    "description": "The description of the account row while nobody is signed in."
+  },
+  "prefsSyncStatus": "Sync status",
+  "@prefsSyncStatus": {
+    "description": "The title of the sync status row."
+  },
+  "prefsSyncStatusDesc": "Live updates keep your vault in sync across devices.",
+  "@prefsSyncStatusDesc": {
+    "description": "The description of the sync status row."
+  },
+  "prefsDeviceID": "Device ID",
+  "@prefsDeviceID": {
+    "description": "The title of the device ID row."
+  },
+  "prefsDeviceIDDesc": "Identifies this desktop installation to your server.",
+  "@prefsDeviceIDDesc": {
+    "description": "The description of the device ID row."
+  },
+  "prefsOfflineCache": "Offline vault cache",
+  "@prefsOfflineCache": {
+    "description": "The title of the offline vault cache row."
+  },
+  "prefsOfflineCacheDesc": "Encrypted snapshot stored locally ({items, plural, one {# item} other {# items}}, {folders, plural, one {# folder} other {# folders}}). Rebuilt on the next sync.",
+  "@prefsOfflineCacheDesc": {
+    "description": "The description of the offline vault cache row, with how much it holds.",
+    "placeholders": {
+      "items": { "type": "int", "example": "8" },
+      "folders": { "type": "int", "example": "2" }
+    }
+  },
+  "prefsClearCache": "Clear offline cache",
+  "@prefsClearCache": {
+    "description": "The accessible name of the button that clears the offline cache."
+  },
+  "prefsClearCacheButton": "Clear cache",
+  "@prefsClearCacheButton": {
+    "description": "The word on the button that clears the offline cache."
+  },
+  "prefsSignOutDesc": "Remove local session tokens and encrypted cache from this device.",
+  "@prefsSignOutDesc": {
+    "description": "The description of the sign-out row."
+  },
+  "prefsCopyInfo": "Copy version info",
+  "@prefsCopyInfo": {
+    "description": "The accessible name of the button that copies the version details."
+  },
+  "prefsCopyInfoButton": "Copy info",
+  "@prefsCopyInfoButton": {
+    "description": "The word on the button that copies the version details."
+  },
+  "prefsTagline": "End-to-end encrypted Bitwarden & Vaultwarden desktop client.",
+  "@prefsTagline": {
+    "description": "The line under the app's name in the About tab."
+  },
+  "prefsRuntime": "Runtime",
+  "@prefsRuntime": {
+    "description": "The title of the runtime row."
+  },
+  "prefsRuntimeDesc": "Platform architecture and Go toolchain version.",
+  "@prefsRuntimeDesc": {
+    "description": "The description of the runtime row."
+  },
+  "prefsRuntimeValue": "{os}/{arch} · {go}",
+  "@prefsRuntimeValue": {
+    "description": "The runtime row's value: the platform, its architecture and the Go version.",
+    "placeholders": {
+      "os": { "type": "String", "example": "darwin" },
+      "arch": { "type": "String", "example": "arm64" },
+      "go": { "type": "String", "example": "go1.27.4" }
+    }
+  },
+  "prefsEncryption": "Encryption",
+  "@prefsEncryption": {
+    "description": "The title of the encryption row."
+  },
+  "prefsEncryptionDesc": "Local vault cache and sealed tokens use zero-knowledge encryption.",
+  "@prefsEncryptionDesc": {
+    "description": "The description of the encryption row."
+  },
+  "prefsDataDirectory": "Data directory",
+  "@prefsDataDirectory": {
+    "description": "The title of the data directory row."
+  },
+  "prefsOpenDataFolder": "Open data folder",
+  "@prefsOpenDataFolder": {
+    "description": "The accessible name of the button that opens the data directory."
+  },
+  "prefsOpenFolder": "Open folder",
+  "@prefsOpenFolder": {
+    "description": "The word on the button that opens the data directory."
+  },
+  "prefsShortcutSearch": "Search all items",
+  "@prefsShortcutSearch": {
+    "description": "The keyboard shortcut list's row for the vault-wide search."
+  },
+  "prefsShortcutSearchDesc": "Jump to any item across folders and types.",
+  "@prefsShortcutSearchDesc": {
+    "description": "The description of the vault-wide search shortcut."
+  },
+  "prefsShortcutNewItem": "New item",
+  "@prefsShortcutNewItem": {
+    "description": "The keyboard shortcut list's row for a new item."
+  },
+  "prefsShortcutNewItemDesc": "Create a new login, card, identity, SSH key, or note.",
+  "@prefsShortcutNewItemDesc": {
+    "description": "The description of the new item shortcut."
+  },
+  "prefsShortcutLock": "Lock vault",
+  "@prefsShortcutLock": {
+    "description": "The keyboard shortcut list's row for locking the vault."
+  },
+  "prefsShortcutLockDesc": "Clear decryption keys and lock the vault immediately.",
+  "@prefsShortcutLockDesc": {
+    "description": "The description of the lock vault shortcut."
+  },
+  "prefsShortcutPrefs": "Preferences",
+  "@prefsShortcutPrefs": {
+    "description": "The keyboard shortcut list's row for the Preferences window."
+  },
+  "prefsShortcutPrefsDesc": "Open this settings window from anywhere in the app.",
+  "@prefsShortcutPrefsDesc": {
+    "description": "The description of the Preferences shortcut."
+  },
+  "prefsShortcutQuickAccess": "Quick Access",
+  "@prefsShortcutQuickAccess": {
+    "description": "The keyboard shortcut list's row for Quick Access."
+  },
+  "prefsShortcutQuickAccessDesc": "Summon the floating launcher from any application.",
+  "@prefsShortcutQuickAccessDesc": {
+    "description": "The description of the Quick Access shortcut."
+  },
+  "prefsShortcutDisabled": "Disabled",
+  "@prefsShortcutDisabled": {
+    "description": "What the Quick Access shortcut row shows while the shortcut is off."
+  },
+  "prefsVersion": "{app} {version}",
+  "@prefsVersion": {
+    "description": "The Preferences sidebar's version line, and the start of the copied version info.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" },
+      "version": { "type": "String", "example": "0.1.0" }
+    }
+  },
+  "prefsVersionInfo": "{app} {version} ({os}/{arch}, {go})",
+  "@prefsVersionInfo": {
+    "description": "The version details the About tab copies to the clipboard.",
+    "placeholders": {
+      "app": { "type": "String", "example": "vanguard" },
+      "version": { "type": "String", "example": "0.1.0" },
+      "os": { "type": "String", "example": "darwin" },
+      "arch": { "type": "String", "example": "arm64" },
+      "go": { "type": "String", "example": "go1.27.4" }
+    }
+  },
+  "prefsOptionNever": "Never",
+  "@prefsOptionNever": {
+    "description": "The auto-lock and clipboard pickers' option that never does it."
+  },
+  "prefsOption1Minute": "1 minute",
+  "@prefsOption1Minute": {
+    "description": "One minute, in the auto-lock and clipboard pickers."
+  },
+  "prefsOption2Minutes": "2 minutes",
+  "@prefsOption2Minutes": {
+    "description": "Two minutes, in the clipboard picker."
+  },
+  "prefsOption5Minutes": "5 minutes",
+  "@prefsOption5Minutes": {
+    "description": "Five minutes, in the auto-lock picker."
+  },
+  "prefsOption15Minutes": "15 minutes",
+  "@prefsOption15Minutes": {
+    "description": "Fifteen minutes, in the auto-lock picker."
+  },
+  "prefsOption30Minutes": "30 minutes",
+  "@prefsOption30Minutes": {
+    "description": "Thirty minutes, in the auto-lock picker."
+  },
+  "prefsOption1Hour": "1 hour",
+  "@prefsOption1Hour": {
+    "description": "One hour, in the auto-lock picker."
+  },
+  "prefsOption15Seconds": "15 seconds",
+  "@prefsOption15Seconds": {
+    "description": "Fifteen seconds, in the clipboard picker."
+  },
+  "prefsOption30Seconds": "30 seconds",
+  "@prefsOption30Seconds": {
+    "description": "Thirty seconds, in the clipboard picker."
+  },
+  "prefsShortcutErrKey": "That key cannot be used in a global shortcut.",
+  "@prefsShortcutErrKey": {
+    "description": "The error the shortcut recorder shows for a key it cannot bind."
+  },
+  "prefsShortcutErrModMac": "Include ⌘, ⌃, or ⌥ in the shortcut.",
+  "@prefsShortcutErrModMac": {
+    "description": "The error the shortcut recorder shows for a key without a modifier, on macOS."
+  },
+  "prefsShortcutErrMod": "Include Ctrl, Alt, or Win in the shortcut.",
+  "@prefsShortcutErrMod": {
+    "description": "The error the shortcut recorder shows for a key without a modifier, off macOS."
+  },
+
+  "qaSearchVault": "Search vault",
+  "@qaSearchVault": {
+    "description": "The Quick Access search field's placeholder and accessible name."
+  },
+  "qaRecent": "Recent",
+  "@qaRecent": {
+    "description": "The heading over the items used last in Quick Access."
+  },
+  "qaUnlockToSearch": "Unlock the vault to search it.",
+  "@qaUnlockToSearch": {
+    "description": "The note Quick Access shows while the vault is locked or closed."
+  },
+  "qaNoItems": "No items yet — type to search the vault.",
+  "@qaNoItems": {
+    "description": "The note Quick Access shows before anything was used."
+  },
+  "qaNoResults": "No items found.",
+  "@qaNoResults": {
+    "description": "The note Quick Access shows when the query finds nothing."
+  },
+  "qaDetails": "Details",
+  "@qaDetails": {
+    "description": "The hint beside the → key in Quick Access's footer."
+  },
+  "qaBack": "Back",
+  "@qaBack": {
+    "description": "The back button of the item detail page, and the hint in Quick Access's footer."
+  },
+  "qaChooseField": "Choose field",
+  "@qaChooseField": {
+    "description": "The hint beside the ↑↓ keys in the detail page's footer."
+  },
+  "qaCopied": "✓ Copied",
+  "@qaCopied": {
+    "description": "What the detail page's footer says right after a field was copied."
+  },
+  "qaCopiedField": "✓ Copied {field}",
+  "@qaCopiedField": {
+    "description": "What Quick Access's list footer says after a shortcut copied a field.",
+    "placeholders": {
+      "field": { "type": "String", "example": "username" }
+    }
+  },
+  "qaCopyField": "↵ Copy {field}",
+  "@qaCopyField": {
+    "description": "The detail page's footer: what Enter copies.",
+    "placeholders": {
+      "field": { "type": "String", "example": "username" }
+    }
+  },
+  "qaNoFields": "No fields to show.",
+  "@qaNoFields": {
+    "description": "The note the detail page shows for an item with no field."
+  },
+  "qaQuickUsername": "Username",
+  "@qaQuickUsername": {
+    "description": "The hint beside the copy shortcut of a login's username."
+  },
+  "qaQuickPassword": "Password",
+  "@qaQuickPassword": {
+    "description": "The hint beside the copy shortcut of a login's password."
+  },
+  "qaQuickOTP": "TOTP",
+  "@qaQuickOTP": {
+    "description": "The hint beside the copy shortcut of a login's one-time code."
+  },
+  "qaShowField": "Show {field}",
+  "@qaShowField": {
+    "description": "The button of a secret field that reveals it.",
+    "placeholders": {
+      "field": { "type": "String", "example": "password" }
+    }
+  },
+  "qaHideField": "Hide {field}",
+  "@qaHideField": {
+    "description": "The button of a revealed secret field that hides it.",
+    "placeholders": {
+      "field": { "type": "String", "example": "password" }
+    }
+  },
+  "qaOpenWebsite": "Open website",
+  "@qaOpenWebsite": {
+    "description": "The button of a website field that opens it, and its tooltip."
+  },
+  "qaFieldUsername": "username",
+  "@qaFieldUsername": {
+    "description": "The detail page's label for a login's username."
+  },
+  "qaFieldPassword": "password",
+  "@qaFieldPassword": {
+    "description": "The detail page's label for a login's password."
+  },
+  "qaFieldPasskey": "passkey",
+  "@qaFieldPasskey": {
+    "description": "The detail page's label for a login's passkey."
+  },
+  "qaFieldOTP": "otp",
+  "@qaFieldOTP": {
+    "description": "The detail page's label for a login's one-time code secret."
+  },
+  "qaFieldOneTimeCode": "one-time code",
+  "@qaFieldOneTimeCode": {
+    "description": "What the detail page's footer calls a login's one-time code."
+  },
+  "qaFieldWebsite": "website",
+  "@qaFieldWebsite": {
+    "description": "The detail page's label for a login's website."
+  },
+  "qaFieldNotes": "notes",
+  "@qaFieldNotes": {
+    "description": "The detail page's label for an item's notes."
+  },
+  "qaFieldCardholder": "cardholder",
+  "@qaFieldCardholder": {
+    "description": "The detail page's label for a card's cardholder name."
+  },
+  "qaFieldNumber": "number",
+  "@qaFieldNumber": {
+    "description": "The detail page's label for a card's number."
+  },
+  "qaFieldExpiryDate": "expiry date",
+  "@qaFieldExpiryDate": {
+    "description": "The detail page's label for a card's expiry date."
+  },
+  "qaFieldVerificationNumber": "verification number",
+  "@qaFieldVerificationNumber": {
+    "description": "The detail page's label for a card's security code."
+  },
+  "qaFieldName": "name",
+  "@qaFieldName": {
+    "description": "The detail page's label for an identity's name."
+  },
+  "qaFieldCompany": "company",
+  "@qaFieldCompany": {
+    "description": "The detail page's label for an identity's company."
+  },
+  "qaFieldSSN": "ssn",
+  "@qaFieldSSN": {
+    "description": "The detail page's label for an identity's social security number."
+  },
+  "qaFieldPassportNumber": "passport number",
+  "@qaFieldPassportNumber": {
+    "description": "The detail page's label for an identity's passport number."
+  },
+  "qaFieldLicenseNumber": "license number",
+  "@qaFieldLicenseNumber": {
+    "description": "The detail page's label for an identity's license number."
+  },
+  "qaFieldEmail": "email",
+  "@qaFieldEmail": {
+    "description": "The detail page's label for an identity's email address."
+  },
+  "qaFieldPhone": "phone",
+  "@qaFieldPhone": {
+    "description": "The detail page's label for an identity's phone number."
+  },
+  "qaFieldAddress": "address",
+  "@qaFieldAddress": {
+    "description": "The detail page's label for an identity's address."
+  },
+  "qaFieldPrivateKey": "private key",
+  "@qaFieldPrivateKey": {
+    "description": "The detail page's label for an SSH key's private key."
+  },
+  "qaFieldPublicKey": "public key",
+  "@qaFieldPublicKey": {
+    "description": "The detail page's label for an SSH key's public key."
+  },
+  "qaFieldFingerprint": "fingerprint",
+  "@qaFieldFingerprint": {
+    "description": "The detail page's label for an SSH key's fingerprint."
+  },
+  "uriMatchDefault": "Default",
+  "@uriMatchDefault": {
+    "description": "How a login's website is matched while it has no match of its own."
+  },
+  "uriMatchHost": "Host",
+  "@uriMatchHost": {
+    "description": "The website match that matches the site's host."
+  },
+  "uriMatchStart": "Starts with",
+  "@uriMatchStart": {
+    "description": "The website match that matches addresses starting like the field."
+  },
+  "uriMatchExact": "Exact",
+  "@uriMatchExact": {
+    "description": "The website match that matches the address exactly."
+  },
+  "uriMatchRegex": "Regex",
+  "@uriMatchRegex": {
+    "description": "The website match that matches the field as a regular expression."
+  },
+  "uriMatchNever": "Never",
+  "@uriMatchNever": {
+    "description": "The website match that never matches."
+  },
+  "qaFieldSuffix": "{type} · {folder}",
+  "@qaFieldSuffix": {
+    "description": "What an item is, under its name: its type and its folder.",
+    "placeholders": {
+      "type": { "type": "String", "example": "Login" },
+      "folder": { "type": "String", "example": "Work" }
+    }
+  },
+  "editorIdentityTitlePlaceholder": "Mr.",
+  "@editorIdentityTitlePlaceholder": {
+    "description": "Example text in an identity's title field."
+  },
+  "editorFirstNamePlaceholder": "First",
+  "@editorFirstNamePlaceholder": {
+    "description": "Placeholder in an identity's first name field."
+  },
+  "editorLastNamePlaceholder": "Last",
+  "@editorLastNamePlaceholder": {
+    "description": "Placeholder in an identity's last name field."
+  },
+  "editorCompanyPlaceholder": "Company",
+  "@editorCompanyPlaceholder": {
+    "description": "Placeholder in an identity's company field."
+  },
+  "editorEmailPlaceholder": "you@example.com",
+  "@editorEmailPlaceholder": {
+    "description": "Placeholder in an email field."
+  },
+  "editorPhonePlaceholder": "+1 555 0100",
+  "@editorPhonePlaceholder": {
+    "description": "Placeholder in an identity's phone field."
+  },
+  "editorUsernamePlaceholder": "Username",
+  "@editorUsernamePlaceholder": {
+    "description": "Placeholder in an identity's username field."
+  },
+  "editorCityPlaceholder": "City",
+  "@editorCityPlaceholder": {
+    "description": "Placeholder in an identity's city field."
+  },
+  "editorStatePlaceholder": "State",
+  "@editorStatePlaceholder": {
+    "description": "Placeholder in an identity's state field."
+  },
+  "editorPostalCodePlaceholder": "00000",
+  "@editorPostalCodePlaceholder": {
+    "description": "Placeholder in an identity's postal code field."
+  },
+  "editorCountryPlaceholder": "Country",
+  "@editorCountryPlaceholder": {
+    "description": "Placeholder in an identity's country field."
+  },
+  "editorPassportPlaceholder": "Passport number",
+  "@editorPassportPlaceholder": {
+    "description": "Placeholder in an identity's passport number field."
+  },
+  "editorLicensePlaceholder": "License number",
+  "@editorLicensePlaceholder": {
+    "description": "Placeholder in an identity's license number field."
+  }
+}

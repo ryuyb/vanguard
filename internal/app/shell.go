@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"vanguard/internal/keys"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -51,22 +52,22 @@ func (a *app) userMenu(panel ui.Element) {
 			}))
 			ui.Text(func() string {
 				if a.locked.Get() {
-					return "Locked"
+					return locales.MenuLocked()
 				}
 				if a.session != nil && a.syncStatus.Get() != "" {
-					return "Unlocked · " + a.syncStatus.Get()
+					return locales.MenuUnlockedWith(a.syncStatus.Get())
 				}
-				return "Unlocked"
+				return locales.MenuUnlocked()
 			})
 		})
 		ui.Divider()
-		a.menuEntry("Lock now", keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
-		a.menuEntry("Sync now", keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
+		a.menuEntry(locales.MenuLockNow(), keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
+		a.menuEntry(locales.SyncNow(), keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
 		ui.Divider()
-		a.menuEntry("Preferences…", keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
-		a.menuEntry("About vanguard", "", infoSVG, a.about, false)
+		a.menuEntry(locales.WindowPreferencesEllipsis(), keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
+		a.menuEntry(locales.MenuAboutApp(locales.AppName()), "", infoSVG, a.about, false)
 		ui.Divider()
-		a.menuEntry("Sign out", keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
+		a.menuEntry(locales.MenuSignOut(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
 	})
 }
 

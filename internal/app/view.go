@@ -2,6 +2,7 @@ package app
 
 import (
 	"vanguard/internal/keys"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -69,7 +70,7 @@ func (a *app) topBar() {
 		}))
 		ui.Row().Style(topBrand).Children(func() {
 			ui.Icon(shieldSVG).Style(s.Width(14), s.Height(14), s.TextColor(cAccent), s.NoShrink(true))
-			ui.Text("vanguard").Style(topBrandName)
+			ui.Text(locales.AppName()).Style(topBrandName)
 		})
 		ui.Box().Style(
 			s.Grow(1), s.Basis(0), s.Direction(s.Horizontal),
@@ -79,14 +80,14 @@ func (a *app) topBar() {
 		})
 		a.syncIndicator()
 		ui.Row().Style(topNewButton).
-			Tooltip("New item ("+keys.Keys("CmdOrCtrl+N")+")").
-			Label("New item").
+			Tooltip(locales.TopNewItemTooltip(keys.Keys("CmdOrCtrl+N"))).
+			Label(locales.TopNewItem()).
 			Role(ui.RoleButton).
 			Focusable().
 			OnClick(a.newItem).
 			Children(func() {
 				ui.Icon(plusSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccentText), s.NoShrink(true))
-				ui.Text("New Item").Style(topNewLabel)
+				ui.Text(locales.TopNewItemButton()).Style(topNewLabel)
 			})
 		a.userChip()
 		// On Windows the minimize, maximize and close buttons sit over the
@@ -107,9 +108,9 @@ func (a *app) syncIndicator() {
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
 			s.Padding(3, 8), s.Radius(99), s.Background(cInputBg)).Tooltip(func() string {
 			if a.pushConnected.Get() {
-				return "Connected to " + serverHost(a.account.Server)
+				return locales.SyncConnected(serverHost(a.account.Server))
 			}
-			return "Not receiving live updates"
+			return locales.SyncNotLive()
 		}).Children(func() {
 			ui.Box().Style(s.Dynamic(func() s.Attr {
 				base := s.Of(s.Width(6), s.Height(6), s.Radius(3))
@@ -120,7 +121,7 @@ func (a *app) syncIndicator() {
 			}))
 			ui.Text(func() string {
 				if a.syncingSig.Get() {
-					return "Syncing…"
+					return locales.SyncSyncing()
 				}
 				if st := a.syncStatus.Get(); st != "" {
 					return st

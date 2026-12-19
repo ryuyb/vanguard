@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"runtime"
 	"strings"
 	"time"
@@ -9,6 +8,7 @@ import (
 
 	"vanguard/internal/kbd"
 	"vanguard/internal/launcher"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
@@ -194,13 +194,13 @@ func (a *app) prefsView() {
 				}))
 			})
 			ui.Column().Style(prefsNavList).Children(func() {
-				a.prefsNavButton(tab, prefsGeneral, "General", settingsSVG, stopRecording)
-				a.prefsNavButton(tab, prefsSecurity, "Security", shieldSVG, stopRecording)
-				a.prefsNavButton(tab, prefsQuickAccess, "Quick Access", prefsBoltSVG, stopRecording)
-				a.prefsNavButton(tab, prefsAccount, "Account", prefsUserSVG, stopRecording)
-				a.prefsNavButton(tab, prefsAbout, "About", infoSVG, stopRecording)
+				a.prefsNavButton(tab, prefsGeneral, locales.PrefsNavGeneral(), settingsSVG, stopRecording)
+				a.prefsNavButton(tab, prefsSecurity, locales.PrefsNavSecurity(), shieldSVG, stopRecording)
+				a.prefsNavButton(tab, prefsQuickAccess, locales.PrefsNavQuickAccess(), prefsBoltSVG, stopRecording)
+				a.prefsNavButton(tab, prefsAccount, locales.PrefsNavAccount(), prefsUserSVG, stopRecording)
+				a.prefsNavButton(tab, prefsAbout, locales.PrefsNavAbout(), infoSVG, stopRecording)
 			})
-			ui.Text("vanguard "+appVersion).Style(prefsVersion)
+			ui.Text(locales.PrefsVersion(locales.AppName(), appVersion)).Style(prefsVersion)
 		})
 
 		// Content pane
@@ -209,15 +209,15 @@ func (a *app) prefsView() {
 				ui.Text(func() string {
 					switch tab.Get() {
 					case prefsSecurity:
-						return "Security"
+						return locales.PrefsNavSecurity()
 					case prefsQuickAccess:
-						return "Quick Access"
+						return locales.PrefsNavQuickAccess()
 					case prefsAccount:
-						return "Account & Sync"
+						return locales.PrefsHeadAccount()
 					case prefsAbout:
-						return "About"
+						return locales.PrefsNavAbout()
 					default:
-						return "General"
+						return locales.PrefsNavGeneral()
 					}
 				}).Style(prefsHeadTitle)
 			})
@@ -293,15 +293,15 @@ func prefsSettingRow(first bool, title, desc string, control func()) {
 }
 
 func (a *app) prefsGeneralTab() {
-	prefsSection("Appearance", func() {
-		prefsSettingRow(true, "Theme", "Choose how Vanguard looks across windows and Quick Access.", func() {
+	prefsSection(locales.PrefsSectionAppearance(), func() {
+		prefsSettingRow(true, locales.PrefsTheme(), locales.PrefsThemeDesc(locales.AppNameTitle()), func() {
 			ui.Row().Style(prefsSegTrack).Children(func() {
 				for _, opt := range []struct {
 					val, label string
 				}{
-					{"system", "System"},
-					{"light", "Light"},
-					{"dark", "Dark"},
+					{"system", locales.PrefsThemeSystem()},
+					{"light", locales.PrefsThemeLight()},
+					{"dark", locales.PrefsThemeDark()},
 				} {
 					opt := opt
 					ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -322,8 +322,31 @@ func (a *app) prefsGeneralTab() {
 		})
 	})
 
-	prefsSection("Startup", func() {
-		prefsSettingRow(true, "Launch at login", "Automatically start Vanguard when you sign in to your computer.", func() {
+	// The language row offers the system's language and each language the
+	// app's catalogs are written in, named in itself, as a language menu does.
+	prefsSettingRow(false, locales.PrefsLanguage(), locales.PrefsLanguageDesc(locales.AppNameTitle()), func() {
+		ui.Row().Style(prefsSegTrack).Children(func() {
+			for _, opt := range languageOptions() {
+				opt := opt
+				ui.Row().Style(s.Dynamic(func() s.Attr {
+					if a.prefLocale.Get() == opt.tag {
+						return prefsSegOptOn
+					}
+					return prefsSegOpt
+				})).Role(ui.RoleButton).Label(opt.label).Focusable().
+					OnClick(func() { a.setLocalePreference(opt.tag) }).
+					Children(func() {
+						ui.Show(func() bool { return a.prefLocale.Get() == opt.tag }, func() {
+							ui.Box().Style(prefsSegPill)
+						})
+						ui.Text(opt.label)
+					})
+			}
+		})
+	})
+
+	prefsSection(locales.PrefsSectionStartup(), func() {
+		prefsSettingRow(true, locales.PrefsLaunchAtLogin(), locales.PrefsLaunchAtLoginDesc(locales.AppNameTitle()), func() {
 			sw := ui.NewSignal(a.prefLaunchAtLogin.Peek())
 			ui.Watch(a.prefLaunchAtLogin.Get, func(v, _ bool) {
 				if sw.Peek() != v {
@@ -335,9 +358,9 @@ func (a *app) prefsGeneralTab() {
 					a.setLaunchAtLoginPreference(v)
 				}
 			})
-			ui.Switch(sw, "").Label("Launch at login")
+			ui.Switch(sw, "").Label(locales.PrefsLaunchAtLogin())
 		})
-		prefsSettingRow(false, "Start hidden in menu bar", "Keep the main window hidden when launched automatically at login.", func() {
+		prefsSettingRow(false, locales.PrefsStartHidden(), locales.PrefsStartHiddenDesc(), func() {
 			sw := ui.NewSignal(a.prefStartMinimized.Peek())
 			ui.Watch(a.prefStartMinimized.Get, func(v, _ bool) {
 				if sw.Peek() != v {
@@ -349,14 +372,14 @@ func (a *app) prefsGeneralTab() {
 					a.setStartMinimizedPreference(v)
 				}
 			})
-			ui.Switch(sw, "").Label("Start hidden in menu bar")
+			ui.Switch(sw, "").Label(locales.PrefsStartHidden())
 		})
 	})
 }
 
 func (a *app) prefsSecurityTab() {
-	prefsSection("Auto-Lock", func() {
-		prefsSettingRow(true, "Lock after inactivity", "Automatically lock the vault after the computer is idle.", func() {
+	prefsSection(locales.PrefsSectionAutoLock(), func() {
+		prefsSettingRow(true, locales.PrefsLockAfter(), locales.PrefsLockAfterDesc(), func() {
 			sel := ui.NewSignal(a.prefAutoLock.Peek())
 			ui.Watch(a.prefAutoLock.Get, func(v, _ string) {
 				if sel.Peek() != v {
@@ -370,9 +393,9 @@ func (a *app) prefsSecurityTab() {
 					}
 				}
 			})
-			ui.Select(sel, optionLabels(autoLockOptions)).Label("Lock after inactivity").Style(prefsSelect)
+			ui.Select(sel, optionLabels(autoLockOptions)).Label(locales.PrefsLockAfter()).Style(prefsSelect)
 		})
-		prefsSettingRow(false, "Lock when screen locks", "Lock the vault immediately when your computer screen locks.", func() {
+		prefsSettingRow(false, locales.PrefsLockOnScreenLock(), locales.PrefsLockOnScreenLockDesc(), func() {
 			sw := ui.NewSignal(a.prefLockScreen.Peek())
 			ui.Watch(a.prefLockScreen.Get, func(v, _ bool) {
 				if sw.Peek() != v {
@@ -384,9 +407,9 @@ func (a *app) prefsSecurityTab() {
 					a.setLockOnScreenLockPreference(v)
 				}
 			})
-			ui.Switch(sw, "").Label("Lock when screen locks")
+			ui.Switch(sw, "").Label(locales.PrefsLockOnScreenLock())
 		})
-		prefsSettingRow(false, "Lock on system sleep", "Lock the vault when your computer goes to sleep.", func() {
+		prefsSettingRow(false, locales.PrefsLockOnSleep(), locales.PrefsLockOnSleepDesc(), func() {
 			sw := ui.NewSignal(a.prefLockSleep.Peek())
 			ui.Watch(a.prefLockSleep.Get, func(v, _ bool) {
 				if sw.Peek() != v {
@@ -398,12 +421,12 @@ func (a *app) prefsSecurityTab() {
 					a.setLockOnSleepPreference(v)
 				}
 			})
-			ui.Switch(sw, "").Label("Lock on system sleep")
+			ui.Switch(sw, "").Label(locales.PrefsLockOnSleep())
 		})
 	})
 
-	prefsSection("Clipboard", func() {
-		prefsSettingRow(true, "Clear clipboard after copying", "Automatically clear copied secrets unless you copied something else.", func() {
+	prefsSection(locales.PrefsSectionClipboard(), func() {
+		prefsSettingRow(true, locales.PrefsClearClipboard(), locales.PrefsClearClipboardDesc(), func() {
 			sel := ui.NewSignal(a.prefClipClear.Peek())
 			ui.Watch(a.prefClipClear.Get, func(v, _ string) {
 				if sel.Peek() != v {
@@ -417,7 +440,7 @@ func (a *app) prefsSecurityTab() {
 					}
 				}
 			})
-			ui.Select(sel, optionLabels(clipboardClearOptions)).Label("Clear clipboard after copying").Style(prefsSelect)
+			ui.Select(sel, optionLabels(clipboardClearOptions)).Label(locales.PrefsClearClipboard()).Style(prefsSelect)
 		})
 	})
 }
@@ -429,8 +452,8 @@ func (a *app) prefsQuickAccessTab(
 	recentCleared *ui.Signal[bool],
 	stopRecording func(),
 ) {
-	prefsSection("Global Shortcut", func() {
-		prefsSettingRow(true, "Enable Quick Access shortcut", "Summon Quick Access from any application using the keyboard.", func() {
+	prefsSection(locales.PrefsSectionGlobalShortcut(), func() {
+		prefsSettingRow(true, locales.PrefsEnableQuickAccess(), locales.PrefsEnableQuickAccessDesc(), func() {
 			sw := ui.NewSignal(a.prefQuickEnabled.Peek())
 			ui.Watch(a.prefQuickEnabled.Get, func(v, _ bool) {
 				if sw.Peek() != v {
@@ -449,10 +472,10 @@ func (a *app) prefsQuickAccessTab(
 				}
 				shortcutErr.Set("")
 			})
-			ui.Switch(sw, "").Label("Enable Quick Access shortcut")
+			ui.Switch(sw, "").Label(locales.PrefsEnableQuickAccess())
 		})
 
-		prefsSettingRow(false, "Shortcut", "Click the field and press your desired key combination.", func() {
+		prefsSettingRow(false, locales.PrefsShortcut(), locales.PrefsShortcutDesc(), func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 				var recEl ui.Element
 				startRecording := func() {
@@ -474,8 +497,8 @@ func (a *app) prefsQuickAccessTab(
 						return prefsRecorderOn
 					}
 					return prefsRecorder
-				})).Role(ui.RoleButton).Label("Record Quick Access shortcut").
-					Tooltip("Click and press a new shortcut").
+				})).Role(ui.RoleButton).Label(locales.PrefsRecordShortcut()).
+					Tooltip(locales.PrefsRecordTooltip()).
 					Focusable().
 					OnClick(startRecording).
 					OnFocus(func(focused bool) {
@@ -520,7 +543,7 @@ func (a *app) prefsQuickAccessTab(
 					}).
 					Children(func() {
 						ui.Show(recording.Get, func() {
-							ui.Text("Press keys…").Style(prefsRecordHint)
+							ui.Text(locales.PrefsPressKeys()).Style(prefsRecordHint)
 						})
 						ui.Show(func() bool { return !recording.Get() }, func() {
 							ui.DynamicOn(a.prefQuickShortcut.Get, func(acc string) {
@@ -534,7 +557,7 @@ func (a *app) prefsQuickAccessTab(
 				ui.Show(func() bool {
 					return a.prefQuickShortcut.Get() != launcher.Shortcut && !recording.Get()
 				}, func() {
-					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Reset shortcut").Focusable().
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsResetShortcut()).Focusable().
 						OnClick(func() {
 							shortcutErr.Set("")
 							if err := a.setQuickAccessShortcut(a.prefs.QuickAccessEnabled, launcher.Shortcut); err != nil {
@@ -542,7 +565,7 @@ func (a *app) prefsQuickAccessTab(
 								return
 							}
 							shortcutSaved.Set(true)
-						}).Children(func() { ui.Text("Reset") })
+						}).Children(func() { ui.Text(locales.PrefsReset()) })
 				})
 			})
 		})
@@ -552,24 +575,24 @@ func (a *app) prefsQuickAccessTab(
 		})
 		ui.Show(func() bool { return shortcutSaved.Get() && shortcutErr.Get() == "" }, func() {
 			ui.Row().Style(s.Padding(0, 16, 10, 16)).Children(func() {
-				ui.Text("Shortcut updated.").Style(prefsInlineOk)
+				ui.Text(locales.PrefsShortcutUpdated()).Style(prefsInlineOk)
 			})
 		})
 	})
 
-	prefsSection("History", func() {
-		prefsSettingRow(true, "Recent items", "Clear the list of recently opened items shown in Quick Access.", func() {
+	prefsSection(locales.PrefsSectionHistory(), func() {
+		prefsSettingRow(true, locales.PrefsRecentItems(), locales.PrefsRecentItemsDesc(), func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 				ui.Show(recentCleared.Get, func() {
-					ui.Text("Cleared").Style(prefsInlineOk)
+					ui.Text(locales.CommonCleared()).Style(prefsInlineOk)
 				})
-				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Clear recent items").Focusable().
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsClearRecent()).Focusable().
 					OnClick(func() {
 						if a.quick != nil {
 							a.quick.ClearRecent()
 						}
 						recentCleared.Set(true)
-					}).Children(func() { ui.Text("Clear") })
+					}).Children(func() { ui.Text(locales.PrefsClear()) })
 			})
 		})
 	})
@@ -577,8 +600,8 @@ func (a *app) prefsQuickAccessTab(
 
 func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 	if a.screen.Get() != screenVault {
-		prefsSection("Account", func() {
-			prefsSettingRow(true, "Not signed in", "Log in to your vault to manage sync and offline cache settings.", nil)
+		prefsSection(locales.PrefsSectionAccount(), func() {
+			prefsSettingRow(true, locales.PrefsNotSignedIn(), locales.PrefsNotSignedInDesc(), nil)
 		})
 		return
 	}
@@ -601,7 +624,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 		devID = devID[:12] + "…"
 	}
 
-	prefsSection("Signed-in Account", func() {
+	prefsSection(locales.PrefsSectionSignedIn(), func() {
 		ui.Row().Style(prefsRowFirst).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Grow(1), s.Basis(0)).Children(func() {
 				ui.Box().Style(
@@ -619,7 +642,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 			ui.Text(host).Style(authServerPill)
 		})
 
-		prefsSettingRow(false, "Sync status", "Live updates keep your vault in sync across devices.", func() {
+		prefsSettingRow(false, locales.PrefsSyncStatus(), locales.PrefsSyncStatusDesc(), func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.NoShrink(true)).Children(func() {
 				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5)).Children(func() {
 					ui.Box().Style(s.Dynamic(func() s.Attr {
@@ -634,21 +657,21 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 							return st
 						}
 						if a.session == nil {
-							return "Local vault"
+							return locales.SyncLocalVault()
 						}
-						return "Ready"
+						return locales.SyncReady()
 					}).Style(s.FontSize(12), s.TextColor(cTextSecondary))
 				})
 				if a.session != nil {
-					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Sync now").Focusable().
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.SyncNow()).Focusable().
 						OnClick(func() {
 							a.post(a.syncNow)
 						}).Children(func() {
 						ui.Text(func() string {
 							if a.syncingSig.Get() {
-								return "Syncing…"
+								return locales.SyncSyncing()
 							}
-							return "Sync now"
+							return locales.SyncNow()
 						})
 					})
 				}
@@ -656,40 +679,40 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 		})
 
 		if devID != "" {
-			prefsSettingRow(false, "Device ID", "Identifies this desktop installation to your server.", func() {
+			prefsSettingRow(false, locales.PrefsDeviceID(), locales.PrefsDeviceIDDesc(), func() {
 				ui.Text(devID).Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted))
 			})
 		}
 	})
 
-	prefsSection("Offline Cache & Session", func() {
+	prefsSection(locales.PrefsSectionOffline(), func() {
 		v := a.vault.Get()
-		cacheDesc := fmt.Sprintf("Encrypted snapshot stored locally (%d items, %d folders). Rebuilt on the next sync.", len(v.Ciphers), len(v.Folders))
-		prefsSettingRow(true, "Offline vault cache", cacheDesc, func() {
+		cacheDesc := locales.PrefsOfflineCacheDesc(len(v.Ciphers), len(v.Folders))
+		prefsSettingRow(true, locales.PrefsOfflineCache(), cacheDesc, func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 				ui.Show(cacheCleared.Get, func() {
-					ui.Text("Cleared").Style(prefsInlineOk)
+					ui.Text(locales.CommonCleared()).Style(prefsInlineOk)
 				})
-				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Clear offline cache").Focusable().
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsClearCache()).Focusable().
 					OnClick(func() {
 						_ = a.clearVaultCache()
 						cacheCleared.Set(true)
-					}).Children(func() { ui.Text("Clear cache") })
+					}).Children(func() { ui.Text(locales.PrefsClearCacheButton()) })
 			})
 		})
 
-		prefsSettingRow(false, "Sign out", "Remove local session tokens and encrypted cache from this device.", func() {
-			ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label("Sign out").Focusable().
+		prefsSettingRow(false, locales.MenuSignOut(), locales.PrefsSignOutDesc(), func() {
+			ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
 				OnClick(func() {
 					a.closePreferences()
 					a.post(a.signOut)
-				}).Children(func() { ui.Text("Sign out") })
+				}).Children(func() { ui.Text(locales.MenuSignOut()) })
 		})
 	})
 }
 
 func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
-	versionSummary := fmt.Sprintf("vanguard %s (%s/%s, %s)", appVersion, runtime.GOOS, runtime.GOARCH, runtime.Version())
+	versionSummary := locales.PrefsVersionInfo(locales.AppName(), appVersion, runtime.GOOS, runtime.GOARCH, runtime.Version())
 	dataDir := ""
 	if a.store != nil {
 		dataDir = a.store.dir
@@ -707,61 +730,61 @@ func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
 				})
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
 					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
-						ui.Text("vanguard").Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+						ui.Text(locales.AppName()).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
 						ui.Text("v" + appVersion).Style(authServerPill)
 					})
-					ui.Text("End-to-end encrypted Bitwarden & Vaultwarden desktop client.").Style(prefsRowDesc)
+					ui.Text(locales.PrefsTagline()).Style(prefsRowDesc)
 				})
 			})
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 				ui.Show(aboutCopied.Get, func() {
-					ui.Text("Copied").Style(prefsInlineOk)
+					ui.Text(locales.CommonCopied()).Style(prefsInlineOk)
 				})
-				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Copy version info").Focusable().
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCopyInfo()).Focusable().
 					OnClick(func() {
 						ui.Current().WriteClipboard(versionSummary)
 						aboutCopied.Set(true)
-					}).Children(func() { ui.Text("Copy info") })
+					}).Children(func() { ui.Text(locales.PrefsCopyInfoButton()) })
 			})
 		})
 	})
 
-	prefsSection("System & Storage", func() {
-		prefsSettingRow(true, "Runtime", "Platform architecture and Go toolchain version.", func() {
-			ui.Text(fmt.Sprintf("%s/%s · %s", runtime.GOOS, runtime.GOARCH, runtime.Version())).
+	prefsSection(locales.PrefsSectionSystemStorage(), func() {
+		prefsSettingRow(true, locales.PrefsRuntime(), locales.PrefsRuntimeDesc(), func() {
+			ui.Text(locales.PrefsRuntimeValue(runtime.GOOS, runtime.GOARCH, runtime.Version())).
 				Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
 		})
-		prefsSettingRow(false, "Encryption", "Local vault cache and sealed tokens use zero-knowledge encryption.", func() {
+		prefsSettingRow(false, locales.PrefsEncryption(), locales.PrefsEncryptionDesc(), func() {
 			ui.Text("AES-256-CBC · HMAC-SHA256").
 				Style(s.FontSize(12), s.Font("SF Mono"), s.TextColor(cTextMuted), s.NoShrink(true))
 		})
 		if dataDir != "" {
-			prefsSettingRow(false, "Data directory", dataDir, func() {
-				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label("Open data folder").Focusable().
+			prefsSettingRow(false, locales.PrefsDataDirectory(), dataDir, func() {
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsOpenDataFolder()).Focusable().
 					OnClick(func() {
 						_ = mygo.Shell.OpenPath(dataDir)
-					}).Children(func() { ui.Text("Open folder") })
+					}).Children(func() { ui.Text(locales.PrefsOpenFolder()) })
 			})
 		}
 	})
 
-	prefsSection("Keyboard Shortcuts", func() {
-		prefsSettingRow(true, "Search all items", "Jump to any item across folders and types.", func() {
+	prefsSection(locales.PrefsSectionShortcuts(), func() {
+		prefsSettingRow(true, locales.PrefsShortcutSearch(), locales.PrefsShortcutSearchDesc(), func() {
 			kbd.Combo(ui.Cmd, ui.KeyK)
 		})
-		prefsSettingRow(false, "New item", "Create a new login, card, identity, SSH key, or note.", func() {
+		prefsSettingRow(false, locales.PrefsShortcutNewItem(), locales.PrefsShortcutNewItemDesc(), func() {
 			kbd.Combo(ui.Cmd, ui.KeyN)
 		})
-		prefsSettingRow(false, "Lock vault", "Clear decryption keys and lock the vault immediately.", func() {
+		prefsSettingRow(false, locales.PrefsShortcutLock(), locales.PrefsShortcutLockDesc(), func() {
 			kbd.Combo(ui.Cmd, ui.KeyL)
 		})
-		prefsSettingRow(false, "Preferences", "Open this settings window from anywhere in the app.", func() {
+		prefsSettingRow(false, locales.PrefsShortcutPrefs(), locales.PrefsShortcutPrefsDesc(), func() {
 			kbd.Combo(ui.Cmd, ui.KeyComma)
 		})
-		prefsSettingRow(false, "Quick Access", "Summon the floating launcher from any application.", func() {
+		prefsSettingRow(false, locales.PrefsShortcutQuickAccess(), locales.PrefsShortcutQuickAccessDesc(), func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(3), s.NoShrink(true)).Children(func() {
 				ui.Show(func() bool { return !a.prefQuickEnabled.Get() }, func() {
-					ui.Text("Disabled").Style(s.FontSize(12), s.TextColor(cTextMuted))
+					ui.Text(locales.PrefsShortcutDisabled()).Style(s.FontSize(12), s.TextColor(cTextMuted))
 				})
 				ui.Show(a.prefQuickEnabled.Get, func() {
 					ui.DynamicOn(a.prefQuickShortcut.Get, func(acc string) {

@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -308,7 +309,7 @@ func (l *Launcher) Ready() {
 // ReadyWith makes the panel, hidden, and applies the initial shortcut setting.
 func (l *Launcher) ReadyWith(enabled bool, acc string) {
 	l.win = mygo.NewWindow(mygo.WindowOptions{
-		Title:         "Quick Access",
+		Title:         locales.WindowQuickAccess(),
 		Width:         panelWidth,
 		Height:        minHeight, // sized to its rows as it shows
 		Hidden:        true,
@@ -319,6 +320,13 @@ func (l *Launcher) ReadyWith(enabled bool, acc string) {
 		CornerRadius:  16,
 		DisableResize: true,
 		Content:       ui.View(l.view),
+	})
+	// The panel's title is set once, so it follows the language as the app's
+	// changes.
+	mygo.App.OnLocaleChanged(func(string) {
+		if l.win != nil {
+			l.win.SetTitle(locales.WindowQuickAccess())
+		}
 	})
 	l.win.OnClose(func(e *mygo.CloseEvent) {
 		if l.Quitting {

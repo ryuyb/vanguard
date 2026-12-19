@@ -4,6 +4,7 @@ import (
 	"vanguard/internal/kbd"
 	"vanguard/internal/keys"
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -19,13 +20,13 @@ func (a *app) globalField() {
 		ui.Show(func() bool { return !a.globalOpen.Get() }, func() {
 			ui.Row().Style(globalSearch).OnClick(func() { a.globalOpen.Set(true) }).Children(func() {
 				ui.Icon(searchSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
-				ui.Text("Search all items").Style(globalHint)
+				ui.Text(locales.SearchAllItems()).Style(globalHint)
 				kbd.Key(keys.Keys("CmdOrCtrl+K"))
 			})
 		})
 		ui.Show(a.globalOpen.Get, func() {
 			ui.TextInput(a.globalQuery).
-				Placeholder("Search all items").
+				Placeholder(locales.SearchAllItems()).
 				OnTextKey(func(k ui.TextKey) bool {
 					if k.Mods != 0 {
 						return false
@@ -48,7 +49,7 @@ func (a *app) globalField() {
 					}
 					return false
 				}).
-				Label("Search all items").
+				Label(locales.SearchAllItems()).
 				AutoFocus().
 				Style(globalFieldOpen).Children(func() {
 				ui.Box().Style(s.Position(s.Absolute), s.Left(10), s.Top(0), s.Bottom(0), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
@@ -81,18 +82,18 @@ func (a *app) globalField() {
 func (a *app) globalPanel(panel ui.Element) {
 	panel.Style(s.Padding(5), s.Width(s.Fill), globalPanelAnim)
 	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
-		ui.Text("Type to search names, usernames, websites, and notes.").Style(globalEmpty)
+		ui.Text(locales.SearchPrompt()).Style(globalEmpty)
 	})
 	ui.Show(func() bool {
 		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) == 0
 	}, func() {
-		ui.Text("No items match").Style(globalEmpty)
+		ui.Text(locales.SearchNoMatches()).Style(globalEmpty)
 	})
 	ui.Show(func() bool {
 		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) > 0
 	}, func() {
 		ui.Show(func() bool { return len(a.globalResults.Get()) > 1 }, func() {
-			ui.Text("Use ↑ ↓ to move, Enter to open").Style(globalHintLine)
+			ui.Text(locales.SearchKeyHint()).Style(globalHintLine)
 		})
 		ui.Column().Style(s.Gap(2)).Children(func() {
 			ui.For(a.globalResults, func(c vault.Cipher) string { return c.ID }, func(c vault.Cipher) {
@@ -121,7 +122,7 @@ func (a *app) globalPanel(panel ui.Element) {
 					cipherTile(c, 26, 7, 13, 11.5, false)
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 						ui.Text(c.Name).Style(globalResultName)
-						ui.Text(func() string { return vault.Describe(c, a.vault.Get()) }).Style(globalResultSub)
+						ui.Text(func() string { return describeCipher(c, a.vault.Get()) }).Style(globalResultSub)
 					})
 				})
 			})

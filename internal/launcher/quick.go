@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"vanguard/internal/vault"
+	"vanguard/locales"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -21,21 +22,30 @@ const (
 // quickKey is one of the copy shortcuts: the keys that take it, the field
 // they copy, and the words the footer says it by.
 type quickKey struct {
-	kind  quickKind
-	mods  ui.Modifiers
-	key   ui.Key
-	label string // the list page's footer: Username
-	note  string // the footer's flash: ✓ Copied username
+	kind quickKind
+	mods ui.Modifiers
+	key  ui.Key
+	// label names the key in the list page's footer: "Username".
+	label func() string
+	// note names what the shortcut copies, in the footer's flash: "✓ Copied
+	// username".
+	note func() string
 }
+
+// text is the shortcut's label in the language the app shows now.
+func (q quickKey) text() string { return q.label() }
+
+// noteText is what the footer's flash says the shortcut copied.
+func (q quickKey) noteText() string { return q.note() }
 
 // quickKeys are the copy shortcuts, in the order the footer names them:
 // Cmd+C copies the username, Cmd+Shift+C the password, Cmd+T the current
 // one-time code. They work on both pages: on the list they take the chosen
 // row's item, on the detail page the item shown.
 var quickKeys = [...]quickKey{
-	{quickUsername, ui.Cmd, ui.KeyC, "Username", "username"},
-	{quickPassword, ui.Cmd | ui.Shift, ui.KeyC, "Password", "password"},
-	{quickOTP, ui.Cmd, ui.KeyT, "TOTP", "one-time code"},
+	{quickUsername, ui.Cmd, ui.KeyC, locales.QaQuickUsername, locales.QaFieldUsername},
+	{quickPassword, ui.Cmd | ui.Shift, ui.KeyC, locales.QaQuickPassword, locales.QaFieldPassword},
+	{quickOTP, ui.Cmd, ui.KeyT, locales.QaQuickOTP, locales.QaFieldOneTimeCode},
 }
 
 // quickFor is the quick shortcut of a field's kind, if one takes it.
@@ -132,5 +142,5 @@ func (l *Launcher) quickNote() string {
 	if !ok {
 		return ""
 	}
-	return "✓ Copied " + q.note
+	return locales.QaCopiedField(q.noteText())
 }
