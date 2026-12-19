@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -98,9 +99,15 @@ func TestDetailCopyShortcuts(t *testing.T) {
 	}
 
 	// Each field with a shortcut shows its keys at the row's end, one cap
-	// each: ⇧ ⌘ C for the password.
+	// each: ⇧ ⌘ C for the password on macOS, Shift Ctrl C elsewhere.
 	texts := tt.Texts()
-	for _, want := range [][]string{{"⌘", "C"}, {"⇧", "⌘", "C"}, {"⌘", "T"}} {
+	var wants [][]string
+	if runtime.GOOS == "darwin" {
+		wants = [][]string{{"⌘", "C"}, {"⇧", "⌘", "C"}, {"⌘", "T"}}
+	} else {
+		wants = [][]string{{"Ctrl", "C"}, {"Ctrl", "Shift", "C"}, {"Ctrl", "T"}}
+	}
+	for _, want := range wants {
 		if !hasRun(texts, want) {
 			t.Errorf("the detail page does not show the %v keycaps: %q", want, texts)
 		}
