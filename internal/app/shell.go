@@ -31,42 +31,48 @@ func (a *app) userChip() {
 	ui.Popover(chip, open, a.userMenu, ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: 6})
 }
 
-// userMenu is the panel under the chip.
+// userMenu is the panel under the chip: an identity and vault-status header
+// card over generously spaced action groups.
 func (a *app) userMenu(panel ui.Element) {
 	panel.Style(menuPanel)
-	ui.Column().Children(func() {
-		ui.Row().Style(menuHead).Children(func() {
-			ui.Avatar(a.user.Name, nil).Style(s.Width(34), s.Height(34))
-			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
-				ui.Text(a.user.Name).Style(menuName)
-				ui.Text(a.user.Email).Style(menuEmail)
+	ui.Column().Style(menuBody).Children(func() {
+		ui.Column().Style(menuHeadCard).Children(func() {
+			ui.Row().Style(menuHead).Children(func() {
+				ui.Avatar(a.user.Name, nil).Style(s.Width(36), s.Height(36), s.NoShrink(true))
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
+					ui.Text(a.user.Name).Style(menuName)
+					ui.Text(a.user.Email).Style(menuEmail)
+				})
+			})
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if a.locked.Get() {
+					return menuStatusOff
+				}
+				return menuStatus
+			})).Children(func() {
+				ui.Box().Style(s.Dynamic(func() s.Attr {
+					if a.locked.Get() {
+						return statusDotOff
+					}
+					return statusDot
+				}))
+				ui.Text(func() string {
+					if a.locked.Get() {
+						return locales.MenuLocked()
+					}
+					if a.session != nil && a.syncStatus.Get() != "" {
+						return locales.MenuUnlockedWith(a.syncStatus.Get())
+					}
+					return locales.MenuUnlocked()
+				}).Style(s.SingleLine(true))
 			})
 		})
-		ui.Divider()
-		ui.Row().Style(menuStatus).Children(func() {
-			ui.Box().Style(s.Dynamic(func() s.Attr {
-				if a.locked.Get() {
-					return statusDotOff
-				}
-				return statusDot
-			}))
-			ui.Text(func() string {
-				if a.locked.Get() {
-					return locales.MenuLocked()
-				}
-				if a.session != nil && a.syncStatus.Get() != "" {
-					return locales.MenuUnlockedWith(a.syncStatus.Get())
-				}
-				return locales.MenuUnlocked()
-			})
-		})
-		ui.Divider()
 		a.menuEntry(locales.MenuLockNow(), keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
 		a.menuEntry(locales.SyncNow(), keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
-		ui.Divider()
+		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
 		a.menuEntry(locales.WindowPreferencesEllipsis(), keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
 		a.menuEntry(locales.MenuAboutApp(locales.AppName()), "", infoSVG, a.about, false)
-		ui.Divider()
+		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
 		a.menuEntry(locales.MenuSignOut(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
 	})
 }
@@ -75,15 +81,17 @@ func (a *app) userMenu(panel ui.Element) {
 // that does the same, if one does.
 func (a *app) menuEntry(label, key string, icon *ui.SVG, do func(), danger bool) {
 	style := menuItem
+	iconStyle := menuIcon
 	if danger {
 		style = menuDanger
+		iconStyle = menuDangerIcon
 	}
-	ui.Row().Style(style).OnClick(func() {
+	ui.Row().Style(style).Role(ui.RoleMenuItem).Focusable().OnClick(func() {
 		a.userMenuOpen.Set(false)
 		do()
 	}).Children(func() {
-		ui.Icon(icon).Style(s.Width(13), s.Height(13))
-		ui.Text(label).Style(s.Grow(1), s.Basis(0))
+		ui.Icon(icon).Style(iconStyle)
+		ui.Text(label).Style(s.Grow(1), s.Basis(0), s.SingleLine(true))
 		if key != "" {
 			ui.Text(key).Style(menuKey)
 		}

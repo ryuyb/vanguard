@@ -472,20 +472,50 @@ var (
 
 	/* the user's menu */
 
-	menuPanel = s.Of(s.Width(246), s.Padding(5), popoverAnim)
-	menuHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Padding(10, 10, 11, 10))
-	menuName  = s.Of(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
-	menuEmail = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
-	menuItem  = s.Of(
-		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
-		s.Padding(6, 10), s.Radius(7), s.FontSize(12.5), s.TextColor(cTextPrimary),
+	menuPanel = s.Of(
+		s.Width(272), s.Padding(8), s.Radius(12),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		popoverAnim,
+	)
+	menuBody = s.Of(s.Width(s.Fill), s.Gap(2))
+	menuHeadCard = s.Of(
+		s.Width(s.Fill), s.Padding(11, 12), s.Gap(9), s.Margin(0, 0, 6, 0),
+		s.Radius(9), s.Background(cDetailBg),
+		s.BorderWidth(1), s.BorderColor(cDivider),
+	)
+	menuHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(11), s.Width(s.Fill))
+	menuName  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	menuEmail = s.Of(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
+	menuDivider = s.Of(
+		s.Height(1), s.Margin(5, 10), s.Background(cDivider), s.AlignSelf(s.Stretch),
+	)
+	menuItem = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+		s.Height(34), s.Padding(0, 12), s.Radius(8), s.Width(s.Fill),
+		s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary),
 		s.Hover(s.Background(cHoverBg)),
+		s.Pressed(s.Background(cPressedBg)),
 		uiColorFast,
 	)
-	menuKey    = s.Of(s.FontSize(10), s.TextColor(cTextMuted), s.Font("SF Mono"))
-	menuDanger = s.Of(menuItem, s.TextColor(cDanger))
+	menuIcon = s.Of(s.Width(14), s.Height(14), s.TextColor(cTextSecondary), s.NoShrink(true))
+	menuKey  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.Font("SF Mono"), s.LetterSpacing(0.3), s.NoShrink(true))
+	menuDanger = s.Of(
+		menuItem, s.TextColor(cDanger),
+		s.Hover(s.Background(cDanger.Alpha(0.08))),
+		s.Pressed(s.Background(cDanger.Alpha(0.14))),
+	)
+	menuDangerIcon = s.Of(s.Width(14), s.Height(14), s.TextColor(cDanger), s.NoShrink(true))
 
-	menuStatus   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7), s.FontSize(11), s.TextColor(cTextMuted), s.Padding(7, 10, 5, 10))
-	statusDot    = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cSuccess))
-	statusDotOff = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cTextMuted))
+	menuStatus = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
+		s.Padding(4, 9), s.Radius(6), s.AlignSelf(s.Start), s.MaxWidth(s.Fill),
+		s.Background(cSuccessSoft),
+		s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cSuccess),
+	)
+	menuStatusOff = s.Of(
+		menuStatus,
+		s.Background(cHoverBg), s.TextColor(cTextMuted),
+	)
+	statusDot    = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cSuccess), s.NoShrink(true))
+	statusDotOff = s.Of(s.Width(6), s.Height(6), s.Radius(3), s.Background(cTextMuted), s.NoShrink(true))
 )
