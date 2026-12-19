@@ -122,6 +122,7 @@ func (a *app) lock() {
 		a.vault.Set(vault.Vault{})
 	}
 	a.onVaultLocked()
+	a.onVaultLockedPIN()
 	a.locked.Set(true)
 }
 
@@ -161,6 +162,7 @@ func (a *app) unlock(password string) bool {
 func (a *app) signOut() {
 	a.stopPush()
 	a.clearBiometricsOnSignOut()
+	a.clearPINOnSignOut()
 	a.unlocking.Set(false)
 	if a.session != nil {
 		a.session.DropKeys()
@@ -339,6 +341,14 @@ func eyeLabel(show *ui.Signal[bool]) string {
 	return locales.AuthShowPassword()
 }
 
+// pinEyeLabel names the show/hide button of a PIN field.
+func pinEyeLabel(show *ui.Signal[bool]) string {
+	if show.Get() {
+		return locales.AuthHidePIN()
+	}
+	return locales.AuthShowPIN()
+}
+
 // authField is a labelled single-line field of an auth form: the label,
 // the input with its placeholder, and its error below. focus gives the
 // input the keyboard as the form opens; submit runs on Enter. A nil err
@@ -367,6 +377,10 @@ func (a *app) authField(label string, value *ui.Signal[string], placeholder stri
 // passwordField is a password input with an eye button inside it that
 // shows and hides what was typed, and its error below.
 func (a *app) passwordField(label string, value *ui.Signal[string], placeholder string, err *ui.Signal[string], show *ui.Signal[bool], focus bool, submit func()) ui.Element {
+	return a.secretField(label, value, placeholder, err, show, eyeLabel, focus, submit)
+}
+
+func (a *app) secretField(label string, value *ui.Signal[string], placeholder string, err *ui.Signal[string], show *ui.Signal[bool], toggleLabel func(*ui.Signal[bool]) string, focus bool, submit func()) ui.Element {
 	var el ui.Element
 	ui.Field(label, func() {
 		ui.Box().Style(s.Width(s.Fill)).Children(func() {
@@ -383,8 +397,8 @@ func (a *app) passwordField(label string, value *ui.Signal[string], placeholder 
 			}
 			ui.Box().Style(authEye).
 				Role(ui.RoleButton).
-				Tooltip(func() string { return eyeLabel(show) }).
-				Label(func() string { return eyeLabel(show) }).
+				Tooltip(func() string { return toggleLabel(show) }).
+				Label(func() string { return toggleLabel(show) }).
 				Focusable().
 				OnClick(func() { show.Set(!show.Peek()) }).
 				Children(func() {
@@ -663,14 +677,22 @@ func (a *app) authErrorLine() {
 	})
 }
 
-// lockedView is the unlock screen: who the vault is open for, the master
-// password, and the way out to another account.
+// lockedView is the unlock screen: who the vault is open for, PIN or master
+// password input, optional Touch ID, and the way out to another account.
 func (a *app) lockedView() {
 	password := ui.NewSignal("")
-	show := ui.NewSignal(false)
+	pin := ui.NewSignal("")
+	showPw := ui.NewSignal(false)
+	showPIN := ui.NewSignal(false)
 	pwErr := ui.NewSignal("")
+	pinErr := ui.NewSignal("")
+	preferPassword := ui.NewSignal(false)
 
-	submit := func() {
+	usePIN := func() bool {
+		return a.pinCanUnlock.Get() && !preferPassword.Get()
+	}
+
+	submitPassword := func() {
 		if a.unlocking.Peek() {
 			return
 		}
@@ -695,6 +717,30 @@ func (a *app) lockedView() {
 		})
 	}
 
+	submitPIN := func() {
+		if a.unlocking.Peek() {
+			return
+		}
+		p := pin.Peek()
+		if p == "" {
+			pinErr.Set(locales.AuthPINErrRequired())
+			return
+		}
+		pinErr.Set("")
+		a.remoteUnlockWithPIN(p, func(msg string) {
+			pinErr.Set(msg)
+			pin.Set("")
+		})
+	}
+
+	submit := func() {
+		if a.pinCanUnlock.Peek() && !preferPassword.Peek() {
+			submitPIN()
+			return
+		}
+		submitPassword()
+	}
+
 	name := a.account.Name
 	if name == "" {
 		name = a.user.Name
@@ -717,11 +763,19 @@ func (a *app) lockedView() {
 			ui.Text(name + " · " + email).Style(authSubtitle)
 			ui.Text(serverHost(a.serverAddr())).Style(authServerPill)
 			if a.account.Hint != "" {
-				ui.Text(locales.AuthMasterPasswordHint(a.account.Hint)).Style(authHintPill)
+				ui.Show(func() bool { return !usePIN() }, func() {
+					ui.Text(locales.AuthMasterPasswordHint(a.account.Hint)).Style(authHintPill)
+				})
 			}
 		})
 		ui.Column().Style(authForm).Children(func() {
-			a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, show, true, submit)
+			ui.DynamicOn(usePIN, func(pinMode bool) {
+				if pinMode {
+					a.secretField(locales.AuthPINLabel(), pin, locales.AuthPINPlaceholder(), pinErr, showPIN, pinEyeLabel, true, submitPIN)
+					return
+				}
+				a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, showPw, true, submitPassword)
+			})
 		})
 		ui.PrimaryButton(func() string {
 			if a.unlocking.Get() {
@@ -740,10 +794,27 @@ func (a *app) lockedView() {
 					ui.Text(locales.AuthUnlockWithTouchID())
 				})
 		})
+		ui.Show(func() bool { return a.pinErr.Get() != "" }, func() {
+			ui.Text(func() string { return a.pinErr.Get() }).Style(authBioErr)
+		})
 		ui.Show(func() bool { return a.bioErr.Get() != "" }, func() {
 			ui.Text(func() string { return a.bioErr.Get() }).Style(authBioErr)
 		})
-		ui.Row().Style(authAlt).Children(func() {
+		ui.Row().Style(authAlt, s.Gap(10)).Children(func() {
+			ui.Show(a.pinCanUnlock.Get, func() {
+				ui.Link(func() string {
+					if preferPassword.Get() {
+						return locales.AuthUsePIN()
+					}
+					return locales.AuthUseMasterPassword()
+				}, "").OnClick(func() {
+					pwErr.Set("")
+					pinErr.Set("")
+					a.pinErr.Set("")
+					preferPassword.Set(!preferPassword.Peek())
+				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+				ui.Text("·").Style(authMuted)
+			})
 			ui.Link(locales.AuthLogOutLink(), "").OnClick(func() { a.signOut() }).
 				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 		})

@@ -19,7 +19,24 @@ import (
 const (
 	persistVersion = 1
 	touchIDVersion = 1
+	pinVersion     = 1
 )
+
+// pinEnrollment is stored in PathUserData/pin.json (0600).
+// In "session" mode it stores only the userKey-encrypted PIN so an app restart
+// requires the master password (or Touch ID) before re-hydrating the in-memory
+// PIN envelope. In "persistent" mode it stores the Argon2id + AES-256-GCM PIN
+// envelope and failed attempt counter so cold starts can unlock directly.
+type pinEnrollment struct {
+	Version              int                 `json:"version"`
+	Mode                 string              `json:"mode"` // "session" or "persistent"
+	UserID               string              `json:"userId"`
+	Server               string              `json:"server"`
+	EncryptedUserKeyHash string              `json:"encryptedUserKeyHash"`
+	UserKeyEncryptedPIN  string              `json:"userKeyEncryptedPin,omitempty"`
+	Envelope             *crypto.PINEnvelope `json:"envelope,omitempty"`
+	FailedAttempts       int                 `json:"failedAttempts,omitempty"`
+}
 
 // touchIDEnrollment is stored in PathUserData/touchid.json (0600). It holds
 // only the Secure Enclave key handle (opaque hardware-bound blob) and the
@@ -90,7 +107,8 @@ func newUserDataStore() *persistStore {
 func (p *persistStore) statePath() string      { return filepath.Join(p.dir, "state.json") }
 func (p *persistStore) vaultCachePath() string { return filepath.Join(p.dir, "vault-cache.json") }
 func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "recent-apps.json") }
-func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
+func (p *persistStore) touchIDPath() string { return filepath.Join(p.dir, "touchid.json") }
+func (p *persistStore) pinPath() string     { return filepath.Join(p.dir, "pin.json") }
 
 func (p *persistStore) loadState() (persistedState, error) {
 	p.mu.Lock()
@@ -210,6 +228,42 @@ func (p *persistStore) removeTouchID() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err := os.Remove(p.touchIDPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) loadPIN() (pinEnrollment, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := os.ReadFile(p.pinPath())
+	if err != nil {
+		return pinEnrollment{}, err
+	}
+	var e pinEnrollment
+	if err := json.Unmarshal(data, &e); err != nil {
+		return pinEnrollment{}, err
+	}
+	return e, nil
+}
+
+func (p *persistStore) savePIN(e pinEnrollment) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if e.Version == 0 {
+		e.Version = pinVersion
+	}
+	data, err := json.MarshalIndent(e, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(p.pinPath(), data, 0o600)
+}
+
+func (p *persistStore) removePIN() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.pinPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil
@@ -366,6 +420,9 @@ func (a *app) clearPersistedSession() {
 	if err := a.store.removeTouchID(); err != nil {
 		log.Printf("removing touch id enrollment: %v", err)
 	}
+	if err := a.store.removePIN(); err != nil {
+		log.Printf("removing pin enrollment: %v", err)
+	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
 		st.Server = a.server
@@ -463,5 +520,6 @@ func (a *app) restorePersisted() bool {
 	a.locked.Set(true)
 	a.screen.Set(screenVault)
 	a.refreshBiometricState()
+	a.refreshPINState()
 	return true
 }

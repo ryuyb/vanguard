@@ -22,9 +22,11 @@ type Preferences struct {
 	StartMinimized      bool   `json:"startMinimized"`      // hide main window when launched at login
 	AutoLockMinutes     int    `json:"autoLockMinutes"`     // 0 = never
 	LockOnScreenLock    bool   `json:"lockOnScreenLock"`    // lock when the OS screen locks
-	LockOnSleep         bool   `json:"lockOnSleep"`         // lock when the computer sleeps
-	TouchIDUnlock       bool   `json:"touchIDUnlock"`       // unlock with macOS Touch ID
-	ClipboardClearSecs  int    `json:"clipboardClearSecs"`  // 0 = never
+	LockOnSleep               bool   `json:"lockOnSleep"`               // lock when the computer sleeps
+	TouchIDUnlock             bool   `json:"touchIDUnlock"`             // unlock with macOS Touch ID
+	PINUnlock                 bool   `json:"pinUnlock"`                 // unlock with custom PIN
+	PINRequireMasterOnRestart bool   `json:"pinRequireMasterOnRestart"` // require master password once after restart
+	ClipboardClearSecs        int    `json:"clipboardClearSecs"`        // 0 = never
 	QuickAccessEnabled  bool   `json:"quickAccessEnabled"`  // register global shortcut
 	QuickAccessShortcut string `json:"quickAccessShortcut"` // MyGo accelerator string
 }
@@ -34,9 +36,10 @@ func defaultPreferences() Preferences {
 		Theme:               "system",
 		StartMinimized:      false,
 		AutoLockMinutes:     15,
-		LockOnScreenLock:    true,
-		LockOnSleep:         true,
-		ClipboardClearSecs:  30,
+		LockOnScreenLock:          true,
+		LockOnSleep:               true,
+		PINRequireMasterOnRestart: true,
+		ClipboardClearSecs:        30,
 		QuickAccessEnabled:  true,
 		QuickAccessShortcut: launcher.Shortcut,
 	}
@@ -56,6 +59,9 @@ func normalizePreferences(p Preferences) Preferences {
 	}
 	if strings.TrimSpace(p.QuickAccessShortcut) == "" {
 		p.QuickAccessShortcut = launcher.Shortcut
+	}
+	if !p.PINUnlock {
+		p.PINRequireMasterOnRestart = true
 	}
 	return p
 }
@@ -156,6 +162,12 @@ func (a *app) syncPrefsSignals() {
 	a.prefLockSleep.Set(a.prefs.LockOnSleep)
 	if a.prefTouchID != nil {
 		a.prefTouchID.Set(a.prefs.TouchIDUnlock)
+	}
+	if a.prefPINUnlock != nil {
+		a.prefPINUnlock.Set(a.prefs.PINUnlock)
+	}
+	if a.prefPINRequireMaster != nil {
+		a.prefPINRequireMaster.Set(a.prefs.PINRequireMasterOnRestart)
 	}
 	a.prefClipClear.Set(labelForInt(clipboardClearOptions, a.prefs.ClipboardClearSecs))
 	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)

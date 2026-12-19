@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"vanguard/internal/crypto"
 	"vanguard/internal/kbd"
 	"vanguard/internal/launcher"
 	"vanguard/locales"
@@ -178,6 +179,10 @@ func (a *app) prefsView() {
 		a.closePreferences()
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
+		if a.pinDialogOpen.Peek() {
+			a.closePINDialog()
+			return
+		}
 		if recording.Peek() {
 			stopRecording()
 			shortcutErr.Set("")
@@ -245,6 +250,7 @@ func (a *app) prefsView() {
 			})
 		})
 	})
+	a.pinDialog()
 }
 
 func (a *app) prefsNavButton(tab *ui.Signal[prefsTab], id prefsTab, label string, icon *ui.SVG, onLeave func()) {
@@ -380,8 +386,8 @@ func (a *app) prefsGeneralTab() {
 }
 
 func (a *app) prefsSecurityTab() {
-	ui.Show(a.bioAvailable.Get, func() {
-		prefsSection(locales.PrefsSectionBiometrics(), func() {
+	prefsSection(locales.PrefsSectionBiometrics(), func() {
+		ui.Show(a.bioAvailable.Get, func() {
 			prefsSettingRow(true, locales.PrefsTouchID(), locales.PrefsTouchIDDesc(), func() {
 				sw := ui.NewSignal(a.prefTouchID.Peek())
 				ui.Watch(a.prefTouchID.Get, func(v, _ bool) {
@@ -408,6 +414,73 @@ func (a *app) prefsSecurityTab() {
 			ui.Show(func() bool { return a.bioPrefsErr.Get() != "" }, func() {
 				ui.Text(func() string { return a.bioPrefsErr.Get() }).Style(prefsInlineErr)
 			})
+		})
+
+		ui.Row().Style(s.Dynamic(func() s.Attr {
+			if a.bioAvailable.Get() {
+				return prefsRow
+			}
+			return prefsRowFirst
+		})).Children(func() {
+			ui.Column().Style(prefsRowText).Children(func() {
+				ui.Text(locales.PrefsPINUnlock()).Style(prefsRowTitle)
+				ui.Text(locales.PrefsPINUnlockDesc()).Style(prefsRowDesc)
+			})
+			sw := ui.NewSignal(a.prefPINUnlock.Peek())
+			ui.Watch(a.prefPINUnlock.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(a.pinDialogOpen.Get, func(open, _ bool) {
+				if !open && sw.Peek() != a.prefPINUnlock.Peek() {
+					sw.Set(a.prefPINUnlock.Peek())
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v == prev || v == a.prefPINUnlock.Peek() {
+					return
+				}
+				if v {
+					if !a.openPINDialog(false) {
+						sw.Set(false)
+					}
+					return
+				}
+				a.disablePIN()
+			})
+			ui.Switch(sw, "").Label(locales.PrefsPINUnlock())
+		})
+
+		ui.Show(a.prefPINUnlock.Get, func() {
+			prefsSettingRow(false, locales.PrefsPINRequireMaster(), locales.PrefsPINRequireMasterDesc(), func() {
+				sw := ui.NewSignal(a.prefPINRequireMaster.Peek())
+				ui.Watch(a.prefPINRequireMaster.Get, func(v, _ bool) {
+					if sw.Peek() != v {
+						sw.Set(v)
+					}
+				})
+				ui.Watch(sw.Get, func(v, prev bool) {
+					if v != prev && v != a.prefPINRequireMaster.Peek() {
+						a.setPINRequireMasterPreference(v)
+					}
+				})
+				ui.Switch(sw, "").Label(locales.PrefsPINRequireMaster())
+			})
+			prefsSettingRow(false, locales.PrefsPINChange(), locales.PrefsPINChangeDesc(), func() {
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsPINChange()).Focusable().
+					OnClick(func() { a.openPINDialog(true) }).
+					Children(func() { ui.Text(locales.PrefsPINChangeButton()) })
+			})
+			ui.Show(func() bool { return a.prefPINRequireMaster.Get() }, func() {
+				ui.Text(locales.PrefsPINSessionNote()).Style(prefsInlineNote)
+			})
+			ui.Show(func() bool { return !a.prefPINRequireMaster.Get() }, func() {
+				ui.Text(locales.PrefsPINPersistentNote()).Style(prefsInlineWarn)
+			})
+		})
+		ui.Show(func() bool { return a.pinPrefsErr.Get() != "" }, func() {
+			ui.Text(func() string { return a.pinPrefsErr.Get() }).Style(prefsInlineErr)
 		})
 	})
 
@@ -826,6 +899,151 @@ func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
 						}
 					})
 				})
+			})
+		})
+	})
+}
+
+func (a *app) pinDialog() {
+	ui.Dialog(a.pinDialogOpen, func(panel ui.Element) {
+		changing := a.pinDialogChanging.Peek()
+		title := locales.PrefsPINDialogTitleSet()
+		if changing {
+			title = locales.PrefsPINDialogTitleChange()
+		}
+		panel.Label(title).Style(dialogAnim)
+
+		pin := ui.NewSignal("")
+		confirm := ui.NewSignal("")
+		showPIN := ui.NewSignal(false)
+		showConfirm := ui.NewSignal(false)
+		pinErr := ui.NewSignal("")
+		confirmErr := ui.NewSignal("")
+		saveErr := ui.NewSignal("")
+		initRequireMaster := true
+		if changing {
+			initRequireMaster = a.prefs.PINRequireMasterOnRestart
+		}
+		requireMaster := ui.NewSignal(initRequireMaster)
+
+		var confirmEl ui.Element
+		submit := func() {
+			if a.pinBusy.Peek() {
+				return
+			}
+			p := pin.Peek()
+			c := confirm.Peek()
+			ok := true
+			switch {
+			case p == "":
+				pinErr.Set(locales.PrefsPINErrRequired())
+				ok = false
+			case !crypto.ValidatePIN(p):
+				pinErr.Set(locales.PrefsPINErrTooShort())
+				ok = false
+			default:
+				pinErr.Set("")
+			}
+			switch {
+			case c == "":
+				confirmErr.Set(locales.PrefsPINErrConfirmRequired())
+				ok = false
+			case c != p:
+				confirmErr.Set(locales.PrefsPINErrMismatch())
+				ok = false
+			default:
+				confirmErr.Set("")
+			}
+			if !ok {
+				return
+			}
+			saveErr.Set("")
+			a.enablePIN(p, requireMaster.Peek(), func(errMsg string) {
+				if errMsg != "" {
+					saveErr.Set(errMsg)
+					return
+				}
+				pin.Set("")
+				confirm.Set("")
+				a.closePINDialog()
+			})
+		}
+
+		ui.Column().Style(s.Width(392), s.MaxWidth(s.Fill), s.Gap(14)).Children(func() {
+			ui.Row().Style(dlgHead).Children(func() {
+				ui.Box().Style(dlgBadge, s.Background(cAccentSoft)).Children(func() {
+					ui.Icon(shieldSVG).Style(s.Width(18), s.Height(18), s.TextColor(cAccent))
+				})
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+					ui.Text(title).Style(dlgTitle)
+					ui.Text(locales.PrefsPINDialogSubtitle()).Style(dlgSub)
+				})
+				ui.Box().Style(dlgClose).
+					Role(ui.RoleButton).
+					Label(locales.CommonClose()).
+					Focusable().
+					OnClick(a.closePINDialog).
+					Children(func() {
+						ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
+					})
+			})
+
+			ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
+				a.secretField(
+					locales.PrefsPINDialogPINLabel(),
+					pin,
+					locales.PrefsPINDialogPINPlaceholder(),
+					pinErr,
+					showPIN,
+					pinEyeLabel,
+					true,
+					func() {
+						if confirmEl.Valid() {
+							confirmEl.Focus()
+						}
+					},
+				)
+				confirmEl = a.secretField(
+					locales.PrefsPINDialogConfirmLabel(),
+					confirm,
+					locales.PrefsPINDialogConfirmPlaceholder(),
+					confirmErr,
+					showConfirm,
+					pinEyeLabel,
+					false,
+					submit,
+				)
+				ui.Checkbox(requireMaster, locales.PrefsPINDialogRequireMaster()).Style(s.FontSize(12.5))
+				ui.Show(func() bool { return !requireMaster.Get() }, func() {
+					ui.Text(locales.PrefsPINDialogPersistentWarn()).Style(
+						s.FontSize(11.5), s.TextColor(cAccent), s.LineHeight(1.45), s.Wrap(true),
+					)
+				})
+				ui.Show(func() bool { return saveErr.Get() != "" }, func() {
+					ui.Text(func() string { return saveErr.Get() }).Style(dlgError, s.Wrap(true))
+				})
+			})
+
+			ui.Row().Style(dlgFoot, s.Justify(s.End)).Children(func() {
+				ui.Row().Style(dlgCancel).
+					Role(ui.RoleButton).
+					Label(locales.CommonCancel()).
+					Focusable().
+					OnClick(a.closePINDialog).
+					Children(func() { ui.Text(locales.CommonCancel()) })
+				ui.Row().Style(dlgSave).
+					Role(ui.RoleButton).
+					Label(locales.PrefsPINDialogSave()).
+					Focusable().
+					OnClick(submit).
+					Children(func() {
+						ui.Text(func() string {
+							if a.pinBusy.Get() {
+								return locales.PrefsPINDialogSaving()
+							}
+							return locales.PrefsPINDialogSave()
+						})
+					})
 			})
 		})
 	})

@@ -152,6 +152,7 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 	}
 	a.cancelBiometricPrompt()
 	a.bioErr.Set("")
+	a.pinErr.Set("")
 	a.unlocking.Set(true)
 	go func() {
 		if err := sess.UnlockWith(password); err != nil {
@@ -185,6 +186,7 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 	}
 	a.locked.Set(false)
 	a.refreshBiometricState()
+	a.hydrateSessionPIN(sess)
 	if sess.HasTokens() {
 		a.startPush()
 		a.beginSyncQuiet()
@@ -354,10 +356,12 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.wireSessionPersistence(sess)
 	a.persistActiveSession(sess)
 	a.bioSessionKey.clear()
+	a.pinSessionKey.clear()
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
 	a.resetVaultView()
 	a.refreshBiometricState()
+	a.refreshPINState()
 	a.applySyncedVault(v)
 	a.startPush()
 	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))

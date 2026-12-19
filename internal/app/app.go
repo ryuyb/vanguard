@@ -9,6 +9,7 @@ import (
 	"time"
 	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 
 	"vanguard/internal/launcher"
@@ -155,6 +156,8 @@ type app struct {
 	prefLockScreen     *ui.Signal[bool]
 	prefLockSleep      *ui.Signal[bool]
 	prefTouchID        *ui.Signal[bool]
+	prefPINUnlock        *ui.Signal[bool]
+	prefPINRequireMaster *ui.Signal[bool]
 	prefClipClear      *ui.Signal[string]
 	prefQuickEnabled   *ui.Signal[bool]
 	prefQuickShortcut  *ui.Signal[string]
@@ -175,6 +178,20 @@ type app struct {
 	bioPrefsErr        *ui.Signal[string]
 	bioPrefsNotice     *ui.Signal[string]
 	bioCanUnlock       *ui.Signal[bool]
+
+	// PIN unlock state: default session-only in-memory Argon2id envelope plus
+	// optional persistent cold-start mode.
+	pinMode           string // "", "session", "persistent"
+	pinSessionKey     pinSessionVault
+	pinGen            atomic.Uint64
+	pinKDFOverride    crypto.PINKDFParams
+	pinModeSig        *ui.Signal[string]
+	pinBusy           *ui.Signal[bool]
+	pinErr            *ui.Signal[string]
+	pinPrefsErr       *ui.Signal[string]
+	pinCanUnlock      *ui.Signal[bool]
+	pinDialogOpen     *ui.Signal[bool]
+	pinDialogChanging *ui.Signal[bool]
 
 	// Security monitors and smart clipboard auto-clear state.
 	stopMonitors      func()
@@ -248,6 +265,8 @@ func newApp() *app {
 		prefLockScreen:     ui.NewSignal(true),
 		prefLockSleep:      ui.NewSignal(true),
 		prefTouchID:        ui.NewSignal(false),
+		prefPINUnlock:        ui.NewSignal(false),
+		prefPINRequireMaster: ui.NewSignal(true),
 		prefClipClear:      ui.NewSignal("30 seconds"),
 		prefQuickEnabled:   ui.NewSignal(true),
 		prefQuickShortcut:  ui.NewSignal(launcher.Shortcut),
@@ -259,6 +278,14 @@ func newApp() *app {
 		bioPrefsErr:    ui.NewSignal(""),
 		bioPrefsNotice: ui.NewSignal(""),
 		bioCanUnlock:   ui.NewSignal(false),
+
+		pinModeSig:        ui.NewSignal(""),
+		pinBusy:           ui.NewSignal(false),
+		pinErr:            ui.NewSignal(""),
+		pinPrefsErr:       ui.NewSignal(""),
+		pinCanUnlock:      ui.NewSignal(false),
+		pinDialogOpen:     ui.NewSignal(false),
+		pinDialogChanging: ui.NewSignal(false),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.vault.Get()

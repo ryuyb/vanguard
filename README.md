@@ -182,6 +182,19 @@ user data directory; where the Secure Enclave is unavailable the app falls
 back to a session-only in-memory gate. See
 [docs/design/touchid-unlock.md](docs/design/touchid-unlock.md).
 
+### PIN
+
+On macOS, Windows and Linux, **Preferences → Security** lets you set a custom
+PIN (at least 4 characters of any kind) to unlock the vault without typing the
+master password every time. By default the app requires the master password
+once after a restart and keeps only an Argon2id + AES-256-GCM envelope in
+memory (silently re-hydrated after unlock via the `userKey`-encrypted PIN in
+`pin.json`); turning off *Require master password on restart* stores the
+Argon2id envelope on disk (`0600`) for direct cold-start PIN unlock. Five
+consecutive wrong attempts destroy the PIN credentials and fall back to the
+master password. See
+[docs/design/pin-unlock.md](docs/design/pin-unlock.md).
+
 ## Talking to the server
 
 `internal/bitwarden/` (`api.go`, `session.go`, `wire.go`, `notify.go`) is the

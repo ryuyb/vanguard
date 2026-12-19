@@ -1900,5 +1900,156 @@
   "prefsTouchIDFallbackToast": "Touch ID enabled in session-only mode (requires master password after restart).",
   "@prefsTouchIDFallbackToast": {
     "description": "Inline note shown when Secure Enclave enrollment falls back to session-only mode."
+  },
+  "authPINLabel": "PIN",
+  "@authPINLabel": {
+    "description": "Label for the PIN input field on the lock screen."
+  },
+  "authPINPlaceholder": "Enter your PIN",
+  "@authPINPlaceholder": {
+    "description": "Placeholder text inside the PIN input field on the lock screen."
+  },
+  "authShowPIN": "Show PIN",
+  "@authShowPIN": {
+    "description": "Tooltip and accessible label for showing the typed PIN."
+  },
+  "authHidePIN": "Hide PIN",
+  "@authHidePIN": {
+    "description": "Tooltip and accessible label for hiding the typed PIN."
+  },
+  "authUseMasterPassword": "Use master password",
+  "@authUseMasterPassword": {
+    "description": "Link on the lock screen to switch from PIN unlock to master password unlock."
+  },
+  "authUsePIN": "Use PIN",
+  "@authUsePIN": {
+    "description": "Link on the lock screen to switch from master password unlock back to PIN unlock."
+  },
+  "authPINErrRequired": "Enter your PIN.",
+  "@authPINErrRequired": {
+    "description": "Validation error when submitting an empty PIN on the lock screen."
+  },
+  "authPINErrWrong": "Incorrect PIN. {remaining, plural, one {1 attempt remaining.} other {# attempts remaining.}}",
+  "@authPINErrWrong": {
+    "description": "Error shown when a wrong PIN is entered, stating how many attempts remain before lockout.",
+    "placeholders": {
+      "remaining": { "type": "int", "example": "4" }
+    }
+  },
+  "authPINErrLockedOut": "Too many incorrect PIN attempts. PIN unlock has been disabled — enter your master password to unlock.",
+  "@authPINErrLockedOut": {
+    "description": "Error shown after reaching the maximum failed PIN attempts and falling back to master password."
+  },
+  "authPINErrInvalid": "Saved PIN is no longer valid. Unlock with your master password and set up PIN again.",
+  "@authPINErrInvalid": {
+    "description": "Error shown when the stored PIN envelope cannot be verified for the current account."
+  },
+  "prefsPINUnlock": "Unlock with PIN",
+  "@prefsPINUnlock": {
+    "description": "Label for the PIN unlock switch in Security preferences."
+  },
+  "prefsPINUnlockDesc": "Unlock your vault quickly with a PIN instead of typing your master password.",
+  "@prefsPINUnlockDesc": {
+    "description": "Description under the PIN unlock switch in Security preferences."
+  },
+  "prefsPINRequireMaster": "Require master password on restart",
+  "@prefsPINRequireMaster": {
+    "description": "Label for the toggle that requires the master password once after restarting the app."
+  },
+  "prefsPINRequireMasterDesc": "Recommended. Ask for your master password once when the app restarts, then unlock with PIN during the session.",
+  "@prefsPINRequireMasterDesc": {
+    "description": "Description under the require master password on restart switch."
+  },
+  "prefsPINChange": "Change PIN",
+  "@prefsPINChange": {
+    "description": "Row title and button label for changing the configured PIN."
+  },
+  "prefsPINChangeDesc": "Update the PIN used to unlock this vault on this device.",
+  "@prefsPINChangeDesc": {
+    "description": "Description under the Change PIN row in Security preferences."
+  },
+  "prefsPINChangeButton": "Change…",
+  "@prefsPINChangeButton": {
+    "description": "Button text to open the Change PIN dialog."
+  },
+  "prefsPINSessionNote": "Session-only mode: no PIN-wrapped vault key is stored on disk. Your master password (or Touch ID) is required once after restarting the app.",
+  "@prefsPINSessionNote": {
+    "description": "Status note when PIN unlock is configured to require master password on restart."
+  },
+  "prefsPINPersistentNote": "Restart unlock enabled: your vault key is encrypted with your PIN on disk (Argon2id + AES-256-GCM). For stronger offline protection, use 6+ characters or letters and digits.",
+  "@prefsPINPersistentNote": {
+    "description": "Warning note when PIN unlock is configured to persist across app restarts."
+  },
+  "prefsPINNeedUnlock": "Unlock your vault with your master password before configuring PIN unlock.",
+  "@prefsPINNeedUnlock": {
+    "description": "Inline message when the user tries to configure PIN while the vault is locked."
+  },
+  "prefsPINNeedSignIn": "Sign in to an account before configuring PIN unlock.",
+  "@prefsPINNeedSignIn": {
+    "description": "Inline message when the user tries to configure PIN without a signed-in account."
+  },
+  "prefsPINDialogTitleSet": "Set up PIN unlock",
+  "@prefsPINDialogTitleSet": {
+    "description": "Title of the dialog to set up a new PIN."
+  },
+  "prefsPINDialogTitleChange": "Change PIN",
+  "@prefsPINDialogTitleChange": {
+    "description": "Title of the dialog to change an existing PIN."
+  },
+  "prefsPINDialogSubtitle": "Use at least 4 characters (digits, letters, or symbols).",
+  "@prefsPINDialogSubtitle": {
+    "description": "Subtitle explaining allowed PIN characters and minimum length."
+  },
+  "prefsPINDialogPINLabel": "PIN",
+  "@prefsPINDialogPINLabel": {
+    "description": "Field label for entering the new PIN in the setup dialog."
+  },
+  "prefsPINDialogPINPlaceholder": "At least 4 characters",
+  "@prefsPINDialogPINPlaceholder": {
+    "description": "Placeholder for the new PIN field."
+  },
+  "prefsPINDialogConfirmLabel": "Confirm PIN",
+  "@prefsPINDialogConfirmLabel": {
+    "description": "Field label for confirming the new PIN."
+  },
+  "prefsPINDialogConfirmPlaceholder": "Re-enter PIN",
+  "@prefsPINDialogConfirmPlaceholder": {
+    "description": "Placeholder for the confirm PIN field."
+  },
+  "prefsPINDialogRequireMaster": "Lock with master password on app restart (recommended)",
+  "@prefsPINDialogRequireMaster": {
+    "description": "Checkbox label inside the PIN setup dialog."
+  },
+  "prefsPINDialogPersistentWarn": "Unchecking this stores an Argon2id-encrypted key on disk so you can unlock with PIN after restarting. Use a longer PIN for better security.",
+  "@prefsPINDialogPersistentWarn": {
+    "description": "Inline warning inside the PIN dialog when persistent mode is selected."
+  },
+  "prefsPINDialogSave": "Save PIN",
+  "@prefsPINDialogSave": {
+    "description": "Primary submit button in the PIN setup dialog."
+  },
+  "prefsPINDialogSaving": "Saving…",
+  "@prefsPINDialogSaving": {
+    "description": "Primary submit button label while deriving the PIN key."
+  },
+  "prefsPINErrRequired": "Enter a PIN.",
+  "@prefsPINErrRequired": {
+    "description": "Validation error when the PIN field in the dialog is empty."
+  },
+  "prefsPINErrTooShort": "Use at least 4 characters.",
+  "@prefsPINErrTooShort": {
+    "description": "Validation error when the PIN has fewer than 4 characters."
+  },
+  "prefsPINErrConfirmRequired": "Re-enter your PIN to confirm.",
+  "@prefsPINErrConfirmRequired": {
+    "description": "Validation error when the confirm PIN field is empty."
+  },
+  "prefsPINErrMismatch": "The PINs do not match.",
+  "@prefsPINErrMismatch": {
+    "description": "Validation error when PIN and confirmation do not match."
+  },
+  "prefsPINErrSaveFailed": "Could not save PIN settings. Please try again.",
+  "@prefsPINErrSaveFailed": {
+    "description": "Error shown when saving the PIN envelope to disk fails."
   }
 }

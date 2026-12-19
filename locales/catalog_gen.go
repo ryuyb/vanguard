@@ -7085,3 +7085,615 @@ func PrefsTouchIDFallbackToast() string {
 func (msgs Messages) PrefsTouchIDFallbackToast() string {
 	return Catalog.Format(msgs.locale, "prefsTouchIDFallbackToast", nil)
 }
+
+// AuthPINLabel says "PIN"
+// in the language the app shows.
+//
+// Label for the PIN input field on the lock screen.
+func AuthPINLabel() string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINLabel() })
+}
+
+// AuthPINLabel says "PIN"
+// in the language of msgs.
+//
+// Label for the PIN input field on the lock screen.
+func (msgs Messages) AuthPINLabel() string {
+	return Catalog.Format(msgs.locale, "authPINLabel", nil)
+}
+
+// AuthPINPlaceholder says "Enter your PIN"
+// in the language the app shows.
+//
+// Placeholder text inside the PIN input field on the lock screen.
+func AuthPINPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINPlaceholder() })
+}
+
+// AuthPINPlaceholder says "Enter your PIN"
+// in the language of msgs.
+//
+// Placeholder text inside the PIN input field on the lock screen.
+func (msgs Messages) AuthPINPlaceholder() string {
+	return Catalog.Format(msgs.locale, "authPINPlaceholder", nil)
+}
+
+// AuthShowPIN says "Show PIN"
+// in the language the app shows.
+//
+// Tooltip and accessible label for showing the typed PIN.
+func AuthShowPIN() string {
+	return i18n.Say(func(l string) string { return In(l).AuthShowPIN() })
+}
+
+// AuthShowPIN says "Show PIN"
+// in the language of msgs.
+//
+// Tooltip and accessible label for showing the typed PIN.
+func (msgs Messages) AuthShowPIN() string {
+	return Catalog.Format(msgs.locale, "authShowPIN", nil)
+}
+
+// AuthHidePIN says "Hide PIN"
+// in the language the app shows.
+//
+// Tooltip and accessible label for hiding the typed PIN.
+func AuthHidePIN() string {
+	return i18n.Say(func(l string) string { return In(l).AuthHidePIN() })
+}
+
+// AuthHidePIN says "Hide PIN"
+// in the language of msgs.
+//
+// Tooltip and accessible label for hiding the typed PIN.
+func (msgs Messages) AuthHidePIN() string {
+	return Catalog.Format(msgs.locale, "authHidePIN", nil)
+}
+
+// AuthUseMasterPassword says "Use master password"
+// in the language the app shows.
+//
+// Link on the lock screen to switch from PIN unlock to master password
+// unlock.
+func AuthUseMasterPassword() string {
+	return i18n.Say(func(l string) string { return In(l).AuthUseMasterPassword() })
+}
+
+// AuthUseMasterPassword says "Use master password"
+// in the language of msgs.
+//
+// Link on the lock screen to switch from PIN unlock to master password
+// unlock.
+func (msgs Messages) AuthUseMasterPassword() string {
+	return Catalog.Format(msgs.locale, "authUseMasterPassword", nil)
+}
+
+// AuthUsePIN says "Use PIN"
+// in the language the app shows.
+//
+// Link on the lock screen to switch from master password unlock back to PIN
+// unlock.
+func AuthUsePIN() string {
+	return i18n.Say(func(l string) string { return In(l).AuthUsePIN() })
+}
+
+// AuthUsePIN says "Use PIN"
+// in the language of msgs.
+//
+// Link on the lock screen to switch from master password unlock back to PIN
+// unlock.
+func (msgs Messages) AuthUsePIN() string {
+	return Catalog.Format(msgs.locale, "authUsePIN", nil)
+}
+
+// AuthPINErrRequired says "Enter your PIN."
+// in the language the app shows.
+//
+// Validation error when submitting an empty PIN on the lock screen.
+func AuthPINErrRequired() string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINErrRequired() })
+}
+
+// AuthPINErrRequired says "Enter your PIN."
+// in the language of msgs.
+//
+// Validation error when submitting an empty PIN on the lock screen.
+func (msgs Messages) AuthPINErrRequired() string {
+	return Catalog.Format(msgs.locale, "authPINErrRequired", nil)
+}
+
+// AuthPINErrWrong says "Incorrect PIN. {remaining, plural, one {1 attempt remaining.} other {# attempts remaining.}}"
+// in the language the app shows.
+//
+// Error shown when a wrong PIN is entered, stating how many attempts remain
+// before lockout.
+func AuthPINErrWrong(remaining int) string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINErrWrong(remaining) })
+}
+
+// AuthPINErrWrong says "Incorrect PIN. {remaining, plural, one {1 attempt remaining.} other {# attempts remaining.}}"
+// in the language of msgs.
+//
+// Error shown when a wrong PIN is entered, stating how many attempts remain
+// before lockout.
+func (msgs Messages) AuthPINErrWrong(remaining int) string {
+	return Catalog.Format(msgs.locale, "authPINErrWrong", map[string]any{"remaining": remaining})
+}
+
+// AuthPINErrLockedOut says "Too many incorrect PIN attempts. PIN unlock has been disabled — enter your master password to unlock."
+// in the language the app shows.
+//
+// Error shown after reaching the maximum failed PIN attempts and falling
+// back to master password.
+func AuthPINErrLockedOut() string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINErrLockedOut() })
+}
+
+// AuthPINErrLockedOut says "Too many incorrect PIN attempts. PIN unlock has been disabled — enter your master password to unlock."
+// in the language of msgs.
+//
+// Error shown after reaching the maximum failed PIN attempts and falling
+// back to master password.
+func (msgs Messages) AuthPINErrLockedOut() string {
+	return Catalog.Format(msgs.locale, "authPINErrLockedOut", nil)
+}
+
+// AuthPINErrInvalid says "Saved PIN is no longer valid. Unlock with your master password and set up PIN again."
+// in the language the app shows.
+//
+// Error shown when the stored PIN envelope cannot be verified for the
+// current account.
+func AuthPINErrInvalid() string {
+	return i18n.Say(func(l string) string { return In(l).AuthPINErrInvalid() })
+}
+
+// AuthPINErrInvalid says "Saved PIN is no longer valid. Unlock with your master password and set up PIN again."
+// in the language of msgs.
+//
+// Error shown when the stored PIN envelope cannot be verified for the
+// current account.
+func (msgs Messages) AuthPINErrInvalid() string {
+	return Catalog.Format(msgs.locale, "authPINErrInvalid", nil)
+}
+
+// PrefsPINUnlock says "Unlock with PIN"
+// in the language the app shows.
+//
+// Label for the PIN unlock switch in Security preferences.
+func PrefsPINUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINUnlock() })
+}
+
+// PrefsPINUnlock says "Unlock with PIN"
+// in the language of msgs.
+//
+// Label for the PIN unlock switch in Security preferences.
+func (msgs Messages) PrefsPINUnlock() string {
+	return Catalog.Format(msgs.locale, "prefsPINUnlock", nil)
+}
+
+// PrefsPINUnlockDesc says "Unlock your vault quickly with a PIN instead of typing your master password."
+// in the language the app shows.
+//
+// Description under the PIN unlock switch in Security preferences.
+func PrefsPINUnlockDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINUnlockDesc() })
+}
+
+// PrefsPINUnlockDesc says "Unlock your vault quickly with a PIN instead of typing your master password."
+// in the language of msgs.
+//
+// Description under the PIN unlock switch in Security preferences.
+func (msgs Messages) PrefsPINUnlockDesc() string {
+	return Catalog.Format(msgs.locale, "prefsPINUnlockDesc", nil)
+}
+
+// PrefsPINRequireMaster says "Require master password on restart"
+// in the language the app shows.
+//
+// Label for the toggle that requires the master password once after
+// restarting the app.
+func PrefsPINRequireMaster() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINRequireMaster() })
+}
+
+// PrefsPINRequireMaster says "Require master password on restart"
+// in the language of msgs.
+//
+// Label for the toggle that requires the master password once after
+// restarting the app.
+func (msgs Messages) PrefsPINRequireMaster() string {
+	return Catalog.Format(msgs.locale, "prefsPINRequireMaster", nil)
+}
+
+// PrefsPINRequireMasterDesc says "Recommended. Ask for your master password once when the app restarts, then unlock with PIN during the session."
+// in the language the app shows.
+//
+// Description under the require master password on restart switch.
+func PrefsPINRequireMasterDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINRequireMasterDesc() })
+}
+
+// PrefsPINRequireMasterDesc says "Recommended. Ask for your master password once when the app restarts, then unlock with PIN during the session."
+// in the language of msgs.
+//
+// Description under the require master password on restart switch.
+func (msgs Messages) PrefsPINRequireMasterDesc() string {
+	return Catalog.Format(msgs.locale, "prefsPINRequireMasterDesc", nil)
+}
+
+// PrefsPINChange says "Change PIN"
+// in the language the app shows.
+//
+// Row title and button label for changing the configured PIN.
+func PrefsPINChange() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINChange() })
+}
+
+// PrefsPINChange says "Change PIN"
+// in the language of msgs.
+//
+// Row title and button label for changing the configured PIN.
+func (msgs Messages) PrefsPINChange() string {
+	return Catalog.Format(msgs.locale, "prefsPINChange", nil)
+}
+
+// PrefsPINChangeDesc says "Update the PIN used to unlock this vault on this device."
+// in the language the app shows.
+//
+// Description under the Change PIN row in Security preferences.
+func PrefsPINChangeDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINChangeDesc() })
+}
+
+// PrefsPINChangeDesc says "Update the PIN used to unlock this vault on this device."
+// in the language of msgs.
+//
+// Description under the Change PIN row in Security preferences.
+func (msgs Messages) PrefsPINChangeDesc() string {
+	return Catalog.Format(msgs.locale, "prefsPINChangeDesc", nil)
+}
+
+// PrefsPINChangeButton says "Change…"
+// in the language the app shows.
+//
+// Button text to open the Change PIN dialog.
+func PrefsPINChangeButton() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINChangeButton() })
+}
+
+// PrefsPINChangeButton says "Change…"
+// in the language of msgs.
+//
+// Button text to open the Change PIN dialog.
+func (msgs Messages) PrefsPINChangeButton() string {
+	return Catalog.Format(msgs.locale, "prefsPINChangeButton", nil)
+}
+
+// PrefsPINSessionNote says "Session-only mode: no PIN-wrapped vault key is stored on disk. Your master password (or Touch ID) is required once af…"
+// in the language the app shows.
+//
+// Status note when PIN unlock is configured to require master password on
+// restart.
+func PrefsPINSessionNote() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINSessionNote() })
+}
+
+// PrefsPINSessionNote says "Session-only mode: no PIN-wrapped vault key is stored on disk. Your master password (or Touch ID) is required once af…"
+// in the language of msgs.
+//
+// Status note when PIN unlock is configured to require master password on
+// restart.
+func (msgs Messages) PrefsPINSessionNote() string {
+	return Catalog.Format(msgs.locale, "prefsPINSessionNote", nil)
+}
+
+// PrefsPINPersistentNote says "Restart unlock enabled: your vault key is encrypted with your PIN on disk (Argon2id + AES-256-GCM). For stronger offl…"
+// in the language the app shows.
+//
+// Warning note when PIN unlock is configured to persist across app
+// restarts.
+func PrefsPINPersistentNote() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINPersistentNote() })
+}
+
+// PrefsPINPersistentNote says "Restart unlock enabled: your vault key is encrypted with your PIN on disk (Argon2id + AES-256-GCM). For stronger offl…"
+// in the language of msgs.
+//
+// Warning note when PIN unlock is configured to persist across app
+// restarts.
+func (msgs Messages) PrefsPINPersistentNote() string {
+	return Catalog.Format(msgs.locale, "prefsPINPersistentNote", nil)
+}
+
+// PrefsPINNeedUnlock says "Unlock your vault with your master password before configuring PIN unlock."
+// in the language the app shows.
+//
+// Inline message when the user tries to configure PIN while the vault is
+// locked.
+func PrefsPINNeedUnlock() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINNeedUnlock() })
+}
+
+// PrefsPINNeedUnlock says "Unlock your vault with your master password before configuring PIN unlock."
+// in the language of msgs.
+//
+// Inline message when the user tries to configure PIN while the vault is
+// locked.
+func (msgs Messages) PrefsPINNeedUnlock() string {
+	return Catalog.Format(msgs.locale, "prefsPINNeedUnlock", nil)
+}
+
+// PrefsPINNeedSignIn says "Sign in to an account before configuring PIN unlock."
+// in the language the app shows.
+//
+// Inline message when the user tries to configure PIN without a signed-in
+// account.
+func PrefsPINNeedSignIn() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINNeedSignIn() })
+}
+
+// PrefsPINNeedSignIn says "Sign in to an account before configuring PIN unlock."
+// in the language of msgs.
+//
+// Inline message when the user tries to configure PIN without a signed-in
+// account.
+func (msgs Messages) PrefsPINNeedSignIn() string {
+	return Catalog.Format(msgs.locale, "prefsPINNeedSignIn", nil)
+}
+
+// PrefsPINDialogTitleSet says "Set up PIN unlock"
+// in the language the app shows.
+//
+// Title of the dialog to set up a new PIN.
+func PrefsPINDialogTitleSet() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogTitleSet() })
+}
+
+// PrefsPINDialogTitleSet says "Set up PIN unlock"
+// in the language of msgs.
+//
+// Title of the dialog to set up a new PIN.
+func (msgs Messages) PrefsPINDialogTitleSet() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogTitleSet", nil)
+}
+
+// PrefsPINDialogTitleChange says "Change PIN"
+// in the language the app shows.
+//
+// Title of the dialog to change an existing PIN.
+func PrefsPINDialogTitleChange() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogTitleChange() })
+}
+
+// PrefsPINDialogTitleChange says "Change PIN"
+// in the language of msgs.
+//
+// Title of the dialog to change an existing PIN.
+func (msgs Messages) PrefsPINDialogTitleChange() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogTitleChange", nil)
+}
+
+// PrefsPINDialogSubtitle says "Use at least 4 characters (digits, letters, or symbols)."
+// in the language the app shows.
+//
+// Subtitle explaining allowed PIN characters and minimum length.
+func PrefsPINDialogSubtitle() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogSubtitle() })
+}
+
+// PrefsPINDialogSubtitle says "Use at least 4 characters (digits, letters, or symbols)."
+// in the language of msgs.
+//
+// Subtitle explaining allowed PIN characters and minimum length.
+func (msgs Messages) PrefsPINDialogSubtitle() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogSubtitle", nil)
+}
+
+// PrefsPINDialogPINLabel says "PIN"
+// in the language the app shows.
+//
+// Field label for entering the new PIN in the setup dialog.
+func PrefsPINDialogPINLabel() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogPINLabel() })
+}
+
+// PrefsPINDialogPINLabel says "PIN"
+// in the language of msgs.
+//
+// Field label for entering the new PIN in the setup dialog.
+func (msgs Messages) PrefsPINDialogPINLabel() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogPINLabel", nil)
+}
+
+// PrefsPINDialogPINPlaceholder says "At least 4 characters"
+// in the language the app shows.
+//
+// Placeholder for the new PIN field.
+func PrefsPINDialogPINPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogPINPlaceholder() })
+}
+
+// PrefsPINDialogPINPlaceholder says "At least 4 characters"
+// in the language of msgs.
+//
+// Placeholder for the new PIN field.
+func (msgs Messages) PrefsPINDialogPINPlaceholder() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogPINPlaceholder", nil)
+}
+
+// PrefsPINDialogConfirmLabel says "Confirm PIN"
+// in the language the app shows.
+//
+// Field label for confirming the new PIN.
+func PrefsPINDialogConfirmLabel() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogConfirmLabel() })
+}
+
+// PrefsPINDialogConfirmLabel says "Confirm PIN"
+// in the language of msgs.
+//
+// Field label for confirming the new PIN.
+func (msgs Messages) PrefsPINDialogConfirmLabel() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogConfirmLabel", nil)
+}
+
+// PrefsPINDialogConfirmPlaceholder says "Re-enter PIN"
+// in the language the app shows.
+//
+// Placeholder for the confirm PIN field.
+func PrefsPINDialogConfirmPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogConfirmPlaceholder() })
+}
+
+// PrefsPINDialogConfirmPlaceholder says "Re-enter PIN"
+// in the language of msgs.
+//
+// Placeholder for the confirm PIN field.
+func (msgs Messages) PrefsPINDialogConfirmPlaceholder() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogConfirmPlaceholder", nil)
+}
+
+// PrefsPINDialogRequireMaster says "Lock with master password on app restart (recommended)"
+// in the language the app shows.
+//
+// Checkbox label inside the PIN setup dialog.
+func PrefsPINDialogRequireMaster() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogRequireMaster() })
+}
+
+// PrefsPINDialogRequireMaster says "Lock with master password on app restart (recommended)"
+// in the language of msgs.
+//
+// Checkbox label inside the PIN setup dialog.
+func (msgs Messages) PrefsPINDialogRequireMaster() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogRequireMaster", nil)
+}
+
+// PrefsPINDialogPersistentWarn says "Unchecking this stores an Argon2id-encrypted key on disk so you can unlock with PIN after restarting. Use a longer PI…"
+// in the language the app shows.
+//
+// Inline warning inside the PIN dialog when persistent mode is selected.
+func PrefsPINDialogPersistentWarn() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogPersistentWarn() })
+}
+
+// PrefsPINDialogPersistentWarn says "Unchecking this stores an Argon2id-encrypted key on disk so you can unlock with PIN after restarting. Use a longer PI…"
+// in the language of msgs.
+//
+// Inline warning inside the PIN dialog when persistent mode is selected.
+func (msgs Messages) PrefsPINDialogPersistentWarn() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogPersistentWarn", nil)
+}
+
+// PrefsPINDialogSave says "Save PIN"
+// in the language the app shows.
+//
+// Primary submit button in the PIN setup dialog.
+func PrefsPINDialogSave() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogSave() })
+}
+
+// PrefsPINDialogSave says "Save PIN"
+// in the language of msgs.
+//
+// Primary submit button in the PIN setup dialog.
+func (msgs Messages) PrefsPINDialogSave() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogSave", nil)
+}
+
+// PrefsPINDialogSaving says "Saving…"
+// in the language the app shows.
+//
+// Primary submit button label while deriving the PIN key.
+func PrefsPINDialogSaving() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINDialogSaving() })
+}
+
+// PrefsPINDialogSaving says "Saving…"
+// in the language of msgs.
+//
+// Primary submit button label while deriving the PIN key.
+func (msgs Messages) PrefsPINDialogSaving() string {
+	return Catalog.Format(msgs.locale, "prefsPINDialogSaving", nil)
+}
+
+// PrefsPINErrRequired says "Enter a PIN."
+// in the language the app shows.
+//
+// Validation error when the PIN field in the dialog is empty.
+func PrefsPINErrRequired() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINErrRequired() })
+}
+
+// PrefsPINErrRequired says "Enter a PIN."
+// in the language of msgs.
+//
+// Validation error when the PIN field in the dialog is empty.
+func (msgs Messages) PrefsPINErrRequired() string {
+	return Catalog.Format(msgs.locale, "prefsPINErrRequired", nil)
+}
+
+// PrefsPINErrTooShort says "Use at least 4 characters."
+// in the language the app shows.
+//
+// Validation error when the PIN has fewer than 4 characters.
+func PrefsPINErrTooShort() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINErrTooShort() })
+}
+
+// PrefsPINErrTooShort says "Use at least 4 characters."
+// in the language of msgs.
+//
+// Validation error when the PIN has fewer than 4 characters.
+func (msgs Messages) PrefsPINErrTooShort() string {
+	return Catalog.Format(msgs.locale, "prefsPINErrTooShort", nil)
+}
+
+// PrefsPINErrConfirmRequired says "Re-enter your PIN to confirm."
+// in the language the app shows.
+//
+// Validation error when the confirm PIN field is empty.
+func PrefsPINErrConfirmRequired() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINErrConfirmRequired() })
+}
+
+// PrefsPINErrConfirmRequired says "Re-enter your PIN to confirm."
+// in the language of msgs.
+//
+// Validation error when the confirm PIN field is empty.
+func (msgs Messages) PrefsPINErrConfirmRequired() string {
+	return Catalog.Format(msgs.locale, "prefsPINErrConfirmRequired", nil)
+}
+
+// PrefsPINErrMismatch says "The PINs do not match."
+// in the language the app shows.
+//
+// Validation error when PIN and confirmation do not match.
+func PrefsPINErrMismatch() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINErrMismatch() })
+}
+
+// PrefsPINErrMismatch says "The PINs do not match."
+// in the language of msgs.
+//
+// Validation error when PIN and confirmation do not match.
+func (msgs Messages) PrefsPINErrMismatch() string {
+	return Catalog.Format(msgs.locale, "prefsPINErrMismatch", nil)
+}
+
+// PrefsPINErrSaveFailed says "Could not save PIN settings. Please try again."
+// in the language the app shows.
+//
+// Error shown when saving the PIN envelope to disk fails.
+func PrefsPINErrSaveFailed() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsPINErrSaveFailed() })
+}
+
+// PrefsPINErrSaveFailed says "Could not save PIN settings. Please try again."
+// in the language of msgs.
+//
+// Error shown when saving the PIN envelope to disk fails.
+func (msgs Messages) PrefsPINErrSaveFailed() string {
+	return Catalog.Format(msgs.locale, "prefsPINErrSaveFailed", nil)
+}

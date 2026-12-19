@@ -36,7 +36,9 @@ func (a *app) openPreferencesWindow() {
 	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
 	a.bioPrefsErr.Set("")
 	a.bioPrefsNotice.Set("")
+	a.pinPrefsErr.Set("")
 	a.refreshBiometricStatus()
+	a.refreshPINState()
 	if a.prefsWin == nil {
 		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
 			Title:           locales.WindowPreferences(),
@@ -72,6 +74,7 @@ func (a *app) closePreferences() {
 			a.quick.ResumeShortcut()
 		}
 	}
+	a.closePINDialog()
 	if a.prefsWin != nil {
 		a.prefsWin.Hide()
 	}
@@ -256,6 +259,8 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.cancelClipboardClear()
 		a.cancelBiometricPrompt()
 		a.bioSessionKey.clear()
+		a.bumpPINGen()
+		a.pinSessionKey.clear()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})
