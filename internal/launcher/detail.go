@@ -1,6 +1,8 @@
 package launcher
 
 import (
+	"context"
+	"log"
 	"reflect"
 	"strconv"
 	"strings"
@@ -15,6 +17,7 @@ import (
 
 	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -88,8 +91,9 @@ const (
 // detailCopyFlash is the brief row highlight flash on the detail page before
 // the panel hides itself.
 const (
-	copyFlash       = 1200 * time.Millisecond
-	detailCopyFlash = 240 * time.Millisecond
+	copyFlash               = 1200 * time.Millisecond
+	detailCopyFlash         = 240 * time.Millisecond
+	detailPermissionNoticeD = 900 * time.Millisecond
 )
 
 // fieldKind is how a field's row acts: copy it, show and copy it, open and
@@ -133,6 +137,19 @@ func (f detailField) copyValue() string {
 		return f.clip
 	}
 	return f.value
+}
+
+// pasteable reports whether Enter on this detail field pastes into the
+// previously focused app instead of only copying (Username, Password, TOTP).
+func (f detailField) pasteable() bool {
+	if f.noCopy {
+		return false
+	}
+	switch f.quick {
+	case quickUsername, quickPassword, quickOTP:
+		return true
+	}
+	return false
 }
 
 // detailFields are the fields of a cipher, in the order the main window's
@@ -312,6 +329,7 @@ func (l *Launcher) enterDetail() {
 	c := results[i]
 	l.resetReveal()
 	l.copied.Set("")
+	l.copiedNote.Set("")
 	// The first field is chosen as the page opens, as the first row is
 	// chosen on the list; set before the page shows so the first render
 	// has it chosen.
@@ -352,6 +370,7 @@ func (l *Launcher) resetDetail() {
 	l.fieldEls = nil
 	l.resetReveal()
 	l.copied.Set("")
+	l.copiedNote.Set("")
 	if l.cancelCopy != nil {
 		l.cancelCopy()
 		l.cancelCopy = nil
@@ -384,6 +403,10 @@ func detailKey(id string, idx int) string { return id + ":" + strconv.Itoa(idx) 
 // then hides while preserving the detail view and search query; on the list
 // page the footer shows the confirmation for copyFlash.
 func (l *Launcher) copyToClipboard(text, key string) {
+	l.copyToClipboardWithNote(text, key, "", detailCopyFlash)
+}
+
+func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash time.Duration) {
 	ui.Current().WriteClipboard(text)
 	if l.OnCopy != nil {
 		l.OnCopy(text)
@@ -391,10 +414,12 @@ func (l *Launcher) copyToClipboard(text, key string) {
 	if l.cancelCopy != nil {
 		l.cancelCopy()
 	}
+	l.copiedNote.Set(note)
 	l.copied.Set(key)
 	if l.detailID.Peek() != "" {
-		l.cancelCopy = ui.Current().After(detailCopyFlash, func() {
+		l.cancelCopy = ui.Current().After(detailFlash, func() {
 			l.copied.Set("")
+			l.copiedNote.Set("")
 			l.cancelCopy = nil
 			l.hide()
 		})
@@ -402,30 +427,81 @@ func (l *Launcher) copyToClipboard(text, key string) {
 	}
 	l.cancelCopy = ui.Current().After(copyFlash, func() {
 		l.copied.Set("")
+		l.copiedNote.Set("")
 		l.cancelCopy = nil
 	})
 }
 
-// fieldCopyText is the text a field's copy takes: a one-time code's
-// current digits for otp, the field's value otherwise.
+// fieldCopyText is the text a field's copy or paste takes: a one-time code's
+// six raw digits (without spaces) for otp, the field's value otherwise.
 func fieldCopyText(f detailField) string {
 	if f.kind == fieldOTP {
-		return crypto.TOTPCode(f.value, time.Now())
+		return strings.ReplaceAll(crypto.TOTPCode(f.value, time.Now()), " ", "")
 	}
 	return f.copyValue()
 }
 
-// copySelected copies the field ↑↓ chose: its text to the clipboard, its
-// key flashing the check mark. A field with nothing to copy, as a
-// passkey's date, copies nothing.
-func (l *Launcher) copySelected() {
+// activateSelected runs on Enter on the detail page: for login Username,
+// Password, and One-time code it pastes directly into the previous input field
+// when auto-paste has a captured external target; otherwise it copies to the
+// clipboard. A field with nothing to copy, as a passkey's date, does nothing.
+func (l *Launcher) activateSelected() {
 	c := l.detail.Peek()
 	fields := detailFields(c)
 	i := l.fieldSel.Peek()
 	if i < 0 || i >= len(fields) || fields[i].noCopy {
 		return
 	}
-	l.copyToClipboard(fieldCopyText(fields[i]), detailKey(c.ID, i))
+	f := fields[i]
+	text := fieldCopyText(f)
+	key := detailKey(c.ID, i)
+	if f.pasteable() && l.pasteReady.Peek() && l.Paster != nil {
+		l.pasteField(f, text, key)
+		return
+	}
+	l.copyToClipboard(text, key)
+}
+
+// pasteField pastes text into the previously focused application, falling back
+// cleanly to copying to the clipboard if Accessibility permission is missing
+// or the target window is no longer available.
+func (l *Launcher) pasteField(f detailField, text, key string) {
+	st := l.Paster.Status()
+	if !st.Supported || !l.Paster.HasTarget() {
+		l.pasteReady.Set(false)
+		l.copyToClipboard(text, key)
+		return
+	}
+	if st.NeedsPermission && !st.HasPermission {
+		if !l.permissionPrompted {
+			l.permissionPrompted = true
+			l.Paster.RequestPermission()
+		}
+		l.copyToClipboardWithNote(text, key, locales.QaCopiedNeedAccessibility(), detailPermissionNoticeD)
+		return
+	}
+
+	concealed := f.quick == quickPassword || f.quick == quickOTP
+	paster := l.Paster
+	onCopy := l.OnCopy
+	viewCtx := ui.Current()
+	// Hide immediately so focus returns to the target input field without delay.
+	l.hide()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := paster.Paste(ctx, text, concealed); err != nil {
+			log.Printf("autopaste failed, falling back to clipboard: %v", err)
+			if mygo.App.IsReady() {
+				_ = mygo.Clipboard.Write(transfer.TextData(text), mygo.ClipboardOptions{Concealed: concealed})
+			} else if viewCtx != nil {
+				viewCtx.Post(func() { viewCtx.WriteClipboard(text) })
+			}
+			if onCopy != nil {
+				onCopy(text)
+			}
+		}
+	}()
 }
 
 // moveField chooses the field by delta from the chosen one, wrapping around
@@ -451,32 +527,34 @@ func (l *Launcher) moveField(by int) {
 			l.cancelCopy = nil
 		}
 		l.copied.Set("")
+		l.copiedNote.Set("")
 	}
 	if i < len(l.fieldEls) && l.fieldEls[i].Valid() {
 		l.fieldEls[i].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
 	}
 }
 
-// fieldLabelFor is the name the footer's copy note gives the field ↑↓ is
-// on; empty when the field has nothing to copy.
-func (l *Launcher) fieldLabelFor() string {
+// fieldActionFor returns the label and whether Enter pastes (rather than only
+// copies) the field ↑↓ is on; empty label when the field has nothing to copy.
+func (l *Launcher) fieldActionFor() (label string, paste bool) {
 	c := l.detail.Get()
 	fields := detailFields(c)
 	i := l.fieldSel.Get()
 	if i < 0 || i >= len(fields) {
-		return ""
+		return "", false
 	}
 	f := fields[i]
 	if f.noCopy {
-		return ""
+		return "", false
 	}
+	paste = f.pasteable() && l.pasteReady.Get()
 	if f.kind == fieldOTP {
-		return locales.QaFieldOneTimeCode()
+		return locales.QaFieldOneTimeCode(), paste
 	}
 	if f.label != "" {
-		return f.label
+		return f.label, paste
 	}
-	return locales.QaFieldWebsite()
+	return locales.QaFieldWebsite(), paste
 }
 
 // detailPage is the item's page: the header, the fields in one card, and
@@ -487,7 +565,7 @@ func (l *Launcher) detailPage() {
 	ui.Shortcut(0, ui.KeyEscape, l.back)
 	ui.Shortcut(0, ui.KeyUp, func() { l.moveField(-1) })
 	ui.Shortcut(0, ui.KeyDown, func() { l.moveField(1) })
-	ui.Shortcut(0, ui.KeyEnter, l.copySelected)
+	ui.Shortcut(0, ui.KeyEnter, l.activateSelected)
 
 	c := l.detail.Peek()
 	if c.ID == "" {
@@ -680,9 +758,15 @@ func (l *Launcher) detailFooter() {
 		kbd.HintKeys(locales.QaChooseField(), kbd.Binding{Key: ui.KeyUp}, kbd.Binding{Key: ui.KeyDown})
 		ui.Text(func() string {
 			if l.copied.Get() != "" {
+				if note := l.copiedNote.Get(); note != "" {
+					return note
+				}
 				return locales.QaCopied()
 			}
-			if label := l.fieldLabelFor(); label != "" {
+			if label, paste := l.fieldActionFor(); label != "" {
+				if paste {
+					return locales.QaPasteField(label)
+				}
 				return locales.QaCopyField(label)
 			}
 			return ""

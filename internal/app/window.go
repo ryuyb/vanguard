@@ -2,6 +2,7 @@ package app
 
 import (
 	"log"
+	"vanguard/internal/autopaste"
 	"vanguard/internal/launcher"
 	"vanguard/internal/vault"
 	"vanguard/locales"
@@ -39,6 +40,7 @@ func (a *app) openPreferencesWindow() {
 	a.pinPrefsErr.Set("")
 	a.refreshBiometricStatus()
 	a.refreshPINState()
+	a.refreshAutoPasteStatus()
 	if a.prefsWin == nil {
 		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
 			Title:           locales.WindowPreferences(),
@@ -118,6 +120,10 @@ func (a *app) ready() {
 	}
 	a.restorePersisted()
 	a.initBiometrics()
+	if a.paster == nil {
+		a.paster = autopaste.New()
+	}
+	a.refreshAutoPasteStatus()
 	a.prefLaunchAtLogin.Set(mygo.App.OpenAtLogin())
 	a.applyThemePreference()
 
@@ -169,6 +175,7 @@ func (a *app) ready() {
 	// Quick access, summoned from anywhere by the shortcut: it searches
 	// the vault, and choosing an item shows it in the window.
 	a.quick = launcher.New(a.vault, a.canSearchVault, a.revealCipher)
+	a.quick.Paster = a.paster
 	a.quick.OnCopy = a.scheduleClipboardClear
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
@@ -199,6 +206,19 @@ func (a *app) setWindowTitles() {
 	if a.tray != nil {
 		a.tray.SetToolTip(locales.AppName())
 	}
+}
+
+// refreshAutoPasteStatus probes OS auto-paste capabilities and Accessibility
+// permission state for the Quick Access preferences tab.
+func (a *app) refreshAutoPasteStatus() {
+	if a.paster == nil {
+		a.pasteNeedsPerm.Set(false)
+		a.pasteHasPerm.Set(false)
+		return
+	}
+	st := a.paster.Status()
+	a.pasteNeedsPerm.Set(st.Supported && st.NeedsPermission)
+	a.pasteHasPerm.Set(st.Supported && st.HasPermission)
 }
 
 // canSearchVault reports whether the quick-access panel may search the

@@ -686,6 +686,35 @@ func (a *app) prefsQuickAccessTab(
 		})
 	})
 
+	ui.Show(a.pasteNeedsPerm.Get, func() {
+		prefsSection(locales.PrefsSectionAutoPaste(), func() {
+			prefsSettingRow(true, locales.PrefsAccessibility(), locales.PrefsAccessibilityDesc(), func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+					ui.Show(a.pasteHasPerm.Get, func() {
+						ui.Text(locales.PrefsAccessibilityGranted()).Style(prefsInlineOk)
+					})
+					ui.Show(func() bool { return !a.pasteHasPerm.Get() }, func() {
+						ui.Text(locales.PrefsAccessibilityNotGranted()).Style(s.FontSize(11.5), s.TextColor(cTextMuted))
+						ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsAccessibilityOpenSettings()).Focusable().
+							OnClick(func() {
+								if a.paster != nil {
+									a.paster.RequestPermission()
+									_ = a.paster.OpenPermissionSettings()
+									a.refreshAutoPasteStatus()
+								}
+							}).Children(func() { ui.Text(locales.PrefsAccessibilityOpenSettings()) })
+						ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsAccessibilityRefresh()).Focusable().
+							OnClick(func() { a.refreshAutoPasteStatus() }).
+							Children(func() { ui.Text(locales.PrefsAccessibilityRefresh()) })
+					})
+				})
+			})
+			ui.Show(func() bool { return !a.pasteHasPerm.Get() }, func() {
+				ui.Text(locales.PrefsAccessibilityNote()).Style(prefsInlineNote)
+			})
+		})
+	})
+
 	prefsSection(locales.PrefsSectionHistory(), func() {
 		prefsSettingRow(true, locales.PrefsRecentItems(), locales.PrefsRecentItemsDesc(), func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {

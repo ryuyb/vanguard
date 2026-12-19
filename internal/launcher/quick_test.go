@@ -2,6 +2,7 @@ package launcher
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -34,8 +35,8 @@ func TestListCopyShortcuts(t *testing.T) {
 	}
 
 	tt.Key(ui.Cmd, ui.KeyT)
-	if got := tt.Clipboard(); len(got) != 7 || got[3] != ' ' {
-		t.Fatalf("Cmd+T copied %q, want a one-time code like 123 456", got)
+	if got := tt.Clipboard(); len(got) != 6 || strings.Contains(got, " ") {
+		t.Fatalf("Cmd+T copied %q, want a six-digit one-time code without spaces", got)
 	}
 	if !tt.HasText("✓ Copied one-time code") {
 		t.Errorf("the footer does not name the one-time code: %q", tt.Texts())
@@ -94,8 +95,8 @@ func TestDetailCopyShortcuts(t *testing.T) {
 	tt.Advance(copyFlash)
 
 	tt.Key(ui.Cmd, ui.KeyT)
-	if got := tt.Clipboard(); got == "JBSWY3DPEHPK3PXP" || len(got) != 7 || got[3] != ' ' {
-		t.Fatalf("Cmd+T on the detail page copied %q, want a one-time code", got)
+	if got := tt.Clipboard(); got == "JBSWY3DPEHPK3PXP" || len(got) != 6 || strings.Contains(got, " ") {
+		t.Fatalf("Cmd+T on the detail page copied %q, want a six-digit one-time code without spaces", got)
 	}
 
 	// Each field with a shortcut shows its keys at the row's end, one cap

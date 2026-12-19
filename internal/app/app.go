@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"vanguard/internal/autopaste"
 	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/crypto"
@@ -193,6 +194,11 @@ type app struct {
 	pinDialogOpen     *ui.Signal[bool]
 	pinDialogChanging *ui.Signal[bool]
 
+	// Auto-paste state for Quick Access (macOS Accessibility permission tracking).
+	paster         autopaste.Paster
+	pasteNeedsPerm *ui.Signal[bool]
+	pasteHasPerm   *ui.Signal[bool]
+
 	// Security monitors and smart clipboard auto-clear state.
 	stopMonitors      func()
 	clipMu            sync.Mutex
@@ -286,6 +292,9 @@ func newApp() *app {
 		pinCanUnlock:      ui.NewSignal(false),
 		pinDialogOpen:     ui.NewSignal(false),
 		pinDialogChanging: ui.NewSignal(false),
+
+		pasteNeedsPerm: ui.NewSignal(false),
+		pasteHasPerm:   ui.NewSignal(false),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.vault.Get()

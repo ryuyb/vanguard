@@ -7697,3 +7697,173 @@ func PrefsPINErrSaveFailed() string {
 func (msgs Messages) PrefsPINErrSaveFailed() string {
 	return Catalog.Format(msgs.locale, "prefsPINErrSaveFailed", nil)
 }
+
+// QaPasteField says "↵ Paste {field}"
+// in the language the app shows.
+//
+// Detail-page footer hint for pressing Enter to paste Username, Password,
+// or One-time code into the previous app.
+func QaPasteField(field string) string {
+	return i18n.Say(func(l string) string { return In(l).QaPasteField(field) })
+}
+
+// QaPasteField says "↵ Paste {field}"
+// in the language of msgs.
+//
+// Detail-page footer hint for pressing Enter to paste Username, Password,
+// or One-time code into the previous app.
+func (msgs Messages) QaPasteField(field string) string {
+	return Catalog.Format(msgs.locale, "qaPasteField", map[string]any{"field": field})
+}
+
+// QaCopiedNeedAccessibility says "✓ Copied · grant Accessibility to paste"
+// in the language the app shows.
+//
+// Brief footer message when auto-paste falls back to copying because macOS
+// Accessibility permission is not yet granted.
+func QaCopiedNeedAccessibility() string {
+	return i18n.Say(func(l string) string { return In(l).QaCopiedNeedAccessibility() })
+}
+
+// QaCopiedNeedAccessibility says "✓ Copied · grant Accessibility to paste"
+// in the language of msgs.
+//
+// Brief footer message when auto-paste falls back to copying because macOS
+// Accessibility permission is not yet granted.
+func (msgs Messages) QaCopiedNeedAccessibility() string {
+	return Catalog.Format(msgs.locale, "qaCopiedNeedAccessibility", nil)
+}
+
+// PrefsSectionAutoPaste says "Auto-Paste"
+// in the language the app shows.
+//
+// Section heading in Quick Access preferences for automatic pasting.
+func PrefsSectionAutoPaste() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsSectionAutoPaste() })
+}
+
+// PrefsSectionAutoPaste says "Auto-Paste"
+// in the language of msgs.
+//
+// Section heading in Quick Access preferences for automatic pasting.
+func (msgs Messages) PrefsSectionAutoPaste() string {
+	return Catalog.Format(msgs.locale, "prefsSectionAutoPaste", nil)
+}
+
+// PrefsAccessibility says "Accessibility permission"
+// in the language the app shows.
+//
+// Row title for macOS Accessibility permission status in Quick Access
+// preferences.
+func PrefsAccessibility() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibility() })
+}
+
+// PrefsAccessibility says "Accessibility permission"
+// in the language of msgs.
+//
+// Row title for macOS Accessibility permission status in Quick Access
+// preferences.
+func (msgs Messages) PrefsAccessibility() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibility", nil)
+}
+
+// PrefsAccessibilityDesc says "Required on macOS to paste Username, Password, and One-time code directly into the previous input field on Enter."
+// in the language the app shows.
+//
+// Description under the Accessibility permission row in Quick Access
+// preferences.
+func PrefsAccessibilityDesc() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityDesc() })
+}
+
+// PrefsAccessibilityDesc says "Required on macOS to paste Username, Password, and One-time code directly into the previous input field on Enter."
+// in the language of msgs.
+//
+// Description under the Accessibility permission row in Quick Access
+// preferences.
+func (msgs Messages) PrefsAccessibilityDesc() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityDesc", nil)
+}
+
+// PrefsAccessibilityGranted says "Granted"
+// in the language the app shows.
+//
+// Status badge when macOS Accessibility permission is granted.
+func PrefsAccessibilityGranted() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityGranted() })
+}
+
+// PrefsAccessibilityGranted says "Granted"
+// in the language of msgs.
+//
+// Status badge when macOS Accessibility permission is granted.
+func (msgs Messages) PrefsAccessibilityGranted() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityGranted", nil)
+}
+
+// PrefsAccessibilityNotGranted says "Not granted"
+// in the language the app shows.
+//
+// Status badge when macOS Accessibility permission has not been granted.
+func PrefsAccessibilityNotGranted() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityNotGranted() })
+}
+
+// PrefsAccessibilityNotGranted says "Not granted"
+// in the language of msgs.
+//
+// Status badge when macOS Accessibility permission has not been granted.
+func (msgs Messages) PrefsAccessibilityNotGranted() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityNotGranted", nil)
+}
+
+// PrefsAccessibilityOpenSettings says "Open Settings…"
+// in the language the app shows.
+//
+// Button label to open macOS Privacy & Security Accessibility settings.
+func PrefsAccessibilityOpenSettings() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityOpenSettings() })
+}
+
+// PrefsAccessibilityOpenSettings says "Open Settings…"
+// in the language of msgs.
+//
+// Button label to open macOS Privacy & Security Accessibility settings.
+func (msgs Messages) PrefsAccessibilityOpenSettings() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityOpenSettings", nil)
+}
+
+// PrefsAccessibilityRefresh says "Check again"
+// in the language the app shows.
+//
+// Button label to re-check macOS Accessibility permission status.
+func PrefsAccessibilityRefresh() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityRefresh() })
+}
+
+// PrefsAccessibilityRefresh says "Check again"
+// in the language of msgs.
+//
+// Button label to re-check macOS Accessibility permission status.
+func (msgs Messages) PrefsAccessibilityRefresh() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityRefresh", nil)
+}
+
+// PrefsAccessibilityNote says "Without this permission, pressing Enter copies to the clipboard instead. After enabling Vanguard in System Settings, …"
+// in the language the app shows.
+//
+// Inline helper note when macOS Accessibility permission is not yet
+// granted.
+func PrefsAccessibilityNote() string {
+	return i18n.Say(func(l string) string { return In(l).PrefsAccessibilityNote() })
+}
+
+// PrefsAccessibilityNote says "Without this permission, pressing Enter copies to the clipboard instead. After enabling Vanguard in System Settings, …"
+// in the language of msgs.
+//
+// Inline helper note when macOS Accessibility permission is not yet
+// granted.
+func (msgs Messages) PrefsAccessibilityNote() string {
+	return Catalog.Format(msgs.locale, "prefsAccessibilityNote", nil)
+}

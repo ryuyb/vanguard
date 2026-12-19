@@ -3,6 +3,7 @@ package launcher
 import (
 	"log"
 
+	"vanguard/internal/autopaste"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -39,10 +40,16 @@ type Launcher struct {
 	// detail is the cipher of detailID, the zero cipher when it is gone.
 	detail *ui.Memo[vault.Cipher]
 	// copied is the key of the row whose field was just copied, for the
-	// flash its check mark and the footer's note; cancelCopy stops the
+	// flash its check mark and the footer's note; copiedNote overrides the
+	// default "✓ Copied" footer message when non-empty; cancelCopy stops the
 	// timer that clears it.
 	copied     *ui.Signal[string]
+	copiedNote *ui.Signal[string]
 	cancelCopy func()
+	// Paster handles pasting detail fields into the previously focused app.
+	Paster             autopaste.Paster
+	pasteReady         *ui.Signal[bool]
+	permissionPrompted bool
 	// revealed says which secrets show, by field key.
 	revealed map[string]*ui.Signal[bool]
 	// fieldSel is the index of the field ↑↓ chose on the detail page; -1
@@ -104,9 +111,11 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 		choose:   choose,
 		query:    ui.NewSignal(""),
 		chosen:   ui.NewSignal(""),
-		detailID: ui.NewSignal(""),
-		copied:   ui.NewSignal(""),
-		revealed: map[string]*ui.Signal[bool]{},
+		detailID:   ui.NewSignal(""),
+		copied:     ui.NewSignal(""),
+		copiedNote: ui.NewSignal(""),
+		pasteReady: ui.NewSignal(false),
+		revealed:   map[string]*ui.Signal[bool]{},
 		fieldSel: ui.NewSignal(-1),
 		recent:   ui.NewSignalFunc[[]string](nil, sameStrings),
 	}
@@ -117,6 +126,7 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 		// and search query so reopening Quick Access resumes there.
 		l.resetReveal()
 		l.copied.Set("")
+		l.copiedNote.Set("")
 		if l.cancelCopy != nil {
 			l.cancelCopy()
 			l.cancelCopy = nil
@@ -176,6 +186,7 @@ func (l *Launcher) Fit() {
 // (for example, after copying a field), it reopens directly on that detail
 // page with the search query and field selection preserved.
 func (l *Launcher) Show() {
+	l.refreshPasteTarget()
 	d := mygo.Screen.DisplayNearestPoint(mygo.Screen.CursorScreenPoint())
 	// Stop the step before anything changes the height, so the panel opens
 	// at its size rather than growing to it from the last one.
@@ -209,6 +220,22 @@ func (l *Launcher) Show() {
 	l.input.Focus()
 	l.win.Show()
 	l.win.Focus()
+}
+
+// refreshPasteTarget captures the foreground external application before the
+// panel shows so Enter on Username, Password, or One-time code can paste back
+// into the active input field.
+func (l *Launcher) refreshPasteTarget() {
+	if l.Paster == nil {
+		l.pasteReady.Set(false)
+		return
+	}
+	st := l.Paster.Status()
+	hasTarget := false
+	if st.Supported {
+		hasTarget = l.Paster.CaptureTarget()
+	}
+	l.pasteReady.Set(st.Supported && hasTarget)
 }
 
 // canResumeDetail reports whether reopening the panel should stay on the

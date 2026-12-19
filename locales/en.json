@@ -2051,5 +2051,48 @@
   "prefsPINErrSaveFailed": "Could not save PIN settings. Please try again.",
   "@prefsPINErrSaveFailed": {
     "description": "Error shown when saving the PIN envelope to disk fails."
+  },
+  "qaPasteField": "↵ Paste {field}",
+  "@qaPasteField": {
+    "description": "Detail-page footer hint for pressing Enter to paste Username, Password, or One-time code into the previous app.",
+    "placeholders": {
+      "field": { "type": "String", "example": "password" }
+    }
+  },
+  "qaCopiedNeedAccessibility": "✓ Copied · grant Accessibility to paste",
+  "@qaCopiedNeedAccessibility": {
+    "description": "Brief footer message when auto-paste falls back to copying because macOS Accessibility permission is not yet granted."
+  },
+  "prefsSectionAutoPaste": "Auto-Paste",
+  "@prefsSectionAutoPaste": {
+    "description": "Section heading in Quick Access preferences for automatic pasting."
+  },
+  "prefsAccessibility": "Accessibility permission",
+  "@prefsAccessibility": {
+    "description": "Row title for macOS Accessibility permission status in Quick Access preferences."
+  },
+  "prefsAccessibilityDesc": "Required on macOS to paste Username, Password, and One-time code directly into the previous input field on Enter.",
+  "@prefsAccessibilityDesc": {
+    "description": "Description under the Accessibility permission row in Quick Access preferences."
+  },
+  "prefsAccessibilityGranted": "Granted",
+  "@prefsAccessibilityGranted": {
+    "description": "Status badge when macOS Accessibility permission is granted."
+  },
+  "prefsAccessibilityNotGranted": "Not granted",
+  "@prefsAccessibilityNotGranted": {
+    "description": "Status badge when macOS Accessibility permission has not been granted."
+  },
+  "prefsAccessibilityOpenSettings": "Open Settings…",
+  "@prefsAccessibilityOpenSettings": {
+    "description": "Button label to open macOS Privacy & Security Accessibility settings."
+  },
+  "prefsAccessibilityRefresh": "Check again",
+  "@prefsAccessibilityRefresh": {
+    "description": "Button label to re-check macOS Accessibility permission status."
+  },
+  "prefsAccessibilityNote": "Without this permission, pressing Enter copies to the clipboard instead. After enabling Vanguard in System Settings, click Check again.",
+  "@prefsAccessibilityNote": {
+    "description": "Inline helper note when macOS Accessibility permission is not yet granted."
   }
 }

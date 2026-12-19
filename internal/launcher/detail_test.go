@@ -355,8 +355,8 @@ func TestDetailArrowKeysChooseField(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got == "s3cret-pass" || len(got) != 7 || got[3] != ' ' {
-		t.Errorf("Enter on otp copied %q, want a six-digit code like 123 456", got)
+	if got := tt.Clipboard(); got == "s3cret-pass" || len(got) != 6 || strings.Contains(got, " ") {
+		t.Errorf("Enter on otp copied %q, want a six-digit code without spaces", got)
 	}
 	tt.Advance(copyFlash)
 

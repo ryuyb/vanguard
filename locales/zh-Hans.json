@@ -490,5 +490,15 @@
   "prefsPINErrTooShort": "请至少输入 4 位字符。",
   "prefsPINErrConfirmRequired": "请再次输入 PIN 以确认。",
   "prefsPINErrMismatch": "两次输入的 PIN 不一致。",
-  "prefsPINErrSaveFailed": "无法保存 PIN 设置，请重试。"
+  "prefsPINErrSaveFailed": "无法保存 PIN 设置，请重试。",
+  "qaPasteField": "↵ 粘贴{field}",
+  "qaCopiedNeedAccessibility": "✓ 已复制 · 授予辅助功能权限后可直接粘贴",
+  "prefsSectionAutoPaste": "自动粘贴",
+  "prefsAccessibility": "辅助功能权限",
+  "prefsAccessibilityDesc": "macOS 需授予辅助功能权限，才能在快速访问详情页按回车将用户名、密码和一次性验证码直接粘贴到之前的输入框。",
+  "prefsAccessibilityGranted": "已授权",
+  "prefsAccessibilityNotGranted": "未授权",
+  "prefsAccessibilityOpenSettings": "打开系统设置…",
+  "prefsAccessibilityRefresh": "重新检测",
+  "prefsAccessibilityNote": "未授权时按回车将自动降级为复制到剪贴板。在「系统设置 → 隐私与安全性 → 辅助功能」中开启 Vanguard 后，点击「重新检测」即可生效。"
 }

@@ -312,7 +312,7 @@ unlocked; otherwise it says to unlock it.
 | Type | Search the vault |
 | ↑ ↓ | Choose, wrapping around the ends |
 | → | Open the chosen item's details in the panel |
-| Enter | Show the chosen item in the window; on the details, copy the chosen field |
+| Enter | Show the chosen item in the window; on the details, paste Username, Password or One-time code into the previous input field (or copy other fields) |
 | ← | Back to the list from the details |
 | ↑ ↓ | On the details, choose a field (wrapping around the ends) |
 | Esc | Clear the query, then hide (on the details, back to the list) |
