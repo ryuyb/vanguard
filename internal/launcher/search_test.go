@@ -12,12 +12,12 @@ func testVault() vault.Vault {
 		Folders: []vault.Folder{{ID: "work", Name: "Work"}},
 		Ciphers: []vault.Cipher{
 			{ID: "1", Type: vault.TypeLogin, Name: "GitHub", Favorite: true,
-				Login: &vault.Login{Username: "ryuyb", URIs: []vault.LoginURI{{URI: "https://github.com"}}}},
+				Login: &vault.Login{Username: "avery", URIs: []vault.LoginURI{{URI: "https://github.com"}}}},
 			{ID: "2", Type: vault.TypeCard, Name: "Visa",
-				Card: &vault.Card{CardholderName: "RYUYB CHEN"}},
+				Card: &vault.Card{CardholderName: "AVERY CHEN"}},
 			{ID: "3", Type: vault.TypeNote, Name: "Recovery codes", Notes: "2f9a-11bc"},
 			{ID: "4", Type: vault.TypeLogin, Name: "Cloudflare", FolderID: "work",
-				Login: &vault.Login{Username: "ryuyb@example.com", URIs: []vault.LoginURI{{URI: "https://dash.cloudflare.com"}}}},
+				Login: &vault.Login{Username: "avery@example.com", URIs: []vault.LoginURI{{URI: "https://dash.cloudflare.com"}}}},
 			{ID: "5", Type: vault.TypeLogin, Name: "Trashed", DeletedAt: ptrTime(time.Now())},
 		},
 	}
@@ -40,7 +40,7 @@ func TestFilterCiphers(t *testing.T) {
 		t.Fatalf("website search found %+v, want Cloudflare", got)
 	}
 	// The username holds it.
-	if got := filterCiphers(v, "ryuyb@example"); len(got) != 1 || got[0].ID != "4" {
+	if got := filterCiphers(v, "avery@example"); len(got) != 1 || got[0].ID != "4" {
 		t.Fatalf("username search found %+v, want Cloudflare", got)
 	}
 	// Letters in order match "rc" to Recovery codes.

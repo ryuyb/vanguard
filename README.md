@@ -2,6 +2,129 @@
 
 A password manager of native UI, built with [MyGo](https://mygo.run).
 
+![vanguard — the main window](docs/screenshots/vault.png)
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Getting started](#getting-started)
+- [Releasing](#releasing)
+- [Layout](#layout)
+- [Accounts and the lock](#accounts-and-the-lock)
+- [Talking to the server](#talking-to-the-server)
+- [Live sync and the top bar](#live-sync-and-the-top-bar)
+- [The window](#the-window)
+- [The menu bar](#the-menu-bar)
+- [Quick access](#quick-access)
+- [Automation](#automation)
+
+## Screenshots
+
+### The vault
+
+Three columns: categories on the left, the item list in the middle, the
+chosen item's fields on the right.
+
+| Light | Dark |
+| --- | --- |
+| ![The vault in light mode](docs/screenshots/vault.png) | ![The vault in dark mode](docs/screenshots/vault-dark.png) |
+
+### Global search
+
+⌘K opens a search over the whole vault, with its results in a panel under
+the field.
+
+![Global search](docs/screenshots/search.png)
+
+### New item
+
+⌘N opens the new-item dialog: logins, secure notes, cards, identities and
+SSH keys.
+
+![The new-item dialog](docs/screenshots/new-item.png)
+
+### Log in, create an account, and the lock screen
+
+| Log in | Create account | Locked |
+| --- | --- | --- |
+| ![Log in](docs/screenshots/login.png) | ![Create account](docs/screenshots/register.png) | ![Locked](docs/screenshots/locked.png) |
+
+### Preferences
+
+| General | Security | About |
+| --- | --- | --- |
+| ![General preferences](docs/screenshots/preferences-general.png) | ![Security preferences](docs/screenshots/preferences-security.png) | ![About preferences](docs/screenshots/preferences-about.png) |
+
+### Quick access
+
+A panel summoned from anywhere with `⌘⇧Space` (Ctrl+Shift+Space off
+macOS): recent items, a search over the whole vault, and the chosen item's
+details with its copy shortcuts.
+
+| Recent items | Search | Details |
+| --- | --- | --- |
+| ![Quick access list](docs/screenshots/quick-access-list.png) | ![Quick access search](docs/screenshots/quick-access-search.png) | ![Quick access details](docs/screenshots/quick-access-detail.png) |
+
+The screenshots are rendered by the tests, so they stay in step with the
+code: see [Getting started](#getting-started).
+
+## Getting started
+
+Requires Go 1.27.4 or later. The MyGo CLI and the automation client are
+tools of this module (`go.mod`), so `go tool` runs the versions it pins.
+
+```sh
+# Run the app in development, reloading as the code changes.
+go tool mygo dev
+
+# Run the tests.
+go test ./...
+
+# Build a release build for one platform into build/.
+go tool mygo build -platform darwin/arm64
+```
+
+### Regenerating the screenshots
+
+The screenshots in `docs/screenshots/` come from the UI's own renderer,
+headless:
+
+```sh
+SCREENSHOTS="$PWD/docs/screenshots" \
+  go test ./internal/app ./internal/launcher -run TestWriteScreenshots -count=1
+```
+
+## Releasing
+
+Releases are cut from a tag: the version in `mygo.json` and the matching
+section of `CHANGELOG.md` must agree with it.
+
+```sh
+# 1. Bump mygo.json's "version" and add a "## [x.y.z] - YYYY-MM-DD" section
+#    to CHANGELOG.md, then commit.
+# 2. Tag and push; .github/workflows/release.yml does the rest.
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The workflow checks the tag against `mygo.json`, runs `go vet` and
+`go test`, creates a draft GitHub release, and builds and uploads macOS,
+Windows and Linux (with their signed update archives, deltas and
+`update-<target>.json` manifests) on one runner each. Review the draft and
+publish it:
+
+```sh
+gh release edit v0.2.0 --repo ryuyb/vanguard --draft=false
+```
+
+Installed apps check the latest published release and update themselves
+through the update window (`mygo.Use(updater.Plugin)`); development builds
+never check. Updates are signed with the Ed25519 key whose public half is in
+`mygo.json`'s `updates.publicKey` and whose private half is the
+`MYGO_UPDATER_PRIVATE_KEY` repository secret. See
+[docs/design/auto-update-release.md](docs/design/auto-update-release.md) for
+the full design.
+
 ## Layout
 
 ```
@@ -12,6 +135,7 @@ internal/bitwarden/      Vaultwarden client: HTTP, wire, session, SignalR push
 internal/launcher/       quick-access panel over the vault + window sizer
 internal/keys/           platform accelerator spelling for keycaps
 internal/theme/          type colors and icons shared by the window and panel
+internal/biounlock/      Touch ID unlock: Secure Enclave key wrapping (Swift)
 internal/app/            the window: theme, view, search, sidebar, list, detail, editor, auth
 ```
 
@@ -48,6 +172,15 @@ shows.
 Without a server session (the tests' seeded vault) the forms open the
 in-memory vault as a mock. The real app (`main.go` → `app.Run()`, which sets
 `online`) talks to the server instead.
+
+### Touch ID
+
+On macOS the lock screen also offers **Unlock with Touch ID**. The vault's
+user key is wrapped by a Secure Enclave P-256 key bound to the enrolled
+fingerprints and the envelope is stored in `touchid.json` (0600) under the
+user data directory; where the Secure Enclave is unavailable the app falls
+back to a session-only in-memory gate. See
+[docs/design/touchid-unlock.md](docs/design/touchid-unlock.md).
 
 ## Talking to the server
 
@@ -109,7 +242,7 @@ Three columns, as vaults lay theirs out:
 │ All Items│  Search     │  GitHub              │
 │ Logins   ├─────────────┤  Logins              │
 │ Cards    │  Alma     ★ │  ──────────────────  │
-│ Notes    │  GitHub   ★ │  Username  ryuyb     │
+│ Notes    │  GitHub   ★ │  Username  avery     │
 │ Favorites│  Cloudflare │  Password  ••••••    │
 └──────────┴─────────────┴──────────────────────┘
 ```
@@ -135,7 +268,7 @@ with it: `SetActivationPolicy(ActivationPolicyAccessory)` while hidden,
 | --- | --- |
 | Close button, or ⌘W | Window hides, Dock icon goes |
 | Menu bar icon, clicked | Window shows, Dock icon comes back |
-| Menu bar icon, right-clicked | A menu: Open, Quit |
+| Menu bar icon, right-clicked | A menu: Open, Quick Access…, Preferences…, Check for Updates…, Quit |
 | Dock icon, clicked | Window shows |
 
 The process stays up while hidden, so the window keeps its state. Quit from

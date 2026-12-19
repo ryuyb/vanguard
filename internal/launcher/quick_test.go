@@ -11,10 +11,10 @@ import (
 // the search field has the focus or not, and the footer says what was
 // copied for a moment.
 func TestListCopyShortcuts(t *testing.T) {
-	_, tt := newDetailTester(t) // login chosen: username ryuyb, password, otp
+	_, tt := newDetailTester(t) // login chosen: username avery, password, otp
 
 	tt.Key(ui.Cmd, ui.KeyC)
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Cmd+C copied %q, want the username", got)
 	}
 	if !tt.HasText("✓ Copied username") {
@@ -60,7 +60,7 @@ func TestListCmdCKeepsFieldSelection(t *testing.T) {
 	l.input.SetTextSelection(2, 2)
 	tt.Frame()
 	tt.Key(ui.Cmd, ui.KeyC)
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Cmd+C without a selection copied %q, want the username", got)
 	}
 }
@@ -76,7 +76,7 @@ func TestDetailCopyShortcuts(t *testing.T) {
 	}
 
 	tt.Key(ui.Cmd, ui.KeyC)
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Cmd+C on the detail page copied %q, want the username", got)
 	}
 	if got, want := l.copied.Peek(), detailKey("login", 0); got != want {

@@ -202,7 +202,7 @@ type app struct {
 func newApp() *app {
 	a := &app{
 		vault:    ui.NewSignalFunc(vault.SeededVault(), sameVault),
-		user:     user{Name: "Ryuyb", Email: "ryuyb@example.com"},
+		user:     user{Name: "Avery", Email: "avery@example.com"},
 		screen:   ui.NewSignal(screenLogin),
 		scope:    ui.NewSignal(vault.ScopeAll),
 		folder:   ui.NewSignal(""),

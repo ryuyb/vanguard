@@ -13,7 +13,7 @@ import (
 // tests of the vault's view start there.
 func openVault() *app {
 	a := newApp()
-	a.signIn("Ryuyb", "ryuyb@example.com", "master-password", "", "")
+	a.signIn("Avery", "avery@example.com", "master-password", "", "")
 	return a
 }
 
@@ -80,7 +80,7 @@ func TestFolderAndTypeFilter(t *testing.T) {
 	if got := a.selected.Peek(); got != "1" {
 		t.Fatalf("selected = %q, want 1", got)
 	}
-	if !tt.HasText("ryuyb") {
+	if !tt.HasText("avery") {
 		t.Errorf("the login's username does not show: %q", tt.Texts())
 	}
 	if u := tt.Untracked(); len(u) > 0 {
@@ -316,7 +316,7 @@ func TestTopBarClearOfWindowControls(t *testing.T) {
 	chip := func() ui.Rect {
 		t.Helper()
 		for _, n := range tt.AccessAll() {
-			if n.Name == "Ryuyb" && n.Bounds.Y < 44 && n.Bounds.W > 30 {
+			if n.Name == "Avery" && n.Bounds.Y < 44 && n.Bounds.W > 30 {
 				return n.Bounds
 			}
 		}

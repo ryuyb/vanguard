@@ -23,7 +23,7 @@ func detailVault() vault.Vault {
 				ID: "login", Type: vault.TypeLogin, Name: "GitHub", FolderID: "work",
 				Notes: "Recovery codes are in the safe.",
 				Login: &vault.Login{
-					Username: "ryuyb",
+					Username: "avery",
 					Password: "s3cret-pass",
 					TOTP:     "JBSWY3DPEHPK3PXP",
 					URIs: []vault.LoginURI{
@@ -38,7 +38,7 @@ func detailVault() vault.Vault {
 			},
 			{
 				ID: "card", Type: vault.TypeCard, Name: "Visa",
-				Card: &vault.Card{CardholderName: "RYUYB CHEN", Number: "4111111111114242", ExpMonth: "09", ExpYear: "29", Code: "123"},
+				Card: &vault.Card{CardholderName: "AVERY CHEN", Number: "4111111111114242", ExpMonth: "09", ExpYear: "29", Code: "123"},
 			},
 			{
 				ID: "ssh", Type: vault.TypeSSHKey, Name: "Deploy key",
@@ -74,7 +74,7 @@ func TestRightArrowOpensDetail(t *testing.T) {
 	if l.detailID.Peek() != "login" {
 		t.Fatalf("detailID = %q, want login", l.detailID.Peek())
 	}
-	for _, want := range []string{"GitHub", "Login · Work", "username", "ryuyb", "password", "website", "notes"} {
+	for _, want := range []string{"GitHub", "Login · Work", "username", "avery", "password", "website", "notes"} {
 		if !tt.HasText(want) {
 			t.Errorf("detail page does not show %q: %q", want, tt.Texts())
 		}
@@ -135,7 +135,7 @@ func TestDetailCopyAndReveal(t *testing.T) {
 
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Enter copied %q, want the first field (username)", got)
 	}
 	if !tt.HasText("✓ Copied") {
@@ -172,7 +172,7 @@ func TestDetailCopyAndReveal(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Enter copied %q, want the username", got)
 	}
 }
@@ -199,7 +199,7 @@ func TestDetailPerType(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "RYUYB CHEN" {
+	if got := tt.Clipboard(); got != "AVERY CHEN" {
 		t.Errorf("card Enter copied %q, want the first field (cardholder)", got)
 	}
 	tt.Key(0, ui.KeyLeft)
@@ -323,7 +323,7 @@ func TestDetailArrowKeysChooseField(t *testing.T) {
 	}
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Enter copied %q as the page opens, want the username", got)
 	}
 	tt.Advance(copyFlash)
@@ -402,7 +402,7 @@ func TestDetailArrowKeysChooseField(t *testing.T) {
 // nothing and the footer names no copy.
 func TestDetailPasskeyFieldNotCopyable(t *testing.T) {
 	v := detailVault()
-	v.Ciphers[0].Login.Passkeys = []vault.Passkey{{RpID: "github.com", UserName: "ryuyb", CreatedAt: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)}}
+	v.Ciphers[0].Login.Passkeys = []vault.Passkey{{RpID: "github.com", UserName: "avery", CreatedAt: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)}}
 	sig := ui.NewSignalFunc(v, func(a, b vault.Vault) bool { return false })
 	l := New(sig, func() bool { return true }, func(vault.Cipher) {})
 	tt := ui.NewTester(l.view, 680, 420)
@@ -531,7 +531,7 @@ func TestDetailCopyFlashesThenHidesKeepingState(t *testing.T) {
 	// flashes it, and hides while keeping the detail page and search query.
 	tt.Key(ui.Cmd, ui.KeyC)
 	tt.Frame()
-	if got := tt.Clipboard(); got != "ryuyb" {
+	if got := tt.Clipboard(); got != "avery" {
 		t.Fatalf("Cmd+C copied %q, want username", got)
 	}
 	if l.fieldSel.Peek() != 0 {

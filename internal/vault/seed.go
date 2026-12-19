@@ -25,7 +25,7 @@ func SeededVault() Vault {
 				ID: "1", Type: TypeLogin, Name: "GitHub", FolderID: "work", Favorite: true,
 				CreatedAt: Day(2026, time.December, 2), UpdatedAt: Day(2026, time.December, 14),
 				Login: &Login{
-					Username:             "ryuyb",
+					Username:             "avery",
 					Password:             "gh-token-3f9a2c7e1b5d8406",
 					TOTP:                 "JBSWY3DPEHPK3PXP",
 					PasswordRevisionDate: Day(2026, time.November, 30),
@@ -34,7 +34,7 @@ func SeededVault() Vault {
 						{URI: "https://gist.github.com", Match: &host},
 					},
 					Passkeys: []Passkey{
-						{RpID: "github.com", UserName: "ryuyb", CreatedAt: Day(2026, time.December, 2)},
+						{RpID: "github.com", UserName: "avery", CreatedAt: Day(2026, time.December, 2)},
 					},
 				},
 				Fields: []Field{
@@ -47,7 +47,7 @@ func SeededVault() Vault {
 				ID: "2", Type: TypeCard, Name: "Visa •••• 4021", FolderID: "personal", Favorite: true,
 				CreatedAt: Day(2026, time.September, 12), UpdatedAt: Day(2026, time.December, 1),
 				Card: &Card{
-					CardholderName: "RYUYB CHEN",
+					CardholderName: "AVERY CHEN",
 					Brand:          "Visa",
 					Number:         "4021402140214021",
 					ExpMonth:       "09",
@@ -57,11 +57,11 @@ func SeededVault() Vault {
 				Notes: "Billing address on file. Travel card.",
 			},
 			{
-				ID: "3", Type: TypeIdentity, Name: "Ryuyb Chen", FolderID: "work",
+				ID: "3", Type: TypeIdentity, Name: "Avery Chen", FolderID: "work",
 				CreatedAt: Day(2026, time.August, 3), UpdatedAt: Day(2026, time.November, 20),
 				Identity: &Identity{
 					Title:      "Mr.",
-					FirstName:  "Ryuyb",
+					FirstName:  "Avery",
 					LastName:   "Chen",
 					Address1:   "88 Zhongguancun St, Apt 402",
 					City:       "Haidian",
@@ -69,9 +69,9 @@ func SeededVault() Vault {
 					PostalCode: "100080",
 					Country:    "China",
 					Company:    "Alma Labs",
-					Email:      "ryuyb@example.com",
+					Email:      "avery@example.com",
 					Phone:      "+86 138 0000 0000",
-					Username:   "ryuyb",
+					Username:   "avery",
 					SSN:        "123-45-6789",
 				},
 			},
@@ -79,7 +79,7 @@ func SeededVault() Vault {
 				ID: "4", Type: TypeLogin, Name: "Cloudflare", FolderID: "work",
 				CreatedAt: Day(2026, time.July, 18), UpdatedAt: Day(2026, time.October, 3),
 				Login: &Login{
-					Username: "ryuyb",
+					Username: "avery",
 					Password: "cf-9d21be7c40a3",
 					URIs:     []LoginURI{{URI: "https://dash.cloudflare.com"}},
 				},
@@ -88,7 +88,7 @@ func SeededVault() Vault {
 				ID: "5", Type: TypeLogin, Name: "Alma", FolderID: "personal", Favorite: false,
 				CreatedAt: Day(2026, time.June, 1), UpdatedAt: Day(2026, time.December, 10),
 				Login: &Login{
-					Username: "ryuyb@example.com",
+					Username: "avery@example.com",
 					Password: "correct-horse-battery",
 					URIs:     []LoginURI{{URI: "https://alma.app"}},
 				},
@@ -111,7 +111,7 @@ func SeededVault() Vault {
 				ID: "8", Type: TypeLogin, Name: "Linear", FolderID: "work",
 				CreatedAt: Day(2026, time.March, 22), UpdatedAt: Day(2026, time.September, 8),
 				Login: &Login{
-					Username: "ryuyb",
+					Username: "avery",
 					Password: "lin-4c81a02e",
 					URIs:     []LoginURI{{URI: "https://linear.app", Match: &host}},
 				},

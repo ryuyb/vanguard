@@ -587,11 +587,11 @@ func TestGlobalSearchPanel(t *testing.T) {
 
 	// A query with two matches: ↓ chooses the second, ↑ goes back to the
 	// first.
-	a.globalQuery.Set("ryuyb")
+	a.globalQuery.Set("avery")
 	tt.Frame()
 	res := a.globalResults.Peek()
 	if len(res) < 2 {
-		t.Fatalf("results for ryuyb = %+v, want several", res)
+		t.Fatalf("results for avery = %+v, want several", res)
 	}
 	first := res[0].ID
 	second := res[1].ID

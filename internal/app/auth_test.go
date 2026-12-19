@@ -77,7 +77,7 @@ func TestRememberEmail(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	tt.Type("ryuyb@example.com")
+	tt.Type("avery@example.com")
 	clickLabel(t, tt, "Master password")
 	tt.Type("hunter22")
 	if err := tt.Click("Remember my email"); err != nil {
@@ -87,7 +87,7 @@ func TestRememberEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.savedEmail != "ryuyb@example.com" {
+	if a.savedEmail != "avery@example.com" {
 		t.Errorf("savedEmail = %q, want the address", a.savedEmail)
 	}
 
@@ -100,8 +100,8 @@ func TestRememberEmail(t *testing.T) {
 	if err := tt.Click("Email address"); err != nil {
 		t.Fatal(err)
 	}
-	if got := tt.TextInputState().Text; got != "ryuyb@example.com" {
-		t.Errorf("remembered email = %q, want ryuyb@example.com", got)
+	if got := tt.TextInputState().Text; got != "avery@example.com" {
+		t.Errorf("remembered email = %q, want avery@example.com", got)
 	}
 	// Typing a new password and logging in again keeps the address.
 	if err := tt.Click("Master password"); err != nil {
@@ -280,7 +280,7 @@ func TestMenuLockAndSignOut(t *testing.T) {
 	a := openVault()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	if err := tt.Click("Ryuyb"); err != nil {
+	if err := tt.Click("Avery"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -308,7 +308,7 @@ func TestMenuLockAndSignOut(t *testing.T) {
 	}
 
 	// Log in again, then sign out from the user's menu.
-	tt.Type("ryuyb@example.com")
+	tt.Type("avery@example.com")
 	clickLabel(t, tt, "Master password")
 	tt.Type("master-password")
 	if err := tt.Click("Log in"); err != nil {
@@ -318,7 +318,7 @@ func TestMenuLockAndSignOut(t *testing.T) {
 	if a.screen.Peek() != screenVault {
 		t.Fatalf("screen = %v after logging in", a.screen.Peek())
 	}
-	if err := tt.Click("Ryuyb"); err != nil {
+	if err := tt.Click("Avery"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
@@ -340,7 +340,7 @@ func TestEnterSubmits(t *testing.T) {
 	a := newApp()
 	tt := ui.NewTester(a.view, 1080, 680)
 
-	tt.Type("ryuyb@example.com")
+	tt.Type("avery@example.com")
 	tt.Key(0, ui.KeyEnter)
 	tt.Frame()
 	if !tt.Focused("Master password") {
@@ -358,7 +358,7 @@ func TestEnterSubmits(t *testing.T) {
 // address from what is not one, and passwordScore rates a password.
 func TestAuthHelpers(t *testing.T) {
 	for _, c := range []struct{ email, want string }{
-		{"ryuyb@example.com", "Ryuyb"},
+		{"avery@example.com", "Avery"},
 		{"ada.lovelace@example.com", "Ada Lovelace"},
 		{"grace_hopper+work@navy.mil", "Grace Hopper Work"},
 		{"@example.com", "You"},
@@ -371,16 +371,16 @@ func TestAuthHelpers(t *testing.T) {
 		email string
 		ok    bool
 	}{
-		{"ryuyb@example.com", true},
+		{"avery@example.com", true},
 		{"a@b.co", true},
 		{"", false},
-		{"ryuyb", false},
-		{"ryuyb@", false},
+		{"avery", false},
+		{"avery@", false},
 		{"@example.com", false},
-		{"ryuyb@example", false},
-		{"ryuyb@@example.com", false},
-		{"ryuyb @example.com", false},
-		{"ryuyb@example.", false},
+		{"avery@example", false},
+		{"avery@@example.com", false},
+		{"avery @example.com", false},
+		{"avery@example.", false},
 	} {
 		if got := validEmail(c.email); got != c.ok {
 			t.Errorf("validEmail(%q) = %v, want %v", c.email, got, c.ok)
@@ -418,7 +418,7 @@ func TestServerAddress(t *testing.T) {
 	tt.Key(ui.Cmd, ui.KeyA)
 	tt.Type("vault.example.com")
 	clickLabel(t, tt, "Email address")
-	tt.Type("ryuyb@example.com")
+	tt.Type("avery@example.com")
 	clickLabel(t, tt, "Master password")
 	tt.Type("master-password")
 	if err := tt.Click("Log in"); err != nil {

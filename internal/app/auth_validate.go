@@ -36,7 +36,7 @@ func serverHost(s string) string {
 }
 
 // displayName makes a name from an email address's local part, as a mock
-// server that knows nothing else would: "ryuyb@example.com" is "Ryuyb",
+// server that knows nothing else would: "avery@example.com" is "Avery",
 // and "ada.lovelace@example.com" is "Ada Lovelace".
 func displayName(email string) string {
 	local, _, _ := strings.Cut(strings.TrimSpace(email), "@")
