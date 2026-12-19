@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
@@ -75,9 +76,15 @@ type bwExportSSHKey struct {
 }
 
 type bwExportField struct {
-	Name  string  `json:"name"`
-	Value *string `json:"value"`
-	Type  int     `json:"type"`
+	Name     string  `json:"name"`
+	Value    *string `json:"value"`
+	Type     int     `json:"type"`
+	LinkedID *int    `json:"linkedId,omitempty"`
+}
+
+type bwExportPasswordHistory struct {
+	Password     string `json:"password"`
+	LastUsedDate string `json:"lastUsedDate"`
 }
 
 type bwExportAttachment struct {
@@ -96,8 +103,9 @@ type bwExportItem struct {
 	Name           string               `json:"name"`
 	Notes          *string              `json:"notes"`
 	Favorite       bool                 `json:"favorite"`
-	Fields         []bwExportField      `json:"fields,omitempty"`
-	Attachments    []bwExportAttachment `json:"attachments,omitempty"`
+	Fields          []bwExportField           `json:"fields,omitempty"`
+	Attachments     []bwExportAttachment      `json:"attachments,omitempty"`
+	PasswordHistory []bwExportPasswordHistory `json:"passwordHistory,omitempty"`
 	Login          *bwExportLogin       `json:"login,omitempty"`
 	SecureNote     *bwExportSecureNote `json:"secureNote,omitempty"`
 	Card           *bwExportCard       `json:"card,omitempty"`
@@ -173,11 +181,32 @@ func buildPlainBWDoc(v vault.Vault, includeTrash bool) (bwPlainDoc, ExportStats)
 		if len(c.Fields) > 0 {
 			item.Fields = make([]bwExportField, 0, len(c.Fields))
 			for _, f := range c.Fields {
-				val := f.Value
-				item.Fields = append(item.Fields, bwExportField{
-					Name:  f.Name,
-					Value: &val,
-					Type:  int(f.Type),
+				ef := bwExportField{
+					Name: f.Name,
+					Type: int(f.Type),
+				}
+				if f.Type == vault.FieldLinked {
+					if f.LinkedID != nil {
+						v := *f.LinkedID
+						ef.LinkedID = &v
+					}
+				} else {
+					val := f.Value
+					ef.Value = &val
+				}
+				item.Fields = append(item.Fields, ef)
+			}
+		}
+		if len(c.PasswordHistory) > 0 {
+			item.PasswordHistory = make([]bwExportPasswordHistory, 0, len(c.PasswordHistory))
+			for _, ph := range c.PasswordHistory {
+				ts := ph.LastUsedDate
+				if ts.IsZero() {
+					ts = time.Now().UTC()
+				}
+				item.PasswordHistory = append(item.PasswordHistory, bwExportPasswordHistory{
+					Password:     ph.Password,
+					LastUsedDate: ts.UTC().Format(time.RFC3339Nano),
 				})
 			}
 		}
@@ -514,7 +543,22 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 			if err != nil {
 				return nil, ErrAccountKeyMismatch
 			}
-			out.Fields = append(out.Fields, bwExportField{Name: fn, Value: fv, Type: f.Type})
+			var linkedID *int
+			if f.LinkedID != nil {
+				v := *f.LinkedID
+				linkedID = &v
+			}
+			out.Fields = append(out.Fields, bwExportField{Name: fn, Value: fv, Type: f.Type, LinkedID: linkedID})
+		}
+		for _, ph := range it.PasswordHistory {
+			pw, err := decFn(ph.Password)
+			if err != nil {
+				return nil, ErrAccountKeyMismatch
+			}
+			out.PasswordHistory = append(out.PasswordHistory, bwExportPasswordHistory{
+				Password:     pw,
+				LastUsedDate: ph.LastUsedDate,
+			})
 		}
 		if it.Login != nil {
 			l := &bwExportLogin{}
@@ -656,16 +700,31 @@ func convertPlainBWDoc(doc bwPlainDoc, format Format, encrypted, passwordProtect
 		}
 		for _, f := range it.Fields {
 			ft := vault.FieldText
+			var linkedID *int
 			switch f.Type {
 			case 1:
 				ft = vault.FieldHidden
 			case 2:
 				ft = vault.FieldBoolean
+			case 3:
+				ft = vault.FieldLinked
+				if f.LinkedID != nil {
+					v := *f.LinkedID
+					linkedID = &v
+				}
 			}
 			c.Fields = append(c.Fields, vault.Field{
-				Name:  f.Name,
-				Value: derefStr(f.Value),
-				Type:  ft,
+				Name:     f.Name,
+				Value:    derefStr(f.Value),
+				Type:     ft,
+				LinkedID: linkedID,
+			})
+		}
+		for _, ph := range it.PasswordHistory {
+			ts, _ := time.Parse(time.RFC3339Nano, ph.LastUsedDate)
+			c.PasswordHistory = append(c.PasswordHistory, vault.PasswordHistoryEntry{
+				Password:     ph.Password,
+				LastUsedDate: ts,
 			})
 		}
 

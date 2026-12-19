@@ -2696,5 +2696,273 @@
     "placeholders": {
       "count": { "type": "int", "example": "4" }
     }
+  },
+
+  "uriMatchDomain": "Base domain",
+  "@uriMatchDomain": {
+    "description": "URI match detection mode matching the base domain (Bitwarden enum 0)."
+  },
+  "editorAddURI": "+ Add URI",
+  "@editorAddURI": {
+    "description": "Button that appends a new website URI row in the login editor."
+  },
+  "editorNoURIs": "No websites added.",
+  "@editorNoURIs": {
+    "description": "Hint shown when a login has no website URIs yet."
+  },
+  "editorURIPlaceholder": "https://example.com",
+  "@editorURIPlaceholder": {
+    "description": "Placeholder text for a single website URI input."
+  },
+  "editorURIMatchLabel": "Match detection",
+  "@editorURIMatchLabel": {
+    "description": "Accessible label for the URI match detection selector."
+  },
+  "editorRemoveURI": "Remove website",
+  "@editorRemoveURI": {
+    "description": "Accessible label for the button that removes a website URI row."
+  },
+
+  "editorFieldKindLinked": "Linked",
+  "@editorFieldKindLinked": {
+    "description": "Custom field type linking to a built-in field of the item."
+  },
+  "editorFieldLinkedTarget": "Linked field",
+  "@editorFieldLinkedTarget": {
+    "description": "Accessible label for choosing the built-in target of a Linked custom field."
+  },
+  "detailLinkedTo": "Linked to {target}",
+  "@detailLinkedTo": {
+    "description": "Display text for a Linked custom field pointing to a known built-in field.",
+    "placeholders": {
+      "target": { "type": "String", "example": "Username" }
+    }
+  },
+  "detailLinkedUnknown": "Linked field #{id}",
+  "@detailLinkedUnknown": {
+    "description": "Fallback display text for a Linked custom field with an unrecognized ID.",
+    "placeholders": {
+      "id": { "type": "int", "example": "100" }
+    }
+  },
+
+  "detailPasswordHistory": "Password history ({count})",
+  "@detailPasswordHistory": {
+    "description": "Button in the detail pane footer opening the password history dialog.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "historyDialogTitle": "Password history",
+  "@historyDialogTitle": {
+    "description": "Title of the password history dialog."
+  },
+  "historyDialogSubtitle": "{count} previous passwords saved for {name}",
+  "@historyDialogSubtitle": {
+    "description": "Subtitle of the password history dialog.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" },
+      "name": { "type": "String", "example": "GitHub" }
+    }
+  },
+  "historyRestore": "Restore",
+  "@historyRestore": {
+    "description": "Action button that restores a previous password as the current password."
+  },
+  "historyRestoreTitle": "Restore this password?",
+  "@historyRestoreTitle": {
+    "description": "Confirmation title before restoring a previous password."
+  },
+  "historyRestoreMessage": "The current password will be saved to password history and replaced with this previous password.",
+  "@historyRestoreMessage": {
+    "description": "Confirmation body before restoring a previous password."
+  },
+  "historyRestoredToast": "Password restored",
+  "@historyRestoredToast": {
+    "description": "Toast title shown after restoring a password from history."
+  },
+  "historyEmpty": "No previous passwords recorded.",
+  "@historyEmpty": {
+    "description": "Empty state shown when a cipher has no password history."
+  },
+
+  "repromptTitle": "Master password required",
+  "@repromptTitle": {
+    "description": "Title of the master password re-prompt verification dialog."
+  },
+  "repromptSubtitle": "Confirm your master password to access protected item “{name}”.",
+  "@repromptSubtitle": {
+    "description": "Subtitle explaining why the master password is being requested.",
+    "placeholders": {
+      "name": { "type": "String", "example": "GitHub" }
+    }
+  },
+  "repromptVerifyButton": "Verify",
+  "@repromptVerifyButton": {
+    "description": "Primary button in the master password re-prompt dialog."
+  },
+  "repromptVerifying": "Verifying…",
+  "@repromptVerifying": {
+    "description": "Primary button label while checking the master password."
+  },
+  "qaRepromptHint": "Master password required for {name}",
+  "@qaRepromptHint": {
+    "description": "Prompt shown inside Quick Access when verifying master password for a protected item.",
+    "placeholders": {
+      "name": { "type": "String", "example": "GitHub" }
+    }
+  },
+  "qaRepromptWrong": "Incorrect master password",
+  "@qaRepromptWrong": {
+    "description": "Error shown in Quick Access when master password re-prompt verification fails."
+  },
+
+  "fieldCardBrand": "Brand",
+  "@fieldCardBrand": {
+    "description": "Label of the card brand field in the detail pane."
+  },
+  "detailCopyCardBrand": "Copy card brand",
+  "@detailCopyCardBrand": {
+    "description": "Accessible label for copying a card's brand."
+  },
+  "editorCardBrandAuto": "Auto-detect",
+  "@editorCardBrandAuto": {
+    "description": "Default option in the card brand selector when no brand is set."
+  },
+  "editorAddress3": "Address 3",
+  "@editorAddress3": {
+    "description": "Label of the third address line input in the identity editor."
+  },
+  "editorAddress3Placeholder": "Building, floor, etc.",
+  "@editorAddress3Placeholder": {
+    "description": "Placeholder text for the third address line input."
+  },
+  "qaFieldBrand": "Brand",
+  "@qaFieldBrand": {
+    "description": "Card brand label in Quick Access."
+  },
+
+  "detailCloneItem": "Clone",
+  "@detailCloneItem": {
+    "description": "Menu item that clones a cipher into a new item draft."
+  },
+  "cloneSuffix": " - Clone",
+  "@cloneSuffix": {
+    "description": "Suffix appended to the name of a cloned item."
+  },
+  "detailMoveToFolder": "Move to folder",
+  "@detailMoveToFolder": {
+    "description": "Menu item or submenu title for moving items to a folder."
+  },
+  "railNoFolder": "No folder",
+  "@railNoFolder": {
+    "description": "Sidebar entry filtering items that are not assigned to any folder."
+  },
+  "listSortLabel": "Sort items",
+  "@listSortLabel": {
+    "description": "Accessible label and tooltip for the list sort button."
+  },
+  "sortDefault": "Favorites, then A–Z",
+  "@sortDefault": {
+    "description": "Sort option placing favorites first then sorting alphabetically."
+  },
+  "sortNameAsc": "Name (A–Z)",
+  "@sortNameAsc": {
+    "description": "Sort option ordering items alphabetically ascending."
+  },
+  "sortNameDesc": "Name (Z–A)",
+  "@sortNameDesc": {
+    "description": "Sort option ordering items alphabetically descending."
+  },
+  "sortUpdatedDesc": "Last modified",
+  "@sortUpdatedDesc": {
+    "description": "Sort option ordering most recently modified items first."
+  },
+  "sortCreatedDesc": "Date created",
+  "@sortCreatedDesc": {
+    "description": "Sort option ordering most recently created items first."
+  },
+  "trashEmptyButton": "Empty trash",
+  "@trashEmptyButton": {
+    "description": "Button and menu item that permanently deletes all items in the trash."
+  },
+  "trashEmptyTitle": "Empty trash?",
+  "@trashEmptyTitle": {
+    "description": "Confirmation dialog title for emptying the trash."
+  },
+  "trashEmptyMessage": "Permanently delete all {count} items in the trash? This cannot be undone.",
+  "@trashEmptyMessage": {
+    "description": "Confirmation dialog message for emptying the trash.",
+    "placeholders": {
+      "count": { "type": "int", "example": "5" }
+    }
+  },
+  "bulkSelectedTitle": "{count} items selected",
+  "@bulkSelectedTitle": {
+    "description": "Heading shown in the detail pane when multiple items are selected.",
+    "placeholders": {
+      "count": { "type": "int", "example": "4" }
+    }
+  },
+  "bulkSelectedHint": "Choose an action to apply to all selected items.",
+  "@bulkSelectedHint": {
+    "description": "Subtitle shown in the multi-select bulk actions panel."
+  },
+  "bulkFavorite": "Add to favorites",
+  "@bulkFavorite": {
+    "description": "Bulk action adding selected items to favorites."
+  },
+  "bulkUnfavorite": "Remove from favorites",
+  "@bulkUnfavorite": {
+    "description": "Bulk action removing selected items from favorites."
+  },
+  "bulkMoveToTrash": "Move to trash",
+  "@bulkMoveToTrash": {
+    "description": "Bulk action moving selected items to the trash."
+  },
+  "bulkRestore": "Restore items",
+  "@bulkRestore": {
+    "description": "Bulk action restoring selected trashed items."
+  },
+  "bulkDeleteForever": "Delete forever",
+  "@bulkDeleteForever": {
+    "description": "Bulk action permanently deleting selected trashed items."
+  },
+  "bulkDeleteTitle": "Delete {count} items forever?",
+  "@bulkDeleteTitle": {
+    "description": "Confirmation title before permanently deleting multiple items.",
+    "placeholders": {
+      "count": { "type": "int", "example": "4" }
+    }
+  },
+  "bulkDeleteMessage": "These {count} items will be permanently removed and cannot be recovered.",
+  "@bulkDeleteMessage": {
+    "description": "Confirmation message before permanently deleting multiple items.",
+    "placeholders": {
+      "count": { "type": "int", "example": "4" }
+    }
+  },
+  "bulkClearSelection": "Clear selection",
+  "@bulkClearSelection": {
+    "description": "Button that exits multi-selection."
+  },
+  "dragMoveCount": "Move {count} items",
+  "@dragMoveCount": {
+    "description": "Drag badge label when dragging multiple items onto a folder.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "editorFolderErrConflict": "That folder path is invalid or already exists.",
+  "@editorFolderErrConflict": {
+    "description": "Validation error when renaming a folder to an invalid or conflicting path."
+  },
+  "editorDeleteFolderCascadeMessage": "This deletes “{name}” and {subfolders} subfolders. Items inside stay in your vault with no folder.",
+  "@editorDeleteFolderCascadeMessage": {
+    "description": "Confirmation message when deleting a folder that has nested subfolders.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Work" },
+      "subfolders": { "type": "int", "example": "2" }
+    }
   }
 }

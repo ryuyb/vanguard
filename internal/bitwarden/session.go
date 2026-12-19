@@ -457,6 +457,58 @@ func (s *Session) DeleteCipher(ctx context.Context, id string) error {
 	return nil
 }
 
+// MoveCiphers moves multiple ciphers into folderID (empty for no folder) via
+// Bitwarden's bulk move endpoint.
+func (s *Session) MoveCiphers(ctx context.Context, ids []string, folderID string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	var fid any
+	if folderID != "" {
+		fid = folderID
+	}
+	body := map[string]any{"ids": ids, "folderId": fid}
+	if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/move", body, nil, nil); err != nil {
+		return err
+	}
+	s.moveWireCiphers(ids, folderID)
+	return nil
+}
+
+// TrashCiphers soft-deletes (to == true) or restores (to == false) multiple
+// ciphers in one request.
+func (s *Session) TrashCiphers(ctx context.Context, ids []string, to bool) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	body := map[string]any{"ids": ids}
+	if to {
+		if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/delete", body, nil, nil); err != nil {
+			return err
+		}
+		s.markWireCiphersTrashed(ids, true)
+		return nil
+	}
+	if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/restore", body, nil, nil); err != nil {
+		return err
+	}
+	s.markWireCiphersTrashed(ids, false)
+	return nil
+}
+
+// DeleteCiphers permanently deletes multiple ciphers in one request.
+func (s *Session) DeleteCiphers(ctx context.Context, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	body := map[string]any{"ids": ids}
+	if err := s.API.do(ctx, "DELETE", s.API.ep.API+"/ciphers", body, nil, nil); err != nil {
+		return err
+	}
+	s.removeWireCiphers(ids)
+	return nil
+}
+
 func (s *Session) CreateFolder(ctx context.Context, name string) (vault.Folder, error) {
 	enc, err := s.Enc(name)
 	if err != nil {

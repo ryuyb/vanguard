@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"strings"
 	"vanguard/internal/vault"
 	"vanguard/locales"
@@ -65,6 +66,8 @@ func uriMatchLabel(m *vault.URIMatch) string {
 		return locales.UriMatchDefault()
 	}
 	switch *m {
+	case vault.MatchDomain:
+		return locales.UriMatchDomain()
 	case vault.MatchHost:
 		return locales.UriMatchHost()
 	case vault.MatchStart:
@@ -77,4 +80,75 @@ func uriMatchLabel(m *vault.URIMatch) string {
 		return locales.UriMatchNever()
 	}
 	return locales.UriMatchDefault()
+}
+
+// linkedFieldTargetLabel returns a localized label for a Bitwarden LinkedIdType.
+func linkedFieldTargetLabel(id *int) string {
+	if id == nil {
+		return locales.DetailLinkedUnknown(0)
+	}
+	switch *id {
+	case vault.LinkedLoginUsername, vault.LinkedIdentityUsername:
+		return locales.FieldUsername()
+	case vault.LinkedLoginPassword:
+		return locales.FieldPassword()
+	case vault.LinkedCardCardholderName:
+		return locales.EditorCardholderName()
+	case vault.LinkedCardExpMonth:
+		return locales.EditorExpMonth()
+	case vault.LinkedCardExpYear:
+		return locales.EditorExpYear()
+	case vault.LinkedCardCode:
+		return locales.EditorSecurityCode()
+	case vault.LinkedCardBrand:
+		return locales.FieldCardBrand()
+	case vault.LinkedCardNumber:
+		return locales.FieldCardNumber()
+	case vault.LinkedIdentityTitle:
+		return locales.EditorTitle()
+	case vault.LinkedIdentityMiddleName:
+		return locales.EditorMiddleName()
+	case vault.LinkedIdentityFirstName:
+		return locales.EditorFirstName()
+	case vault.LinkedIdentityLastName:
+		return locales.EditorLastName()
+	case vault.LinkedIdentityAddress1:
+		return locales.EditorAddress()
+	case vault.LinkedIdentityAddress2:
+		return locales.EditorAddress2()
+	case vault.LinkedIdentityAddress3:
+		return locales.EditorAddress3()
+	case vault.LinkedIdentityCity:
+		return locales.EditorCity()
+	case vault.LinkedIdentityState:
+		return locales.EditorState()
+	case vault.LinkedIdentityPostalCode:
+		return locales.EditorPostalCode()
+	case vault.LinkedIdentityCountry:
+		return locales.EditorCountry()
+	case vault.LinkedIdentityCompany:
+		return locales.FieldCompany()
+	case vault.LinkedIdentityEmail:
+		return locales.FieldEmail()
+	case vault.LinkedIdentityPhone:
+		return locales.FieldPhone()
+	case vault.LinkedIdentitySSN:
+		return locales.FieldSSN()
+	case vault.LinkedIdentityPassportNumber:
+		return locales.FieldPassportNumber()
+	case vault.LinkedIdentityLicenseNumber:
+		return locales.FieldLicenseNumber()
+	}
+	return fmt.Sprintf("#%d", *id)
+}
+
+// linkedFieldDisplay returns the human-readable detail text for a Linked field.
+func linkedFieldDisplay(id *int) string {
+	if id == nil {
+		return locales.DetailLinkedUnknown(0)
+	}
+	if vault.LinkedLabel(*id) == "" {
+		return locales.DetailLinkedUnknown(*id)
+	}
+	return locales.DetailLinkedTo(linkedFieldTargetLabel(id))
 }

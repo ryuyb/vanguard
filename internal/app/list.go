@@ -43,15 +43,111 @@ func categoryShortLabel(k vault.CipherType) string {
 	return typeGroupLabel(k)
 }
 
+var sortOptions = []vault.SortBy{
+	vault.SortDefault,
+	vault.SortNameAsc,
+	vault.SortNameDesc,
+	vault.SortUpdatedDesc,
+	vault.SortCreatedDesc,
+}
+
+func sortOptionLabel(by vault.SortBy) string {
+	switch by {
+	case vault.SortNameAsc:
+		return locales.SortNameAsc()
+	case vault.SortNameDesc:
+		return locales.SortNameDesc()
+	case vault.SortUpdatedDesc:
+		return locales.SortUpdatedDesc()
+	case vault.SortCreatedDesc:
+		return locales.SortCreatedDesc()
+	}
+	return locales.SortDefault()
+}
+
 // items is the second column: a compact toolbar with an expandable search
-// icon on the left and a category dropdown on the right, over the matching list.
+// icon on the left and sort + category controls on the right, over the
+// matching list.
 func (a *app) items() {
 	ui.Column().Style(column).Children(func() {
 		ui.Row().Style(listToolbar).Children(func() {
 			a.listSearchControl()
+			a.sortDropdown()
 			a.categoryDropdown()
 		})
+		a.trashBanner()
 		a.itemList()
+	})
+}
+
+func (a *app) sortDropdown() {
+	trigger := ui.Box().Style(s.Dynamic(func() s.Attr {
+		if a.sortBy.Get() != vault.SortDefault {
+			return s.Of(listSearchBtn, s.Background(cAccentSoft), s.TextColor(cAccent))
+		}
+		return listSearchBtn
+	})).
+		Role(ui.RoleButton).
+		Label(locales.ListSortLabel()).
+		Tooltip(locales.ListSortLabel()).
+		Focusable().
+		OnClick(func() { a.sortMenuOpen.Set(!a.sortMenuOpen.Peek()) }).
+		Children(func() {
+			ui.Icon(sortSVG).Style(s.Width(13), s.Height(13))
+		})
+	ui.Popover(trigger, a.sortMenuOpen, a.sortMenu, ui.Placement{
+		Side:   ui.SideBottom,
+		Align:  s.End,
+		Offset: 6,
+	})
+}
+
+func (a *app) sortMenu(panel ui.Element) {
+	panel.Style(catPanel, s.MinWidth(176))
+	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
+		for _, opt := range sortOptions {
+			opt := opt
+			chosen := func() bool { return a.sortBy.Get() == opt }
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if chosen() {
+					return catItemOn
+				}
+				return catItem
+			})).Role(ui.RoleButton).Label(sortOptionLabel(opt)).Focusable().OnClick(func() {
+				a.setSortPreference(opt)
+				a.sortMenuOpen.Set(false)
+			}).Children(func() {
+				ui.Text(sortOptionLabel(opt)).Style(s.Grow(1), s.SingleLine(true))
+			})
+		}
+	})
+}
+
+// trashBanner shows an "Empty trash" action bar at the top of the list while
+// viewing the Trash scope with at least one trashed item.
+func (a *app) trashBanner() {
+	ui.Show(func() bool {
+		return a.scope.Get() == vault.ScopeTrash &&
+			a.vault.Get().Count(vault.Filter{Scope: vault.ScopeTrash}) > 0
+	}, func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+			s.Padding(6, 10), s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+			s.Background(cDetailBg),
+		).Children(func() {
+			ui.Text(func() string {
+				return fmt.Sprintf("%s (%d)", locales.RailTrash(), a.vault.Get().Count(vault.Filter{Scope: vault.ScopeTrash}))
+			}).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
+			ui.Row().Style(
+				s.Padding(3, 9), s.Radius(6),
+				s.FontSize(11.5), s.FontWeight(s.Semibold),
+				s.TextColor(cDanger), s.Background(cDanger.Alpha(0.10)),
+				s.Hover(s.Background(cDanger.Alpha(0.18))),
+				s.Cursor(s.CursorPointer), uiColorFast,
+			).Role(ui.RoleButton).Label(locales.TrashEmptyButton()).Focusable().
+				OnClick(a.emptyTrash).
+				Children(func() { ui.Text(locales.TrashEmptyButton()) })
+		})
 	})
 }
 
@@ -168,6 +264,7 @@ func (a *app) categoryMenu(panel ui.Element) {
 				return catItem
 			})).Role(ui.RoleButton).Label(categoryLabel(kind)).Focusable().OnClick(func() {
 				a.kind.Set(kind)
+				a.clearMultiSelection()
 				a.selected.Set("")
 				a.categoryMenuOpen.Set(false)
 			}).Children(func() {
@@ -199,6 +296,31 @@ func (a *app) itemList() {
 		ui.Show(found, func() {
 			ui.List(a.shown, func(c vault.Cipher) string { return c.ID }, a.itemRow).
 				Select(a.selected).
+				SelectMany(a.selectedMany).
+				MenuKeepsSelection().
+				DragRows(func(rows []int) any {
+					items := a.shown.Peek()
+					ids := make([]string, 0, len(rows))
+					for _, idx := range rows {
+						if idx >= 0 && idx < len(items) && !items[idx].Deleted() {
+							ids = append(ids, items[idx].ID)
+						}
+					}
+					if len(ids) == 0 {
+						return nil
+					}
+					return cipherDragPayload{IDs: ids}
+				}).
+				DragLabel(func(rows []int) string {
+					if len(rows) > 1 {
+						return locales.DragMoveCount(len(rows))
+					}
+					items := a.shown.Peek()
+					if len(rows) == 1 && rows[0] >= 0 && rows[0] < len(items) {
+						return items[rows[0]].Name
+					}
+					return ""
+				}).
 				RowLabel(func(c vault.Cipher) string { return c.Name }).
 				RowStyle(s.Of(s.Padding(0), s.Margin(1, 0), s.Radius(8))).
 				SelectionColor(s.Transparent).
@@ -231,6 +353,11 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 		}
 		return rowBase
 	})).ContextMenu(func(m *ui.Menu) {
+		ids := a.contextTargetIDs(c)
+		if len(ids) > 1 {
+			a.bulkContextMenu(ids, m)
+			return
+		}
 		a.itemMenu(c, m)
 	}).Children(func() {
 		cipherTile(c, 32, 8, 15, 13, false)

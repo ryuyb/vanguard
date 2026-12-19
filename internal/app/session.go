@@ -204,7 +204,14 @@ func (a *app) applySyncedVault(v vault.Vault) {
 	if id := a.selected.Peek(); id != "" && v.ByID(id).ID == "" {
 		a.selected.Set("")
 	}
-	if id := a.folder.Peek(); id != "" {
+	if a.selectedMany != nil && a.selectedMany.PeekLen() > 0 {
+		for _, id := range a.selectedMany.PeekKeys() {
+			if v.ByID(id).ID == "" {
+				a.selectedMany.Delete(id)
+			}
+		}
+	}
+	if id := a.folder.Peek(); id != "" && id != vault.FolderNone {
 		if _, ok := v.FolderByID(id); !ok {
 			a.folder.Set("")
 		}

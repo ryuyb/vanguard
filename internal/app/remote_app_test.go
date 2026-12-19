@@ -300,6 +300,11 @@ func (f *fakeServer) folderByID(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(f.folders[idx])
 	case http.MethodDelete:
 		f.folders = append(f.folders[:idx], f.folders[idx+1:]...)
+		for i := range f.ciphers {
+			if f.ciphers[i].FolderID != nil && *f.ciphers[i].FolderID == id {
+				f.ciphers[i].FolderID = nil
+			}
+		}
 		w.WriteHeader(http.StatusOK)
 	default:
 		w.WriteHeader(http.StatusMethodNotAllowed)
@@ -596,5 +601,86 @@ func TestPushTriggersSync(t *testing.T) {
 	}
 	if !tt.HasText("Pushed Login") {
 		t.Errorf("the pushed item does not show: %q", tt.Texts())
+	}
+}
+
+func TestRemoteFolderCascadeRenameAndDelete(t *testing.T) {
+	f := newFakeServer(t)
+	defer f.close()
+
+	ctx := context.Background()
+	sess, err := bitwarden.RegisterAccount(ctx, f.url(), "Fake User", fakeEmail, fakePassword, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sess.Sync(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Create parent Work, child Work/Dev, and a cipher inside Work/Dev.
+	work, err := sess.CreateFolder(ctx, "Work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev, err := sess.CreateFolder(ctx, "Work/Dev")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sess.CreateCipher(ctx, vault.Cipher{
+		Type: vault.TypeNote, Name: "Dev Note", FolderID: dev.ID, Notes: "hi",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	v, err := sess.Sync(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a := newApp()
+	a.session = sess
+	a.screen.Set(screenVault)
+	a.applySyncedVault(v)
+	tt := ui.NewTester(a.view, 1080, 680)
+
+	// Rename Work -> Job: server must rename BOTH Work and Work/Dev!
+	if ok := a.commitFolder(&folderRequest{ID: work.ID, Name: work.Name}, "Job"); !ok {
+		t.Fatal("commitFolder rename failed")
+	}
+	waitFor(t, tt, func() bool {
+		if g, ok := a.vault.Peek().FolderByID(dev.ID); ok {
+			return g.Name == "Job/Dev"
+		}
+		return false
+	})
+
+	// Fresh sync from server must confirm Job and Job/Dev (no orphan Work/Dev).
+	synced, err := sess.Sync(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g, ok := synced.FolderByID(dev.ID); !ok || g.Name != "Job/Dev" {
+		t.Fatalf("after server sync, dev folder = %+v (ok=%v), want Job/Dev", g, ok)
+	}
+
+	// Delete parent Job: server must delete Job/Dev AND Job, and unassign the note.
+	a.applySyncedVault(synced)
+	job, _ := synced.FolderByID(work.ID)
+	a.removeFolder(job)
+	tt.Frame()
+	if err := tt.Click("Delete"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, func() bool {
+		return len(a.vault.Peek().Folders) == 0
+	})
+
+	synced2, err := sess.Sync(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(synced2.Folders) != 0 {
+		t.Fatalf("after server sync following delete, folders = %+v, want none", synced2.Folders)
+	}
+	if len(synced2.Ciphers) != 1 || synced2.Ciphers[0].FolderID != "" {
+		t.Fatalf("after server sync following delete, ciphers = %+v", synced2.Ciphers)
 	}
 }

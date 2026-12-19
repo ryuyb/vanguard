@@ -110,6 +110,12 @@ func (a *app) downloadAttachment(c vault.Cipher, att vault.Attachment) {
 	if !a.canUsePortability() {
 		return
 	}
+	a.withReprompt(c, func() {
+		a.downloadAttachmentUnchecked(c, att)
+	})
+}
+
+func (a *app) downloadAttachmentUnchecked(c vault.Cipher, att vault.Attachment) {
 	go func() {
 		ctx := context.Background()
 		plain, err := a.fetchAttachmentBytes(ctx, c.ID, att)

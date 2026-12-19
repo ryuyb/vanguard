@@ -332,3 +332,60 @@ func TestParseAPIError(t *testing.T) {
 		}
 	}
 }
+
+func TestLinkedFieldPasswordHistoryAndMatchDomainRoundTrip(t *testing.T) {
+	s := encSession(t, "user-1")
+	lid := vault.LinkedLoginUsername
+	dom := vault.MatchDomain
+	t1 := time.Date(2026, 6, 1, 10, 0, 0, 0, time.UTC)
+
+	want := vault.Cipher{
+		Type: vault.TypeLogin, Name: "LinkedTest",
+		Login: &vault.Login{
+			Username: "bob",
+			Password: "current-password",
+			URIs:     []vault.LoginURI{{URI: "https://example.com", Match: &dom}},
+		},
+		Fields: []vault.Field{
+			{Name: "Username Alias", Type: vault.FieldLinked, LinkedID: &lid},
+		},
+		PasswordHistory: []vault.PasswordHistoryEntry{
+			{Password: "older-password-1", LastUsedDate: t1},
+		},
+	}
+
+	body, err := s.encryptCipher(want)
+	if err != nil {
+		t.Fatalf("encryptCipher: %v", err)
+	}
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(raw), "older-password-1") {
+		t.Fatal("passwordHistory leaked plaintext password on wire")
+	}
+
+	var wire WireCipher
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if len(wire.Fields) != 1 || wire.Fields[0].Type != 3 || wire.Fields[0].LinkedID == nil || *wire.Fields[0].LinkedID != lid || wire.Fields[0].Value != nil {
+		t.Fatalf("wire linked field = %+v", wire.Fields)
+	}
+
+	wire.ID = "c-linked"
+	got, err := s.decryptCipher(wire)
+	if err != nil {
+		t.Fatalf("decryptCipher: %v", err)
+	}
+	if len(got.Fields) != 1 || got.Fields[0].Type != vault.FieldLinked || got.Fields[0].LinkedID == nil || *got.Fields[0].LinkedID != lid {
+		t.Fatalf("decrypted linked field = %+v", got.Fields)
+	}
+	if len(got.PasswordHistory) != 1 || got.PasswordHistory[0].Password != "older-password-1" || !got.PasswordHistory[0].LastUsedDate.Equal(t1) {
+		t.Fatalf("decrypted passwordHistory = %+v", got.PasswordHistory)
+	}
+	if len(got.Login.URIs) != 1 || got.Login.URIs[0].Match == nil || *got.Login.URIs[0].Match != vault.MatchDomain {
+		t.Fatalf("decrypted URI match = %+v", got.Login.URIs)
+	}
+}

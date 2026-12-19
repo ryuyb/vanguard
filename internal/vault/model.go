@@ -58,19 +58,22 @@ func (t CipherType) Noun() string {
 type URIMatch int
 
 const (
-	MatchHost  URIMatch = 1
-	MatchStart URIMatch = 2
-	MatchExact URIMatch = 3
-	MatchRegex URIMatch = 4
-	MatchNever URIMatch = 5
+	MatchDomain URIMatch = 0
+	MatchHost   URIMatch = 1
+	MatchStart  URIMatch = 2
+	MatchExact  URIMatch = 3
+	MatchRegex  URIMatch = 4
+	MatchNever  URIMatch = 5
 )
 
-// label is the match as the URI row shows it, in a word.
+// Label is the match as the URI row shows it, in a word.
 func (m *URIMatch) Label() string {
 	if m == nil {
 		return "Default"
 	}
 	switch *m {
+	case MatchDomain:
+		return "Base domain"
 	case MatchHost:
 		return "Host"
 	case MatchStart:
@@ -150,17 +153,122 @@ type SSHKey struct {
 type FieldType int
 
 const (
-	FieldText FieldType = iota
-	FieldHidden
-	FieldBoolean
+	FieldText    FieldType = 0
+	FieldHidden  FieldType = 1
+	FieldBoolean FieldType = 2
+	FieldLinked  FieldType = 3
 )
+
+// Official Bitwarden LinkedIdType values for custom Linked fields (type=3).
+const (
+	LinkedLoginUsername = 100
+	LinkedLoginPassword = 101
+
+	LinkedCardCardholderName = 300
+	LinkedCardExpMonth       = 301
+	LinkedCardExpYear        = 302
+	LinkedCardCode           = 303
+	LinkedCardBrand          = 304
+	LinkedCardNumber         = 305
+
+	LinkedIdentityTitle          = 400
+	LinkedIdentityMiddleName     = 401
+	LinkedIdentityFirstName      = 402
+	LinkedIdentityLastName       = 403
+	LinkedIdentityAddress1       = 404
+	LinkedIdentityAddress2       = 405
+	LinkedIdentityAddress3       = 406
+	LinkedIdentityCity           = 407
+	LinkedIdentityState          = 408
+	LinkedIdentityPostalCode     = 409
+	LinkedIdentityCountry        = 410
+	LinkedIdentityCompany        = 411
+	LinkedIdentityEmail          = 412
+	LinkedIdentityPhone          = 413
+	LinkedIdentitySSN            = 414
+	LinkedIdentityUsername       = 415
+	LinkedIdentityPassportNumber = 416
+	LinkedIdentityLicenseNumber  = 417
+)
+
+// LinkedOption pairs a Bitwarden LinkedIdType with its default English name.
+type LinkedOption struct {
+	ID   int
+	Name string
+}
+
+// LinkedOptionsFor returns the valid LinkedIdType targets for a cipher type.
+func LinkedOptionsFor(t CipherType) []LinkedOption {
+	switch t {
+	case TypeLogin:
+		return []LinkedOption{
+			{LinkedLoginUsername, "Username"},
+			{LinkedLoginPassword, "Password"},
+		}
+	case TypeCard:
+		return []LinkedOption{
+			{LinkedCardCardholderName, "Cardholder name"},
+			{LinkedCardExpMonth, "Expiration month"},
+			{LinkedCardExpYear, "Expiration year"},
+			{LinkedCardCode, "Security code"},
+			{LinkedCardBrand, "Brand"},
+			{LinkedCardNumber, "Number"},
+		}
+	case TypeIdentity:
+		return []LinkedOption{
+			{LinkedIdentityTitle, "Title"},
+			{LinkedIdentityMiddleName, "Middle name"},
+			{LinkedIdentityFirstName, "First name"},
+			{LinkedIdentityLastName, "Last name"},
+			{LinkedIdentityAddress1, "Address 1"},
+			{LinkedIdentityAddress2, "Address 2"},
+			{LinkedIdentityAddress3, "Address 3"},
+			{LinkedIdentityCity, "City / Town"},
+			{LinkedIdentityState, "State / Province"},
+			{LinkedIdentityPostalCode, "Zip / Postal code"},
+			{LinkedIdentityCountry, "Country"},
+			{LinkedIdentityCompany, "Company"},
+			{LinkedIdentityEmail, "Email"},
+			{LinkedIdentityPhone, "Phone"},
+			{LinkedIdentitySSN, "Social Security number"},
+			{LinkedIdentityUsername, "Username"},
+			{LinkedIdentityPassportNumber, "Passport number"},
+			{LinkedIdentityLicenseNumber, "License number"},
+		}
+	}
+	return nil
+}
+
+// LinkedLabel returns the English name of a LinkedIdType, or "" if unknown.
+func LinkedLabel(id int) string {
+	for _, t := range []CipherType{TypeLogin, TypeCard, TypeIdentity} {
+		for _, opt := range LinkedOptionsFor(t) {
+			if opt.ID == id {
+				return opt.Name
+			}
+		}
+	}
+	return ""
+}
 
 // Field is a custom Field of a cipher, as its owner named it.
 type Field struct {
-	Name  string
-	Value string
-	Type  FieldType
+	Name     string
+	Value    string
+	Type     FieldType
+	LinkedID *int
 }
+
+// PasswordHistoryEntry is a previous password of a login cipher and when it
+// was last used before being replaced.
+type PasswordHistoryEntry struct {
+	Password     string
+	LastUsedDate time.Time
+}
+
+// MaxPasswordHistory is the maximum number of previous passwords retained on
+// a cipher, matching Bitwarden/Vaultwarden.
+const MaxPasswordHistory = 5
 
 // Attachment is one encrypted file attached to a cipher. Its binary content
 // is stored separately on the server and downloaded on demand.
@@ -203,9 +311,87 @@ type Cipher struct {
 	Fields      []Field
 	Attachments []Attachment
 
-	// PasswordHistory is the encrypted password history as the server
-	// keeps it, carried back on save.
-	PasswordHistory json.RawMessage
+	// PasswordHistory stores previous decrypted passwords for a login cipher,
+	// newest first (up to MaxPasswordHistory entries).
+	PasswordHistory []PasswordHistoryEntry
+}
+
+// RecordPasswordHistory prepends oldPassword to PasswordHistory and trims
+// the history to MaxPasswordHistory entries.
+func (c *Cipher) RecordPasswordHistory(oldPassword string, at time.Time) {
+	if oldPassword == "" {
+		return
+	}
+	if at.IsZero() {
+		at = time.Now().UTC()
+	}
+	entry := PasswordHistoryEntry{Password: oldPassword, LastUsedDate: at}
+	next := make([]PasswordHistoryEntry, 0, min(len(c.PasswordHistory)+1, MaxPasswordHistory))
+	next = append(next, entry)
+	for _, existing := range c.PasswordHistory {
+		if len(next) >= MaxPasswordHistory {
+			break
+		}
+		next = append(next, existing)
+	}
+	c.PasswordHistory = next
+}
+
+// Clone returns a deep copy of c ready to be saved as a new item: ID,
+// attachments, passkeys, password history, trash state, and timestamps are
+// cleared, and suffix (e.g. " - Clone") is appended to the name.
+func (c Cipher) Clone(suffix string) Cipher {
+	cp := Cipher{
+		Type:     c.Type,
+		Name:     c.Name + suffix,
+		Notes:    c.Notes,
+		FolderID: c.FolderID,
+		Favorite: c.Favorite,
+		Reprompt: c.Reprompt,
+	}
+	if len(c.Fields) > 0 {
+		cp.Fields = make([]Field, len(c.Fields))
+		for i, f := range c.Fields {
+			fc := f
+			if f.LinkedID != nil {
+				v := *f.LinkedID
+				fc.LinkedID = &v
+			}
+			cp.Fields[i] = fc
+		}
+	}
+	if c.Login != nil {
+		l := &Login{
+			Username: c.Login.Username,
+			Password: c.Login.Password,
+			TOTP:     c.Login.TOTP,
+		}
+		if len(c.Login.URIs) > 0 {
+			l.URIs = make([]LoginURI, len(c.Login.URIs))
+			for i, u := range c.Login.URIs {
+				lu := LoginURI{URI: u.URI}
+				if u.Match != nil {
+					m := *u.Match
+					lu.Match = &m
+				}
+				l.URIs[i] = lu
+			}
+		}
+		cp.Login = l
+	}
+	if c.Card != nil {
+		k := *c.Card
+		cp.Card = &k
+	}
+	if c.Identity != nil {
+		id := *c.Identity
+		cp.Identity = &id
+	}
+	if c.SSHKey != nil {
+		sk := *c.SSHKey
+		cp.SSHKey = &sk
+	}
+	return cp
 }
 
 // Folder is a vault Folder: a group its owner made, which holds any type.

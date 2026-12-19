@@ -298,3 +298,60 @@ func (s *Session) removeWireFolder(id string) {
 		}
 	})
 }
+
+func (s *Session) moveWireCiphers(ids []string, folderID string) {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Ciphers {
+			if !set[snap.Ciphers[i].ID] {
+				continue
+			}
+			if folderID == "" {
+				snap.Ciphers[i].FolderID = nil
+			} else {
+				fid := folderID
+				snap.Ciphers[i].FolderID = &fid
+			}
+		}
+	})
+}
+
+func (s *Session) markWireCiphersTrashed(ids []string, to bool) {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		ts := FormatWireTime(time.Now())
+		for i := range snap.Ciphers {
+			if !set[snap.Ciphers[i].ID] {
+				continue
+			}
+			if to {
+				t := ts
+				snap.Ciphers[i].DeletedDate = &t
+			} else {
+				snap.Ciphers[i].DeletedDate = nil
+			}
+		}
+	})
+}
+
+func (s *Session) removeWireCiphers(ids []string) {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		out := snap.Ciphers[:0]
+		for _, c := range snap.Ciphers {
+			if !set[c.ID] {
+				out = append(out, c)
+			}
+		}
+		snap.Ciphers = out
+	})
+}

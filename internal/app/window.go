@@ -177,6 +177,7 @@ func (a *app) ready() {
 	a.quick = launcher.New(a.vault, a.canSearchVault, a.revealCipher)
 	a.quick.Paster = a.paster
 	a.quick.OnCopy = a.scheduleClipboardClear
+	a.quick.VerifyPassword = a.verifyMasterPasswordAsync
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)

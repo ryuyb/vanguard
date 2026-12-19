@@ -4,22 +4,22 @@ import (
 	"fmt"
 	"math"
 	"time"
+	"vanguard/internal/crypto"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
-
-// otpPeriod is how long a one-time code stands, in seconds, before the next
-// one replaces it: the period every TOTP secret uses unless it says another.
-const otpPeriod = 30
 
 // otpTicker is the signal of seconds left in the current code's period.
 // The second changes on a timer the window paces: After runs it on the
 // main thread, and it re-arms itself until the row goes, which is what
 // its cleanup says. Frames do not drive it, so a window that paints no
 // frames still counts down.
-func otpTicker() *ui.Signal[int] {
-	tick := ui.NewSignal(secondsLeft())
+func otpTicker(period int) *ui.Signal[int] {
+	if period <= 0 {
+		period = 30
+	}
+	tick := ui.NewSignal(secondsLeft(period))
 	keep := ui.NewSignal(true)
 	ui.OnCleanup(func() { keep.Set(false) })
 	var step func()
@@ -27,7 +27,7 @@ func otpTicker() *ui.Signal[int] {
 		if !keep.Peek() {
 			return
 		}
-		if n := secondsLeft(); n != tick.Peek() {
+		if n := secondsLeft(period); n != tick.Peek() {
 			tick.Set(n)
 		}
 		ui.Current().After(time.Until(nextSecond()), step)
@@ -39,22 +39,21 @@ func otpTicker() *ui.Signal[int] {
 // otpDial draws the code's countdown: a small ring that empties as the
 // code's time runs out, with the seconds left inside it. The ring turns
 // from green to amber to red as its time goes.
-func otpDial(tick *ui.Signal[int]) {
-	// The ring is painted by hand, not by an SVG icon: Icon paints every
-	// shape of an SVG as one mask, which loses the track's opacity and the
-	// arc's length. Draw reads no signal, so an effect repaints it as the
-	// second changes.
+func otpDial(tick *ui.Signal[int], period int) {
+	if period <= 0 {
+		period = 30
+	}
 	ring := ui.Box().Style(
 		s.Width(26), s.Height(26), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 	).Draw(func(p *ui.Painter, r ui.Rect) {
-		otpArc(p, r, tick.Peek(), otpPeriod)
+		otpArc(p, r, tick.Peek(), period)
 	})
 	ui.Effect(func() { tick.Get(); ring.Repaint() })
 
 	ring.Children(func() {
 		ui.Text(func() string { return fmt.Sprint(tick.Get()) }).Style(
 			s.FontSize(9.5), s.Font("SF Mono"), s.FontWeight(s.Bold),
-			s.TextColor(func() s.Color { return otpColor(tick.Get()) }),
+			s.TextColor(func() s.Color { return otpColor(tick.Get(), period) }),
 		)
 	})
 }
@@ -67,11 +66,13 @@ func nextSecond() time.Time {
 
 // otpColor is the ring's color for a code with left seconds left: the
 // theme's success, warning or danger as the time runs out.
-func otpColor(left int) s.Color {
+func otpColor(left, period int) s.Color {
+	danger := min(5, max(1, period/6))
+	warn := min(10, max(2, period/3))
 	switch {
-	case left <= 5:
+	case left <= danger:
 		return cDanger
-	case left <= 10:
+	case left <= warn:
 		return cWarning
 	}
 	return cSuccess
@@ -96,8 +97,6 @@ func otpArc(p *ui.Painter, r ui.Rect, left, period int) {
 	if frac > 1 {
 		frac = 1
 	}
-	// A polyline along the circle is the arc: the path has no arc command,
-	// and this many steps is smooth at the dial's size.
 	const steps = 48
 	n := int(math.Ceil(float64(frac) * steps))
 	if n < 1 {
@@ -115,14 +114,10 @@ func otpArc(p *ui.Painter, r ui.Rect, left, period int) {
 			arc.LineTo(x, y)
 		}
 	}
-	p.StrokePath(&arc, width, otpColor(left))
+	p.StrokePath(&arc, width, otpColor(left, period))
 }
 
 // secondsLeft is how many seconds the current code has left.
-func secondsLeft() int {
-	left := otpPeriod - time.Now().Second()%otpPeriod
-	if left == 0 {
-		return otpPeriod
-	}
-	return left
+func secondsLeft(period int) int {
+	return crypto.TOTPSecondsLeft(period, time.Now())
 }

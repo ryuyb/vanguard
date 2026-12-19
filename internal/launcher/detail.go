@@ -191,6 +191,13 @@ func detailFields(c vault.Cipher) []detailField {
 		if k.CardholderName != "" {
 			add(detailField{label: locales.QaFieldCardholder(), value: k.CardholderName, kind: fieldPlain})
 		}
+		brand := k.Brand
+		if brand == "" {
+			brand = vault.DetectCardBrand(k.Number)
+		}
+		if brand != "" {
+			add(detailField{label: locales.QaFieldBrand(), value: brand, kind: fieldPlain})
+		}
 		if k.Number != "" {
 			add(detailField{label: locales.QaFieldNumber(), value: k.Number, shown: groupDigits(k.Number, 4), mask: maskNumber(k.Number), kind: fieldSecret, mono: true})
 		}
@@ -240,6 +247,18 @@ func detailFields(c vault.Cipher) []detailField {
 		}
 	}
 	for _, f := range c.Fields {
+		if f.Type == vault.FieldLinked {
+			val := locales.DetailLinkedUnknown(0)
+			if f.LinkedID != nil {
+				if lbl := vault.LinkedLabel(*f.LinkedID); lbl != "" {
+					val = locales.DetailLinkedTo(lbl)
+				} else {
+					val = locales.DetailLinkedUnknown(*f.LinkedID)
+				}
+			}
+			add(detailField{label: strings.ToLower(f.Name), value: val, kind: fieldInfo, noCopy: true})
+			continue
+		}
 		df := detailField{label: strings.ToLower(f.Name), value: f.Value, kind: fieldPlain}
 		if f.Type == vault.FieldHidden {
 			df.kind, df.mono, df.mask = fieldSecret, true, maskText(f.Value)
@@ -319,7 +338,8 @@ func (l *Launcher) watchDetail() {
 	}, func(a, b string) bool { return a == b })
 }
 
-// enterDetail opens the chosen item's details.
+// enterDetail opens the chosen item's details, requesting the master password
+// first when the item has Reprompt enabled.
 func (l *Launcher) enterDetail() {
 	results := l.results.Peek()
 	i := slicesIndexCipher(results, l.chosen.Peek())
@@ -327,6 +347,12 @@ func (l *Launcher) enterDetail() {
 		return
 	}
 	c := results[i]
+	l.requireReprompt(c, func() {
+		l.openDetailUnchecked(c)
+	})
+}
+
+func (l *Launcher) openDetailUnchecked(c vault.Cipher) {
 	l.resetReveal()
 	l.copied.Set("")
 	l.copiedNote.Set("")
@@ -366,6 +392,7 @@ func (l *Launcher) back() {
 // held: the revealed secrets and the copy mark.
 func (l *Launcher) resetDetail() {
 	l.detailID.Set("")
+	l.repromptUnlockedID = ""
 	l.fieldSel.Set(-1)
 	l.fieldEls = nil
 	l.resetReveal()
@@ -407,7 +434,11 @@ func (l *Launcher) copyToClipboard(text, key string) {
 }
 
 func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash time.Duration) {
-	ui.Current().WriteClipboard(text)
+	ctx := l.viewCtx
+	if ctx == nil {
+		ctx = ui.Current()
+	}
+	ctx.WriteClipboard(text)
 	if l.OnCopy != nil {
 		l.OnCopy(text)
 	}
@@ -417,7 +448,7 @@ func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash t
 	l.copiedNote.Set(note)
 	l.copied.Set(key)
 	if l.detailID.Peek() != "" {
-		l.cancelCopy = ui.Current().After(detailFlash, func() {
+		l.cancelCopy = ctx.After(detailFlash, func() {
 			l.copied.Set("")
 			l.copiedNote.Set("")
 			l.cancelCopy = nil
@@ -425,7 +456,7 @@ func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash t
 		})
 		return
 	}
-	l.cancelCopy = ui.Current().After(copyFlash, func() {
+	l.cancelCopy = ctx.After(copyFlash, func() {
 		l.copied.Set("")
 		l.copiedNote.Set("")
 		l.cancelCopy = nil
@@ -436,7 +467,7 @@ func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash t
 // six raw digits (without spaces) for otp, the field's value otherwise.
 func fieldCopyText(f detailField) string {
 	if f.kind == fieldOTP {
-		return strings.ReplaceAll(crypto.TOTPCode(f.value, time.Now()), " ", "")
+		return crypto.TOTPRawCode(f.value, time.Now())
 	}
 	return f.copyValue()
 }
@@ -634,7 +665,7 @@ func (l *Launcher) detailFieldRow(c vault.Cipher, idx int, f detailField) ui.Ele
 	revealed := l.reveal(key)
 	var tick *ui.Signal[int]
 	if f.kind == fieldOTP {
-		tick = otpTicker()
+		tick = otpTicker(crypto.TOTPPeriod(f.value))
 	}
 	return ui.Row().Style(s.Dynamic(func() s.Attr {
 		if l.copied.Get() == key {
@@ -781,8 +812,8 @@ func (l *Launcher) detailFooter() {
 
 // otpTicker is the signal of seconds left in the current code's period:
 // the code row reads it, so its digits turn over each period.
-func otpTicker() *ui.Signal[int] {
-	tick := ui.NewSignal(secondsLeft())
+func otpTicker(period int) *ui.Signal[int] {
+	tick := ui.NewSignal(secondsLeft(period))
 	keep := ui.NewSignal(true)
 	ui.OnCleanup(func() { keep.Set(false) })
 	var step func()
@@ -790,7 +821,7 @@ func otpTicker() *ui.Signal[int] {
 		if !keep.Peek() {
 			return
 		}
-		if n := secondsLeft(); n != tick.Peek() {
+		if n := secondsLeft(period); n != tick.Peek() {
 			tick.Set(n)
 		}
 		ui.Current().After(time.Until(nextSecond()), step)
@@ -803,15 +834,9 @@ func nextSecond() time.Time {
 	return time.Now().Truncate(time.Second).Add(time.Second)
 }
 
-func secondsLeft() int {
-	left := otpPeriod - time.Now().Second()%otpPeriod
-	if left == 0 {
-		return otpPeriod
-	}
-	return left
+func secondsLeft(period int) int {
+	return crypto.TOTPSecondsLeft(period, time.Now())
 }
-
-const otpPeriod = 30
 
 // maskText is a secret as dots, one per rune.
 func maskText(s string) string { return strings.Repeat("•", utf8.RuneCountInString(s)) }

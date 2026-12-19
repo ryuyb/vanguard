@@ -95,15 +95,22 @@ func (l *Launcher) quickCopy(q quickKind) {
 	if !ok {
 		return
 	}
-	key := "quick:" + string(q)
-	if idx >= 0 {
-		key = detailKey(c.ID, idx)
-		l.fieldSel.Set(idx)
-		if idx < len(l.fieldEls) && l.fieldEls[idx].Valid() {
-			l.fieldEls[idx].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
+	doCopy := func() {
+		key := "quick:" + string(q)
+		if idx >= 0 {
+			key = detailKey(c.ID, idx)
+			l.fieldSel.Set(idx)
+			if idx < len(l.fieldEls) && l.fieldEls[idx].Valid() {
+				l.fieldEls[idx].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
+			}
 		}
+		l.copyToClipboard(fieldCopyText(f), key)
 	}
-	l.copyToClipboard(fieldCopyText(f), key)
+	if q == quickPassword || q == quickOTP {
+		l.requireReprompt(c, doCopy)
+		return
+	}
+	doCopy()
 }
 
 // listKey takes the copy shortcuts as the search field sees them, before

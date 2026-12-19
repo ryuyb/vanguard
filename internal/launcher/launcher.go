@@ -18,8 +18,9 @@ import (
 // The view is in view.go, the search in search.go, and the items used last
 // in store.go.
 type Launcher struct {
-	win   *mygo.Window
-	input *ui.TextInputElement
+	win     *mygo.Window
+	viewCtx *ui.Context
+	input   *ui.TextInputElement
 
 	vault   *ui.Signal[vault.Vault]
 	enabled func() bool
@@ -66,6 +67,17 @@ type Launcher struct {
 	// OnCopy runs after the panel copies a field to the clipboard, so the
 	// app can schedule automatic clipboard clearing.
 	OnCopy func(text string)
+
+	// VerifyPassword verifies the user's master password for Reprompt-protected
+	// items and calls done with the verification outcome.
+	VerifyPassword func(password string, done func(ok bool))
+
+	repromptItem       *ui.Signal[*vault.Cipher]
+	repromptAction     func()
+	repromptInput      *ui.Signal[string]
+	repromptErr        *ui.Signal[string]
+	repromptBusy       *ui.Signal[bool]
+	repromptUnlockedID string
 
 	registeredShortcut string
 	suspendedShortcut  string
@@ -117,14 +129,29 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 		pasteReady: ui.NewSignal(false),
 		revealed:   map[string]*ui.Signal[bool]{},
 		fieldSel: ui.NewSignal(-1),
-		recent:   ui.NewSignalFunc[[]string](nil, sameStrings),
+		recent:        ui.NewSignalFunc[[]string](nil, sameStrings),
+		repromptItem:  ui.NewSignal[*vault.Cipher](nil),
+		repromptInput: ui.NewSignal(""),
+		repromptErr:   ui.NewSignal(""),
+		repromptBusy:  ui.NewSignal(false),
 	}
 	l.detail = ui.NewMemoFunc(l.detailCipher, sameCipherValue)
 	l.hide = func() {
-		// Hiding masks any revealed secrets and cancels any pending copy
-		// flash, while preserving the active detail page, field selection,
-		// and search query so reopening Quick Access resumes there.
+		// Hiding masks any revealed secrets, forgets any temporary reprompt
+		// unlock, and cancels any pending copy flash, while preserving the
+		// active detail page for non-reprompt items.
 		l.resetReveal()
+		l.repromptUnlockedID = ""
+		l.repromptItem.Set(nil)
+		l.repromptAction = nil
+		l.repromptInput.Set("")
+		l.repromptErr.Set("")
+		l.repromptBusy.Set(false)
+		if id := l.detailID.Peek(); id != "" {
+			if c := l.detail.Peek(); c.Reprompt != 0 {
+				l.resetDetail()
+			}
+		}
 		l.copied.Set("")
 		l.copiedNote.Set("")
 		if l.cancelCopy != nil {
@@ -166,6 +193,10 @@ func HeightFor(rows, cols int) int {
 // where it is so that it grows and shrinks downwards, as Spotlight does.
 func (l *Launcher) Fit() {
 	if l.size == nil {
+		return
+	}
+	if l.repromptItem.Peek() != nil {
+		l.size.Want(repromptHeight)
 		return
 	}
 	if id := l.detailID.Peek(); id != "" {

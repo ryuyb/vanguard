@@ -5,6 +5,21 @@ import (
 	"strings"
 )
 
+// FolderNone is the sentinel folder filter value that matches only items with
+// no folder assigned (FolderID == ""). An empty Folder filter means "any folder".
+const FolderNone = "__none__"
+
+// SortBy controls how Vault.Matching orders ciphers.
+type SortBy string
+
+const (
+	SortDefault     SortBy = "default" // favorites first, then name A-Z
+	SortNameAsc     SortBy = "name_asc"
+	SortNameDesc    SortBy = "name_desc"
+	SortUpdatedDesc SortBy = "updated_desc"
+	SortCreatedDesc SortBy = "created_desc"
+)
+
 // Filter is what the window shows: a scope, a folder and a type, each
 // narrowing the others, and a query within all of them. Every part is
 // optional, and the parts are independent: Work's logins is a folder and a
@@ -14,12 +29,17 @@ type Filter struct {
 	Folder string
 	Type   CipherType // 0 for every type
 	Query  string
+	Sort   SortBy
 }
 
 // Keeps reports whether the filter shows c. folders is the filter's folder
-// and the folders under it (vault.folderSet): a folder's choice shows what
+// and the folders under it (vault.FolderSet): a folder's choice shows what
 // its subfolders hold too.
 func (f Filter) Keeps(c Cipher, folders map[string]bool) bool {
+	return f.keepsIn(c, folders, Vault{}, ParseQuery(f.Query))
+}
+
+func (f Filter) keepsIn(c Cipher, folders map[string]bool, v Vault, parsed SearchQuery) bool {
 	switch f.Scope {
 	case ScopeFavorites:
 		if !c.Favorite || c.DeletedAt != nil {
@@ -34,20 +54,28 @@ func (f Filter) Keeps(c Cipher, folders map[string]bool) bool {
 			return false
 		}
 	}
-	if f.Folder != "" && !folders[c.FolderID] {
-		return false
+	switch {
+	case f.Folder == FolderNone:
+		if c.FolderID != "" {
+			return false
+		}
+	case f.Folder != "":
+		if !folders[c.FolderID] {
+			return false
+		}
 	}
 	if f.Type != 0 && c.Type != f.Type {
 		return false
 	}
-	if q := strings.ToLower(strings.TrimSpace(f.Query)); q != "" && !c.Holds(q) {
+	if !parsed.Empty() && !parsed.Matches(c, v) {
 		return false
 	}
 	return true
 }
 
-// Holds reports whether the query appears in what the cipher says of itself:
-// its name, its notes, its username and its websites.
+// Holds reports whether the lowercased query term appears in what the cipher
+// says of itself (never searching secrets such as password, CVV, SSN, private
+// key, or hidden custom field values).
 func (c Cipher) Holds(q string) bool {
 	if strings.Contains(strings.ToLower(c.Name), q) {
 		return true
@@ -65,11 +93,43 @@ func (c Cipher) Holds(q string) bool {
 			}
 		}
 	}
+	if k := c.Card; k != nil {
+		if strings.Contains(strings.ToLower(k.CardholderName), q) {
+			return true
+		}
+		brand := k.Brand
+		if brand == "" {
+			brand = DetectCardBrand(k.Number)
+		}
+		if strings.Contains(strings.ToLower(brand), q) {
+			return true
+		}
+		if len(k.Number) >= 4 && strings.Contains(strings.ToLower(k.Number[len(k.Number)-4:]), q) {
+			return true
+		}
+	}
 	if i := c.Identity; i != nil {
-		for _, f := range []string{i.Email, i.Company, i.Username} {
+		for _, f := range []string{
+			i.FirstName, i.MiddleName, i.LastName,
+			i.Email, i.Company, i.Username, i.Phone,
+			i.Address1, i.Address2, i.Address3, i.City, i.State, i.PostalCode, i.Country,
+		} {
 			if strings.Contains(strings.ToLower(f), q) {
 				return true
 			}
+		}
+	}
+	if sk := c.SSHKey; sk != nil {
+		if strings.Contains(strings.ToLower(sk.KeyFingerprint), q) {
+			return true
+		}
+	}
+	for _, f := range c.Fields {
+		if strings.Contains(strings.ToLower(f.Name), q) {
+			return true
+		}
+		if f.Type != FieldHidden && f.Type != FieldLinked && strings.Contains(strings.ToLower(f.Value), q) {
+			return true
 		}
 	}
 	return false
@@ -97,8 +157,8 @@ type Vault struct {
 	Folders []Folder
 }
 
-// Matching returns the ciphers the filter shows, favorites first, then by
-// name.
+// Matching returns the ciphers the filter shows, ordered per f.Sort
+// (defaulting to favorites first, then name A-Z).
 func (v Vault) Matching(f Filter) []Cipher {
 	// Each name is lowered once, as it is taken: sorting on it would
 	// otherwise lower both sides of every comparison.
@@ -107,21 +167,45 @@ func (v Vault) Matching(f Filter) []Cipher {
 		name string
 	}
 	folders := v.FolderSet(f.Folder)
+	parsed := ParseQuery(f.Query)
 	var out []match
 	for _, c := range v.Ciphers {
-		if !f.Keeps(c, folders) {
+		if !f.keepsIn(c, folders, v, parsed) {
 			continue
 		}
 		out = append(out, match{c, strings.ToLower(c.Name)})
 	}
 	slices.SortStableFunc(out, func(a, b match) int {
-		if a.c.Favorite != b.c.Favorite {
-			if a.c.Favorite {
-				return -1
+		switch f.Sort {
+		case SortNameAsc:
+			return strings.Compare(a.name, b.name)
+		case SortNameDesc:
+			return strings.Compare(b.name, a.name)
+		case SortUpdatedDesc:
+			if !a.c.UpdatedAt.Equal(b.c.UpdatedAt) {
+				if a.c.UpdatedAt.After(b.c.UpdatedAt) {
+					return -1
+				}
+				return 1
 			}
-			return 1
+			return strings.Compare(a.name, b.name)
+		case SortCreatedDesc:
+			if !a.c.CreatedAt.Equal(b.c.CreatedAt) {
+				if a.c.CreatedAt.After(b.c.CreatedAt) {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a.name, b.name)
+		default:
+			if a.c.Favorite != b.c.Favorite {
+				if a.c.Favorite {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a.name, b.name)
 		}
-		return strings.Compare(a.name, b.name)
 	})
 	ciphers := make([]Cipher, len(out))
 	for i, m := range out {
@@ -138,7 +222,7 @@ func (v Vault) Count(f Filter) int {
 	folders := v.FolderSet(f.Folder)
 	n := 0
 	for _, c := range v.Ciphers {
-		if f.Keeps(c, folders) {
+		if f.keepsIn(c, folders, v, SearchQuery{}) {
 			n++
 		}
 	}
@@ -155,20 +239,26 @@ func (v Vault) ByID(id string) Cipher {
 	return Cipher{}
 }
 
-// SearchAll returns every cipher whose name, notes, username or websites
-// hold the query, whatever the window's filter is: the global search looks
-// through the whole vault.
+// SearchAll returns every cipher matching query across the whole vault.
+// Unless the query explicitly asks for is:trash, trashed items are excluded.
 func (v Vault) SearchAll(query string) []Cipher {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
+	parsed := ParseQuery(query)
+	if parsed.Empty() {
 		return nil
+	}
+	includeTrash := false
+	for _, tok := range parsed.Tokens {
+		if tok.Key == "is" && (tok.Value == "trash" || tok.Value == "deleted") && !tok.Negate {
+			includeTrash = true
+			break
+		}
 	}
 	var out []Cipher
 	for _, c := range v.Ciphers {
-		if c.Deleted() {
+		if c.Deleted() && !includeTrash {
 			continue
 		}
-		if c.Holds(q) {
+		if parsed.Matches(c, v) {
 			out = append(out, c)
 		}
 	}

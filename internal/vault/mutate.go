@@ -80,6 +80,80 @@ func (v Vault) SetFavorite(id string, on bool) Vault {
 	return Vault{Ciphers: ciphers, Folders: v.Folders}
 }
 
+// MoveCiphers assigns folderID (empty for no folder) to every cipher in ids.
+func (v Vault) MoveCiphers(ids []string, folderID string) Vault {
+	if len(ids) == 0 {
+		return v
+	}
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if set[ciphers[i].ID] {
+			ciphers[i].FolderID = folderID
+		}
+	}
+	return Vault{Ciphers: ciphers, Folders: v.Folders}
+}
+
+// TrashMany moves every cipher in ids to the trash (to == true) or restores it.
+func (v Vault) TrashMany(ids []string, to bool) Vault {
+	if len(ids) == 0 {
+		return v
+	}
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	now := time.Now()
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if !set[ciphers[i].ID] {
+			continue
+		}
+		if to {
+			t := now
+			ciphers[i].DeletedAt = &t
+		} else {
+			ciphers[i].DeletedAt = nil
+		}
+	}
+	return Vault{Ciphers: ciphers, Folders: v.Folders}
+}
+
+// RemoveMany permanently removes every cipher in ids from the vault.
+func (v Vault) RemoveMany(ids []string) Vault {
+	if len(ids) == 0 {
+		return v
+	}
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	ciphers := slices.DeleteFunc(slices.Clone(v.Ciphers), func(c Cipher) bool { return set[c.ID] })
+	return Vault{Ciphers: ciphers, Folders: v.Folders}
+}
+
+// SetFavoriteMany sets the favorite flag on every cipher in ids.
+func (v Vault) SetFavoriteMany(ids []string, on bool) Vault {
+	if len(ids) == 0 {
+		return v
+	}
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if set[ciphers[i].ID] {
+			ciphers[i].Favorite = on
+		}
+	}
+	return Vault{Ciphers: ciphers, Folders: v.Folders}
+}
+
 // Upsert stores a cipher the server answered with, replacing the one of the
 // same ID or adding it.
 func (v Vault) Upsert(c Cipher) Vault {

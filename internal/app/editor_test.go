@@ -468,10 +468,19 @@ func TestEditCustomFields(t *testing.T) {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 
-	// Edit it again: remove the field and turn the re-prompt off.
+	// Edit it again: since Reprompt is enabled, confirm the master password
+	// first, then remove the field and turn the re-prompt off.
 	a.selected.Set("5")
 	tt.Frame()
 	if err := tt.Click("Edit item"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Master password required") {
+		t.Fatalf("expected reprompt dialog before editing protected item: %q", tt.Texts())
+	}
+	tt.Type("master-password")
+	if err := tt.Click("Verify"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()

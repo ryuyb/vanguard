@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"vanguard/internal/launcher"
+	"vanguard/internal/vault"
 	"vanguard/locales"
 
 	"github.com/egoist/mygo"
@@ -29,6 +30,7 @@ type Preferences struct {
 	ClipboardClearSecs        int    `json:"clipboardClearSecs"`        // 0 = never
 	QuickAccessEnabled  bool   `json:"quickAccessEnabled"`  // register global shortcut
 	QuickAccessShortcut string `json:"quickAccessShortcut"` // MyGo accelerator string
+	SortBy              string `json:"sortBy,omitempty"`    // list sort order
 }
 
 func defaultPreferences() Preferences {
@@ -62,6 +64,11 @@ func normalizePreferences(p Preferences) Preferences {
 	}
 	if !p.PINUnlock {
 		p.PINRequireMasterOnRestart = true
+	}
+	switch vault.SortBy(p.SortBy) {
+	case vault.SortDefault, vault.SortNameAsc, vault.SortNameDesc, vault.SortUpdatedDesc, vault.SortCreatedDesc:
+	default:
+		p.SortBy = string(vault.SortDefault)
 	}
 	return p
 }
@@ -173,6 +180,20 @@ func (a *app) syncPrefsSignals() {
 	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)
 	a.prefQuickShortcut.Set(a.prefs.QuickAccessShortcut)
 	a.prefLocale.Set(shownChosenLocale())
+	if a.sortBy != nil && a.prefs.SortBy != "" {
+		a.sortBy.Set(vault.SortBy(a.prefs.SortBy))
+	}
+}
+
+func (a *app) setSortPreference(by vault.SortBy) {
+	switch by {
+	case vault.SortDefault, vault.SortNameAsc, vault.SortNameDesc, vault.SortUpdatedDesc, vault.SortCreatedDesc:
+	default:
+		by = vault.SortDefault
+	}
+	a.prefs.SortBy = string(by)
+	a.sortBy.Set(by)
+	a.savePreferences()
 }
 
 func (a *app) applyThemePreference() {

@@ -171,26 +171,109 @@ func (v Vault) HasFolderID(id string) bool {
 	return ok
 }
 
-// RenameFolder returns the vault with the folder of ID renamed to name:
-// the levels below it move with it, so renaming Work to Job renames
-// Work/Dev to Job/Dev. A folder with no name keeps its name.
-func (v Vault) RenameFolder(id, name string) Vault {
+// FolderRenameTarget is one folder whose path must change when a folder is
+// renamed: the folder itself and every descendant under it.
+type FolderRenameTarget struct {
+	ID      string
+	OldName string
+	NewName string
+}
+
+// FolderRenamePlan returns the ordered list of folders to update (parent first,
+// then descendants shallowest-to-deepest) when renaming folder id to name.
+// Returns ok == false when the folder does not exist, name is empty, or
+// renaming would move a folder inside itself or collide with an existing
+// unrelated folder.
+func (v Vault) FolderRenamePlan(id, name string) ([]FolderRenameTarget, bool) {
 	f, ok := v.FolderByID(id)
 	if !ok {
-		return v
+		return nil, false
 	}
 	path, ok := FolderPath(name)
 	if !ok {
-		return v
+		return nil, false
 	}
 	oldPath := f.Name
+	if path == oldPath {
+		return nil, true
+	}
+	// Cannot move a folder under one of its own descendants.
+	if strings.HasPrefix(path, oldPath+"/") {
+		return nil, false
+	}
+	affected := map[string]bool{id: true}
+	targets := []FolderRenameTarget{{ID: id, OldName: oldPath, NewName: path}}
+	for _, g := range v.Folders {
+		if g.ID == id {
+			continue
+		}
+		if strings.HasPrefix(g.Name, oldPath+"/") {
+			affected[g.ID] = true
+			targets = append(targets, FolderRenameTarget{
+				ID:      g.ID,
+				OldName: g.Name,
+				NewName: path + g.Name[len(oldPath):],
+			})
+		}
+	}
+	// Reject if any resulting path collides with an unrelated existing folder.
+	for _, t := range targets {
+		if existing, exists := v.FolderByPath(t.NewName); exists && !affected[existing.ID] {
+			return nil, false
+		}
+	}
+	slices.SortStableFunc(targets, func(a, b FolderRenameTarget) int {
+		da := strings.Count(a.OldName, "/")
+		db := strings.Count(b.OldName, "/")
+		if da != db {
+			return da - db
+		}
+		return strings.Compare(strings.ToLower(a.OldName), strings.ToLower(b.OldName))
+	})
+	return targets, true
+}
+
+// FolderDeletePlan returns all folders that will be deleted when removing
+// folder id (descendants deepest-first, followed by the folder itself).
+func (v Vault) FolderDeletePlan(id string) []Folder {
+	f, ok := v.FolderByID(id)
+	if !ok {
+		return nil
+	}
+	var out []Folder
+	for _, g := range v.Folders {
+		if g.ID == id || strings.HasPrefix(g.Name, f.Name+"/") {
+			out = append(out, g)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Folder) int {
+		da := strings.Count(a.Name, "/")
+		db := strings.Count(b.Name, "/")
+		if da != db {
+			return db - da // deepest first
+		}
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return out
+}
+
+// RenameFolder returns the vault with the folder of ID renamed to name:
+// the levels below it move with it, so renaming Work to Job renames
+// Work/Dev to Job/Dev. A folder with no name or an invalid target keeps its
+// name.
+func (v Vault) RenameFolder(id, name string) Vault {
+	targets, ok := v.FolderRenamePlan(id, name)
+	if !ok || len(targets) == 0 {
+		return v
+	}
+	byID := make(map[string]string, len(targets))
+	for _, t := range targets {
+		byID[t.ID] = t.NewName
+	}
 	folders := slices.Clone(v.Folders)
 	for i := range folders {
-		switch {
-		case folders[i].ID == id:
-			folders[i].Name = path
-		case strings.HasPrefix(folders[i].Name, oldPath+"/"):
-			folders[i].Name = path + folders[i].Name[len(oldPath):]
+		if next, changed := byID[folders[i].ID]; changed {
+			folders[i].Name = next
 		}
 	}
 	return Vault{Ciphers: v.Ciphers, Folders: folders}

@@ -20,14 +20,23 @@ import (
 // one. The cipher changes under the pane as the choice moves, so ui.For
 // makes its fields anew for each, keyed by ID.
 func (a *app) detailPane() {
+	multiSelected := func() bool {
+		return a.selectedMany != nil && a.selectedMany.Len() > 1
+	}
 	chosen := func() []vault.Cipher {
+		if multiSelected() {
+			return nil
+		}
 		if c := a.chosenCipher.Get(); c.ID != "" {
 			return []vault.Cipher{c}
 		}
 		return nil
 	}
 	ui.Box().Style(detail).Children(func() {
-		ui.Show(func() bool { return a.chosenCipher.Get().ID == "" }, func() {
+		ui.Show(multiSelected, func() {
+			a.bulkDetailView()
+		})
+		ui.Show(func() bool { return !multiSelected() && a.chosenCipher.Get().ID == "" }, func() {
 			isVaultEmpty := func() bool {
 				return a.vault.Get().Count(vault.Filter{Scope: vault.ScopeAll}) == 0
 			}
@@ -159,6 +168,8 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 		return
 	}
 	m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
+	m.Item(locales.DetailCloneItem()).OnClick(func() { a.cloneCipher(c) })
+	a.moveFolderSubmenu(m, []string{c.ID}, c.FolderID, true)
 	m.Item(locales.DetailAddAttachment()).OnClick(func() { a.attachFileToCipher(c) })
 	m.Separator()
 	m.Item(locales.DetailMoveToTrash()).Danger().OnClick(func() { a.TrashCipher(c, true) })
@@ -334,6 +345,20 @@ func (a *app) meta(c vault.Cipher) {
 		}).Style(metaText)
 		if c.Login != nil && !c.Login.PasswordRevisionDate.IsZero() {
 			ui.Text(locales.DetailPasswordChanged(stamp(c.Login.PasswordRevisionDate))).Style(metaText)
+		}
+		if len(c.PasswordHistory) > 0 {
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+				s.Padding(2, 7), s.Radius(6),
+				s.TextColor(cAccent), s.Background(cAccentSoft),
+				s.Hover(s.Background(cAccent.Alpha(0.18))),
+				s.Cursor(s.CursorPointer), s.NoShrink(true),
+			).Role(ui.RoleButton).Label(locales.DetailPasswordHistory(len(c.PasswordHistory))).Focusable().
+				OnClick(func() { a.openPasswordHistory(c) }).
+				Children(func() {
+					ui.Icon(historySVG).Style(s.Width(11), s.Height(11))
+					ui.Text(locales.DetailPasswordHistory(len(c.PasswordHistory))).Style(s.FontSize(11), s.FontWeight(s.Medium))
+				})
 		}
 	})
 }

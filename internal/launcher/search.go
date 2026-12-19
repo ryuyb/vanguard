@@ -73,15 +73,17 @@ func recentCiphers(v vault.Vault, recent []string) []vault.Cipher {
 	return out
 }
 
-// filterCiphers ranks the vault's items that match the query: names
-// starting with it first, then names with a word starting with it, names
-// containing it, names with its letters in order, and finally items whose
-// username, websites, notes or identity details hold it.
+// filterCiphers ranks the vault's items that match the query: supports
+// advanced search operators (folder:, type:, is:, has:, etc.) and fuzzy name
+// ranking for plain queries.
 func filterCiphers(v vault.Vault, query string) []vault.Cipher {
-	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
+	parsed := vault.ParseQuery(query)
+	if parsed.Empty() {
 		return nil
 	}
+	q := strings.ToLower(strings.TrimSpace(query))
+	plain := parsed.PlainTerms()
+	hasOps := parsed.HasOperators()
 	type ranked struct {
 		c    vault.Cipher
 		rank int
@@ -93,9 +95,24 @@ func filterCiphers(v vault.Vault, query string) []vault.Cipher {
 			continue
 		}
 		name := strings.ToLower(c.Name)
+		if hasOps {
+			if !parsed.Matches(c, v) {
+				continue
+			}
+			r := 0
+			if plain != "" {
+				if nr := rank(name, plain); nr >= 0 {
+					r = nr
+				} else {
+					r = 4
+				}
+			}
+			found = append(found, ranked{c, r, name})
+			continue
+		}
 		r := rank(name, q)
 		if r < 0 {
-			if !c.Holds(q) {
+			if !parsed.Matches(c, v) {
 				continue
 			}
 			r = 4

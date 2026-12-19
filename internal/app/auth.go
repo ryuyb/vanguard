@@ -88,13 +88,19 @@ func (a *app) resetVaultView() {
 	a.query.Set("")
 	a.listSearchOpen.Set(false)
 	a.categoryMenuOpen.Set(false)
+	a.sortMenuOpen.Set(false)
 	a.selected.Set("")
+	a.clearMultiSelection()
+	a.dragOverTarget.Set("")
 	a.globalQuery.Set("")
 	a.globalOpen.Set(false)
 	a.userMenuOpen.Set(false)
 	a.newOpen.Set(false)
+	a.newSeed = nil
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
+	a.repromptReq.Set(nil)
+	a.historyCipher.Set(nil)
 	a.confirmOpen.Set(false)
 	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
@@ -111,12 +117,18 @@ func (a *app) lock() {
 	a.stopPush()
 	a.listSearchOpen.Set(false)
 	a.categoryMenuOpen.Set(false)
+	a.sortMenuOpen.Set(false)
 	a.globalOpen.Set(false)
 	a.userMenuOpen.Set(false)
 	a.newOpen.Set(false)
+	a.newSeed = nil
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
+	a.repromptReq.Set(nil)
+	a.historyCipher.Set(nil)
 	a.confirmOpen.Set(false)
+	a.clearMultiSelection()
+	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	if a.session != nil {

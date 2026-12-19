@@ -126,7 +126,7 @@ func TestGlobalSearch(t *testing.T) {
 
 	// Recovery codes is a note in Personal: the scoped search does not
 	// find it from Work.
-	a.query.Set("recovery")
+	a.query.Set("recovery codes")
 	tt.Frame()
 	if len(a.shown.Peek()) != 0 {
 		t.Fatalf("the scoped search found %+v in work", a.shown.Peek())
@@ -134,7 +134,7 @@ func TestGlobalSearch(t *testing.T) {
 
 	// The global search does, without the filter changing.
 	a.query.Set("")
-	a.globalQuery.Set("recovery")
+	a.globalQuery.Set("recovery codes")
 	tt.Frame()
 	shown := a.shown.Peek()
 	if len(shown) != 1 || shown[0].Name != "Recovery codes" {

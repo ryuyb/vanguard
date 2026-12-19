@@ -79,9 +79,15 @@ type WireSSHKey struct {
 }
 
 type WireField struct {
-	Name  string  `json:"name"`
-	Value *string `json:"value"`
-	Type  int     `json:"type"`
+	Name     string  `json:"name"`
+	Value    *string `json:"value"`
+	Type     int     `json:"type"`
+	LinkedID *int    `json:"linkedId,omitempty"`
+}
+
+type WirePasswordHistory struct {
+	Password     string `json:"password"`
+	LastUsedDate string `json:"lastUsedDate"`
 }
 
 // FlexSize unmarshals Bitwarden's attachment size field, which servers emit
@@ -145,7 +151,7 @@ type WireCipher struct {
 	CreationDate    string          `json:"creationDate"`
 	RevisionDate    string          `json:"revisionDate"`
 	DeletedDate     *string         `json:"deletedDate"`
-	PasswordHistory json.RawMessage `json:"passwordHistory"`
+	PasswordHistory []WirePasswordHistory `json:"passwordHistory"`
 }
 
 // parseWireTime reads a server timestamp; a timestamp that is not one
@@ -265,8 +271,18 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		t := parseWireTime(*w.DeletedDate)
 		c.DeletedAt = &t
 	}
-	if len(w.PasswordHistory) > 0 && string(w.PasswordHistory) != "null" {
-		c.PasswordHistory = append(json.RawMessage(nil), w.PasswordHistory...)
+	if len(w.PasswordHistory) > 0 {
+		c.PasswordHistory = make([]vault.PasswordHistoryEntry, 0, len(w.PasswordHistory))
+		for _, ph := range w.PasswordHistory {
+			pw, err := s.Dec(ph.Password)
+			if err != nil {
+				return vault.Cipher{}, err
+			}
+			c.PasswordHistory = append(c.PasswordHistory, vault.PasswordHistoryEntry{
+				Password:     pw,
+				LastUsedDate: parseWireTime(ph.LastUsedDate),
+			})
+		}
 	}
 	if len(w.Fields) > 0 {
 		c.Fields = make([]vault.Field, 0, len(w.Fields))
@@ -280,13 +296,20 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 				return vault.Cipher{}, err
 			}
 			ft := vault.FieldText
+			var linkedID *int
 			switch f.Type {
 			case 1:
 				ft = vault.FieldHidden
 			case 2:
 				ft = vault.FieldBoolean
+			case 3:
+				ft = vault.FieldLinked
+				if f.LinkedID != nil {
+					v := *f.LinkedID
+					linkedID = &v
+				}
 			}
-			c.Fields = append(c.Fields, vault.Field{Name: fn, Value: fv, Type: ft})
+			c.Fields = append(c.Fields, vault.Field{Name: fn, Value: fv, Type: ft, LinkedID: linkedID})
 		}
 	}
 	if len(w.Attachments) > 0 {
@@ -461,6 +484,14 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			if err != nil {
 				return nil, err
 			}
+			if f.Type == vault.FieldLinked {
+				entry := map[string]any{"name": fn, "value": nil, "type": 3, "linkedId": nil}
+				if f.LinkedID != nil {
+					entry["linkedId"] = *f.LinkedID
+				}
+				fields = append(fields, entry)
+				continue
+			}
 			fv, err := s.encPtr(f.Value, true)
 			if err != nil {
 				return nil, err
@@ -477,7 +508,22 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 		body["fields"] = fields
 	}
 	if len(c.PasswordHistory) > 0 {
-		body["passwordHistory"] = json.RawMessage(c.PasswordHistory)
+		hist := make([]map[string]any, 0, len(c.PasswordHistory))
+		for _, ph := range c.PasswordHistory {
+			enc, err := s.Enc(ph.Password)
+			if err != nil {
+				return nil, err
+			}
+			ts := ph.LastUsedDate
+			if ts.IsZero() {
+				ts = time.Now().UTC()
+			}
+			hist = append(hist, map[string]any{
+				"password":     enc,
+				"lastUsedDate": FormatWireTime(ts),
+			})
+		}
+		body["passwordHistory"] = hist
 	}
 	switch c.Type {
 	case vault.TypeLogin:

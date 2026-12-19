@@ -71,6 +71,7 @@ var (
 // view makes the panel's interface, once at creation.
 func (l *Launcher) view() {
 	c := ui.Current()
+	l.viewCtx = c
 	l.results = ui.NewMemoFunc(func() []vault.Cipher { return l.find() }, sameCiphers)
 	// The sizer steps the height as the rows change. Its frame loop belongs
 	// to this view, so it is made here, and closes with the window.
@@ -89,12 +90,21 @@ func (l *Launcher) view() {
 		return s.Background(theme.DetailBg)
 	}))
 
-	// The panel has two pages: the list, and the detail page of the item →
-	// opened. The page is remade as detailID changes, so each page's keys
-	// and elements belong to it alone.
+	// The panel has three states: the list, the detail page of the item →
+	// opened, or the inline master password prompt for a Reprompt item.
+	pageKey := func() string {
+		if rp := l.repromptItem.Get(); rp != nil {
+			return "reprompt:" + rp.ID
+		}
+		return l.detailID.Get()
+	}
 	ui.Column().Style(panelPage).Children(func() {
-		ui.DynamicOn(l.detailID.Get, func(id string) {
-			if id == "" {
+		ui.DynamicOn(pageKey, func(key string) {
+			if rp := l.repromptItem.Peek(); rp != nil {
+				l.repromptPage(*rp)
+				return
+			}
+			if key == "" {
 				l.listPage()
 				return
 			}
@@ -152,7 +162,7 @@ func (l *Launcher) watchResults() {
 func (l *Launcher) bindKeys() {
 	onList := func(fn func()) func() {
 		return func() {
-			if l.detailID.Peek() == "" {
+			if l.detailID.Peek() == "" && l.repromptItem.Peek() == nil {
 				fn()
 			}
 		}
@@ -173,7 +183,12 @@ func (l *Launcher) bindKeys() {
 	// field takes Cmd+C first, in listKey, when it has the focus.
 	for _, q := range quickKeys {
 		q := q
-		ui.Shortcut(q.mods, q.key, func() { l.quickCopy(q.kind) })
+		ui.Shortcut(q.mods, q.key, func() {
+			if l.repromptItem.Peek() != nil {
+				return
+			}
+			l.quickCopy(q.kind)
+		})
 	}
 	ui.Shortcut(ui.Cmd, ui.KeyQ, mygo.App.Quit)
 }

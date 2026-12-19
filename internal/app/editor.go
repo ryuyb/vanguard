@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"strings"
+	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -180,6 +181,8 @@ func (a *app) dialogs() {
 	)
 	a.exportDialog()
 	a.importDialog()
+	a.repromptDialog()
+	a.passwordHistoryDialog()
 }
 
 // commit saves a cipher: an existing one is replaced, a new one is added
@@ -231,33 +234,46 @@ func (a *app) remoteCommit(c vault.Cipher, existing bool) {
 }
 
 // commitFolder saves the folder dialog: adding a folder of name (under the
-// parent the dialog asked for), or renaming the one asked about. The
-// folder levels made on the way, as the parent of a new subfolder, open in
-// the rail after the save.
-func (a *app) commitFolder(req *folderRequest, name string) {
+// parent the dialog asked for), or renaming the one asked about. Returns false
+// when a rename target is invalid or conflicts with an existing folder.
+func (a *app) commitFolder(req *folderRequest, name string) bool {
+	if req.ID != "" {
+		targets, ok := a.vault.Peek().FolderRenamePlan(req.ID, name)
+		if !ok {
+			return false
+		}
+		if len(targets) == 0 {
+			a.folderDialog.Set(nil)
+			return true
+		}
+		if a.session != nil {
+			a.remoteRenameFolder(targets)
+			return true
+		}
+		a.vault.Update(func(v vault.Vault) vault.Vault {
+			return v.RenameFolder(req.ID, name)
+		})
+		a.folderDialog.Set(nil)
+		return true
+	}
+
 	// The path being added: under the parent, as "Work/Dev", or the name
 	// itself for a top-level folder.
-	path := ""
-	if req.ID == "" {
-		p, ok := vault.FolderPath(name)
-		if !ok {
-			return
-		}
-		path = p
-		if parent := req.Parent; parent != "" {
-			if f, ok := a.vault.Peek().FolderByID(parent); ok {
-				path = f.Name + "/" + p
-			}
+	p, ok := vault.FolderPath(name)
+	if !ok {
+		return false
+	}
+	path := p
+	if parent := req.Parent; parent != "" {
+		if f, ok := a.vault.Peek().FolderByID(parent); ok {
+			path = f.Name + "/" + p
 		}
 	}
 	if a.session != nil {
-		a.remoteCommitFolder(req, path, name)
-		return
+		a.remoteCreateFolder(path)
+		return true
 	}
 	a.vault.Update(func(v vault.Vault) vault.Vault {
-		if req.ID != "" {
-			return v.RenameFolder(req.ID, name)
-		}
 		return v.AddFolder(path)
 	})
 	if path != "" {
@@ -271,25 +287,58 @@ func (a *app) commitFolder(req *folderRequest, name string) {
 		}
 	}
 	a.folderDialog.Set(nil)
+	return true
 }
 
-// remoteCommitFolder creates or renames a folder on the server. Vaultwarden
-// keeps a folder's whole path in its name ("Work/Dev"), so the path is
-// what is sent, and what comes back replaces the folder in the vault.
-func (a *app) remoteCommitFolder(req *folderRequest, path, name string) {
+// remoteRenameFolder updates a folder and all of its nested descendant folders
+// on the server so sub-folder paths stay in sync after a parent rename.
+func (a *app) remoteRenameFolder(targets []vault.FolderRenameTarget) {
 	if !a.ensureSessionReady() {
 		return
 	}
 	sess := a.session
 	a.folderDialog.Set(nil)
-	if req.ID != "" {
-		runRemote(a, func(ctx context.Context) (vault.Folder, error) {
-			return sess.UpdateFolder(ctx, req.ID, name)
-		}, func(f vault.Folder) {
-			a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertFolder(f) })
+	go func() {
+		ctx := context.Background()
+		if err := sess.EnsureToken(ctx); err != nil {
+			a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
+			return
+		}
+		var updated []vault.Folder
+		var failErr error
+		for _, t := range targets {
+			f, err := sess.UpdateFolder(ctx, t.ID, t.NewName)
+			if err != nil {
+				failErr = err
+				break
+			}
+			updated = append(updated, f)
+		}
+		a.post(func() {
+			if len(updated) > 0 {
+				a.vault.Update(func(v vault.Vault) vault.Vault {
+					for _, f := range updated {
+						v = v.UpsertFolder(f)
+					}
+					return v
+				})
+			}
+			if failErr != nil {
+				a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(failErr), "error")
+				a.beginSyncQuiet()
+			}
 		})
+	}()
+}
+
+// remoteCreateFolder creates any missing ancestor levels and the new folder
+// on the server, expanding ancestors in the rail.
+func (a *app) remoteCreateFolder(path string) {
+	if !a.ensureSessionReady() {
 		return
 	}
+	sess := a.session
+	a.folderDialog.Set(nil)
 	if path == "" {
 		return
 	}
@@ -357,28 +406,62 @@ func (a *app) deleteForever(c vault.Cipher) {
 }
 
 // removeFolder asks to remove a folder; its items stay, without a folder.
-// Deleting a folder deletes the folders under it too, so a choice inside
-// one of them is cleared as well.
+// Deleting a folder deletes the folders under it too (children before parent
+// on the server), so a choice inside one of them is cleared as well.
 func (a *app) removeFolder(f vault.Folder) {
-	a.ask(locales.EditorDeleteFolderTitle(f.Name), locales.EditorDeleteFolderMessage(), func() {
-		drop := a.vault.Peek().FolderSet(f.ID)
+	plan := a.vault.Peek().FolderDeletePlan(f.ID)
+	msg := locales.EditorDeleteFolderMessage()
+	if len(plan) > 1 {
+		msg = locales.EditorDeleteFolderCascadeMessage(f.Name, len(plan)-1)
+	}
+	a.ask(locales.EditorDeleteFolderTitle(f.Name), msg, func() {
+		curPlan := a.vault.Peek().FolderDeletePlan(f.ID)
+		if len(curPlan) == 0 {
+			return
+		}
+		drop := make(map[string]bool, len(curPlan))
+		for _, g := range curPlan {
+			drop[g.ID] = true
+		}
+		applyLocal := func() {
+			a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveFolder(f.ID) })
+			if cur := a.folder.Peek(); cur != "" && drop[cur] {
+				a.folder.Set("")
+			}
+			for id := range drop {
+				a.expanded.Delete(id)
+			}
+		}
 		if a.session != nil {
 			if !a.ensureSessionReady() {
 				return
 			}
 			sess := a.session
-			id := f.ID
-			runRemoteVoid(a, func(ctx context.Context) error {
-				return sess.DeleteFolder(ctx, id)
-			})
+			go func() {
+				ctx := context.Background()
+				if err := sess.EnsureToken(ctx); err != nil {
+					a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
+					return
+				}
+				var failErr error
+				for _, g := range curPlan {
+					if err := sess.DeleteFolder(ctx, g.ID); err != nil {
+						failErr = err
+						break
+					}
+				}
+				a.post(func() {
+					if failErr != nil {
+						a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(failErr), "error")
+						a.beginSyncQuiet()
+						return
+					}
+					applyLocal()
+				})
+			}()
+			return
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveFolder(f.ID) })
-		if cur := a.folder.Peek(); cur != "" && drop[cur] {
-			a.folder.Set("")
-		}
-		for id := range drop {
-			a.expanded.Delete(id)
-		}
+		applyLocal()
 	})
 }
 
@@ -425,18 +508,24 @@ func (a *app) toggleFavorite(c vault.Cipher) {
 }
 
 // newItem opens the new-item dialog.
-func (a *app) newItem() { a.newOpen.Set(true) }
+func (a *app) newItem() {
+	a.newSeed = nil
+	a.newOpen.Set(true)
+}
 
-// edit opens the edit dialog for the chosen cipher.
+// edit opens the edit dialog for the chosen cipher (checking Reprompt if set).
 func (a *app) edit() {
 	if c := a.chosenCipher.Peek(); c.ID != "" {
-		a.editing.Set(&c)
+		a.editCipher(c)
 	}
 }
 
-// editCipher opens the edit dialog for c, from the list's menu.
+// editCipher opens the edit dialog for c, checking Reprompt if set.
 func (a *app) editCipher(c vault.Cipher) {
-	a.editing.Set(&c)
+	a.withReprompt(c, func() {
+		cp := c
+		a.editing.Set(&cp)
+	})
 }
 
 // showNew clears the filter that would hide a just-made item: the trash,
@@ -448,8 +537,14 @@ func (a *app) showNew(c vault.Cipher) {
 	if k := a.kind.Peek(); k != 0 && k != c.Type {
 		a.kind.Set(0)
 	}
-	if f := a.folder.Peek(); f != "" && !a.vault.Peek().FolderSet(f)[c.FolderID] {
-		a.folder.Set("")
+	if f := a.folder.Peek(); f != "" {
+		if f == vault.FolderNone {
+			if c.FolderID != "" {
+				a.folder.Set("")
+			}
+		} else if !a.vault.Peek().FolderSet(f)[c.FolderID] {
+			a.folder.Set("")
+		}
 	}
 	if a.query.Peek() != "" {
 		a.query.Set("")
@@ -460,9 +555,18 @@ func (a *app) showNew(c vault.Cipher) {
 }
 
 // newItemEditor is the new-item form: a type picker, a name field, the
-// folder, and the fields of the chosen type.
+// folder, and the fields of the chosen type. When cloning, it starts pre-filled
+// from a.newSeed.
 func (a *app) newItemEditor(panel ui.Element) {
-	d := newDraft(vault.Cipher{Type: vault.TypeLogin, FolderID: a.folder.Peek()})
+	seed := vault.Cipher{Type: vault.TypeLogin}
+	if curFolder := a.folder.Peek(); curFolder != "" && curFolder != vault.FolderNone {
+		seed.FolderID = curFolder
+	}
+	if a.newSeed != nil {
+		seed = *a.newSeed
+		a.newSeed = nil
+	}
+	d := newDraft(seed)
 	a.editorForm(panel, locales.EditorNewItem(), d, true, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = ""
@@ -523,7 +627,10 @@ func (a *app) folderEditor(panel ui.Element, req *folderRequest) {
 			err.Set(locales.EditorFolderErrName())
 			return
 		}
-		a.commitFolder(req, n)
+		if !a.commitFolder(req, n) {
+			err.Set(locales.EditorFolderErrConflict())
+			return
+		}
 	}
 	panel.Style(dlgBody, s.Width(420))
 	ui.Row().Style(dlgHead).Children(func() {

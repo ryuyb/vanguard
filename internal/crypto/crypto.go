@@ -6,20 +6,16 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/rsa"
-	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/x509"
-	"encoding/base32"
 	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"hash"
 	"io"
 	"strings"
-	"time"
 
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/hkdf"
@@ -341,56 +337,6 @@ func RandomID() string {
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
-}
-
-// TOTPCode computes the current six-digit code from a TOTP secret as the
-// detail pane shows it: RFC 6238 with HMAC-SHA1, a 30-second period and
-// six digits, which is what Bitwarden's authenticator codes use. A secret
-// that is not base32 falls back to the placeholder the mock vault uses.
-func TOTPCode(secret string, now time.Time) string {
-	code, ok := TOTPAt(secret, now)
-	if !ok {
-		return placeholderCode(secret)
-	}
-	return code
-}
-
-// placeholderCode is the stable code of the same shape a secret that is not
-// base32 gets, as the seeded vault's placeholder uses.
-func placeholderCode(secret string) string {
-	sum := 0
-	for _, r := range secret {
-		sum += int(r)
-	}
-	code := fmt.Sprintf("%06d", sum*7919%1000000)
-	return code[:3] + " " + code[3:]
-}
-
-// otpPeriod is how long a one-time code stands, in seconds, before the next
-// one replaces it: the period every TOTP secret uses unless it says another.
-const otpPeriod = 30
-
-// TOTPAt computes the code for the period containing t.
-func TOTPAt(secret string, t time.Time) (string, bool) {
-	secret = strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(secret), " ", ""))
-	secret = strings.TrimRight(secret, "=")
-	if secret == "" {
-		return "", false
-	}
-	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
-	if err != nil || len(key) == 0 {
-		return "", false
-	}
-	var counter [8]byte
-	binary.BigEndian.PutUint64(counter[:], uint64(t.Unix()/otpPeriod))
-	mac := hmac.New(sha1.New, key)
-	mac.Write(counter[:])
-	sum := mac.Sum(nil)
-	offset := sum[len(sum)-1] & 0x0f
-	value := binary.BigEndian.Uint32(sum[offset:offset+4]) & 0x7fffffff
-	digits := value % 1000000
-	code := fmt.Sprintf("%06d", digits)
-	return code[:3] + " " + code[3:], true
 }
 
 // ConstTimeEqual compares two byte strings in constant time.

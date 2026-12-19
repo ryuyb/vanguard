@@ -34,6 +34,7 @@ func (a *app) rail() {
 			}, func(n vault.FolderNode) {
 				a.folderBranch(n)
 			})
+			a.noFolderEntry()
 		})
 		ui.Box().Style(s.Grow(1), s.Basis(0))
 		ui.Box().Style(s.Height(1), s.Margin(8, 12, 6, 12), s.Background(cDivider))
@@ -56,7 +57,11 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	chosen := func() bool {
 		return a.scope.Get() == sc && a.folder.Get() == ""
 	}
-	ui.Row().Style(s.Dynamic(func() s.Attr {
+	dropKey := "scope:" + string(sc)
+	row := ui.Row().Style(s.Dynamic(func() s.Attr {
+		if sc == vault.ScopeTrash && a.dragOverTarget.Get() == dropKey {
+			return s.Of(railItem, s.Background(cDanger.Alpha(0.14)), s.BorderWidth(1), s.BorderColor(cDanger.Alpha(0.45)))
+		}
 		if chosen() {
 			return railItemOn
 		}
@@ -64,8 +69,27 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	})).OnClick(func() {
 		a.scope.Set(sc)
 		a.folder.Set("")
+		a.clearMultiSelection()
 		a.selected.Set("")
-	}).Children(func() {
+	})
+	if sc == vault.ScopeTrash {
+		row.ContextMenu(func(m *ui.Menu) {
+			hasTrash := a.vault.Peek().Count(vault.Filter{Scope: vault.ScopeTrash}) > 0
+			m.Item(locales.TrashEmptyButton()).Danger().Disabled(!hasTrash).OnClick(a.emptyTrash)
+		}).OnDragOver(func(p cipherDragPayload, over bool) {
+			if over && len(p.IDs) > 0 {
+				a.dragOverTarget.Set(dropKey)
+			} else if a.dragOverTarget.Peek() == dropKey {
+				a.dragOverTarget.Set("")
+			}
+		}).OnDrop(func(p cipherDragPayload, _ ui.Point) {
+			a.dragOverTarget.Set("")
+			if len(p.IDs) > 0 {
+				a.trashMany(p.IDs, true)
+			}
+		})
+	}
+	row.Children(func() {
 		ui.Icon(scopeIcon(sc)).Style(s.Dynamic(func() s.Attr {
 			if chosen() {
 				return s.Of(s.Width(15), s.Height(15), s.TextColor(cAccent))
@@ -93,6 +117,73 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	})
 }
 
+// noFolderEntry shows items that have no folder assigned, and accepts drops to
+// unassign dragged items from their current folder.
+func (a *app) noFolderEntry() {
+	chosen := func() bool {
+		return a.folder.Get() == vault.FolderNone
+	}
+	count := func() int {
+		sc := a.scope.Get()
+		if sc == vault.ScopeTrash {
+			sc = vault.ScopeAll
+		}
+		return a.vault.Get().Count(vault.Filter{
+			Scope: sc, Folder: vault.FolderNone, Type: a.kind.Get(),
+		})
+	}
+	dropKey := "folder:" + vault.FolderNone
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if a.dragOverTarget.Get() == dropKey {
+			return s.Of(railItem, s.Background(cAccentSoft), s.BorderWidth(1), s.BorderColor(cAccent.Alpha(0.5)))
+		}
+		if chosen() {
+			return railItemOn
+		}
+		return railItem
+	}), s.PaddingLeft(10)).OnClick(func() {
+		if a.scope.Peek() == vault.ScopeTrash {
+			a.scope.Set(vault.ScopeAll)
+		}
+		a.folder.Set(vault.FolderNone)
+		a.clearMultiSelection()
+		a.selected.Set("")
+	}).OnDragOver(func(p cipherDragPayload, over bool) {
+		if over && len(p.IDs) > 0 {
+			a.dragOverTarget.Set(dropKey)
+		} else if a.dragOverTarget.Peek() == dropKey {
+			a.dragOverTarget.Set("")
+		}
+	}).OnDrop(func(p cipherDragPayload, _ ui.Point) {
+		a.dragOverTarget.Set("")
+		if len(p.IDs) > 0 {
+			a.moveCiphersToFolder(p.IDs, "")
+		}
+	}).Children(func() {
+		ui.Box().Style(chevronSpacer)
+		ui.Icon(folderOffSVG).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return s.Of(s.Width(15), s.Height(15), s.TextColor(cAccent))
+			}
+			return s.Of(s.Width(15), s.Height(15), s.TextColor(cTextMuted))
+		}), s.NoShrink(true))
+		ui.Text(locales.RailNoFolder()).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return railLabelOn
+			}
+			return railLabel
+		}), s.Grow(1), s.SingleLine(true))
+		ui.Show(func() bool { return count() > 0 }, func() {
+			ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
+				if chosen() {
+					return railCountOn
+				}
+				return railCount
+			}))
+		})
+	})
+}
+
 // folderBranch is one node of the rail's folder tree: the folder's row,
 // then its subfolders when it is open. A leaf has no chevron; a folder
 // with subfolders can be closed and opened without choosing it.
@@ -103,7 +194,11 @@ func (a *app) folderBranch(n vault.FolderNode) {
 	}
 	hasChildren := len(n.Children) > 0
 
+	dropKey := "folder:" + n.Folder.ID
 	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if a.dragOverTarget.Get() == dropKey {
+			return s.Of(railItem, s.Background(cAccentSoft), s.BorderWidth(1), s.BorderColor(cAccent.Alpha(0.5)))
+		}
 		if chosen() {
 			return railItemOn
 		}
@@ -113,7 +208,19 @@ func (a *app) folderBranch(n vault.FolderNode) {
 			a.scope.Set(vault.ScopeAll)
 		}
 		a.folder.Set(n.Folder.ID)
+		a.clearMultiSelection()
 		a.selected.Set("")
+	}).OnDragOver(func(p cipherDragPayload, over bool) {
+		if over && len(p.IDs) > 0 {
+			a.dragOverTarget.Set(dropKey)
+		} else if a.dragOverTarget.Peek() == dropKey {
+			a.dragOverTarget.Set("")
+		}
+	}).OnDrop(func(p cipherDragPayload, _ ui.Point) {
+		a.dragOverTarget.Set("")
+		if len(p.IDs) > 0 {
+			a.moveCiphersToFolder(p.IDs, n.Folder.ID)
+		}
 	}).ContextMenu(func(m *ui.Menu) {
 		f := n.Folder
 		m.Item(locales.FolderNewSubfolder()).OnClick(func() {

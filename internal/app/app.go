@@ -61,6 +61,8 @@ type app struct {
 	query            *ui.Signal[string]
 	listSearchOpen   *ui.Signal[bool]
 	categoryMenuOpen *ui.Signal[bool]
+	sortBy           *ui.Signal[vault.SortBy]
+	sortMenuOpen     *ui.Signal[bool]
 	globalQuery      *ui.Signal[string]
 	// globalOpen shows the global search as the field in place of the
 	// button that opens it; globalResults are the ciphers it found, shown
@@ -71,10 +73,12 @@ type app struct {
 	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
-	// selected is the chosen cipher's ID.
-	selected     *ui.Signal[string]
-	shown        *ui.Memo[[]vault.Cipher]
-	chosenCipher *ui.Memo[vault.Cipher]
+	// selected is the chosen cipher's ID; selectedMany holds multi-selection.
+	selected       *ui.Signal[string]
+	selectedMany   *ui.Set[string]
+	shown          *ui.Memo[[]vault.Cipher]
+	chosenCipher   *ui.Memo[vault.Cipher]
+	dragOverTarget *ui.Signal[string]
 
 	// expanded holds the folders whose subfolders show in the rail's tree.
 	expanded *ui.Set[string]
@@ -91,12 +95,17 @@ type app struct {
 	railWidth *ui.Signal[float32]
 	listWidth *ui.Signal[float32]
 
-	// The dialogs: newOpen shows the new-item dialog; editing holds the
-	// cipher being edited, nil when none; folderDialog holds the folder
-	// being added or renamed, its ID empty while it is new.
-	newOpen      *ui.Signal[bool]
-	editing      *ui.Signal[*vault.Cipher]
-	folderDialog *ui.Signal[*folderRequest]
+	// The dialogs: newOpen shows the new-item dialog (optionally pre-filled
+	// from newSeed when cloning); editing holds the cipher being edited;
+	// folderDialog holds the folder being added or renamed; repromptReq asks
+	// for the master password before protected actions; historyCipher shows a
+	// login's password history.
+	newOpen       *ui.Signal[bool]
+	newSeed       *vault.Cipher
+	editing       *ui.Signal[*vault.Cipher]
+	folderDialog  *ui.Signal[*folderRequest]
+	repromptReq   *ui.Signal[*repromptRequest]
+	historyCipher *ui.Signal[*vault.Cipher]
 	// confirmOpen asks about an irreversible action, whose title and
 	// message are confirmTitle and confirmMessage and whose action is
 	// confirmDo.
@@ -253,7 +262,11 @@ func newApp() *app {
 		query:            ui.NewSignal(""),
 		listSearchOpen:   ui.NewSignal(false),
 		categoryMenuOpen: ui.NewSignal(false),
+		sortBy:           ui.NewSignal(vault.SortDefault),
+		sortMenuOpen:     ui.NewSignal(false),
 		selected:         ui.NewSignal(""),
+		selectedMany:     ui.NewSet[string](),
+		dragOverTarget:   ui.NewSignal(""),
 
 		globalQuery:  ui.NewSignal(""),
 		globalOpen:   ui.NewSignal(false),
@@ -264,6 +277,8 @@ func newApp() *app {
 		newOpen:        ui.NewSignal(false),
 		editing:        ui.NewSignal[*vault.Cipher](nil),
 		folderDialog:   ui.NewSignal[*folderRequest](nil),
+		repromptReq:    ui.NewSignal[*repromptRequest](nil),
+		historyCipher:  ui.NewSignal[*vault.Cipher](nil),
 		confirmOpen:    ui.NewSignal(false),
 		confirmTitle:   ui.NewSignal(""),
 		confirmMessage: ui.NewSignal(""),
@@ -334,11 +349,18 @@ func newApp() *app {
 			Folder: a.folder.Get(),
 			Type:   a.kind.Get(),
 			Query:  a.query.Get(),
+			Sort:   a.sortBy.Get(),
 		})
 	}, sameCiphers)
 
 	a.chosenCipher = ui.NewMemoFunc(func() vault.Cipher {
-		return a.vault.Get().ByID(a.selected.Get())
+		v := a.vault.Get()
+		if a.selectedMany != nil && a.selectedMany.Len() == 1 {
+			if vals := a.selectedMany.Keys(); len(vals) == 1 {
+				return v.ByID(vals[0])
+			}
+		}
+		return v.ByID(a.selected.Get())
 	}, sameCipherValue)
 
 	a.globalResults = ui.NewMemoFunc(func() []vault.Cipher {

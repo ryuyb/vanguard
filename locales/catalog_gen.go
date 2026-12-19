@@ -9945,3 +9945,909 @@ func ImportPreviewAttachments(count int) string {
 func (msgs Messages) ImportPreviewAttachments(count int) string {
 	return Catalog.Format(msgs.locale, "importPreviewAttachments", map[string]any{"count": count})
 }
+
+// UriMatchDomain says "Base domain"
+// in the language the app shows.
+//
+// URI match detection mode matching the base domain (Bitwarden enum 0).
+func UriMatchDomain() string {
+	return i18n.Say(func(l string) string { return In(l).UriMatchDomain() })
+}
+
+// UriMatchDomain says "Base domain"
+// in the language of msgs.
+//
+// URI match detection mode matching the base domain (Bitwarden enum 0).
+func (msgs Messages) UriMatchDomain() string {
+	return Catalog.Format(msgs.locale, "uriMatchDomain", nil)
+}
+
+// EditorAddURI says "+ Add URI"
+// in the language the app shows.
+//
+// Button that appends a new website URI row in the login editor.
+func EditorAddURI() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAddURI() })
+}
+
+// EditorAddURI says "+ Add URI"
+// in the language of msgs.
+//
+// Button that appends a new website URI row in the login editor.
+func (msgs Messages) EditorAddURI() string {
+	return Catalog.Format(msgs.locale, "editorAddURI", nil)
+}
+
+// EditorNoURIs says "No websites added."
+// in the language the app shows.
+//
+// Hint shown when a login has no website URIs yet.
+func EditorNoURIs() string {
+	return i18n.Say(func(l string) string { return In(l).EditorNoURIs() })
+}
+
+// EditorNoURIs says "No websites added."
+// in the language of msgs.
+//
+// Hint shown when a login has no website URIs yet.
+func (msgs Messages) EditorNoURIs() string {
+	return Catalog.Format(msgs.locale, "editorNoURIs", nil)
+}
+
+// EditorURIPlaceholder says "https://example.com"
+// in the language the app shows.
+//
+// Placeholder text for a single website URI input.
+func EditorURIPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).EditorURIPlaceholder() })
+}
+
+// EditorURIPlaceholder says "https://example.com"
+// in the language of msgs.
+//
+// Placeholder text for a single website URI input.
+func (msgs Messages) EditorURIPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorURIPlaceholder", nil)
+}
+
+// EditorURIMatchLabel says "Match detection"
+// in the language the app shows.
+//
+// Accessible label for the URI match detection selector.
+func EditorURIMatchLabel() string {
+	return i18n.Say(func(l string) string { return In(l).EditorURIMatchLabel() })
+}
+
+// EditorURIMatchLabel says "Match detection"
+// in the language of msgs.
+//
+// Accessible label for the URI match detection selector.
+func (msgs Messages) EditorURIMatchLabel() string {
+	return Catalog.Format(msgs.locale, "editorURIMatchLabel", nil)
+}
+
+// EditorRemoveURI says "Remove website"
+// in the language the app shows.
+//
+// Accessible label for the button that removes a website URI row.
+func EditorRemoveURI() string {
+	return i18n.Say(func(l string) string { return In(l).EditorRemoveURI() })
+}
+
+// EditorRemoveURI says "Remove website"
+// in the language of msgs.
+//
+// Accessible label for the button that removes a website URI row.
+func (msgs Messages) EditorRemoveURI() string {
+	return Catalog.Format(msgs.locale, "editorRemoveURI", nil)
+}
+
+// EditorFieldKindLinked says "Linked"
+// in the language the app shows.
+//
+// Custom field type linking to a built-in field of the item.
+func EditorFieldKindLinked() string {
+	return i18n.Say(func(l string) string { return In(l).EditorFieldKindLinked() })
+}
+
+// EditorFieldKindLinked says "Linked"
+// in the language of msgs.
+//
+// Custom field type linking to a built-in field of the item.
+func (msgs Messages) EditorFieldKindLinked() string {
+	return Catalog.Format(msgs.locale, "editorFieldKindLinked", nil)
+}
+
+// EditorFieldLinkedTarget says "Linked field"
+// in the language the app shows.
+//
+// Accessible label for choosing the built-in target of a Linked custom
+// field.
+func EditorFieldLinkedTarget() string {
+	return i18n.Say(func(l string) string { return In(l).EditorFieldLinkedTarget() })
+}
+
+// EditorFieldLinkedTarget says "Linked field"
+// in the language of msgs.
+//
+// Accessible label for choosing the built-in target of a Linked custom
+// field.
+func (msgs Messages) EditorFieldLinkedTarget() string {
+	return Catalog.Format(msgs.locale, "editorFieldLinkedTarget", nil)
+}
+
+// DetailLinkedTo says "Linked to {target}"
+// in the language the app shows.
+//
+// Display text for a Linked custom field pointing to a known built-in
+// field.
+func DetailLinkedTo(target string) string {
+	return i18n.Say(func(l string) string { return In(l).DetailLinkedTo(target) })
+}
+
+// DetailLinkedTo says "Linked to {target}"
+// in the language of msgs.
+//
+// Display text for a Linked custom field pointing to a known built-in
+// field.
+func (msgs Messages) DetailLinkedTo(target string) string {
+	return Catalog.Format(msgs.locale, "detailLinkedTo", map[string]any{"target": target})
+}
+
+// DetailLinkedUnknown says "Linked field #{id}"
+// in the language the app shows.
+//
+// Fallback display text for a Linked custom field with an unrecognized ID.
+func DetailLinkedUnknown(id int) string {
+	return i18n.Say(func(l string) string { return In(l).DetailLinkedUnknown(id) })
+}
+
+// DetailLinkedUnknown says "Linked field #{id}"
+// in the language of msgs.
+//
+// Fallback display text for a Linked custom field with an unrecognized ID.
+func (msgs Messages) DetailLinkedUnknown(id int) string {
+	return Catalog.Format(msgs.locale, "detailLinkedUnknown", map[string]any{"id": id})
+}
+
+// DetailPasswordHistory says "Password history ({count})"
+// in the language the app shows.
+//
+// Button in the detail pane footer opening the password history dialog.
+func DetailPasswordHistory(count int) string {
+	return i18n.Say(func(l string) string { return In(l).DetailPasswordHistory(count) })
+}
+
+// DetailPasswordHistory says "Password history ({count})"
+// in the language of msgs.
+//
+// Button in the detail pane footer opening the password history dialog.
+func (msgs Messages) DetailPasswordHistory(count int) string {
+	return Catalog.Format(msgs.locale, "detailPasswordHistory", map[string]any{"count": count})
+}
+
+// HistoryDialogTitle says "Password history"
+// in the language the app shows.
+//
+// Title of the password history dialog.
+func HistoryDialogTitle() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryDialogTitle() })
+}
+
+// HistoryDialogTitle says "Password history"
+// in the language of msgs.
+//
+// Title of the password history dialog.
+func (msgs Messages) HistoryDialogTitle() string {
+	return Catalog.Format(msgs.locale, "historyDialogTitle", nil)
+}
+
+// HistoryDialogSubtitle says "{count} previous passwords saved for {name}"
+// in the language the app shows.
+//
+// Subtitle of the password history dialog.
+func HistoryDialogSubtitle(count int, name string) string {
+	return i18n.Say(func(l string) string { return In(l).HistoryDialogSubtitle(count, name) })
+}
+
+// HistoryDialogSubtitle says "{count} previous passwords saved for {name}"
+// in the language of msgs.
+//
+// Subtitle of the password history dialog.
+func (msgs Messages) HistoryDialogSubtitle(count int, name string) string {
+	return Catalog.Format(msgs.locale, "historyDialogSubtitle", map[string]any{"count": count, "name": name})
+}
+
+// HistoryRestore says "Restore"
+// in the language the app shows.
+//
+// Action button that restores a previous password as the current password.
+func HistoryRestore() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryRestore() })
+}
+
+// HistoryRestore says "Restore"
+// in the language of msgs.
+//
+// Action button that restores a previous password as the current password.
+func (msgs Messages) HistoryRestore() string {
+	return Catalog.Format(msgs.locale, "historyRestore", nil)
+}
+
+// HistoryRestoreTitle says "Restore this password?"
+// in the language the app shows.
+//
+// Confirmation title before restoring a previous password.
+func HistoryRestoreTitle() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryRestoreTitle() })
+}
+
+// HistoryRestoreTitle says "Restore this password?"
+// in the language of msgs.
+//
+// Confirmation title before restoring a previous password.
+func (msgs Messages) HistoryRestoreTitle() string {
+	return Catalog.Format(msgs.locale, "historyRestoreTitle", nil)
+}
+
+// HistoryRestoreMessage says "The current password will be saved to password history and replaced with this previous password."
+// in the language the app shows.
+//
+// Confirmation body before restoring a previous password.
+func HistoryRestoreMessage() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryRestoreMessage() })
+}
+
+// HistoryRestoreMessage says "The current password will be saved to password history and replaced with this previous password."
+// in the language of msgs.
+//
+// Confirmation body before restoring a previous password.
+func (msgs Messages) HistoryRestoreMessage() string {
+	return Catalog.Format(msgs.locale, "historyRestoreMessage", nil)
+}
+
+// HistoryRestoredToast says "Password restored"
+// in the language the app shows.
+//
+// Toast title shown after restoring a password from history.
+func HistoryRestoredToast() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryRestoredToast() })
+}
+
+// HistoryRestoredToast says "Password restored"
+// in the language of msgs.
+//
+// Toast title shown after restoring a password from history.
+func (msgs Messages) HistoryRestoredToast() string {
+	return Catalog.Format(msgs.locale, "historyRestoredToast", nil)
+}
+
+// HistoryEmpty says "No previous passwords recorded."
+// in the language the app shows.
+//
+// Empty state shown when a cipher has no password history.
+func HistoryEmpty() string {
+	return i18n.Say(func(l string) string { return In(l).HistoryEmpty() })
+}
+
+// HistoryEmpty says "No previous passwords recorded."
+// in the language of msgs.
+//
+// Empty state shown when a cipher has no password history.
+func (msgs Messages) HistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "historyEmpty", nil)
+}
+
+// RepromptTitle says "Master password required"
+// in the language the app shows.
+//
+// Title of the master password re-prompt verification dialog.
+func RepromptTitle() string {
+	return i18n.Say(func(l string) string { return In(l).RepromptTitle() })
+}
+
+// RepromptTitle says "Master password required"
+// in the language of msgs.
+//
+// Title of the master password re-prompt verification dialog.
+func (msgs Messages) RepromptTitle() string {
+	return Catalog.Format(msgs.locale, "repromptTitle", nil)
+}
+
+// RepromptSubtitle says "Confirm your master password to access protected item “{name}”."
+// in the language the app shows.
+//
+// Subtitle explaining why the master password is being requested.
+func RepromptSubtitle(name string) string {
+	return i18n.Say(func(l string) string { return In(l).RepromptSubtitle(name) })
+}
+
+// RepromptSubtitle says "Confirm your master password to access protected item “{name}”."
+// in the language of msgs.
+//
+// Subtitle explaining why the master password is being requested.
+func (msgs Messages) RepromptSubtitle(name string) string {
+	return Catalog.Format(msgs.locale, "repromptSubtitle", map[string]any{"name": name})
+}
+
+// RepromptVerifyButton says "Verify"
+// in the language the app shows.
+//
+// Primary button in the master password re-prompt dialog.
+func RepromptVerifyButton() string {
+	return i18n.Say(func(l string) string { return In(l).RepromptVerifyButton() })
+}
+
+// RepromptVerifyButton says "Verify"
+// in the language of msgs.
+//
+// Primary button in the master password re-prompt dialog.
+func (msgs Messages) RepromptVerifyButton() string {
+	return Catalog.Format(msgs.locale, "repromptVerifyButton", nil)
+}
+
+// RepromptVerifying says "Verifying…"
+// in the language the app shows.
+//
+// Primary button label while checking the master password.
+func RepromptVerifying() string {
+	return i18n.Say(func(l string) string { return In(l).RepromptVerifying() })
+}
+
+// RepromptVerifying says "Verifying…"
+// in the language of msgs.
+//
+// Primary button label while checking the master password.
+func (msgs Messages) RepromptVerifying() string {
+	return Catalog.Format(msgs.locale, "repromptVerifying", nil)
+}
+
+// QaRepromptHint says "Master password required for {name}"
+// in the language the app shows.
+//
+// Prompt shown inside Quick Access when verifying master password for a
+// protected item.
+func QaRepromptHint(name string) string {
+	return i18n.Say(func(l string) string { return In(l).QaRepromptHint(name) })
+}
+
+// QaRepromptHint says "Master password required for {name}"
+// in the language of msgs.
+//
+// Prompt shown inside Quick Access when verifying master password for a
+// protected item.
+func (msgs Messages) QaRepromptHint(name string) string {
+	return Catalog.Format(msgs.locale, "qaRepromptHint", map[string]any{"name": name})
+}
+
+// QaRepromptWrong says "Incorrect master password"
+// in the language the app shows.
+//
+// Error shown in Quick Access when master password re-prompt verification
+// fails.
+func QaRepromptWrong() string {
+	return i18n.Say(func(l string) string { return In(l).QaRepromptWrong() })
+}
+
+// QaRepromptWrong says "Incorrect master password"
+// in the language of msgs.
+//
+// Error shown in Quick Access when master password re-prompt verification
+// fails.
+func (msgs Messages) QaRepromptWrong() string {
+	return Catalog.Format(msgs.locale, "qaRepromptWrong", nil)
+}
+
+// FieldCardBrand says "Brand"
+// in the language the app shows.
+//
+// Label of the card brand field in the detail pane.
+func FieldCardBrand() string {
+	return i18n.Say(func(l string) string { return In(l).FieldCardBrand() })
+}
+
+// FieldCardBrand says "Brand"
+// in the language of msgs.
+//
+// Label of the card brand field in the detail pane.
+func (msgs Messages) FieldCardBrand() string {
+	return Catalog.Format(msgs.locale, "fieldCardBrand", nil)
+}
+
+// DetailCopyCardBrand says "Copy card brand"
+// in the language the app shows.
+//
+// Accessible label for copying a card's brand.
+func DetailCopyCardBrand() string {
+	return i18n.Say(func(l string) string { return In(l).DetailCopyCardBrand() })
+}
+
+// DetailCopyCardBrand says "Copy card brand"
+// in the language of msgs.
+//
+// Accessible label for copying a card's brand.
+func (msgs Messages) DetailCopyCardBrand() string {
+	return Catalog.Format(msgs.locale, "detailCopyCardBrand", nil)
+}
+
+// EditorCardBrandAuto says "Auto-detect"
+// in the language the app shows.
+//
+// Default option in the card brand selector when no brand is set.
+func EditorCardBrandAuto() string {
+	return i18n.Say(func(l string) string { return In(l).EditorCardBrandAuto() })
+}
+
+// EditorCardBrandAuto says "Auto-detect"
+// in the language of msgs.
+//
+// Default option in the card brand selector when no brand is set.
+func (msgs Messages) EditorCardBrandAuto() string {
+	return Catalog.Format(msgs.locale, "editorCardBrandAuto", nil)
+}
+
+// EditorAddress3 says "Address 3"
+// in the language the app shows.
+//
+// Label of the third address line input in the identity editor.
+func EditorAddress3() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAddress3() })
+}
+
+// EditorAddress3 says "Address 3"
+// in the language of msgs.
+//
+// Label of the third address line input in the identity editor.
+func (msgs Messages) EditorAddress3() string {
+	return Catalog.Format(msgs.locale, "editorAddress3", nil)
+}
+
+// EditorAddress3Placeholder says "Building, floor, etc."
+// in the language the app shows.
+//
+// Placeholder text for the third address line input.
+func EditorAddress3Placeholder() string {
+	return i18n.Say(func(l string) string { return In(l).EditorAddress3Placeholder() })
+}
+
+// EditorAddress3Placeholder says "Building, floor, etc."
+// in the language of msgs.
+//
+// Placeholder text for the third address line input.
+func (msgs Messages) EditorAddress3Placeholder() string {
+	return Catalog.Format(msgs.locale, "editorAddress3Placeholder", nil)
+}
+
+// QaFieldBrand says "Brand"
+// in the language the app shows.
+//
+// Card brand label in Quick Access.
+func QaFieldBrand() string {
+	return i18n.Say(func(l string) string { return In(l).QaFieldBrand() })
+}
+
+// QaFieldBrand says "Brand"
+// in the language of msgs.
+//
+// Card brand label in Quick Access.
+func (msgs Messages) QaFieldBrand() string {
+	return Catalog.Format(msgs.locale, "qaFieldBrand", nil)
+}
+
+// DetailCloneItem says "Clone"
+// in the language the app shows.
+//
+// Menu item that clones a cipher into a new item draft.
+func DetailCloneItem() string {
+	return i18n.Say(func(l string) string { return In(l).DetailCloneItem() })
+}
+
+// DetailCloneItem says "Clone"
+// in the language of msgs.
+//
+// Menu item that clones a cipher into a new item draft.
+func (msgs Messages) DetailCloneItem() string {
+	return Catalog.Format(msgs.locale, "detailCloneItem", nil)
+}
+
+// CloneSuffix says " - Clone"
+// in the language the app shows.
+//
+// Suffix appended to the name of a cloned item.
+func CloneSuffix() string {
+	return i18n.Say(func(l string) string { return In(l).CloneSuffix() })
+}
+
+// CloneSuffix says " - Clone"
+// in the language of msgs.
+//
+// Suffix appended to the name of a cloned item.
+func (msgs Messages) CloneSuffix() string {
+	return Catalog.Format(msgs.locale, "cloneSuffix", nil)
+}
+
+// DetailMoveToFolder says "Move to folder"
+// in the language the app shows.
+//
+// Menu item or submenu title for moving items to a folder.
+func DetailMoveToFolder() string {
+	return i18n.Say(func(l string) string { return In(l).DetailMoveToFolder() })
+}
+
+// DetailMoveToFolder says "Move to folder"
+// in the language of msgs.
+//
+// Menu item or submenu title for moving items to a folder.
+func (msgs Messages) DetailMoveToFolder() string {
+	return Catalog.Format(msgs.locale, "detailMoveToFolder", nil)
+}
+
+// RailNoFolder says "No folder"
+// in the language the app shows.
+//
+// Sidebar entry filtering items that are not assigned to any folder.
+func RailNoFolder() string {
+	return i18n.Say(func(l string) string { return In(l).RailNoFolder() })
+}
+
+// RailNoFolder says "No folder"
+// in the language of msgs.
+//
+// Sidebar entry filtering items that are not assigned to any folder.
+func (msgs Messages) RailNoFolder() string {
+	return Catalog.Format(msgs.locale, "railNoFolder", nil)
+}
+
+// ListSortLabel says "Sort items"
+// in the language the app shows.
+//
+// Accessible label and tooltip for the list sort button.
+func ListSortLabel() string {
+	return i18n.Say(func(l string) string { return In(l).ListSortLabel() })
+}
+
+// ListSortLabel says "Sort items"
+// in the language of msgs.
+//
+// Accessible label and tooltip for the list sort button.
+func (msgs Messages) ListSortLabel() string {
+	return Catalog.Format(msgs.locale, "listSortLabel", nil)
+}
+
+// SortDefault says "Favorites, then A–Z"
+// in the language the app shows.
+//
+// Sort option placing favorites first then sorting alphabetically.
+func SortDefault() string {
+	return i18n.Say(func(l string) string { return In(l).SortDefault() })
+}
+
+// SortDefault says "Favorites, then A–Z"
+// in the language of msgs.
+//
+// Sort option placing favorites first then sorting alphabetically.
+func (msgs Messages) SortDefault() string {
+	return Catalog.Format(msgs.locale, "sortDefault", nil)
+}
+
+// SortNameAsc says "Name (A–Z)"
+// in the language the app shows.
+//
+// Sort option ordering items alphabetically ascending.
+func SortNameAsc() string {
+	return i18n.Say(func(l string) string { return In(l).SortNameAsc() })
+}
+
+// SortNameAsc says "Name (A–Z)"
+// in the language of msgs.
+//
+// Sort option ordering items alphabetically ascending.
+func (msgs Messages) SortNameAsc() string {
+	return Catalog.Format(msgs.locale, "sortNameAsc", nil)
+}
+
+// SortNameDesc says "Name (Z–A)"
+// in the language the app shows.
+//
+// Sort option ordering items alphabetically descending.
+func SortNameDesc() string {
+	return i18n.Say(func(l string) string { return In(l).SortNameDesc() })
+}
+
+// SortNameDesc says "Name (Z–A)"
+// in the language of msgs.
+//
+// Sort option ordering items alphabetically descending.
+func (msgs Messages) SortNameDesc() string {
+	return Catalog.Format(msgs.locale, "sortNameDesc", nil)
+}
+
+// SortUpdatedDesc says "Last modified"
+// in the language the app shows.
+//
+// Sort option ordering most recently modified items first.
+func SortUpdatedDesc() string {
+	return i18n.Say(func(l string) string { return In(l).SortUpdatedDesc() })
+}
+
+// SortUpdatedDesc says "Last modified"
+// in the language of msgs.
+//
+// Sort option ordering most recently modified items first.
+func (msgs Messages) SortUpdatedDesc() string {
+	return Catalog.Format(msgs.locale, "sortUpdatedDesc", nil)
+}
+
+// SortCreatedDesc says "Date created"
+// in the language the app shows.
+//
+// Sort option ordering most recently created items first.
+func SortCreatedDesc() string {
+	return i18n.Say(func(l string) string { return In(l).SortCreatedDesc() })
+}
+
+// SortCreatedDesc says "Date created"
+// in the language of msgs.
+//
+// Sort option ordering most recently created items first.
+func (msgs Messages) SortCreatedDesc() string {
+	return Catalog.Format(msgs.locale, "sortCreatedDesc", nil)
+}
+
+// TrashEmptyButton says "Empty trash"
+// in the language the app shows.
+//
+// Button and menu item that permanently deletes all items in the trash.
+func TrashEmptyButton() string {
+	return i18n.Say(func(l string) string { return In(l).TrashEmptyButton() })
+}
+
+// TrashEmptyButton says "Empty trash"
+// in the language of msgs.
+//
+// Button and menu item that permanently deletes all items in the trash.
+func (msgs Messages) TrashEmptyButton() string {
+	return Catalog.Format(msgs.locale, "trashEmptyButton", nil)
+}
+
+// TrashEmptyTitle says "Empty trash?"
+// in the language the app shows.
+//
+// Confirmation dialog title for emptying the trash.
+func TrashEmptyTitle() string {
+	return i18n.Say(func(l string) string { return In(l).TrashEmptyTitle() })
+}
+
+// TrashEmptyTitle says "Empty trash?"
+// in the language of msgs.
+//
+// Confirmation dialog title for emptying the trash.
+func (msgs Messages) TrashEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "trashEmptyTitle", nil)
+}
+
+// TrashEmptyMessage says "Permanently delete all {count} items in the trash? This cannot be undone."
+// in the language the app shows.
+//
+// Confirmation dialog message for emptying the trash.
+func TrashEmptyMessage(count int) string {
+	return i18n.Say(func(l string) string { return In(l).TrashEmptyMessage(count) })
+}
+
+// TrashEmptyMessage says "Permanently delete all {count} items in the trash? This cannot be undone."
+// in the language of msgs.
+//
+// Confirmation dialog message for emptying the trash.
+func (msgs Messages) TrashEmptyMessage(count int) string {
+	return Catalog.Format(msgs.locale, "trashEmptyMessage", map[string]any{"count": count})
+}
+
+// BulkSelectedTitle says "{count} items selected"
+// in the language the app shows.
+//
+// Heading shown in the detail pane when multiple items are selected.
+func BulkSelectedTitle(count int) string {
+	return i18n.Say(func(l string) string { return In(l).BulkSelectedTitle(count) })
+}
+
+// BulkSelectedTitle says "{count} items selected"
+// in the language of msgs.
+//
+// Heading shown in the detail pane when multiple items are selected.
+func (msgs Messages) BulkSelectedTitle(count int) string {
+	return Catalog.Format(msgs.locale, "bulkSelectedTitle", map[string]any{"count": count})
+}
+
+// BulkSelectedHint says "Choose an action to apply to all selected items."
+// in the language the app shows.
+//
+// Subtitle shown in the multi-select bulk actions panel.
+func BulkSelectedHint() string {
+	return i18n.Say(func(l string) string { return In(l).BulkSelectedHint() })
+}
+
+// BulkSelectedHint says "Choose an action to apply to all selected items."
+// in the language of msgs.
+//
+// Subtitle shown in the multi-select bulk actions panel.
+func (msgs Messages) BulkSelectedHint() string {
+	return Catalog.Format(msgs.locale, "bulkSelectedHint", nil)
+}
+
+// BulkFavorite says "Add to favorites"
+// in the language the app shows.
+//
+// Bulk action adding selected items to favorites.
+func BulkFavorite() string {
+	return i18n.Say(func(l string) string { return In(l).BulkFavorite() })
+}
+
+// BulkFavorite says "Add to favorites"
+// in the language of msgs.
+//
+// Bulk action adding selected items to favorites.
+func (msgs Messages) BulkFavorite() string {
+	return Catalog.Format(msgs.locale, "bulkFavorite", nil)
+}
+
+// BulkUnfavorite says "Remove from favorites"
+// in the language the app shows.
+//
+// Bulk action removing selected items from favorites.
+func BulkUnfavorite() string {
+	return i18n.Say(func(l string) string { return In(l).BulkUnfavorite() })
+}
+
+// BulkUnfavorite says "Remove from favorites"
+// in the language of msgs.
+//
+// Bulk action removing selected items from favorites.
+func (msgs Messages) BulkUnfavorite() string {
+	return Catalog.Format(msgs.locale, "bulkUnfavorite", nil)
+}
+
+// BulkMoveToTrash says "Move to trash"
+// in the language the app shows.
+//
+// Bulk action moving selected items to the trash.
+func BulkMoveToTrash() string {
+	return i18n.Say(func(l string) string { return In(l).BulkMoveToTrash() })
+}
+
+// BulkMoveToTrash says "Move to trash"
+// in the language of msgs.
+//
+// Bulk action moving selected items to the trash.
+func (msgs Messages) BulkMoveToTrash() string {
+	return Catalog.Format(msgs.locale, "bulkMoveToTrash", nil)
+}
+
+// BulkRestore says "Restore items"
+// in the language the app shows.
+//
+// Bulk action restoring selected trashed items.
+func BulkRestore() string {
+	return i18n.Say(func(l string) string { return In(l).BulkRestore() })
+}
+
+// BulkRestore says "Restore items"
+// in the language of msgs.
+//
+// Bulk action restoring selected trashed items.
+func (msgs Messages) BulkRestore() string {
+	return Catalog.Format(msgs.locale, "bulkRestore", nil)
+}
+
+// BulkDeleteForever says "Delete forever"
+// in the language the app shows.
+//
+// Bulk action permanently deleting selected trashed items.
+func BulkDeleteForever() string {
+	return i18n.Say(func(l string) string { return In(l).BulkDeleteForever() })
+}
+
+// BulkDeleteForever says "Delete forever"
+// in the language of msgs.
+//
+// Bulk action permanently deleting selected trashed items.
+func (msgs Messages) BulkDeleteForever() string {
+	return Catalog.Format(msgs.locale, "bulkDeleteForever", nil)
+}
+
+// BulkDeleteTitle says "Delete {count} items forever?"
+// in the language the app shows.
+//
+// Confirmation title before permanently deleting multiple items.
+func BulkDeleteTitle(count int) string {
+	return i18n.Say(func(l string) string { return In(l).BulkDeleteTitle(count) })
+}
+
+// BulkDeleteTitle says "Delete {count} items forever?"
+// in the language of msgs.
+//
+// Confirmation title before permanently deleting multiple items.
+func (msgs Messages) BulkDeleteTitle(count int) string {
+	return Catalog.Format(msgs.locale, "bulkDeleteTitle", map[string]any{"count": count})
+}
+
+// BulkDeleteMessage says "These {count} items will be permanently removed and cannot be recovered."
+// in the language the app shows.
+//
+// Confirmation message before permanently deleting multiple items.
+func BulkDeleteMessage(count int) string {
+	return i18n.Say(func(l string) string { return In(l).BulkDeleteMessage(count) })
+}
+
+// BulkDeleteMessage says "These {count} items will be permanently removed and cannot be recovered."
+// in the language of msgs.
+//
+// Confirmation message before permanently deleting multiple items.
+func (msgs Messages) BulkDeleteMessage(count int) string {
+	return Catalog.Format(msgs.locale, "bulkDeleteMessage", map[string]any{"count": count})
+}
+
+// BulkClearSelection says "Clear selection"
+// in the language the app shows.
+//
+// Button that exits multi-selection.
+func BulkClearSelection() string {
+	return i18n.Say(func(l string) string { return In(l).BulkClearSelection() })
+}
+
+// BulkClearSelection says "Clear selection"
+// in the language of msgs.
+//
+// Button that exits multi-selection.
+func (msgs Messages) BulkClearSelection() string {
+	return Catalog.Format(msgs.locale, "bulkClearSelection", nil)
+}
+
+// DragMoveCount says "Move {count} items"
+// in the language the app shows.
+//
+// Drag badge label when dragging multiple items onto a folder.
+func DragMoveCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).DragMoveCount(count) })
+}
+
+// DragMoveCount says "Move {count} items"
+// in the language of msgs.
+//
+// Drag badge label when dragging multiple items onto a folder.
+func (msgs Messages) DragMoveCount(count int) string {
+	return Catalog.Format(msgs.locale, "dragMoveCount", map[string]any{"count": count})
+}
+
+// EditorFolderErrConflict says "That folder path is invalid or already exists."
+// in the language the app shows.
+//
+// Validation error when renaming a folder to an invalid or conflicting
+// path.
+func EditorFolderErrConflict() string {
+	return i18n.Say(func(l string) string { return In(l).EditorFolderErrConflict() })
+}
+
+// EditorFolderErrConflict says "That folder path is invalid or already exists."
+// in the language of msgs.
+//
+// Validation error when renaming a folder to an invalid or conflicting
+// path.
+func (msgs Messages) EditorFolderErrConflict() string {
+	return Catalog.Format(msgs.locale, "editorFolderErrConflict", nil)
+}
+
+// EditorDeleteFolderCascadeMessage says "This deletes “{name}” and {subfolders} subfolders. Items inside stay in your vault with no folder."
+// in the language the app shows.
+//
+// Confirmation message when deleting a folder that has nested subfolders.
+func EditorDeleteFolderCascadeMessage(name string, subfolders int) string {
+	return i18n.Say(func(l string) string { return In(l).EditorDeleteFolderCascadeMessage(name, subfolders) })
+}
+
+// EditorDeleteFolderCascadeMessage says "This deletes “{name}” and {subfolders} subfolders. Items inside stay in your vault with no folder."
+// in the language of msgs.
+//
+// Confirmation message when deleting a folder that has nested subfolders.
+func (msgs Messages) EditorDeleteFolderCascadeMessage(name string, subfolders int) string {
+	return Catalog.Format(msgs.locale, "editorDeleteFolderCascadeMessage", map[string]any{"name": name, "subfolders": subfolders})
+}

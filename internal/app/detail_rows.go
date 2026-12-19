@@ -39,7 +39,7 @@ type detailRow struct {
 	more        []rowMenuAction
 }
 
-func revealMenuAction(shown *ui.Signal[bool], showLabel, hideLabel string) rowMenuAction {
+func (a *app) revealMenuAction(c vault.Cipher, shown *ui.Signal[bool], showLabel, hideLabel string) rowMenuAction {
 	return rowMenuAction{
 		label: func() string {
 			if shown.Peek() {
@@ -48,7 +48,13 @@ func revealMenuAction(shown *ui.Signal[bool], showLabel, hideLabel string) rowMe
 			return showLabel
 		},
 		do: func() {
-			shown.Update(func(v bool) bool { return !v })
+			if shown.Peek() {
+				shown.Set(false)
+				return
+			}
+			a.withReprompt(c, func() {
+				shown.Set(true)
+			})
 		},
 	}
 }
@@ -138,30 +144,36 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyPassword(),
-				do: func() { a.copyText(password) },
+				do: func() { a.withReprompt(c, func() { a.copyText(password) }) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
+				a.revealMenuAction(c, shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
 			},
 		})
 	}
 
 	if l.TOTP != "" {
-		// One tick drives both the code and its dial, so they follow the
-		// same 30-second period.
-		otpTick := otpTicker()
+		// One tick drives both the code and its dial, following the secret's
+		// configured period (30s by default, or custom via otpauth://).
+		period := crypto.TOTPPeriod(l.TOTP)
+		otpTick := otpTicker(period)
+		totpSecret := l.TOTP
 		rows = append(rows, detailRow{
 			label: locales.FieldOneTimeCode(),
 			value: func(a *app) {
 				ui.Text(func() string {
 					otpTick.Get()
-					return oneTimeCode(l.TOTP)
+					return oneTimeCode(totpSecret)
 				}).Style(fieldOTP)
 			},
-			adorn: func(a *app) { otpDial(otpTick) },
+			adorn: func(a *app) { otpDial(otpTick, period) },
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyOneTimeCode(),
-				do: func() { a.copyText(oneTimeCode(l.TOTP)) },
+				do: func() {
+					a.withReprompt(c, func() {
+						a.copyText(crypto.TOTPRawCode(totpSecret, time.Now()))
+					})
+				},
 			},
 		})
 	}
@@ -248,6 +260,21 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 		})
 	}
 
+	brand := k.Brand
+	if brand == "" {
+		brand = vault.DetectCardBrand(k.Number)
+	}
+	if brand != "" {
+		rows = append(rows, detailRow{
+			label: locales.FieldCardBrand(),
+			value: func(a *app) { ui.Text(brand).Style(fieldValueSm) },
+			primary: &rowAction{
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardBrand(),
+				do: func() { a.copyText(brand) },
+			},
+		})
+	}
+
 	if k.Number != "" {
 		number := k.Number
 		shown := a.reveal("number:" + c.ID)
@@ -258,6 +285,9 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 					if shown.Get() {
 						return groupDigits(number, 4)
 					}
+					if len(number) <= 4 {
+						return masked(number)
+					}
 					return strings.Repeat("•", 4) + " " +
 						strings.Repeat("•", 4) + " " +
 						strings.Repeat("•", 4) + " " + number[len(number)-4:]
@@ -265,10 +295,10 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardNumber(),
-				do: func() { a.copyText(number) },
+				do: func() { a.withReprompt(c, func() { a.copyText(number) }) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
+				a.revealMenuAction(c, shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
 			},
 		})
 	}
@@ -300,10 +330,10 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopySecurityCode(),
-				do: func() { a.copyText(code) },
+				do: func() { a.withReprompt(c, func() { a.copyText(code) }) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
+				a.revealMenuAction(c, shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
 			},
 		})
 	}
@@ -333,12 +363,18 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
-				do: func() { a.copyText(value) },
+				do: func() {
+					if secret {
+						a.withReprompt(c, func() { a.copyText(value) })
+					} else {
+						a.copyText(value)
+					}
+				},
 			},
 		}
 		if secret {
 			row.more = []rowMenuAction{
-				revealMenuAction(shown, locales.DetailShowValue(), locales.DetailHideValue()),
+				a.revealMenuAction(c, shown, locales.DetailShowValue(), locales.DetailHideValue()),
 			}
 		}
 		rows = append(rows, row)
@@ -391,10 +427,10 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyPrivateKey(),
-				do: func() { a.copyText(private) },
+				do: func() { a.withReprompt(c, func() { a.copyText(private) }) },
 			},
 			more: []rowMenuAction{
-				revealMenuAction(shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
+				a.revealMenuAction(c, shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
 			},
 		})
 	}
@@ -450,11 +486,22 @@ func (a *app) noteRows(c vault.Cipher) []detailRow {
 }
 
 // customRows are the cipher's custom fields, each as a row of its own: a
-// hidden one shows as dots until it is revealed via its dropdown.
+// hidden one shows as dots until it is revealed via its dropdown; a linked one
+// shows the built-in field it links to.
 func (a *app) customRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 	for _, f := range c.Fields {
 		f := f
+		if f.Type == vault.FieldLinked {
+			display := linkedFieldDisplay(f.LinkedID)
+			rows = append(rows, detailRow{
+				label: f.Name,
+				value: func(a *app) {
+					ui.Text(display).Style(fieldValueSm, s.TextColor(cTextSecondary))
+				},
+			})
+			continue
+		}
 		shown := a.reveal("field:" + f.Name + ":" + c.ID)
 		row := detailRow{
 			label: f.Name,
@@ -468,12 +515,18 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(f.Name),
-				do: func() { a.copyText(f.Value) },
+				do: func() {
+					if f.Type == vault.FieldHidden {
+						a.withReprompt(c, func() { a.copyText(f.Value) })
+					} else {
+						a.copyText(f.Value)
+					}
+				},
 			},
 		}
 		if f.Type == vault.FieldHidden {
 			row.more = []rowMenuAction{
-				revealMenuAction(shown, locales.DetailShowField(f.Name), locales.DetailHideField(f.Name)),
+				a.revealMenuAction(c, shown, locales.DetailShowField(f.Name), locales.DetailHideField(f.Name)),
 			}
 		}
 		rows = append(rows, row)
