@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -670,7 +671,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 		}
 		data["uris"] = uris
 		if len(l.Fido2) > 0 {
-			data["fido2Credentials"] = json.RawMessage(l.Fido2)
+			data["fido2Credentials"] = l.Fido2
 		}
 		body["login"] = mergeWireObject(body["login"], data)
 	case vault.TypeNote:
@@ -751,21 +752,7 @@ func mergeWireObject(existing any, data map[string]any) map[string]any {
 		return data
 	}
 	out := make(map[string]any, len(obj)+len(data))
-	for k, v := range obj {
-		out[k] = v
-	}
-	for k, v := range data {
-		out[k] = v
-	}
+	maps.Copy(out, obj)
+	maps.Copy(out, data)
 	return out
-}
-
-// uriMatchFromWire maps the server's number to the app's match, nil for
-// the default.
-func uriMatchFromWire(m *int) *vault.URIMatch {
-	if m == nil {
-		return nil
-	}
-	v := vault.URIMatch(*m)
-	return &v
 }

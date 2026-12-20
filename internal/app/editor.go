@@ -519,13 +519,6 @@ func (a *app) newItem() {
 	a.newOpen.Set(true)
 }
 
-// edit opens the edit dialog for the chosen cipher (checking Reprompt if set).
-func (a *app) edit() {
-	if c := a.chosenCipher.Peek(); c.ID != "" {
-		a.editCipher(c)
-	}
-}
-
 // editCipher opens the edit dialog for c, checking Reprompt if set.
 // A read-only item (a type newer than this version) is refused: its
 // payload was never decrypted, so an edit would drop it.

@@ -232,7 +232,7 @@ func TestPINMaxAttemptsLockoutPersistsAcrossRestartAndFallsBack(t *testing.T) {
 	a1.lock()
 
 	// 2 wrong attempts before restart.
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		var errMsg string
 		a1.remoteUnlockWithPIN("wrong", func(msg string) { errMsg = msg })
 		waitUntil(t, func() bool { return !a1.unlocking.Peek() })
@@ -248,7 +248,7 @@ func TestPINMaxAttemptsLockoutPersistsAcrossRestartAndFallsBack(t *testing.T) {
 		t.Fatal("should still allow remaining 3 attempts after restart")
 	}
 
-	for i := 0; i < 2; i++ {
+	for i := range 2 {
 		var errMsg string
 		a2.remoteUnlockWithPIN("wrong", func(msg string) { errMsg = msg })
 		waitUntil(t, func() bool { return !a2.unlocking.Peek() })

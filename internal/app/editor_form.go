@@ -562,7 +562,6 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 func (a *app) typePicker(kind *ui.Signal[vault.CipherType]) {
 	ui.Row().Style(typeTrack).Children(func() {
 		for _, t := range []vault.CipherType{vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey} {
-			t := t
 			ui.Row().Style(s.Dynamic(func() s.Attr {
 				if kind.Get() == t {
 					return typePickOn

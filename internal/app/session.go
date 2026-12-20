@@ -304,8 +304,6 @@ func (a *app) syncNow() {
 
 /* remote writes: each one goes to the server and applies what it answered */
 
-func (a *app) remote() bool { return a.session != nil }
-
 // ensureSessionReady refreshes the token before a write when it is close
 // to expiring, and reports a locked or missing session.
 func (a *app) ensureSessionReady() bool {

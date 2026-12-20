@@ -53,7 +53,7 @@ func TestAppMenuHasUpdateItem(t *testing.T) {
 	if appMenu == nil {
 		t.Fatalf("app menu has no RoleAppMenu among %d items", len(menu.Items()))
 	}
-	var labels []string
+	labels := make([]string, 0, len(appMenu.Submenu))
 	found := false
 	for i, it := range appMenu.Submenu {
 		labels = append(labels, it.Label)

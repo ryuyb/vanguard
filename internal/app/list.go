@@ -106,7 +106,6 @@ func (a *app) sortMenu(panel ui.Element) {
 	panel.Style(catPanel, s.MinWidth(176))
 	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
 		for _, opt := range sortOptions {
-			opt := opt
 			chosen := func() bool { return a.sortBy.Get() == opt }
 			ui.Row().Style(s.Dynamic(func() s.Attr {
 				if chosen() {
@@ -248,7 +247,6 @@ func (a *app) categoryMenu(panel ui.Element) {
 	panel.Style(catPanel)
 	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
 		for _, kind := range categoryKinds {
-			kind := kind
 			chosen := func() bool { return a.kind.Get() == kind }
 			count := func() int {
 				return a.vault.Get().Count(vault.Filter{

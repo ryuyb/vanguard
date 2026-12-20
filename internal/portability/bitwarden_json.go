@@ -338,6 +338,7 @@ func deriveExportKey(password, saltStr string, kdf crypto.KDFParams) (encKey, ma
 			return nil, nil, errors.New("invalid Argon2id parameters in export")
 		}
 		saltHash := sha256.Sum256([]byte(saltStr))
+		//nolint:gosec // G115: KDF parameters come from the validated export header
 		rawKey = argon2.IDKey(
 			[]byte(password),
 			saltHash[:],
@@ -434,7 +435,7 @@ func parseBitwardenJSON(data []byte, opts ParseOptions) (*ImportBundle, error) {
 
 	var doc bwPlainDoc
 	if err := json.Unmarshal(clean, &doc); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnsupportedFormat, err)
 	}
 	return convertPlainBWDoc(doc, FormatBitwardenJSON, false, false)
 }
@@ -442,7 +443,7 @@ func parseBitwardenJSON(data []byte, opts ParseOptions) (*ImportBundle, error) {
 func parseBitwardenPasswordEncryptedJSON(data []byte, password string) (*ImportBundle, error) {
 	var doc bwEncryptedDoc
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnsupportedFormat, err)
 	}
 	if doc.Salt == "" || doc.Data == "" {
 		return nil, ErrUnsupportedFormat
@@ -489,7 +490,7 @@ func parseBitwardenPasswordEncryptedJSON(data []byte, password string) (*ImportB
 func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string, error)) (*ImportBundle, error) {
 	var doc bwEncryptedDoc
 	if err := json.Unmarshal(data, &doc); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnsupportedFormat, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnsupportedFormat, err)
 	}
 	if decFn == nil {
 		return nil, ErrAccountKeyMismatch

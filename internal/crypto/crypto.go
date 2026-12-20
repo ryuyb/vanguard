@@ -56,6 +56,9 @@ func DeriveMasterKey(password, email string, k KDFParams) ([]byte, error) {
 		if k.Iterations <= 0 || k.Memory <= 0 || k.Parallelism <= 0 {
 			return nil, errors.New("invalid Argon2 parameters")
 		}
+		// The parameters are validated positive above and are the account's
+		// own KDF settings (Bitwarden's range fits these widths).
+		//nolint:gosec // G115: validated positive, bounded by the Bitwarden KDF range
 		return argon2.IDKey([]byte(password), salt, uint32(k.Iterations), uint32(k.Memory)*1024, uint8(k.Parallelism), 32), nil
 	}
 	return nil, fmt.Errorf("unsupported KDF type %d", k.Type)
@@ -125,12 +128,12 @@ func EncryptBytes(plain []byte, encKey, macKey []byte) (string, error) {
 // DecryptBytes decrypts a type 0 or type 2 EncString, checking the MAC of
 // type 2 and the padding of the plaintext.
 func DecryptBytes(s string, encKey, macKey []byte) ([]byte, error) {
-	dot := strings.IndexByte(s, '.')
-	if dot < 0 {
+	before, after, ok := strings.Cut(s, ".")
+	if !ok {
 		return nil, errors.New("not an EncString")
 	}
-	typ := s[:dot]
-	parts := strings.Split(s[dot+1:], "|")
+	typ := before
+	parts := strings.Split(after, "|")
 	if len(parts) < 2 {
 		return nil, errors.New("missing ciphertext")
 	}

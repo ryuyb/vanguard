@@ -57,7 +57,6 @@ var (
 	row    = s.Of(s.Direction(s.Horizontal), s.Padding(8, 12), s.Gap(12), s.Align(s.Center), s.Radius(9), s.Width(s.Fill), s.BorderWidth(1), s.BorderColor(s.Transparent), s.Hover(s.Background(glassHoverBg)), glassColorAnim)
 	rowSel = s.Of(row, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
 	names  = s.Of(s.Grow(1), s.Gap(2))
-	name   = s.SingleLine(true)
 	// title is the item's name with its type; place is the username or
 	// folder it belongs to, under it.
 	title  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
@@ -182,7 +181,6 @@ func (l *Launcher) bindKeys() {
 	// chosen row's item, on the detail page the item shown. The search
 	// field takes Cmd+C first, in listKey, when it has the focus.
 	for _, q := range quickKeys {
-		q := q
 		ui.Shortcut(q.mods, q.key, func() {
 			if l.repromptItem.Peek() != nil {
 				return
@@ -255,7 +253,6 @@ func (l *Launcher) note() {
 func (l *Launcher) footer() {
 	ui.Row().Style(footer).Children(func() {
 		for _, q := range quickKeys {
-			q := q
 			// Only the shortcuts the chosen item has are named: a card
 			// has no password to copy, so says nothing of Cmd+Shift+C.
 			ui.Show(func() bool {

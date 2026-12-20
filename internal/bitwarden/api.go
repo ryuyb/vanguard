@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -183,9 +184,7 @@ func cloneHeaders(in map[string]string) map[string]string {
 		return nil
 	}
 	out := make(map[string]string, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
+	maps.Copy(out, in)
 	return out
 }
 
@@ -441,13 +440,6 @@ func (t *tokenResponse) encryptedUserKey() string {
 		}
 	}
 	return t.Key
-}
-
-// login form fields the password grant sends.
-type loginForm struct {
-	Email    string
-	Hash     string
-	ClientID string
 }
 
 // login exchanges the email and master password hash for tokens. The

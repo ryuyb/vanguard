@@ -98,10 +98,7 @@ func otpArc(p *ui.Painter, r ui.Rect, left, period int) {
 		frac = 1
 	}
 	const steps = 48
-	n := int(math.Ceil(float64(frac) * steps))
-	if n < 1 {
-		n = 1
-	}
+	n := max(int(math.Ceil(float64(frac)*steps)), 1)
 	sweep := float64(frac) * 2 * math.Pi
 	var arc ui.Path
 	for i := 0; i <= n; i++ {

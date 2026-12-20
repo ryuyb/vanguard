@@ -502,11 +502,12 @@ func convert1PUXItem(row int, it onepuxItem, filesByDocID map[string]*zip.File) 
 				case "username":
 					id.Username = val
 				case "number":
-					if strings.Contains(strings.ToLower(f.Title), "passport") {
+					switch title := strings.ToLower(f.Title); {
+					case strings.Contains(title, "passport"):
 						id.PassportNumber = val
-					} else if strings.Contains(strings.ToLower(f.Title), "license") {
+					case strings.Contains(title, "license"):
 						id.LicenseNumber = val
-					} else {
+					default:
 						base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
 					}
 				case "ssn", "socialsecuritynumber":

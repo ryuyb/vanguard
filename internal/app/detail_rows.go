@@ -179,7 +179,6 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 	}
 
 	for _, p := range l.Passkeys {
-		p := p
 		rows = append(rows, detailRow{
 			label: locales.FieldPasskey(),
 			value: func(a *app) {
@@ -207,9 +206,8 @@ func strengthBadgeColors(score int) (dot, bg, fg s.Color) {
 // uriRows are a login's websites, one row each: clicking opens the URL, and
 // the dropdown offers copying it.
 func (a *app) uriRows(c vault.Cipher) []detailRow {
-	var rows []detailRow
+	rows := make([]detailRow, 0, len(c.Login.URIs))
 	for i, u := range c.Login.URIs {
-		u := u
 		label := ""
 		if i == 0 {
 			label = locales.FieldWebsites()
@@ -491,7 +489,6 @@ func (a *app) noteRows(c vault.Cipher) []detailRow {
 func (a *app) customRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 	for _, f := range c.Fields {
-		f := f
 		if f.Type == vault.FieldLinked {
 			display := linkedFieldDisplay(f.LinkedID)
 			rows = append(rows, detailRow{
@@ -542,7 +539,6 @@ func (a *app) attachmentRows(c vault.Cipher) []detailRow {
 	}
 	rows := make([]detailRow, 0, len(c.Attachments))
 	for i, att := range c.Attachments {
-		att := att
 		lbl := ""
 		if i == 0 {
 			lbl = locales.FieldAttachments()
@@ -567,7 +563,7 @@ func (a *app) attachmentRows(c vault.Cipher) []detailRow {
 					a.downloadAttachment(c, att)
 				}),
 				{
-					label:  func() string { return locales.DetailDeleteAttachment() },
+					label:  locales.DetailDeleteAttachment,
 					do:     func() { a.confirmDeleteAttachment(c, att) },
 					danger: true,
 				},

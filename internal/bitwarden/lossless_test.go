@@ -3,6 +3,7 @@ package bitwarden
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"vanguard/internal/vault"
 )
@@ -160,7 +161,7 @@ func TestUnsupportedCipherTypeReadOnly(t *testing.T) {
 
 func isUnsupportedType(err error) bool {
 	for e := err; e != nil; {
-		if e == ErrUnsupportedType {
+		if errors.Is(e, ErrUnsupportedType) {
 			return true
 		}
 		type unwrapper interface{ Unwrap() error }

@@ -308,7 +308,7 @@ func (s *Session) fetchAttachmentBlob(ctx context.Context, rawURL string) ([]byt
 		return nil, fmt.Errorf("could not download attachment: %w", err)
 	}
 	if resp.StatusCode == http.StatusUnauthorized && s.isSameHost(rawURL) {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		resp, err = doFetch(true)
 		if err != nil {
 			return nil, fmt.Errorf("could not download attachment: %w", err)

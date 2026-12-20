@@ -63,7 +63,6 @@ func (a *app) passwordHistoryDialog() {
 					return
 				}
 				for i, entry := range c.PasswordHistory {
-					entry := entry
 					idx := i
 					shown := ui.NewSignal(false)
 					rowStyle := s.Of(

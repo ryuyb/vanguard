@@ -58,7 +58,7 @@ func RestoreSession(p RestoreParams) *Session {
 type sealedTokens struct {
 	AccessToken  string    `json:"accessToken,omitempty"`
 	RefreshToken string    `json:"refreshToken,omitempty"`
-	TokenExpiry  time.Time `json:"tokenExpiry,omitempty"`
+	TokenExpiry  time.Time `json:"tokenExpiry,omitzero"`
 }
 
 // SealTokens encrypts the session's current OAuth tokens with the user key

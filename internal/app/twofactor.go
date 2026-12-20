@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"vanguard/internal/bitwarden"
 	"vanguard/locales"
@@ -41,11 +42,8 @@ type twoFactorPending struct {
 func supportedTwoFactorProviders(providers []string) []string {
 	var out []string
 	for _, want := range []string{bitwarden.TwoFactorAuthenticator, bitwarden.TwoFactorEmail, bitwarden.TwoFactorRecoveryCode} {
-		for _, p := range providers {
-			if p == want {
-				out = append(out, want)
-				break
-			}
+		if slices.Contains(providers, want) {
+			out = append(out, want)
 		}
 	}
 	return out
@@ -262,7 +260,6 @@ func (a *app) twoFactorView() {
 		ui.Show(func() bool { return len(providers()) > 1 }, func() {
 			ui.Row().Style(authSegTrack).Children(func() {
 				for _, p := range providers() {
-					p := p
 					ui.Row().Style(s.Dynamic(func() s.Attr {
 						if provider.Get() == p {
 							return authSegOptOn
@@ -351,10 +348,5 @@ func (a *app) twoFactorView() {
 }
 
 func containsString(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(list, s)
 }

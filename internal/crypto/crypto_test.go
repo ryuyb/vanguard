@@ -103,7 +103,7 @@ func splitEnc(s string) [2]string {
 	rest := s[2:]
 	var out [2]string
 	i, j := -1, -1
-	for k := 0; k < len(rest); k++ {
+	for k := range len(rest) {
 		if rest[k] == '|' {
 			if i < 0 {
 				i = k

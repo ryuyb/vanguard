@@ -426,7 +426,6 @@ var (
 	)
 
 	fieldLabel   = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cTextMuted), s.SingleLine(true))
-	fieldValue   = s.Of(s.FontSize(15), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
 	fieldValueSm = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
 	fieldMono    = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.8), s.TextColor(cTextPrimary), s.SingleLine(true))
 	fieldOTP     = s.Of(s.FontSize(19), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.5), s.TextColor(cAccent), s.SingleLine(true))

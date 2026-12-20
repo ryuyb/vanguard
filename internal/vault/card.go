@@ -62,7 +62,7 @@ func hasPrefixRange(digits string, low, high int) bool {
 		return false
 	}
 	val := 0
-	for i := 0; i < width; i++ {
+	for i := range width {
 		val = val*10 + int(digits[i]-'0')
 	}
 	return val >= low && val <= high

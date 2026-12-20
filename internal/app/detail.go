@@ -241,7 +241,6 @@ func (a *app) fieldCard(c vault.Cipher) {
 func (a *app) card(rows []detailRow) {
 	ui.Column().Style(fieldCard).Children(func() {
 		for i, row := range rows {
-			row := row
 			style := cardRow
 			if i == 0 {
 				style = cardRowFirst
@@ -341,7 +340,6 @@ func (a *app) renderDetailRow(row detailRow, rowStyle s.Attr) {
 				Focusable().
 				PopoverMenuButton(func(m *ui.Menu) {
 					for _, act := range row.more {
-						act := act
 						item := m.Item(act.label()).OnClick(act.do)
 						if act.danger {
 							item.Danger()

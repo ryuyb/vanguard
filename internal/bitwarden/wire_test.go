@@ -158,18 +158,18 @@ func TestDecodeSync(t *testing.T) {
 		Folders: []WireFolder{{ID: "f1", Name: name}},
 		Ciphers: []WireCipher{
 			{
-				ID: "c1", Type: 1, Name: enc("Site"), Favorite: true, FolderID: strPtr("f1"),
+				ID: "c1", Type: 1, Name: enc("Site"), Favorite: true, FolderID: new("f1"),
 				CreationDate: "2026-01-02T03:04:05.000000Z", RevisionDate: "2026-01-02T03:04:05.000000Z",
 				Login:  &WireLogin{Username: login, Password: pw, URIs: []WireURI{{URI: enc("https://site.com")}}},
-				Fields: []WireField{{Name: enc("PIN"), Value: strPtr(enc("1234")), Type: 1}},
+				Fields: []WireField{{Name: enc("PIN"), Value: new(enc("1234")), Type: 1}},
 			},
 			{
 				ID: "c2", Type: 1, Name: enc("Org item"), OrganizationID: &org,
 				Login: &WireLogin{Username: login, Password: pw},
 			},
 			{
-				ID: "c3", Type: 2, Name: enc("Trashed"), Notes: strPtr(enc("bye")),
-				DeletedDate: strPtr("2026-02-03T04:05:06.000000Z"),
+				ID: "c3", Type: 2, Name: enc("Trashed"), Notes: new(enc("bye")),
+				DeletedDate: new("2026-02-03T04:05:06.000000Z"),
 			},
 		},
 	}
@@ -197,8 +197,6 @@ func TestDecodeSync(t *testing.T) {
 		t.Error("c3 should be in the trash")
 	}
 }
-
-func strPtr(s string) *string { return &s }
 
 // parseRecord reads a SignalR invocation from the server: the varint
 // length, header, target and arguments.

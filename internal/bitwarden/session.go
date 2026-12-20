@@ -129,10 +129,6 @@ func (s *Session) EnsureToken(ctx context.Context) error {
 	return nil
 }
 
-// markTokenExpired records that a request was answered 401, so the next
-// call refreshes the token first. The api client sees it on any call.
-func (s *Session) markTokenExpired() { s.tokenExpired.Store(true) }
-
 // DropKeys forgets the keys, as locking does: nothing in the vault can be
 // decrypted until the master password unwraps the user key again. When
 // sealed tokens are present, plaintext tokens are dropped from RAM too.

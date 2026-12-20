@@ -223,7 +223,7 @@ func parseBWCSVFields(raw string) []vault.Field {
 		return nil
 	}
 	var fields []vault.Field
-	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(raw, "\r\n", "\n"), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
@@ -255,8 +255,8 @@ func splitCSVURIs(raw string) []string {
 	}
 	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
 	var out []string
-	for _, line := range strings.Split(normalized, "\n") {
-		for _, part := range strings.Split(line, ",") {
+	for line := range strings.SplitSeq(normalized, "\n") {
+		for part := range strings.SplitSeq(line, ",") {
 			if s := strings.TrimSpace(part); s != "" {
 				out = append(out, s)
 			}

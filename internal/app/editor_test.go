@@ -571,7 +571,7 @@ func setKind(t *testing.T, tt *ui.Tester, from, to string) {
 // fields at its end.
 func scrollFormToFields(tt *ui.Tester) {
 	// Scroll the middle of the dialog's scroll area down a lot.
-	for i := 0; i < 12; i++ {
+	for range 12 {
 		tt.Scroll(ui.Point{X: 540, Y: 420}, 0, 300)
 	}
 }

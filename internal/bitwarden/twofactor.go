@@ -48,8 +48,7 @@ func SupportsTwoFactorProvider(provider string) bool {
 // IsTwoFactorChallenge reports whether err is the server asking for a
 // two-step verification code.
 func IsTwoFactorChallenge(err error) (*TwoFactorChallenge, bool) {
-	var c *TwoFactorChallenge
-	if errors.As(err, &c) {
+	if c, ok := errors.AsType[*TwoFactorChallenge](err); ok {
 		return c, true
 	}
 	return nil, false

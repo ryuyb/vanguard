@@ -177,6 +177,7 @@ func (cfg TOTPConfig) CodeAt(t time.Time) string {
 		period = defaultOTPPeriod
 	}
 	var counter [8]byte
+	//nolint:gosec // G115: Unix seconds divided by a positive period is non-negative
 	binary.BigEndian.PutUint64(counter[:], uint64(t.Unix()/int64(period)))
 
 	var hFn func() hash.Hash
@@ -201,7 +202,7 @@ func (cfg TOTPConfig) CodeAt(t time.Time) string {
 			digits = 5
 		}
 		buf := make([]byte, digits)
-		for i := 0; i < digits; i++ {
+		for i := range digits {
 			buf[i] = steamAlphabet[value%uint32(len(steamAlphabet))]
 			value /= uint32(len(steamAlphabet))
 		}

@@ -1,0 +1,69 @@
+# golangci-lint v2 configuration (https://golangci-lint.run/docs/configuration/file/).
+#
+# The standard set (errcheck, govet, ineffassign, staticcheck, unused) runs
+# everywhere. The extra linters below are ones this codebase passes today;
+# each one catches a class of bug we have already hit, or is cheap enough
+# to keep on.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    # Bugs and footguns.
+    - bodyclose        # HTTP response bodies are closed
+    - errorlint        # errors.Is/As, %w instead of == and %v
+    - nilerr           # returning nil error after checking err != nil
+    - durationcheck    # multiplying two durations
+    - copyloopvar      # Go 1.22+ loop variables: no more x := x
+    - intrange         # for i := 0; i < n; i++ -> for i := range n
+    - modernize        # slices/maps/strings helpers, min/max, range-over-int
+    - prealloc         # slices with a known length
+    - unconvert        # redundant type conversions
+    - forcetypeassert  # type assertions without the ok check
+    - usestdlibvars    # http.MethodGet over "GET"
+    - whitespace       # stray leading/trailing newlines in blocks
+    - misspell         # spelling in comments and strings
+    - gocritic         # style and correctness checks
+    - gosec            # security-focused checks
+  exclusions:
+    presets:
+      # Ignore errors on Close/Flush/Remove and fmt.Print* — the usual
+      # std-error-handling exclusions.
+      - std-error-handling
+      # G304 (file inclusion via variable), G204, G103.
+      - common-false-positives
+    rules:
+      # Tests are allowed to ignore errors on test-server writes and type
+      # assertions: a failed write there fails the test's own assertion.
+      - path: _test\.go
+        linters:
+          - errcheck
+          - forcetypeassert
+          - gosec
+      # G704 (SSRF via taint analysis): the app's whole job is to talk to a
+      # server address the user typed in (a self-hosted Vaultwarden or
+      # Bitwarden). The URL is the user's own choice, not attacker input.
+      - linters: [gosec]
+        text: "G704"
+      # G117 (marshaled field matches secret pattern): sealedTokens is
+      # marshaled and then encrypted under the user key before it touches
+      # disk (see sealTokensLocked); the JSON never reaches a file as-is.
+      - linters: [gosec]
+        text: "G117"
+      # G505 (crypto/sha1): TOTP (RFC 6238) is defined over HMAC-SHA1 for
+      # most accounts; the app also accepts SHA-256/512 from otpauth URIs.
+      - linters: [gosec]
+        text: "G505"
+      # G101 (hardcoded credentials): the seeded demo vault (vault/seed.go)
+      # is sample data shown on a fresh install, not a real credential.
+      - path: internal/vault/seed\.go
+        linters: [gosec]
+        text: "G101"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

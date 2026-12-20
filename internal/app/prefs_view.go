@@ -312,7 +312,6 @@ func (a *app) prefsGeneralTab() {
 					{"light", locales.PrefsThemeLight()},
 					{"dark", locales.PrefsThemeDark()},
 				} {
-					opt := opt
 					ui.Row().Style(s.Dynamic(func() s.Attr {
 						if a.prefTheme.Get() == opt.val {
 							return prefsSegOptOn
@@ -336,7 +335,6 @@ func (a *app) prefsGeneralTab() {
 	prefsSettingRow(false, locales.PrefsLanguage(), locales.PrefsLanguageDesc(locales.AppNameTitle()), func() {
 		ui.Row().Style(prefsSegTrack).Children(func() {
 			for _, opt := range languageOptions() {
-				opt := opt
 				ui.Row().Style(s.Dynamic(func() s.Attr {
 					if a.prefLocale.Get() == opt.tag {
 						return prefsSegOptOn

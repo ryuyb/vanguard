@@ -83,7 +83,7 @@ type persistedAccount struct {
 	KDF              crypto.KDFParams    `json:"kdf"`
 	EncryptedUserKey string              `json:"encryptedUserKey"`
 	EncryptedTokens  string              `json:"encryptedTokens,omitempty"`
-	SyncedAt         time.Time           `json:"syncedAt,omitempty"`
+	SyncedAt         time.Time           `json:"syncedAt,omitzero"`
 }
 
 // persistStore serializes atomic reads and writes to the app's user-data

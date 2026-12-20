@@ -172,6 +172,7 @@ func asInt(v any) int64 {
 	case uint32:
 		return int64(n)
 	case uint64:
+		//nolint:gosec // G115: SignalR message types and IDs are small positive integers
 		return int64(n)
 	case float64:
 		return int64(n)
@@ -284,9 +285,12 @@ func (n *Notifier) run(ctx context.Context) {
 			HTTPHeader: http.Header{"Bitwarden-Client-Version": {clientVersion}},
 			HTTPClient: n.httpClient,
 		}
-		conn, _, err := websocket.Dial(connCtx, n.url(n.token()), opts)
+		conn, resp, err := websocket.Dial(connCtx, n.url(n.token()), opts)
 		cancel()
 		if err != nil {
+			if resp != nil && resp.Body != nil {
+				_ = resp.Body.Close()
+			}
 			n.mu.Lock()
 			stopped := n.stopped
 			n.mu.Unlock()

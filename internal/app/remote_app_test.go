@@ -84,14 +84,6 @@ func newFakeServer(t *testing.T) *fakeServer {
 func (f *fakeServer) url() string { return f.srv.URL }
 func (f *fakeServer) close()      { f.srv.Close() }
 
-// setKeys stores the account's wrapped user key and password hash as the
-// client's registration sent them.
-func (f *fakeServer) setKeys(wrapped, hash, privKey string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.key, f.hash, f.privKey = wrapped, hash, privKey
-}
-
 // auth checks the bearer token and records it.
 func (f *fakeServer) auth(w http.ResponseWriter, r *http.Request) bool {
 	f.mu.Lock()

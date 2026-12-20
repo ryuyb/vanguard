@@ -56,7 +56,7 @@ func validHeaderName(name string) bool {
 	if name == "" {
 		return false
 	}
-	for i := 0; i < len(name); i++ {
+	for i := range len(name) {
 		c := name[i]
 		switch {
 		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9':
@@ -138,7 +138,11 @@ func (o TransportOptions) httpClient(base string, timeout time.Duration) (*http.
 	if err != nil {
 		return nil, err
 	}
-	tr := http.DefaultTransport.(*http.Transport).Clone()
+	def, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return nil, errors.New("unexpected default transport type")
+	}
+	tr := def.Clone()
 	if extra != nil {
 		// The system's roots stay trusted alongside the private CA, so
 		// switching back to a public server keeps working.

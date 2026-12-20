@@ -176,15 +176,12 @@ func (s *Session) ImportVault(
 	}
 
 	done := 0
-	for b := 0; b < batchCount; b++ {
+	for b := range batchCount {
 		if err := ctx.Err(); err != nil {
 			return done, err
 		}
 		start := b * batchSize
-		end := start + batchSize
-		if end > len(batchCiphers) {
-			end = len(batchCiphers)
-		}
+		end := min(start+batchSize, len(batchCiphers))
 		if onProgress != nil {
 			onProgress(ImportProgress{
 				Batch:        b + 1,

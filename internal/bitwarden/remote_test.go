@@ -149,8 +149,7 @@ func TestRemotePush(t *testing.T) {
 	if access == "" {
 		t.Skip("set VANGUARD_E2E_ACCESS_TOKEN")
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	got := make(chan PushEvent, 4)
 	up := make(chan bool, 4)
 	n := StartNotifier(ctx, server+"/notifications", func() string { return access }, func(ev PushEvent) { got <- ev }, func(ok bool) { up <- ok })

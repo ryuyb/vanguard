@@ -252,7 +252,6 @@ func (a *app) exportDialog() {
 						{portability.FormatBitwardenZIP, locales.ExportFormatZIP, nil},
 						{portability.FormatBitwardenCSV, locales.ExportFormatCSV, nil},
 					} {
-						opt := opt
 						ui.Row().Style(s.Dynamic(func() s.Attr {
 							if format.Get() == opt.val {
 								return portSegOptOn

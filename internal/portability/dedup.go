@@ -194,6 +194,7 @@ func cipherFingerprint(c vault.Cipher) string {
 			h.Write([]byte{0})
 		}
 	}
+	//nolint:gosec // G115: cipher types are 1-5, so '0'+type is a single digit
 	write(string(rune('0'+int(c.Type))), strings.ToLower(strings.TrimSpace(c.Name)))
 	switch c.Type {
 	case vault.TypeLogin:

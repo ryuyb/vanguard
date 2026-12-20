@@ -18,12 +18,10 @@ func testVault() vault.Vault {
 			{ID: "3", Type: vault.TypeNote, Name: "Recovery codes", Notes: "2f9a-11bc"},
 			{ID: "4", Type: vault.TypeLogin, Name: "Cloudflare", FolderID: "work",
 				Login: &vault.Login{Username: "avery@example.com", URIs: []vault.LoginURI{{URI: "https://dash.cloudflare.com"}}}},
-			{ID: "5", Type: vault.TypeLogin, Name: "Trashed", DeletedAt: ptrTime(time.Now())},
+			{ID: "5", Type: vault.TypeLogin, Name: "Trashed", DeletedAt: new(time.Now())},
 		},
 	}
 }
-
-func ptrTime(t time.Time) *time.Time { return &t }
 
 // filterCiphers ranks name matches first — prefix, word start, contains,
 // then in-order letters — and items whose username or website holds the
@@ -90,7 +88,7 @@ func TestRecentCiphers(t *testing.T) {
 // used puts an ID first and keeps at most recentLimit of them.
 func TestUsed(t *testing.T) {
 	l := New(nil, nil, nil)
-	for i := 0; i < recentLimit+3; i++ {
+	for i := range recentLimit + 3 {
 		l.used(string(rune('a' + i)))
 	}
 	recent := l.recent.Peek()

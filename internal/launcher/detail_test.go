@@ -264,7 +264,7 @@ func TestDetailExitsWhenItemGone(t *testing.T) {
 
 	// Taken to the trash: back to the list.
 	trashed := detailVault()
-	trashed.Ciphers[0].DeletedAt = ptrTime(time.Now())
+	trashed.Ciphers[0].DeletedAt = new(time.Now())
 	v.Set(trashed)
 	tt.Frame()
 	if l.detailID.Peek() != "" {
@@ -293,7 +293,7 @@ func TestDetailHeightFor(t *testing.T) {
 	login := DetailHeightFor(detailVault().ByID("login"))
 	note := DetailHeightFor(detailVault().ByID("note"))
 	card := DetailHeightFor(detailVault().ByID("card"))
-	if !(card < login) {
+	if card >= login {
 		t.Errorf("login (%d) should be taller than the card (%d)", login, card)
 	}
 	if note < minHeight || note > detailMaxHeight {
@@ -438,7 +438,7 @@ func TestDetailPasskeyFieldNotCopyable(t *testing.T) {
 func TestDetailSelectionScrollsIntoView(t *testing.T) {
 	v := detailVault()
 	c := &v.Ciphers[0]
-	for i := 0; i < 14; i++ {
+	for i := range 14 {
 		c.Fields = append(c.Fields, vault.Field{Name: "extra " + strconv.Itoa(i), Value: "value " + strconv.Itoa(i)})
 	}
 	sig := ui.NewSignalFunc(v, func(a, b vault.Vault) bool { return false })

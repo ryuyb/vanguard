@@ -138,7 +138,8 @@ type languageOption struct {
 // are the languages of the catalog the generated accessors registered with
 // package i18n.
 func languageOptions() []languageOption {
-	out := []languageOption{{"", locales.PrefsLanguageSystem()}}
+	out := make([]languageOption, 0, 1+len(locales.Catalog.Languages()))
+	out = append(out, languageOption{"", locales.PrefsLanguageSystem()})
 	for _, tag := range locales.Catalog.Languages() {
 		name := i18n.Autonym(tag)
 		if name == "" {

@@ -90,8 +90,8 @@ type FolderNode struct {
 
 // FolderBase is the folder's own name: the last level of its path.
 func FolderBase(name string) string {
-	if i := strings.LastIndex(name, "/"); i >= 0 {
-		return name[i+1:]
+	if _, after, ok := strings.CutLast(name, "/"); ok {
+		return after
 	}
 	return name
 }
@@ -99,8 +99,8 @@ func FolderBase(name string) string {
 // FolderParent is the path of a folder's parent, or "" for a top-level
 // folder.
 func FolderParent(name string) string {
-	if i := strings.LastIndex(name, "/"); i >= 0 {
-		return name[:i]
+	if before, _, ok := strings.CutLast(name, "/"); ok {
+		return before
 	}
 	return ""
 }
@@ -111,7 +111,7 @@ func FolderParent(name string) string {
 func FolderSegments(name string) []string {
 	name = strings.ReplaceAll(name, "\\", "/")
 	var out []string
-	for _, part := range strings.Split(name, "/") {
+	for part := range strings.SplitSeq(name, "/") {
 		if p := strings.TrimSpace(part); p != "" {
 			out = append(out, p)
 		}

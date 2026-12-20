@@ -479,8 +479,7 @@ func (a *app) strengthMeter(pw *ui.Signal[string]) {
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Opacity: true, Pose: true}),
 		).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Gap(4)).Children(func() {
-				for i := 0; i < 4; i++ {
-					i := i
+				for i := range 4 {
 					ui.Box().Style(s.Dynamic(func() s.Attr {
 						base := s.Of(s.Height(4), s.Grow(1), s.Basis(0), s.Radius(2), uiColorFast)
 						if i <= score() {

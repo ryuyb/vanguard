@@ -303,7 +303,7 @@ func detailClamp(h int) int {
 func wrapExtra(text string) int {
 	const perLine = 56
 	lines := 0
-	for _, ln := range strings.Split(text, "\n") {
+	for ln := range strings.SplitSeq(text, "\n") {
 		n := utf8.RuneCountInString(ln)
 		lines += max(1, (n+perLine-1)/perLine)
 	}

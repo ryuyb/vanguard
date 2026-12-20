@@ -94,7 +94,7 @@ func splitQueryParts(s string) []string {
 	var out []string
 	var cur strings.Builder
 	inQuote := false
-	for i := 0; i < len(s); i++ {
+	for i := range len(s) {
 		ch := s[i]
 		switch {
 		case ch == '"':

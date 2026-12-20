@@ -154,8 +154,6 @@ type app struct {
 	pushCancel context.CancelFunc
 	notifier   *bitwarden.Notifier
 	syncTimer  func()
-	// remoteMu serialises remote writes from the editor.
-	remoteMu sync.Mutex
 
 	// loggingIn is true while the log-in or sign-up form waits on the
 	// server; unlocking is true while the unlock form derives keys and

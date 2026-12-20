@@ -25,22 +25,6 @@ func (a *app) clearMultiSelection() {
 	}
 }
 
-func (a *app) selectAllShown() {
-	if a.selectedMany == nil {
-		return
-	}
-	shown := a.shown.Peek()
-	if len(shown) == 0 {
-		return
-	}
-	ids := make([]string, len(shown))
-	for i, c := range shown {
-		ids[i] = c.ID
-	}
-	a.selectedMany.Replace(ids...)
-	a.selected.Set(ids[0])
-}
-
 // activeSelectionIDs returns the current multi-selection IDs (ordered as shown
 // in the list when possible) or the single selected ID.
 func (a *app) activeSelectionIDs() []string {
@@ -316,7 +300,6 @@ func (a *app) moveFolderSubmenu(m *ui.Menu, ids []string, currentFolderID string
 			sub.Separator()
 		}
 		for _, f := range folders {
-			f := f
 			it := sub.Item(f.Name).OnClick(func() {
 				a.moveCiphersToFolder(ids, f.ID)
 			})
@@ -393,7 +376,6 @@ func (a *app) bulkDetailView() {
 								m.Separator()
 							}
 							for _, f := range folders {
-								f := f
 								m.Item(f.Name).OnClick(func() { a.moveCiphersToFolder(ids, f.ID) })
 							}
 						}, ui.PopoverMenuButtonOptions{
