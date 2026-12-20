@@ -170,7 +170,7 @@ var (
 	globalResultName = s.Of(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
 	globalResultSub  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 	globalHint       = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
-	userChip = s.Of(
+	userChip         = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true),
 		s.Padding(3, 9, 3, 4), s.Radius(99),
 		s.Hover(s.Background(cHoverBg)),
@@ -208,11 +208,11 @@ var (
 	railItemOn = s.Of(
 		railItem, s.Background(cRailActiveBg), s.Hover(s.Background(cRailActiveBg)),
 	)
-	railLabel   = s.Of(s.FontSize(12.5), s.TextColor(cTextSecondary), s.SingleLine(true))
-	railLabelOn = s.Of(railLabel, s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
-	railCount   = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
-	railCountOn = s.Of(railCount, s.TextColor(cTextSecondary), s.FontWeight(s.Medium))
-	railTree    = s.Of(s.Direction(s.Vertical))
+	railLabel     = s.Of(s.FontSize(12.5), s.TextColor(cTextSecondary), s.SingleLine(true))
+	railLabelOn   = s.Of(railLabel, s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
+	railCount     = s.Of(s.FontSize(11), s.TextColor(cTextMuted))
+	railCountOn   = s.Of(railCount, s.TextColor(cTextSecondary), s.FontWeight(s.Medium))
+	railTree      = s.Of(s.Direction(s.Vertical))
 	chevronButton = s.Of(
 		s.Width(16), s.Height(20), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
 		s.Radius(4), s.Hover(s.Background(cPressedBg)),
@@ -431,7 +431,7 @@ var (
 	fieldMono    = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.8), s.TextColor(cTextPrimary), s.SingleLine(true))
 	fieldOTP     = s.Of(s.FontSize(19), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.5), s.TextColor(cAccent), s.SingleLine(true))
 	fieldWrap    = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(cTextSecondary))
-	heroButton = s.Of(
+	heroButton   = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6),
 		s.Height(30), s.Padding(0, 12), s.Radius(8),
 		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary),
@@ -477,15 +477,15 @@ var (
 		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 		popoverAnim,
 	)
-	menuBody = s.Of(s.Width(s.Fill), s.Gap(2))
+	menuBody     = s.Of(s.Width(s.Fill), s.Gap(2))
 	menuHeadCard = s.Of(
 		s.Width(s.Fill), s.Padding(11, 12), s.Gap(9), s.Margin(0, 0, 6, 0),
 		s.Radius(9), s.Background(cDetailBg),
 		s.BorderWidth(1), s.BorderColor(cDivider),
 	)
-	menuHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(11), s.Width(s.Fill))
-	menuName  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
-	menuEmail = s.Of(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
+	menuHead    = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(11), s.Width(s.Fill))
+	menuName    = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+	menuEmail   = s.Of(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
 	menuDivider = s.Of(
 		s.Height(1), s.Margin(5, 10), s.Background(cDivider), s.AlignSelf(s.Stretch),
 	)
@@ -497,8 +497,8 @@ var (
 		s.Pressed(s.Background(cPressedBg)),
 		uiColorFast,
 	)
-	menuIcon = s.Of(s.Width(14), s.Height(14), s.TextColor(cTextSecondary), s.NoShrink(true))
-	menuKey  = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.Font("SF Mono"), s.LetterSpacing(0.3), s.NoShrink(true))
+	menuIcon   = s.Of(s.Width(14), s.Height(14), s.TextColor(cTextSecondary), s.NoShrink(true))
+	menuKey    = s.Of(s.FontSize(11), s.TextColor(cTextMuted), s.Font("SF Mono"), s.LetterSpacing(0.3), s.NoShrink(true))
 	menuDanger = s.Of(
 		menuItem, s.TextColor(cDanger),
 		s.Hover(s.Background(cDanger.Alpha(0.08))),

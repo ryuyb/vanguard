@@ -95,22 +95,22 @@ type bwExportAttachment struct {
 }
 
 type bwExportItem struct {
-	ID             string               `json:"id,omitempty"`
-	OrganizationID *string              `json:"organizationId"`
-	FolderID       *string              `json:"folderId"`
-	Type           int                  `json:"type"`
-	Reprompt       int                  `json:"reprompt"`
-	Name           string               `json:"name"`
-	Notes          *string              `json:"notes"`
-	Favorite       bool                 `json:"favorite"`
+	ID              string                    `json:"id,omitempty"`
+	OrganizationID  *string                   `json:"organizationId"`
+	FolderID        *string                   `json:"folderId"`
+	Type            int                       `json:"type"`
+	Reprompt        int                       `json:"reprompt"`
+	Name            string                    `json:"name"`
+	Notes           *string                   `json:"notes"`
+	Favorite        bool                      `json:"favorite"`
 	Fields          []bwExportField           `json:"fields,omitempty"`
 	Attachments     []bwExportAttachment      `json:"attachments,omitempty"`
 	PasswordHistory []bwExportPasswordHistory `json:"passwordHistory,omitempty"`
-	Login          *bwExportLogin       `json:"login,omitempty"`
-	SecureNote     *bwExportSecureNote `json:"secureNote,omitempty"`
-	Card           *bwExportCard       `json:"card,omitempty"`
-	Identity       *bwExportIdentity   `json:"identity,omitempty"`
-	SSHKey         *bwExportSSHKey     `json:"sshKey,omitempty"`
+	Login           *bwExportLogin            `json:"login,omitempty"`
+	SecureNote      *bwExportSecureNote       `json:"secureNote,omitempty"`
+	Card            *bwExportCard             `json:"card,omitempty"`
+	Identity        *bwExportIdentity         `json:"identity,omitempty"`
+	SSHKey          *bwExportSSHKey           `json:"sshKey,omitempty"`
 }
 
 type bwPlainDoc struct {

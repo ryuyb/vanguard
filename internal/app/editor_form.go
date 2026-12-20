@@ -37,10 +37,10 @@ type draft struct {
 	// card
 	cardholder, brand, number, expMonth, expYear, code *ui.Signal[string]
 	// identity
-	title, first, middle, last              *ui.Signal[string]
-	company, email, phone, userName         *ui.Signal[string]
+	title, first, middle, last                *ui.Signal[string]
+	company, email, phone, userName           *ui.Signal[string]
 	address1, address2, address3, city, state *ui.Signal[string]
-	postal, country, ssn, passport, lic     *ui.Signal[string]
+	postal, country, ssn, passport, lic       *ui.Signal[string]
 	// ssh
 	priv, pub, fp *ui.Signal[string]
 }

@@ -19,31 +19,31 @@ import (
 // Preferences holds the local machine preferences persisted in state.json
 // alongside (and preserved across) account sign-outs.
 type Preferences struct {
-	Theme               string `json:"theme"`               // "system", "light", "dark"
-	StartMinimized      bool   `json:"startMinimized"`      // hide main window when launched at login
-	AutoLockMinutes     int    `json:"autoLockMinutes"`     // 0 = never
-	LockOnScreenLock    bool   `json:"lockOnScreenLock"`    // lock when the OS screen locks
+	Theme                     string `json:"theme"`                     // "system", "light", "dark"
+	StartMinimized            bool   `json:"startMinimized"`            // hide main window when launched at login
+	AutoLockMinutes           int    `json:"autoLockMinutes"`           // 0 = never
+	LockOnScreenLock          bool   `json:"lockOnScreenLock"`          // lock when the OS screen locks
 	LockOnSleep               bool   `json:"lockOnSleep"`               // lock when the computer sleeps
 	TouchIDUnlock             bool   `json:"touchIDUnlock"`             // unlock with macOS Touch ID
 	PINUnlock                 bool   `json:"pinUnlock"`                 // unlock with custom PIN
 	PINRequireMasterOnRestart bool   `json:"pinRequireMasterOnRestart"` // require master password once after restart
 	ClipboardClearSecs        int    `json:"clipboardClearSecs"`        // 0 = never
-	QuickAccessEnabled  bool   `json:"quickAccessEnabled"`  // register global shortcut
-	QuickAccessShortcut string `json:"quickAccessShortcut"` // MyGo accelerator string
-	SortBy              string `json:"sortBy,omitempty"`    // list sort order
+	QuickAccessEnabled        bool   `json:"quickAccessEnabled"`        // register global shortcut
+	QuickAccessShortcut       string `json:"quickAccessShortcut"`       // MyGo accelerator string
+	SortBy                    string `json:"sortBy,omitempty"`          // list sort order
 }
 
 func defaultPreferences() Preferences {
 	return Preferences{
-		Theme:               "system",
-		StartMinimized:      false,
-		AutoLockMinutes:     15,
+		Theme:                     "system",
+		StartMinimized:            false,
+		AutoLockMinutes:           15,
 		LockOnScreenLock:          true,
 		LockOnSleep:               true,
 		PINRequireMasterOnRestart: true,
 		ClipboardClearSecs:        30,
-		QuickAccessEnabled:  true,
-		QuickAccessShortcut: launcher.Shortcut,
+		QuickAccessEnabled:        true,
+		QuickAccessShortcut:       launcher.Shortcut,
 	}
 }
 

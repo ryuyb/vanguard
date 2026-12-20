@@ -23,19 +23,19 @@ type folderRequest struct {
 type typePickPillMatch struct{}
 
 var (
-	dlgBody = s.Of(s.Width(548), s.MaxWidth(s.Fill), s.Gap(12))
-	dlgHead   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))
-	dlgBadge  = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
-	dlgTitle  = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
-	dlgSub    = s.Of(s.FontSize(12), s.TextColor(cTextMuted))
+	dlgBody  = s.Of(s.Width(548), s.MaxWidth(s.Fill), s.Gap(12))
+	dlgHead  = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12))
+	dlgBadge = s.Of(s.Width(36), s.Height(36), s.Radius(10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
+	dlgTitle = s.Of(s.FontSize(17.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+	dlgSub   = s.Of(s.FontSize(12), s.TextColor(cTextMuted))
 	dlgClose = s.Of(
 		s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center), s.TextColor(cTextMuted),
 		s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
 		uiColorFast,
 	)
-	dlgScroll = s.Of(s.Width(s.Fill), s.MaxHeight(424))
-	dlgFields = s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(2, 10, 4, 0))
+	dlgScroll  = s.Of(s.Width(s.Fill), s.MaxHeight(424))
+	dlgFields  = s.Of(s.Width(s.Fill), s.Gap(12), s.Padding(2, 10, 4, 0))
 	dlgSection = s.Of(
 		s.Width(s.Fill), s.Padding(14, 14, 14, 14), s.Gap(11),
 		s.Radius(11), s.Background(cDetailBg),
@@ -45,9 +45,9 @@ var (
 		s.FontSize(10), s.FontWeight(s.Semibold), s.LetterSpacing(0.7),
 		s.TextColor(cTextMuted),
 	)
-	dlgField  = s.Of(s.Gap(5))
-	dlgLabel  = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary))
-	dlgInput  = s.Of(
+	dlgField = s.Of(s.Gap(5))
+	dlgLabel = s.Of(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary))
+	dlgInput = s.Of(
 		s.Height(34), s.FontSize(13), s.Padding(6, 10), s.Radius(8),
 		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cInputBorder),
 		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),

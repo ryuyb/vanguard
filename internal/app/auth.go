@@ -255,8 +255,8 @@ var (
 			s.BoxShadow{Y: 10, Blur: 24, Color: cAccent.Alpha(0.16)},
 		),
 	)
-	authTitle    = s.Of(s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.TextAlign(s.Center))
-	authSubtitle = s.Of(s.FontSize(13), s.TextColor(cTextSecondary), s.TextAlign(s.Center))
+	authTitle      = s.Of(s.FontSize(22), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.TextAlign(s.Center))
+	authSubtitle   = s.Of(s.FontSize(13), s.TextColor(cTextSecondary), s.TextAlign(s.Center))
 	authServerPill = s.Of(
 		s.FontSize(11.5), s.Font("SF Mono"), s.TextColor(cTextMuted),
 		s.Padding(3, 10), s.Radius(99),

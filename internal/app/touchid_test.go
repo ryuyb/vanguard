@@ -17,15 +17,15 @@ import (
 // fakeBiounlock is an in-memory biounlock.Unlocker for deterministic tests of
 // Route A (hardware envelope), Route B (session-only fallback), and error paths.
 type fakeBiounlock struct {
-	mu           sync.Mutex
-	status       biounlock.Status
-	enrollErr    error
-	unlockErr    error
-	authErr      error
-	enrollCalls  int
-	unlockCalls  int
-	authCalls    int
-	seKey        []byte // simulates hardware-bound SE key
+	mu          sync.Mutex
+	status      biounlock.Status
+	enrollErr   error
+	unlockErr   error
+	authErr     error
+	enrollCalls int
+	unlockCalls int
+	authCalls   int
+	seKey       []byte // simulates hardware-bound SE key
 }
 
 func newFakeBiounlock(hwBacked bool) *fakeBiounlock {

@@ -136,23 +136,23 @@ type WireAttachment struct {
 }
 
 type WireCipher struct {
-	ID              string          `json:"id"`
-	Type            int             `json:"type"`
-	Name            string          `json:"name"`
-	Notes           *string         `json:"notes"`
-	FolderID        *string         `json:"folderId"`
-	Favorite        bool            `json:"favorite"`
-	Reprompt        int             `json:"reprompt"`
-	Fields          []WireField      `json:"fields"`
-	Attachments     []WireAttachment `json:"attachments"`
-	Login           *WireLogin       `json:"login"`
-	Card            *WireCard       `json:"card"`
-	Identity        *WireIdentity   `json:"identity"`
-	SSHKey          *WireSSHKey     `json:"sshKey"`
-	OrganizationID  *string         `json:"organizationId"`
-	CreationDate    string          `json:"creationDate"`
-	RevisionDate    string          `json:"revisionDate"`
-	DeletedDate     *string         `json:"deletedDate"`
+	ID              string                `json:"id"`
+	Type            int                   `json:"type"`
+	Name            string                `json:"name"`
+	Notes           *string               `json:"notes"`
+	FolderID        *string               `json:"folderId"`
+	Favorite        bool                  `json:"favorite"`
+	Reprompt        int                   `json:"reprompt"`
+	Fields          []WireField           `json:"fields"`
+	Attachments     []WireAttachment      `json:"attachments"`
+	Login           *WireLogin            `json:"login"`
+	Card            *WireCard             `json:"card"`
+	Identity        *WireIdentity         `json:"identity"`
+	SSHKey          *WireSSHKey           `json:"sshKey"`
+	OrganizationID  *string               `json:"organizationId"`
+	CreationDate    string                `json:"creationDate"`
+	RevisionDate    string                `json:"revisionDate"`
+	DeletedDate     *string               `json:"deletedDate"`
 	PasswordHistory []WirePasswordHistory `json:"passwordHistory"`
 	// Raw is the cipher's JSON exactly as the server sent it, captured by
 	// UnmarshalJSON. An edit patches this object instead of rebuilding one

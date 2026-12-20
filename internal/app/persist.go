@@ -112,8 +112,8 @@ func newUserDataStore() *persistStore {
 func (p *persistStore) statePath() string      { return filepath.Join(p.dir, "state.json") }
 func (p *persistStore) vaultCachePath() string { return filepath.Join(p.dir, "vault-cache.json") }
 func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "recent-apps.json") }
-func (p *persistStore) touchIDPath() string { return filepath.Join(p.dir, "touchid.json") }
-func (p *persistStore) pinPath() string     { return filepath.Join(p.dir, "pin.json") }
+func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
+func (p *persistStore) pinPath() string        { return filepath.Join(p.dir, "pin.json") }
 
 func (p *persistStore) loadState() (persistedState, error) {
 	p.mu.Lock()

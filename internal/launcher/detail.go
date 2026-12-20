@@ -38,7 +38,7 @@ var (
 // each row's end.
 var (
 	detailBar = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Padding(12, 20, 10, 20))
-	backBtn = s.Of(
+	backBtn   = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Radius(7), s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
 		s.TextColor(glassSecondary),
@@ -58,14 +58,14 @@ var (
 	// detailRowCopied pulses a deeper cobalt glass tone when a field is copied.
 	detailRowSel    = s.Of(detailRowBg, s.Background(glassSelBg), s.BorderColor(glassSelBorder), s.Hover(s.Background(glassSelBg)))
 	detailRowCopied = s.Of(detailRowBg, s.Background(glassCopyBg), s.BorderColor(glassCopyBorder), s.Hover(s.Background(glassCopyBg)))
-	detailLabel    = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassMuted), s.SingleLine(true))
-	detailValue    = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	detailMono     = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	detailOTP      = s.Of(s.FontSize(17), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.2), s.TextColor(theme.Accent), s.SingleLine(true))
-	detailURL      = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
-	detailWrap     = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(glassSecondary), s.Wrap(true))
-	detailWrapMono = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(glassSecondary), s.Wrap(true), s.BreakAll(true))
-	detailBtn = s.Of(
+	detailLabel     = s.Of(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassMuted), s.SingleLine(true))
+	detailValue     = s.Of(s.FontSize(14.5), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailMono      = s.Of(s.FontSize(14), s.Font("SF Mono"), s.LetterSpacing(0.6), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	detailOTP       = s.Of(s.FontSize(17), s.Font("SF Mono"), s.FontWeight(s.Bold), s.LetterSpacing(1.2), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailURL       = s.Of(s.FontSize(13.5), s.Font("SF Mono"), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.SingleLine(true))
+	detailWrap      = s.Of(s.FontSize(13.5), s.LineHeight(1.55), s.TextColor(glassSecondary), s.Wrap(true))
+	detailWrapMono  = s.Of(s.FontSize(12), s.Font("SF Mono"), s.TextColor(glassSecondary), s.Wrap(true), s.BreakAll(true))
+	detailBtn       = s.Of(
 		s.Width(28), s.Height(28), s.Align(s.Center), s.Justify(s.Center), s.Radius(7), s.NoShrink(true),
 		s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
 		s.TextColor(glassSecondary),

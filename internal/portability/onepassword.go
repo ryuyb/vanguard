@@ -147,8 +147,8 @@ type onepuxItem struct {
 	State        string `json:"state"`
 	CategoryUUID string `json:"categoryUuid"`
 	Overview     struct {
-		Title string   `json:"title"`
-		URL   string   `json:"url"`
+		Title string `json:"title"`
+		URL   string `json:"url"`
 		URLs  []struct {
 			Label string `json:"label"`
 			URL   string `json:"url"`
@@ -156,11 +156,11 @@ type onepuxItem struct {
 		Tags []string `json:"tags"`
 	} `json:"overview"`
 	Details struct {
-		NotesPlain  string              `json:"notesPlain"`
-		Password    string              `json:"password"`
-		LoginFields []onepuxLoginField  `json:"loginFields"`
-		Sections    []onepuxSection     `json:"sections"`
-		Document    *json.RawMessage    `json:"documentAttributes"`
+		NotesPlain  string             `json:"notesPlain"`
+		Password    string             `json:"password"`
+		LoginFields []onepuxLoginField `json:"loginFields"`
+		Sections    []onepuxSection    `json:"sections"`
+		Document    *json.RawMessage   `json:"documentAttributes"`
 	} `json:"details"`
 }
 
@@ -186,13 +186,13 @@ type onepuxSectionField struct {
 
 // 1Password category UUID constants.
 const (
-	opCatLogin        = "001"
-	opCatCreditCard   = "002"
-	opCatSecureNote   = "003"
-	opCatIdentity     = "004"
-	opCatPassword     = "005"
-	opCatDocument     = "006"
-	opCatSSHKey       = "114"
+	opCatLogin      = "001"
+	opCatCreditCard = "002"
+	opCatSecureNote = "003"
+	opCatIdentity   = "004"
+	opCatPassword   = "005"
+	opCatDocument   = "006"
+	opCatSSHKey     = "114"
 )
 
 func parse1PUX(data []byte) (*ImportBundle, error) {

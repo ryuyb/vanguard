@@ -186,22 +186,22 @@ type app struct {
 
 	// prefs holds machine preferences and reactive mirrors for the
 	// standalone Preferences window.
-	prefs              Preferences
-	prefsTab           *ui.Signal[prefsTab]
-	prefsRecording     *ui.Signal[bool]
-	prefTheme          *ui.Signal[string]
-	prefLocale         *ui.Signal[string]
-	prefLaunchAtLogin  *ui.Signal[bool]
-	prefStartMinimized *ui.Signal[bool]
-	prefAutoLock       *ui.Signal[string]
-	prefLockScreen     *ui.Signal[bool]
-	prefLockSleep      *ui.Signal[bool]
-	prefTouchID        *ui.Signal[bool]
+	prefs                Preferences
+	prefsTab             *ui.Signal[prefsTab]
+	prefsRecording       *ui.Signal[bool]
+	prefTheme            *ui.Signal[string]
+	prefLocale           *ui.Signal[string]
+	prefLaunchAtLogin    *ui.Signal[bool]
+	prefStartMinimized   *ui.Signal[bool]
+	prefAutoLock         *ui.Signal[string]
+	prefLockScreen       *ui.Signal[bool]
+	prefLockSleep        *ui.Signal[bool]
+	prefTouchID          *ui.Signal[bool]
 	prefPINUnlock        *ui.Signal[bool]
 	prefPINRequireMaster *ui.Signal[bool]
-	prefClipClear      *ui.Signal[string]
-	prefQuickEnabled   *ui.Signal[bool]
-	prefQuickShortcut  *ui.Signal[string]
+	prefClipClear        *ui.Signal[string]
+	prefQuickEnabled     *ui.Signal[bool]
+	prefQuickShortcut    *ui.Signal[string]
 
 	// Biometric (Touch ID) unlock state: primary hardware-backed Secure Enclave
 	// mode plus automatic in-memory session-only fallback.
@@ -269,11 +269,11 @@ type app struct {
 
 func newApp() *app {
 	a := &app{
-		vault:    ui.NewSignalFunc(vault.SeededVault(), sameVault),
-		user:     user{Name: "Avery", Email: "avery@example.com"},
-		screen:   ui.NewSignal(screenLogin),
-		scope:    ui.NewSignal(vault.ScopeAll),
-		folder:   ui.NewSignal(""),
+		vault:            ui.NewSignalFunc(vault.SeededVault(), sameVault),
+		user:             user{Name: "Avery", Email: "avery@example.com"},
+		screen:           ui.NewSignal(screenLogin),
+		scope:            ui.NewSignal(vault.ScopeAll),
+		folder:           ui.NewSignal(""),
 		kind:             ui.NewSignal[vault.CipherType](0),
 		query:            ui.NewSignal(""),
 		listSearchOpen:   ui.NewSignal(false),
@@ -312,31 +312,31 @@ func newApp() *app {
 		railWidth: ui.NewSignal[float32](196),
 		listWidth: ui.NewSignal[float32](266),
 
-		syncingSig:    ui.NewSignal(false),
-		syncStatus:    ui.NewSignal(""),
-		pushConnected: ui.NewSignal(false),
+		syncingSig:       ui.NewSignal(false),
+		syncStatus:       ui.NewSignal(""),
+		pushConnected:    ui.NewSignal(false),
 		loggingIn:        ui.NewSignal(false),
 		unlocking:        ui.NewSignal(false),
 		authErr:          ui.NewSignal(""),
 		twoFactor:        ui.NewSignal[*twoFactorPending](nil),
 		twoFactorSending: ui.NewSignal(false),
 
-		prefs:              defaultPreferences(),
-		prefsTab:           ui.NewSignal(prefsGeneral),
-		prefsRecording:     ui.NewSignal(false),
-		prefTheme:          ui.NewSignal("system"),
-		prefLocale:         ui.NewSignal(""),
-		prefLaunchAtLogin:  ui.NewSignal(false),
-		prefStartMinimized: ui.NewSignal(false),
-		prefAutoLock:       ui.NewSignal("15 minutes"),
-		prefLockScreen:     ui.NewSignal(true),
-		prefLockSleep:      ui.NewSignal(true),
-		prefTouchID:        ui.NewSignal(false),
+		prefs:                defaultPreferences(),
+		prefsTab:             ui.NewSignal(prefsGeneral),
+		prefsRecording:       ui.NewSignal(false),
+		prefTheme:            ui.NewSignal("system"),
+		prefLocale:           ui.NewSignal(""),
+		prefLaunchAtLogin:    ui.NewSignal(false),
+		prefStartMinimized:   ui.NewSignal(false),
+		prefAutoLock:         ui.NewSignal("15 minutes"),
+		prefLockScreen:       ui.NewSignal(true),
+		prefLockSleep:        ui.NewSignal(true),
+		prefTouchID:          ui.NewSignal(false),
 		prefPINUnlock:        ui.NewSignal(false),
 		prefPINRequireMaster: ui.NewSignal(true),
-		prefClipClear:      ui.NewSignal("30 seconds"),
-		prefQuickEnabled:   ui.NewSignal(true),
-		prefQuickShortcut:  ui.NewSignal(launcher.Shortcut),
+		prefClipClear:        ui.NewSignal("30 seconds"),
+		prefQuickEnabled:     ui.NewSignal(true),
+		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
 
 		bioAvailable:   ui.NewSignal(false),
 		bioModeSig:     ui.NewSignal(""),

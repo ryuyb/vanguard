@@ -24,9 +24,9 @@ func (f *fakeAppPaster) OpenPermissionSettings() error {
 	f.openCalls++
 	return nil
 }
-func (f *fakeAppPaster) CaptureTarget() bool                         { return true }
-func (f *fakeAppPaster) HasTarget() bool                             { return true }
-func (f *fakeAppPaster) Paste(context.Context, string, bool) error   { return nil }
+func (f *fakeAppPaster) CaptureTarget() bool                       { return true }
+func (f *fakeAppPaster) HasTarget() bool                           { return true }
+func (f *fakeAppPaster) Paste(context.Context, string, bool) error { return nil }
 
 // Preferences -> Quick Access shows the macOS Accessibility permission row,
 // opens System Settings on click, and updates to Granted after Check again.
