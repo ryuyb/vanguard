@@ -58,7 +58,8 @@ func (s *Session) UploadAttachment(ctx context.Context, cipherID, fileName strin
 	}
 	defer clear(attKey)
 
-	encKeyStr, err := crypto.EncryptBytes(attKey, s.encKey, s.macKey)
+	enc, mac := s.keys()
+	encKeyStr, err := crypto.EncryptBytes(attKey, enc, mac)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
@@ -269,9 +270,10 @@ func (s *Session) DownloadAttachment(ctx context.Context, cipherID string, att v
 	if keyStr == "" {
 		keyStr = att.Key
 	}
+	enc, mac := s.keys()
 	var attEncKey, attMacKey []byte
 	if keyStr != "" {
-		attKey, err := crypto.DecryptBytes(keyStr, s.encKey, s.macKey)
+		attKey, err := crypto.DecryptBytes(keyStr, enc, mac)
 		if err != nil || len(attKey) != 64 {
 			return nil, errors.New("could not decrypt attachment key")
 		}
@@ -279,7 +281,7 @@ func (s *Session) DownloadAttachment(ctx context.Context, cipherID string, att v
 		attEncKey, attMacKey = attKey[:32], attKey[32:]
 	} else {
 		// Legacy Bitwarden attachments without a per-attachment key use the user key.
-		attEncKey, attMacKey = s.encKey, s.macKey
+		attEncKey, attMacKey = enc, mac
 	}
 
 	return crypto.DecryptFileBytes(blob, attEncKey, attMacKey)

@@ -74,7 +74,23 @@ type Session struct {
 }
 
 // Locked reports whether the session has dropped its keys.
-func (s *Session) Locked() bool { return len(s.userKey) != 64 || len(s.encKey) != 32 }
+func (s *Session) Locked() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.userKey) != 64 || len(s.encKey) != 32
+}
+
+// locked reports whether the keys are dropped; the caller holds s.mu.
+func (s *Session) locked() bool { return len(s.userKey) != 64 || len(s.encKey) != 32 }
+
+// keys returns the session's enc/mac key pair under the lock, for callers
+// outside this package (attachments, wire) that encrypt or decrypt with
+// it. nil while locked.
+func (s *Session) keys() (enc, mac []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.encKey, s.macKey
+}
 
 // EnsureToken refreshes the access token when it is close to its expiry:
 // the token is valid for an hour, and a request with a stale one answers
@@ -115,7 +131,7 @@ func (s *Session) EnsureToken(ctx context.Context) error {
 	}
 	s.tokenExpired.Store(false)
 	var sealed string
-	if !s.Locked() {
+	if !s.locked() {
 		if enc, sealErr := s.sealTokensLocked(); sealErr == nil {
 			s.EncryptedTokens = enc
 			sealed = enc
@@ -133,13 +149,13 @@ func (s *Session) EnsureToken(ctx context.Context) error {
 // decrypted until the master password unwraps the user key again. When
 // sealed tokens are present, plaintext tokens are dropped from RAM too.
 func (s *Session) DropKeys() {
+	s.mu.Lock()
 	clear(s.masterKey)
 	clear(s.stretchEnc)
 	clear(s.stretchMac)
 	clear(s.userKey)
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
-	s.mu.Lock()
 	if s.EncryptedTokens != "" {
 		s.AccessToken = ""
 		s.RefreshToken = ""
@@ -155,7 +171,9 @@ func (s *Session) DropKeys() {
 // session is unlocked (for biometric enrollment). Callers should zero the
 // returned slice once wrapped.
 func (s *Session) ExportUserKey() ([]byte, error) {
-	if s.Locked() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.userKey) != 64 {
 		return nil, errors.New("session is locked")
 	}
 	cp := make([]byte, len(s.userKey))
@@ -171,13 +189,13 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 	}
 	cp := make([]byte, 64)
 	copy(cp, userKey)
+	s.mu.Lock()
 	clear(s.masterKey)
 	clear(s.stretchEnc)
 	clear(s.stretchMac)
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey = cp
 	s.encKey, s.macKey = cp[:32], cp[32:]
-	s.mu.Lock()
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		_ = s.unsealTokensLocked(sealed)
@@ -199,10 +217,10 @@ func (s *Session) UnlockWith(password string) error {
 	if err != nil || len(userKey) != 64 {
 		return errors.New("incorrect master password")
 	}
+	s.mu.Lock()
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
 	s.encKey, s.macKey = userKey[:32], userKey[32:]
-	s.mu.Lock()
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		// Unsealing failures do not block offline unlock of cached items;

@@ -141,9 +141,12 @@ type app struct {
 	// client. nil while the app runs on the seeded local vault (the
 	// tests) or after signing out.
 	session *bitwarden.Session
-	// ctx is the window's context, taken when the view is made, so a
+	// ctxP is the window's context, taken when the view is made, so a
 	// goroutine can post its results back; nil in tests without a window.
-	ctx *ui.Context
+	// An atomic pointer: the view sets it on the UI thread while a
+	// goroutine may be reading it to post.
+	ctxP atomic.Pointer[ui.Context]
+
 	// syncing guards one sync at a time; syncing, syncStatus and
 	// pushConnected are what the top bar shows.
 	syncing       atomic.Bool
@@ -460,7 +463,7 @@ func (a *app) copySecretText(text string) {
 }
 
 func (a *app) copyTextAs(text string, concealed bool) {
-	clipboardWrite(a.ctx, text, concealed)
+	clipboardWrite(a.windowCtx(), text, concealed)
 	a.scheduleClipboardClear(text)
 }
 

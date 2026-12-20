@@ -238,7 +238,8 @@ func (s *Session) Dec(v string) (string, error) {
 	if v == "" {
 		return "", nil
 	}
-	return crypto.DecryptString(v, s.encKey, s.macKey)
+	enc, mac := s.keys()
+	return crypto.DecryptString(v, enc, mac)
 }
 
 // decOpt decrypts an optional encrypted string: absent or empty is empty.
@@ -246,13 +247,15 @@ func (s *Session) decOpt(v *string) (string, error) {
 	if v == nil || *v == "" {
 		return "", nil
 	}
-	return crypto.DecryptString(*v, s.encKey, s.macKey)
+	enc, mac := s.keys()
+	return crypto.DecryptString(*v, enc, mac)
 }
 
 // Enc encrypts a string; empty stays empty unless keep is true, in which
 // case it is encrypted as a value of its own.
 func (s *Session) Enc(v string) (string, error) {
-	return crypto.EncryptString(v, s.encKey, s.macKey)
+	enc, mac := s.keys()
+	return crypto.EncryptString(v, enc, mac)
 }
 
 // encPtr returns an encrypted pointer for a value that may be empty, or

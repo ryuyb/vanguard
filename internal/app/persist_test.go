@@ -19,6 +19,7 @@ func waitUntil(t *testing.T, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		drainPosted()
 		if cond() {
 			return
 		}

@@ -29,6 +29,7 @@ func waitFrame(t *testing.T, tt *ui.Tester, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)
 	for time.Now().Before(deadline) {
+		drainPosted()
 		tt.Frame()
 		if cond() {
 			return

@@ -407,7 +407,7 @@ func TestRemoteAppLoginAndCRUD(t *testing.T) {
 	a.account = account{Name: "Fake User", Email: fakeEmail, Server: f.url()}
 	a.user = user{Name: "Fake User", Email: fakeEmail}
 	a.screen.Set(screenVault)
-	a.ctx = nil
+	a.setCtx(nil)
 	// Sync once: the fake server starts empty, so the seeded vault is
 	// replaced by its answer.
 	a.applySyncedVault(vault.Vault{})
@@ -610,7 +610,7 @@ func TestPushTriggersSync(t *testing.T) {
 	if err := a.session.UnlockWith(fakePassword); err != nil {
 		t.Fatal(err)
 	}
-	a.ctx = nil
+	a.setCtx(nil)
 	a.screen.Set(screenVault)
 	a.applySyncedVault(vault.Vault{})
 	tt := ui.NewTester(a.view, 1080, 680)

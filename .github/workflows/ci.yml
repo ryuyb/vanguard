@@ -56,7 +56,7 @@ jobs:
           version: v2.16
 
   checks:
-    name: Vet, test, i18n
+    name: Vet, test (race), i18n
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -67,8 +67,8 @@ jobs:
         run: go vet ./...
       - name: mygo vet (native UI)
         run: go tool mygo vet
-      - name: Tests
-        run: go test ./...
+      - name: Tests (with race detector)
+        run: go test -race ./...
       - name: i18n catalogs up to date
         run: go tool mygo i18n check -generated
 

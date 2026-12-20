@@ -535,12 +535,22 @@ func (l *Launcher) pasteField(f detailField, text, key string) {
 		defer cancel()
 		if err := paster.Paste(ctx, text, concealed); err != nil {
 			log.Printf("autopaste failed, falling back to clipboard: %v", err)
-			if mygo.App.IsReady() {
+			switch {
+			case mygo.App.IsReady():
 				_ = mygo.Clipboard.Write(transfer.TextData(text), mygo.ClipboardOptions{Concealed: concealed})
-			} else if viewCtx != nil {
-				viewCtx.Post(func() { viewCtx.WriteClipboard(text) })
-			}
-			if onCopy != nil {
+				if onCopy != nil {
+					onCopy(text)
+				}
+			case viewCtx != nil:
+				// In a test (no window): write and note the copy on the UI
+				// thread, as the window's own copy path does.
+				viewCtx.Post(func() {
+					viewCtx.WriteClipboard(text)
+					if onCopy != nil {
+						onCopy(text)
+					}
+				})
+			case onCopy != nil:
 				onCopy(text)
 			}
 		}

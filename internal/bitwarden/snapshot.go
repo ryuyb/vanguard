@@ -70,7 +70,7 @@ func (s *Session) SealTokens() (string, error) {
 }
 
 func (s *Session) sealTokensLocked() (string, error) {
-	if s.Locked() {
+	if s.locked() {
 		return "", errors.New("session is locked")
 	}
 	if s.AccessToken == "" && s.RefreshToken == "" {
@@ -84,7 +84,7 @@ func (s *Session) sealTokensLocked() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return s.Enc(string(raw))
+	return crypto.EncryptString(string(raw), s.encKey, s.macKey)
 }
 
 // UnsealTokens decrypts sealed OAuth tokens with the unlocked user key and
@@ -96,13 +96,13 @@ func (s *Session) UnsealTokens(enc string) error {
 }
 
 func (s *Session) unsealTokensLocked(enc string) error {
-	if s.Locked() {
+	if s.locked() {
 		return errors.New("session is locked")
 	}
 	if enc == "" {
 		return nil
 	}
-	plain, err := s.Dec(enc)
+	plain, err := crypto.DecryptString(enc, s.encKey, s.macKey)
 	if err != nil {
 		return err
 	}

@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/vault"
@@ -26,22 +27,58 @@ func (a *app) toast(title, description, kind string) {
 		a.toastFn(title, description, kind)
 		return
 	}
-	if a.ctx == nil {
+	if a.windowCtx() == nil {
 		log.Printf("%s: %s", title, description)
 		return
 	}
 	ui.Current().AddToast(ui.Toast{Title: title, Description: description, Type: kind})
 }
 
+// setCtx records the window's context (the view's), for post and after.
+func (a *app) setCtx(ctx *ui.Context) { a.ctxP.Store(ctx) }
+
+// windowCtx returns the window's context, or nil without a window.
+func (a *app) windowCtx() *ui.Context { return a.ctxP.Load() }
+
+// postedQueue holds what goroutines posted while there is no window (a
+// headless test): the test goroutine runs them in drainPosted, as the
+// window thread would, so no signal is written off the UI thread. One
+// queue for the package: tests do not run in parallel.
+var (
+	postedMu sync.Mutex
+	postedQ  []func()
+)
+
 // post runs fn on the window's thread: from a goroutine it posts to the
-// view's context, and in a test with no window it runs at once.
+// view's context, and in a test with no window it queues fn for the test
+// goroutine (drainPosted), so a signal is never written from a background
+// goroutine.
 func (a *app) post(fn func()) {
-	if a.ctx == nil {
-		fn()
+	if ctx := a.windowCtx(); ctx != nil {
+		ctx.Post(fn)
 		return
 	}
-	ctx := a.ctx
-	ctx.Post(fn)
+	postedMu.Lock()
+	postedQ = append(postedQ, fn)
+	postedMu.Unlock()
+}
+
+// drainPosted runs what goroutines posted while there is no window. The
+// test goroutine calls it, standing in for the window thread; a callback
+// that posts again is run in the same drain, up to a bound.
+func drainPosted() {
+	for range 100 {
+		postedMu.Lock()
+		q := postedQ
+		postedQ = nil
+		postedMu.Unlock()
+		if len(q) == 0 {
+			return
+		}
+		for _, fn := range q {
+			fn()
+		}
+	}
 }
 
 // beginSync asks the server for the vault in the background and replaces
@@ -283,13 +320,13 @@ func (a *app) scheduleSync() {
 }
 
 // after runs fn after d on the window's clock; in tests with no window it
-// runs at once, so a test does not wait on wall time.
+// queues fn at once (post), so a test does not wait on wall time.
 func (a *app) after(d time.Duration, fn func()) func() {
-	if a.ctx == nil {
-		fn()
+	ctx := a.windowCtx()
+	if ctx == nil {
+		a.post(fn)
 		return func() {}
 	}
-	ctx := a.ctx
 	return ctx.After(d, fn)
 }
 

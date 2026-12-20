@@ -295,6 +295,7 @@ func TestSecurityAutoLockTriggers(t *testing.T) {
 	}
 	a.setLockOnScreenLockPreference(true)
 	a.handleScreenLockEvent()
+	drainPosted()
 	if !a.locked.Peek() {
 		t.Fatal("did not lock on screen lock")
 	}
@@ -308,6 +309,7 @@ func TestSecurityAutoLockTriggers(t *testing.T) {
 	}
 	a.setLockOnSleepPreference(true)
 	a.handleSleepEvent()
+	drainPosted()
 	if !a.locked.Peek() {
 		t.Fatal("did not lock on sleep")
 	}
@@ -320,6 +322,7 @@ func TestSecurityAutoLockTriggers(t *testing.T) {
 		t.Fatal("locked before idle threshold")
 	}
 	a.checkIdleLock(5 * time.Minute)
+	drainPosted()
 	if !a.locked.Peek() {
 		t.Fatal("did not lock at idle threshold")
 	}
