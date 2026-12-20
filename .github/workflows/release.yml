@@ -24,9 +24,11 @@ jobs:
             echo "tag $GITHUB_REF_NAME does not match mygo.json version $expected" >&2
             exit 1
           fi
-      - name: Vet and test
+      - name: Vet, lint and test
         run: |
           go vet ./...
+          go tool mygo vet
+          go tool mygo i18n check -generated
           go test ./...
 
   draft-release:
