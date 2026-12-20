@@ -128,7 +128,7 @@ xattr -dr com.apple.quarantine /Applications/vanguard.app
 
 ## Getting started
 
-Requires Go 1.27.4 or later. The MyGo CLI and the automation client are
+Requires Go 1.27.5 or later. The MyGo CLI and the automation client are
 tools of this module (`go.mod`), so `go tool` runs the versions it pins.
 
 ```sh
