@@ -226,7 +226,17 @@ func OpenSession(ctx context.Context, server, email, password string) (*Session,
 // OpenSessionWithDevice signs in with a persisted device ID so the server
 // recognizes the same desktop installation across restarts.
 func OpenSessionWithDevice(ctx context.Context, server, email, password, deviceID string) (*Session, error) {
+	return OpenSessionWithTransport(ctx, server, email, password, deviceID, TransportOptions{})
+}
+
+// OpenSessionWithTransport is OpenSessionWithDevice with the transport
+// options the server is reached through: a private CA and extra headers a
+// reverse proxy in front of it asks for.
+func OpenSessionWithTransport(ctx context.Context, server, email, password, deviceID string, tr TransportOptions) (*Session, error) {
 	api := NewClientWith(server, deviceID, Endpoints{})
+	if err := api.SetTransport(tr); err != nil {
+		return nil, err
+	}
 	api.initEndpoints(ctx)
 
 	kdf, err := api.prelogin(ctx, email)
@@ -277,7 +287,16 @@ func RegisterAccount(ctx context.Context, server, name, email, password, hint st
 
 // RegisterAccountWithDevice registers an account and signs in with deviceID.
 func RegisterAccountWithDevice(ctx context.Context, server, name, email, password, hint, deviceID string) (*Session, error) {
+	return RegisterAccountWithTransport(ctx, server, name, email, password, hint, deviceID, TransportOptions{})
+}
+
+// RegisterAccountWithTransport is RegisterAccountWithDevice with the
+// transport options the server is reached through.
+func RegisterAccountWithTransport(ctx context.Context, server, name, email, password, hint, deviceID string, tr TransportOptions) (*Session, error) {
 	api := NewClientWith(server, deviceID, Endpoints{})
+	if err := api.SetTransport(tr); err != nil {
+		return nil, err
+	}
 	api.initEndpoints(ctx)
 
 	kdf, err := api.prelogin(ctx, email)
@@ -329,7 +348,7 @@ func RegisterAccountWithDevice(ctx context.Context, server, name, email, passwor
 		return nil, err
 	}
 	// Log in for the account's tokens, then open the session.
-	return OpenSessionWithDevice(ctx, server, email, password, api.DeviceID())
+	return OpenSessionWithTransport(ctx, server, email, password, api.DeviceID(), tr)
 }
 
 // WireClient hooks the session to its client: a request answered 401 asks

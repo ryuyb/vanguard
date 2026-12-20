@@ -97,7 +97,7 @@ func (a *app) notesRows(c vault.Cipher) []detailRow {
 		},
 		primary: &rowAction{
 			cue: locales.DetailCopyCue(), label: locales.DetailCopyNotes(),
-			do: func() { a.copyText(notes) },
+			do: func() { a.copySecretText(notes) },
 		},
 	}}
 }
@@ -144,7 +144,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyPassword(),
-				do: func() { a.withReprompt(c, func() { a.copyText(password) }) },
+				do: func() { a.withReprompt(c, func() { a.copySecretText(password) }) },
 			},
 			more: []rowMenuAction{
 				a.revealMenuAction(c, shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
@@ -171,7 +171,7 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyOneTimeCode(),
 				do: func() {
 					a.withReprompt(c, func() {
-						a.copyText(crypto.TOTPRawCode(totpSecret, time.Now()))
+						a.copySecretText(crypto.TOTPRawCode(totpSecret, time.Now()))
 					})
 				},
 			},
@@ -295,7 +295,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardNumber(),
-				do: func() { a.withReprompt(c, func() { a.copyText(number) }) },
+				do: func() { a.withReprompt(c, func() { a.copySecretText(number) }) },
 			},
 			more: []rowMenuAction{
 				a.revealMenuAction(c, shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
@@ -330,7 +330,7 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopySecurityCode(),
-				do: func() { a.withReprompt(c, func() { a.copyText(code) }) },
+				do: func() { a.withReprompt(c, func() { a.copySecretText(code) }) },
 			},
 			more: []rowMenuAction{
 				a.revealMenuAction(c, shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
@@ -365,7 +365,7 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
 				do: func() {
 					if secret {
-						a.withReprompt(c, func() { a.copyText(value) })
+						a.withReprompt(c, func() { a.copySecretText(value) })
 					} else {
 						a.copyText(value)
 					}
@@ -427,7 +427,7 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			},
 			primary: &rowAction{
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyPrivateKey(),
-				do: func() { a.withReprompt(c, func() { a.copyText(private) }) },
+				do: func() { a.withReprompt(c, func() { a.copySecretText(private) }) },
 			},
 			more: []rowMenuAction{
 				a.revealMenuAction(c, shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
@@ -480,7 +480,7 @@ func (a *app) noteRows(c vault.Cipher) []detailRow {
 		},
 		primary: &rowAction{
 			cue: locales.DetailCopyCue(), label: locales.DetailCopyNotes(),
-			do: func() { a.copyText(notes) },
+			do: func() { a.copySecretText(notes) },
 		},
 	}}
 }
@@ -517,7 +517,7 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(f.Name),
 				do: func() {
 					if f.Type == vault.FieldHidden {
-						a.withReprompt(c, func() { a.copyText(f.Value) })
+						a.withReprompt(c, func() { a.copySecretText(f.Value) })
 					} else {
 						a.copyText(f.Value)
 					}

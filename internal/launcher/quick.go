@@ -104,7 +104,7 @@ func (l *Launcher) quickCopy(q quickKind) {
 				l.fieldEls[idx].ScrollIntoView(ui.ScrollIntoViewOptions{Align: 0, Animation: &ui.Smooth})
 			}
 		}
-		l.copyToClipboard(fieldCopyText(f), key)
+		l.copyToClipboard(fieldCopyText(f), key, f.isSecret())
 	}
 	if q == quickPassword || q == quickOTP {
 		l.requireReprompt(c, doCopy)

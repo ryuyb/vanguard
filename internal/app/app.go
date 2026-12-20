@@ -48,6 +48,14 @@ type app struct {
 	// server is the server address the log-in and sign-up forms start
 	// with, kept from the last one used; empty means defaultServer.
 	server string
+	// transport are the server's connection options: extra headers a
+	// reverse proxy in front of it asks for, and a private CA it signs
+	// with. transportOpen shows their editor dialog.
+	transport     bitwarden.TransportOptions
+	transportOpen *ui.Signal[bool]
+	// transportRev is bumped when the options change, so the Preferences
+	// row's summary redraws.
+	transportRev *ui.Signal[int]
 
 	// scope, folder and kind are the filter: what the rail chose, the
 	// folder under it, and the type it narrows to. They are independent,
@@ -285,6 +293,8 @@ func newApp() *app {
 
 		importOpen:     ui.NewSignal(false),
 		exportOpen:     ui.NewSignal(false),
+		transportOpen:  ui.NewSignal(false),
+		transportRev:   ui.NewSignal(0),
 		exportBusy:     ui.NewSignal(false),
 		importBusy:     ui.NewSignal(false),
 		importProgress: ui.NewSignal(bitwarden.ImportProgress{}),
@@ -428,9 +438,21 @@ func (a *app) reveal(key string) *ui.Signal[bool] {
 }
 
 // copyText puts text on the clipboard and schedules automatic clearing per
-// the user's clipboard preference.
+// the user's clipboard preference. It is the plain copy: a secret goes
+// through copySecretText so clipboard history tools skip it.
 func (a *app) copyText(text string) {
-	ui.Current().WriteClipboard(text)
+	a.copyTextAs(text, false)
+}
+
+// copySecretText copies a secret (a password, one-time code, card number,
+// private key, hidden field, or a whole note that can hold one) and marks
+// the write concealed, so clipboard managers leave it out of their history.
+func (a *app) copySecretText(text string) {
+	a.copyTextAs(text, true)
+}
+
+func (a *app) copyTextAs(text string, concealed bool) {
+	clipboardWrite(a.ctx, text, concealed)
 	a.scheduleClipboardClear(text)
 }
 

@@ -107,7 +107,7 @@ func (a *app) passwordHistoryDialog() {
 								})
 							ui.Row().Style(dlgCancel, s.Height(28), s.Padding(0, 10), s.FontSize(11.5)).
 								Role(ui.RoleButton).Label(fmt.Sprintf("%s #%d", locales.DetailCopyPassword(), idx+1)).Focusable().
-								OnClick(func() { a.copyText(entry.Password) }).
+								OnClick(func() { a.copySecretText(entry.Password) }).
 								Children(func() { ui.Text(locales.DetailCopyCue()) })
 							if c.Login != nil && !c.Deleted() {
 								ui.Row().Style(dlgLink, s.Height(28), s.Align(s.Center), s.Padding(0, 10)).

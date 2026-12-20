@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 	"vanguard/internal/bitwarden"
@@ -229,7 +230,11 @@ func (a *app) startPush() {
 	a.stopPush()
 	ctx, cancel := context.WithCancel(context.Background())
 	a.pushCancel = cancel
-	a.notifier = bitwarden.StartNotifier(ctx, sess.NotificationsURL(), sess.Token,
+	var hc *http.Client
+	if sess.API != nil {
+		hc = sess.API.HTTPClient()
+	}
+	a.notifier = bitwarden.StartNotifierWithTransport(ctx, sess.NotificationsURL(), sess.Token, hc,
 		func(ev bitwarden.PushEvent) {
 			if ev.Type == bitwarden.UpdateLogOut {
 				a.post(func() { a.signOut() })
@@ -387,8 +392,9 @@ func (a *app) remoteSignIn(email, password, server string) {
 	a.loggingIn.Set(true)
 	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
+	tr := a.transportOptions()
 	go func() {
-		sess, err := bitwarden.OpenSessionWithDevice(ctx, server, email, password, deviceID)
+		sess, err := bitwarden.OpenSessionWithTransport(ctx, server, email, password, deviceID, tr)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)
@@ -423,8 +429,9 @@ func (a *app) remoteRegister(name, email, password, hint, server string) {
 	a.loggingIn.Set(true)
 	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
+	tr := a.transportOptions()
 	go func() {
-		sess, err := bitwarden.RegisterAccountWithDevice(ctx, server, name, email, password, hint, deviceID)
+		sess, err := bitwarden.RegisterAccountWithTransport(ctx, server, name, email, password, hint, deviceID, tr)
 		if err != nil {
 			a.post(func() {
 				a.loggingIn.Set(false)

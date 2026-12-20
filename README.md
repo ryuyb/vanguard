@@ -37,6 +37,8 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
 - [The window](#the-window)
 - [The menu bar](#the-menu-bar)
 - [Quick access](#quick-access)
+- [Server connection](#server-connection)
+- [Security](#security)
 - [Automation](#automation)
 
 ## Screenshots
@@ -413,6 +415,35 @@ instant.
 The item IDs opened last are kept in `recent-apps.json` under
 `PathUserData`, and read back at each summon. Each row draws the item's
 type tile and color from `internal/theme`, as the main window's list does.
+
+## Server connection
+
+A Vaultwarden server behind a reverse proxy that asks for extra request
+headers (Cloudflare Access, an SSO gateway) or signs with a private CA can
+be reached from **Preferences › Account › Server connection**. Headers are
+one `Name: value` per line; the CA is PEM text. Both apply to whoever signs
+in to that server address, so they can be set before signing in.
+
+The headers go only to the server's own host — the API, identity, config and
+push-socket requests — never to an attachment URL or redirect on another
+host. A private CA is added to this client's trust roots for the session,
+not to the system keychain. The options are saved in `state.json` and
+restored with the account. See [docs/SECURITY.md](docs/SECURITY.md) for what
+the app does and does not protect here.
+
+## Security
+
+Your master password and decrypted vault keys never leave the computer; the
+server only sees encrypted vault data. Touch ID wraps a local copy of the
+vault key with a Secure Enclave key, PIN unlock uses an Argon2id + AES-GCM
+envelope, and copied secrets carry the platform's concealed-content mark
+(so clipboard managers skip them) and clear themselves after 30 seconds by
+default.
+
+[docs/SECURITY.md](docs/SECURITY.md) has the full table of where every key
+and secret lives, the threat model, and the known gaps. Please report
+vulnerabilities privately through GitHub's Security tab rather than a public
+issue.
 
 ## Automation
 

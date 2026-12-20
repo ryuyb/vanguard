@@ -66,6 +66,11 @@ type persistedState struct {
 	RememberEmail bool              `json:"rememberEmail,omitempty"`
 	Account       *persistedAccount `json:"account,omitempty"`
 	Preferences   *Preferences      `json:"preferences,omitempty"`
+	// Transport holds the server's connection options: extra headers a
+	// reverse proxy in front of it asks for, and a private CA certificate.
+	// They belong to the server address, not the account, so they survive
+	// sign-out and are kept while the same server address is used.
+	Transport *bitwarden.TransportOptions `json:"transport,omitempty"`
 }
 
 type persistedAccount struct {
@@ -480,6 +485,12 @@ func (a *app) restorePersisted() bool {
 	if st.Server != "" {
 		a.server = st.Server
 	}
+	if st.Transport != nil {
+		a.transport = *st.Transport
+		if err := a.applyTransport(); err != nil {
+			log.Printf("restoring server connection options: %v", err)
+		}
+	}
 	a.rememberEmail = st.RememberEmail
 	if st.RememberEmail {
 		a.savedEmail = st.SavedEmail
@@ -487,6 +498,10 @@ func (a *app) restorePersisted() bool {
 	acc := st.Account
 	if acc == nil || acc.Server == "" || acc.Email == "" || acc.EncryptedUserKey == "" || acc.KDF.Iterations <= 0 {
 		return false
+	}
+	var tr bitwarden.TransportOptions
+	if st.Transport != nil {
+		tr = *st.Transport
 	}
 	sess := bitwarden.RestoreSession(bitwarden.RestoreParams{
 		Server:           acc.Server,
@@ -499,6 +514,7 @@ func (a *app) restorePersisted() bool {
 		KDF:              acc.KDF,
 		EncryptedUserKey: acc.EncryptedUserKey,
 		EncryptedTokens:  acc.EncryptedTokens,
+		Transport:        tr,
 	})
 	a.wireSessionPersistence(sess)
 	a.session = sess

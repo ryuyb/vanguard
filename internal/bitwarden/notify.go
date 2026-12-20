@@ -2,6 +2,7 @@ package bitwarden
 
 import (
 	"context"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -198,6 +199,10 @@ type Notifier struct {
 	stopCh  chan struct{}
 	stopped bool
 
+	// httpClient, when set, dials the hub through the API client's
+	// transport (a private CA; proxy headers for the server's host).
+	httpClient *http.Client
+
 	// connected is the state the app shows: true while the socket is up.
 	connected func(bool)
 }
@@ -232,6 +237,22 @@ func StartNotifier(ctx context.Context, base string, token func() string, onEven
 	return n
 }
 
+// StartNotifierWithTransport is StartNotifier dialling through httpClient:
+// the API client's, so the hub is reached through the same private CA and
+// proxy headers as the API calls.
+func StartNotifierWithTransport(ctx context.Context, base string, token func() string, httpClient *http.Client, onEvent func(PushEvent), connected func(bool)) *Notifier {
+	n := &Notifier{
+		url:        func(t string) string { return notificationsURL(base, t) },
+		token:      token,
+		onEvent:    onEvent,
+		connected:  connected,
+		stopCh:     make(chan struct{}),
+		httpClient: httpClient,
+	}
+	go n.run(ctx)
+	return n
+}
+
 // Stop closes the socket and stops reconnecting.
 func (n *Notifier) Stop() {
 	n.mu.Lock()
@@ -259,11 +280,11 @@ func (n *Notifier) run(ctx context.Context) {
 		default:
 		}
 		connCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
-		conn, _, err := websocket.Dial(connCtx, n.url(n.token()), &websocket.DialOptions{
-			HTTPHeader: map[string][]string{
-				"Bitwarden-Client-Version": {clientVersion},
-			},
-		})
+		opts := &websocket.DialOptions{
+			HTTPHeader: http.Header{"Bitwarden-Client-Version": {clientVersion}},
+			HTTPClient: n.httpClient,
+		}
+		conn, _, err := websocket.Dial(connCtx, n.url(n.token()), opts)
 		cancel()
 		if err != nil {
 			n.mu.Lock()

@@ -251,6 +251,7 @@ func (a *app) prefsView() {
 		})
 	})
 	a.pinDialog()
+	a.transportDialog()
 }
 
 func (a *app) prefsNavButton(tab *ui.Signal[prefsTab], id prefsTab, label string, icon *ui.SVG, onLeave func()) {
@@ -734,10 +735,31 @@ func (a *app) prefsQuickAccessTab(
 }
 
 func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
+	// The server connection options belong to the server address, so they
+	// are offered on the log-in screen too: a server behind a reverse proxy
+	// or a private CA has to be reachable before signing in. They come last
+	// on the page so the everyday sections keep their place.
+	connectionSection := func() {
+		prefsSection(locales.PrefsSectionConnection(), func() {
+			prefsSettingRow(true, locales.PrefsTransportTitle(), locales.PrefsTransportDesc(), func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+					ui.Text(func() string {
+						a.transportRev.Get()
+						return transportPreview(a.transportOptions())
+					}).Style(s.FontSize(11.5), s.TextColor(cTextMuted))
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsTransportEdit()).Focusable().
+						OnClick(func() { a.transportOpen.Set(true) }).
+						Children(func() { ui.Text(locales.PrefsTransportEdit()) })
+				})
+			})
+		})
+	}
+
 	if a.screen.Get() != screenVault {
 		prefsSection(locales.PrefsSectionAccount(), func() {
 			prefsSettingRow(true, locales.PrefsNotSignedIn(), locales.PrefsNotSignedInDesc(), nil)
 		})
+		connectionSection()
 		return
 	}
 
@@ -861,6 +883,8 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 				}).Children(func() { ui.Text(locales.MenuSignOut()) })
 		})
 	})
+
+	connectionSection()
 }
 
 func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {

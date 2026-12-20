@@ -139,6 +139,14 @@ func (f detailField) copyValue() string {
 	return f.value
 }
 
+// isSecret reports whether the field's value is confidential: a masked
+// field (password, card number, security code, hidden custom field, SSN or
+// passport number, private key) or a one-time code. A copy or paste of one
+// carries the clipboard's concealed mark.
+func (f detailField) isSecret() bool {
+	return f.kind == fieldSecret || f.kind == fieldOTP
+}
+
 // pasteable reports whether Enter on this detail field pastes into the
 // previously focused app instead of only copying (Username, Password, TOTP).
 func (f detailField) pasteable() bool {
@@ -428,17 +436,19 @@ func detailKey(id string, idx int) string { return id + ":" + strconv.Itoa(idx) 
 // copyToClipboard copies text and marks the row key as copied for a
 // moment: on the detail page the copied row flashes briefly and the panel
 // then hides while preserving the detail view and search query; on the list
-// page the footer shows the confirmation for copyFlash.
-func (l *Launcher) copyToClipboard(text, key string) {
-	l.copyToClipboardWithNote(text, key, "", detailCopyFlash)
+// page the footer shows the confirmation for copyFlash. concealed marks the
+// clipboard content as confidential (a password, one-time code or other
+// secret), so clipboard managers skip it.
+func (l *Launcher) copyToClipboard(text, key string, concealed bool) {
+	l.copyToClipboardWithNote(text, key, "", detailCopyFlash, concealed)
 }
 
-func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash time.Duration) {
+func (l *Launcher) copyToClipboardWithNote(text, key, note string, detailFlash time.Duration, concealed bool) {
 	ctx := l.viewCtx
 	if ctx == nil {
 		ctx = ui.Current()
 	}
-	ctx.WriteClipboard(text)
+	clipboardWrite(ctx, text, concealed)
 	if l.OnCopy != nil {
 		l.OnCopy(text)
 	}
@@ -490,7 +500,7 @@ func (l *Launcher) activateSelected() {
 		l.pasteField(f, text, key)
 		return
 	}
-	l.copyToClipboard(text, key)
+	l.copyToClipboard(text, key, f.isSecret())
 }
 
 // pasteField pastes text into the previously focused application, falling back
@@ -500,7 +510,7 @@ func (l *Launcher) pasteField(f detailField, text, key string) {
 	st := l.Paster.Status()
 	if !st.Supported || !l.Paster.HasTarget() {
 		l.pasteReady.Set(false)
-		l.copyToClipboard(text, key)
+		l.copyToClipboard(text, key, f.isSecret())
 		return
 	}
 	if st.NeedsPermission && !st.HasPermission {
@@ -508,11 +518,13 @@ func (l *Launcher) pasteField(f detailField, text, key string) {
 			l.permissionPrompted = true
 			l.Paster.RequestPermission()
 		}
-		l.copyToClipboardWithNote(text, key, locales.QaCopiedNeedAccessibility(), detailPermissionNoticeD)
+		l.copyToClipboardWithNote(text, key, locales.QaCopiedNeedAccessibility(), detailPermissionNoticeD, f.isSecret())
 		return
 	}
 
-	concealed := f.quick == quickPassword || f.quick == quickOTP
+	// Usernames and websites are not secrets, so a pasted one is written
+	// plainly; a password and a one-time code carry the concealed mark.
+	concealed := f.isSecret()
 	paster := l.Paster
 	onCopy := l.OnCopy
 	viewCtx := ui.Current()

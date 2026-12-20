@@ -2964,5 +2964,85 @@
       "name": { "type": "String", "example": "Work" },
       "subfolders": { "type": "int", "example": "2" }
     }
+  },
+  "prefsTransportTitle": "Server connection",
+  "@prefsTransportTitle": {
+    "description": "The title of the Preferences row for the server connection options."
+  },
+  "prefsTransportDesc": "Add request headers a reverse proxy in front of the server asks for, and trust a private CA certificate.",
+  "@prefsTransportDesc": {
+    "description": "The description of the Preferences row for the server connection options."
+  },
+  "prefsTransportEdit": "Edit…",
+  "@prefsTransportEdit": {
+    "description": "The button that opens the server connection options editor."
+  },
+  "prefsTransportNone": "Default",
+  "@prefsTransportNone": {
+    "description": "The summary shown when no extra headers and no private CA are set."
+  },
+  "prefsTransportOneHeader": "1 header",
+  "@prefsTransportOneHeader": {
+    "description": "The summary part for one extra request header."
+  },
+  "prefsTransportPrivateCA": "Private CA",
+  "@prefsTransportPrivateCA": {
+    "description": "The summary part for a private CA certificate."
+  },
+  "prefsTransportDialogTitle": "Server connection",
+  "@prefsTransportDialogTitle": {
+    "description": "The title of the dialog that edits the server connection options."
+  },
+  "prefsTransportDialogSubtitle": "For a server behind a reverse proxy or signed by a private certificate authority.",
+  "@prefsTransportDialogSubtitle": {
+    "description": "The subtitle of the server connection options dialog."
+  },
+  "prefsTransportHeadersLabel": "Request headers",
+  "@prefsTransportHeadersLabel": {
+    "description": "The label of the extra request headers field."
+  },
+  "prefsTransportHeadersPlaceholder": "CF-Access-Client-Id: …",
+  "@prefsTransportHeadersPlaceholder": {
+    "description": "The placeholder of the extra request headers field."
+  },
+  "prefsTransportHeadersHint": "One header per line as Name: value. Sent to the server only, not to other hosts.",
+  "@prefsTransportHeadersHint": {
+    "description": "The hint under the extra request headers field."
+  },
+  "prefsTransportCALabel": "Private CA certificate",
+  "@prefsTransportCALabel": {
+    "description": "The label of the private CA certificate field."
+  },
+  "prefsTransportCAPlaceholder": "-----BEGIN CERTIFICATE-----",
+  "@prefsTransportCAPlaceholder": {
+    "description": "The placeholder of the private CA certificate field."
+  },
+  "prefsTransportCAHint": "PEM text. The server's certificate chain is checked against this CA as well as the system's roots.",
+  "@prefsTransportCAHint": {
+    "description": "The hint under the private CA certificate field."
+  },
+  "prefsTransportErrInvalid": "Could not save: {reason}",
+  "@prefsTransportErrInvalid": {
+    "description": "Error shown when the server connection options are invalid.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "no certificate found in the CA certificate"
+      }
+    }
+  },
+  "prefsTransportHeaders": "{count} headers",
+  "@prefsTransportHeaders": {
+    "description": "The summary part for several extra request headers.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "prefsSectionConnection": "Connection",
+  "@prefsSectionConnection": {
+    "description": "The heading over the server connection settings; shown in capitals."
   }
 }

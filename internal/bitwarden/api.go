@@ -90,10 +90,11 @@ func IsNetworkError(err error) bool {
 // Client talks to one server for one session: the tokens it adds to
 // requests, the device it says it is, and the base URLs it calls.
 type Client struct {
-	server   string
-	ep       Endpoints
-	http     *http.Client
-	deviceID string
+	server    string
+	ep        Endpoints
+	http      *http.Client
+	transport TransportOptions
+	deviceID  string
 	// mu guards access and refresh when a goroutine refreshes the token
 	// while another request is being sent.
 	mu      sync.Mutex
@@ -145,6 +146,44 @@ func (c *Client) Endpoints() Endpoints { return c.ep }
 
 func NewClient(server string) *Client {
 	return NewClientWith(server, "", Endpoints{})
+}
+
+// SetTransport configures how the client reaches its server: extra request
+// headers for a reverse proxy in front of it, and a private CA to trust. An
+// invalid option is returned as an error and leaves the client as it was.
+func (c *Client) SetTransport(o TransportOptions) error {
+	if o.IsZero() {
+		c.transport = TransportOptions{}
+		c.http = &http.Client{Timeout: 30 * time.Second}
+		return nil
+	}
+	if err := o.Validate(); err != nil {
+		return err
+	}
+	hc, err := o.httpClient(c.server, 30*time.Second)
+	if err != nil {
+		return err
+	}
+	c.transport = TransportOptions{Headers: cloneHeaders(o.Headers), CACertPEM: o.CACertPEM}
+	c.http = hc
+	return nil
+}
+
+// Transport are the options this client was configured with.
+func (c *Client) Transport() TransportOptions { return c.transport }
+
+// HTTPClient is the client the API calls and the push socket dial with.
+func (c *Client) HTTPClient() *http.Client { return c.http }
+
+func cloneHeaders(in map[string]string) map[string]string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }
 
 // NewClientWith builds a client with a persisted device ID and discovered

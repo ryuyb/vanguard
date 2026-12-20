@@ -33,12 +33,14 @@ type RestoreParams struct {
 	KDF              crypto.KDFParams
 	EncryptedUserKey string
 	EncryptedTokens  string
+	Transport        TransportOptions
 }
 
 // RestoreSession builds a locked Session from persisted account state. No
 // decryption keys or plaintext tokens are in memory until UnlockWith succeeds.
 func RestoreSession(p RestoreParams) *Session {
 	api := NewClientWith(p.Server, p.DeviceID, p.Endpoints)
+	_ = api.SetTransport(p.Transport)
 	s := &Session{
 		API:              api,
 		Email:            p.Email,

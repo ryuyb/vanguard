@@ -46,7 +46,7 @@ func (l *Launcher) saveRecent() {
 	if err != nil {
 		return
 	}
-	if err := os.WriteFile(p, data, 0o644); err != nil {
+	if err := os.WriteFile(p, data, 0o600); err != nil {
 		log.Printf("saving recent items: %v", err)
 	}
 }

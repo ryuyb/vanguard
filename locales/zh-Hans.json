@@ -697,5 +697,22 @@
   "bulkClearSelection": "取消选择",
   "dragMoveCount": "移动 {count} 个项目",
   "editorFolderErrConflict": "该文件夹路径无效或已存在。",
-  "editorDeleteFolderCascadeMessage": "将同时删除「{name}」及其 {subfolders} 个子文件夹，其中的项目会保留并移至未分类。"
+  "editorDeleteFolderCascadeMessage": "将同时删除「{name}」及其 {subfolders} 个子文件夹，其中的项目会保留并移至未分类。",
+  "prefsTransportTitle": "服务器连接",
+  "prefsTransportDesc": "添加服务器前方反向代理要求的请求头，或信任私有 CA 证书。",
+  "prefsTransportEdit": "编辑…",
+  "prefsTransportNone": "默认",
+  "prefsTransportOneHeader": "1 个请求头",
+  "prefsTransportPrivateCA": "私有 CA",
+  "prefsTransportDialogTitle": "服务器连接",
+  "prefsTransportDialogSubtitle": "适用于位于反向代理之后、或由私有证书机构签发的服务器。",
+  "prefsTransportHeadersLabel": "请求头",
+  "prefsTransportHeadersPlaceholder": "CF-Access-Client-Id: …",
+  "prefsTransportHeadersHint": "每行一个请求头，格式为 名称: 值。只会发送给该服务器，不会发往其他主机。",
+  "prefsTransportCALabel": "私有 CA 证书",
+  "prefsTransportCAPlaceholder": "-----BEGIN CERTIFICATE-----",
+  "prefsTransportCAHint": "PEM 文本。服务器证书链会同时用此 CA 和系统根证书校验。",
+  "prefsTransportErrInvalid": "无法保存：{reason}",
+  "prefsTransportHeaders": "{count} 个请求头",
+  "prefsSectionConnection": "连接"
 }
