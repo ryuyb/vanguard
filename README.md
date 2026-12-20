@@ -128,8 +128,9 @@ xattr -dr com.apple.quarantine /Applications/vanguard.app
 
 ## Getting started
 
-Requires Go 1.27.5 or later. The MyGo CLI and the automation client are
-tools of this module (`go.mod`), so `go tool` runs the versions it pins.
+Requires Go 1.27.5 or later. The MyGo CLI, the automation client and
+lefthook are tools of this module (`go.mod`), so `go tool` runs the
+versions it pins.
 
 ```sh
 # Run the app in development, reloading as the code changes.
@@ -140,7 +141,24 @@ go test ./...
 
 # Build a release build for one platform into build/.
 go tool mygo build -platform darwin/arm64
+
+# Install the git hooks (pre-commit, commit-msg, pre-push) once per clone.
+go tool lefthook install
 ```
+
+### Git hooks
+
+`lefthook.yml` runs the checks before they reach CI:
+
+| Hook | Checks |
+| --- | --- |
+| `pre-commit` | `gofmt` on the staged Go files, `go vet`, `go test`, `mygo i18n check -generated` when a catalog changed |
+| `commit-msg` | the subject follows Conventional Commits (the same types the CI pull-request title check accepts) |
+| `pre-push` | `go tool mygo vet`, `golangci-lint run ./...`, `go test -race ./...` |
+
+Skip one commit's hooks with `git commit --no-verify` (or `LEFTHOOK=0 git
+commit ...`), and skip all of them with `git push --no-verify`. A
+`lefthook-local.yml` overrides jobs for your own clone only.
 
 ### Regenerating the screenshots
 

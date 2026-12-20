@@ -1,0 +1,52 @@
+# Git hooks, run through lefthook. go.mod pins lefthook as a tool, so the
+# hook script calls `go tool lefthook` and every clone runs the same version.
+# Install once per clone: `go tool lefthook install`.
+# Skip a hook with `git commit --no-verify` or `LEFTHOOK=0 git commit ...`.
+min_version: 2.0.0
+
+# How the installed git hooks find lefthook: through the module's pinned
+# tool, never a machine-specific absolute path.
+lefthook: go tool lefthook
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: gofmt
+      glob: "*.go"
+      run: |
+        files=$(gofmt -l {staged_files})
+        if [ -n "$files" ]; then
+          echo "$files"
+          exit 1
+        fi
+      fail_text: "gofmt: format the files listed above with `gofmt -w`"
+    # go vet, the tests and the mygo checks run on the whole module, not
+    # just the staged files, so they cover what the staged change touches.
+    - name: go-vet
+      glob: "*.go"
+      run: go vet ./...
+    - name: go-test
+      glob: "*.go"
+      run: go test ./...
+    - name: i18n
+      glob: "locales/*.json"
+      run: go tool mygo i18n check -generated
+      fail_text: "i18n: run `go tool mygo generate` to update locales/catalog_gen.go"
+
+commit-msg:
+  jobs:
+    - name: conventional
+      script: conventional.sh
+      runner: sh
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: mygo-vet
+      run: go tool mygo vet
+    - name: golangci-lint
+      skip:
+        - run: "! command -v golangci-lint >/dev/null 2>&1"
+      run: golangci-lint run ./...
+    - name: go-test-race
+      run: go test -race ./...
