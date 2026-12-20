@@ -190,14 +190,16 @@ func (a *app) sendTwoFactorEmail() {
 // password form.
 func (a *app) twoFactorView() {
 	code := ui.NewSignal("")
-	provider := ui.NewSignal(a.twoFactor.Peek().Provider)
-	if provider.Peek() == "" {
-		if p := a.twoFactor.Peek(); p != nil {
+	initialProvider := ""
+	if p := a.twoFactor.Peek(); p != nil {
+		initialProvider = p.Provider
+		if initialProvider == "" {
 			if list := supportedTwoFactorProviders(p.Providers); len(list) > 0 {
-				provider.Set(list[0])
+				initialProvider = list[0]
 			}
 		}
 	}
+	provider := ui.NewSignal(initialProvider)
 	remember := ui.NewSignal(false)
 	codeErr := ui.NewSignal("")
 

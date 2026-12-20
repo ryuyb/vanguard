@@ -755,7 +755,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 		})
 	}
 
-	if a.screen.Get() != screenVault {
+	if a.screen.Peek() != screenVault {
 		prefsSection(locales.PrefsSectionAccount(), func() {
 			prefsSettingRow(true, locales.PrefsNotSignedIn(), locales.PrefsNotSignedInDesc(), nil)
 		})
@@ -860,7 +860,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 	})
 
 	prefsSection(locales.PrefsSectionOffline(), func() {
-		v := a.vault.Get()
+		v := a.vault.Peek()
 		cacheDesc := locales.PrefsOfflineCacheDesc(len(v.Ciphers), len(v.Folders))
 		prefsSettingRow(true, locales.PrefsOfflineCache(), cacheDesc, func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
