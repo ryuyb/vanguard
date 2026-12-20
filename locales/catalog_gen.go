@@ -11591,3 +11591,879 @@ func ExportToastSkipped(count int) string {
 func (msgs Messages) ExportToastSkipped(count int) string {
 	return Catalog.Format(msgs.locale, "exportToastSkipped", map[string]any{"count": count})
 }
+
+// RailAllVaults says "All vaults"
+// in the language the app shows.
+//
+// Vault switcher option showing personal and all organization items.
+func RailAllVaults() string {
+	return Catalog.Say("railAllVaults", nil)
+}
+
+// RailAllVaults says "All vaults"
+// in the language of msgs.
+//
+// Vault switcher option showing personal and all organization items.
+func (msgs Messages) RailAllVaults() string {
+	return Catalog.Format(msgs.locale, "railAllVaults", nil)
+}
+
+// RailMyVault says "My vault"
+// in the language the app shows.
+//
+// Vault switcher option showing only personal items.
+func RailMyVault() string {
+	return Catalog.Say("railMyVault", nil)
+}
+
+// RailMyVault says "My vault"
+// in the language of msgs.
+//
+// Vault switcher option showing only personal items.
+func (msgs Messages) RailMyVault() string {
+	return Catalog.Format(msgs.locale, "railMyVault", nil)
+}
+
+// RailOrganizations says "Organizations"
+// in the language the app shows.
+//
+// Sidebar section header for organizations and shared collections.
+func RailOrganizations() string {
+	return Catalog.Say("railOrganizations", nil)
+}
+
+// RailOrganizations says "Organizations"
+// in the language of msgs.
+//
+// Sidebar section header for organizations and shared collections.
+func (msgs Messages) RailOrganizations() string {
+	return Catalog.Format(msgs.locale, "railOrganizations", nil)
+}
+
+// RailCollections says "Collections"
+// in the language the app shows.
+//
+// Sidebar section header for shared collections of the selected
+// organization.
+func RailCollections() string {
+	return Catalog.Say("railCollections", nil)
+}
+
+// RailCollections says "Collections"
+// in the language of msgs.
+//
+// Sidebar section header for shared collections of the selected
+// organization.
+func (msgs Messages) RailCollections() string {
+	return Catalog.Format(msgs.locale, "railCollections", nil)
+}
+
+// RailNewCollection says "New collection"
+// in the language the app shows.
+//
+// Tooltip and button label to create a new organization collection.
+func RailNewCollection() string {
+	return Catalog.Say("railNewCollection", nil)
+}
+
+// RailNewCollection says "New collection"
+// in the language of msgs.
+//
+// Tooltip and button label to create a new organization collection.
+func (msgs Messages) RailNewCollection() string {
+	return Catalog.Format(msgs.locale, "railNewCollection", nil)
+}
+
+// RailSwitchVault says "Switch vault"
+// in the language the app shows.
+//
+// Accessible label for the vault scope switcher dropdown.
+func RailSwitchVault() string {
+	return Catalog.Say("railSwitchVault", nil)
+}
+
+// RailSwitchVault says "Switch vault"
+// in the language of msgs.
+//
+// Accessible label for the vault scope switcher dropdown.
+func (msgs Messages) RailSwitchVault() string {
+	return Catalog.Format(msgs.locale, "railSwitchVault", nil)
+}
+
+// CollectionNewSub says "New sub-collection"
+// in the language the app shows.
+//
+// Context menu item to create a nested collection.
+func CollectionNewSub() string {
+	return Catalog.Say("collectionNewSub", nil)
+}
+
+// CollectionNewSub says "New sub-collection"
+// in the language of msgs.
+//
+// Context menu item to create a nested collection.
+func (msgs Messages) CollectionNewSub() string {
+	return Catalog.Format(msgs.locale, "collectionNewSub", nil)
+}
+
+// CollectionRename says "Rename collection"
+// in the language the app shows.
+//
+// Context menu item to rename a collection.
+func CollectionRename() string {
+	return Catalog.Say("collectionRename", nil)
+}
+
+// CollectionRename says "Rename collection"
+// in the language of msgs.
+//
+// Context menu item to rename a collection.
+func (msgs Messages) CollectionRename() string {
+	return Catalog.Format(msgs.locale, "collectionRename", nil)
+}
+
+// CollectionDelete says "Delete collection"
+// in the language the app shows.
+//
+// Context menu item to delete a collection.
+func CollectionDelete() string {
+	return Catalog.Say("collectionDelete", nil)
+}
+
+// CollectionDelete says "Delete collection"
+// in the language of msgs.
+//
+// Context menu item to delete a collection.
+func (msgs Messages) CollectionDelete() string {
+	return Catalog.Format(msgs.locale, "collectionDelete", nil)
+}
+
+// CollectionPermManage says "Manage"
+// in the language the app shows.
+//
+// Badge for collections where the user has Manage permission.
+func CollectionPermManage() string {
+	return Catalog.Say("collectionPermManage", nil)
+}
+
+// CollectionPermManage says "Manage"
+// in the language of msgs.
+//
+// Badge for collections where the user has Manage permission.
+func (msgs Messages) CollectionPermManage() string {
+	return Catalog.Format(msgs.locale, "collectionPermManage", nil)
+}
+
+// CollectionPermEdit says "Can edit"
+// in the language the app shows.
+//
+// Badge for collections where the user can edit items.
+func CollectionPermEdit() string {
+	return Catalog.Say("collectionPermEdit", nil)
+}
+
+// CollectionPermEdit says "Can edit"
+// in the language of msgs.
+//
+// Badge for collections where the user can edit items.
+func (msgs Messages) CollectionPermEdit() string {
+	return Catalog.Format(msgs.locale, "collectionPermEdit", nil)
+}
+
+// CollectionPermReadOnly says "View only"
+// in the language the app shows.
+//
+// Badge for read-only collections.
+func CollectionPermReadOnly() string {
+	return Catalog.Say("collectionPermReadOnly", nil)
+}
+
+// CollectionPermReadOnly says "View only"
+// in the language of msgs.
+//
+// Badge for read-only collections.
+func (msgs Messages) CollectionPermReadOnly() string {
+	return Catalog.Format(msgs.locale, "collectionPermReadOnly", nil)
+}
+
+// CollectionPermHidden says "Hidden passwords"
+// in the language the app shows.
+//
+// Badge for collections with hidden passwords.
+func CollectionPermHidden() string {
+	return Catalog.Say("collectionPermHidden", nil)
+}
+
+// CollectionPermHidden says "Hidden passwords"
+// in the language of msgs.
+//
+// Badge for collections with hidden passwords.
+func (msgs Messages) CollectionPermHidden() string {
+	return Catalog.Format(msgs.locale, "collectionPermHidden", nil)
+}
+
+// DetailViewOnlyBadge says "View only"
+// in the language the app shows.
+//
+// Calm pill shown on organization items without edit permission.
+func DetailViewOnlyBadge() string {
+	return Catalog.Say("detailViewOnlyBadge", nil)
+}
+
+// DetailViewOnlyBadge says "View only"
+// in the language of msgs.
+//
+// Calm pill shown on organization items without edit permission.
+func (msgs Messages) DetailViewOnlyBadge() string {
+	return Catalog.Format(msgs.locale, "detailViewOnlyBadge", nil)
+}
+
+// DetailViewOnlyHiddenBadge says "View only · Hidden"
+// in the language the app shows.
+//
+// Calm pill shown on view-only organization items with hidden passwords.
+func DetailViewOnlyHiddenBadge() string {
+	return Catalog.Say("detailViewOnlyHiddenBadge", nil)
+}
+
+// DetailViewOnlyHiddenBadge says "View only · Hidden"
+// in the language of msgs.
+//
+// Calm pill shown on view-only organization items with hidden passwords.
+func (msgs Messages) DetailViewOnlyHiddenBadge() string {
+	return Catalog.Format(msgs.locale, "detailViewOnlyHiddenBadge", nil)
+}
+
+// DetailHiddenByOrg says "Hidden by organization"
+// in the language the app shows.
+//
+// Pill shown on secret fields hidden by organization policy.
+func DetailHiddenByOrg() string {
+	return Catalog.Say("detailHiddenByOrg", nil)
+}
+
+// DetailHiddenByOrg says "Hidden by organization"
+// in the language of msgs.
+//
+// Pill shown on secret fields hidden by organization policy.
+func (msgs Messages) DetailHiddenByOrg() string {
+	return Catalog.Format(msgs.locale, "detailHiddenByOrg", nil)
+}
+
+// DetailHiddenBanner says "Passwords and secret fields are hidden by your organization. You can still favorite this item or organize it into per…"
+// in the language the app shows.
+//
+// Info strip shown on organization ciphers when viewPassword is false.
+func DetailHiddenBanner() string {
+	return Catalog.Say("detailHiddenBanner", nil)
+}
+
+// DetailHiddenBanner says "Passwords and secret fields are hidden by your organization. You can still favorite this item or organize it into per…"
+// in the language of msgs.
+//
+// Info strip shown on organization ciphers when viewPassword is false.
+func (msgs Messages) DetailHiddenBanner() string {
+	return Catalog.Format(msgs.locale, "detailHiddenBanner", nil)
+}
+
+// DetailOrgCollections says "Organization & Collections"
+// in the language the app shows.
+//
+// Label of the organization and shared collections metadata card in detail
+// view.
+func DetailOrgCollections() string {
+	return Catalog.Say("detailOrgCollections", nil)
+}
+
+// DetailOrgCollections says "Organization & Collections"
+// in the language of msgs.
+//
+// Label of the organization and shared collections metadata card in detail
+// view.
+func (msgs Messages) DetailOrgCollections() string {
+	return Catalog.Format(msgs.locale, "detailOrgCollections", nil)
+}
+
+// DetailAssignCollections says "Collections…"
+// in the language the app shows.
+//
+// Action button and menu item to assign collections to an organization
+// item.
+func DetailAssignCollections() string {
+	return Catalog.Say("detailAssignCollections", nil)
+}
+
+// DetailAssignCollections says "Collections…"
+// in the language of msgs.
+//
+// Action button and menu item to assign collections to an organization
+// item.
+func (msgs Messages) DetailAssignCollections() string {
+	return Catalog.Format(msgs.locale, "detailAssignCollections", nil)
+}
+
+// DetailMoveToOrg says "Move to organization…"
+// in the language the app shows.
+//
+// Action menu item to move a personal item to an organization.
+func DetailMoveToOrg() string {
+	return Catalog.Say("detailMoveToOrg", nil)
+}
+
+// DetailMoveToOrg says "Move to organization…"
+// in the language of msgs.
+//
+// Action menu item to move a personal item to an organization.
+func (msgs Messages) DetailMoveToOrg() string {
+	return Catalog.Format(msgs.locale, "detailMoveToOrg", nil)
+}
+
+// DetailDeleteRestricted says "Deletion restricted to collection managers"
+// in the language the app shows.
+//
+// Footer hint when organization limits item deletion.
+func DetailDeleteRestricted() string {
+	return Catalog.Say("detailDeleteRestricted", nil)
+}
+
+// DetailDeleteRestricted says "Deletion restricted to collection managers"
+// in the language of msgs.
+//
+// Footer hint when organization limits item deletion.
+func (msgs Messages) DetailDeleteRestricted() string {
+	return Catalog.Format(msgs.locale, "detailDeleteRestricted", nil)
+}
+
+// DetailNoEditPermission says "You do not have permission to edit this item."
+// in the language the app shows.
+//
+// Toast body when edit is blocked by organization permissions.
+func DetailNoEditPermission() string {
+	return Catalog.Say("detailNoEditPermission", nil)
+}
+
+// DetailNoEditPermission says "You do not have permission to edit this item."
+// in the language of msgs.
+//
+// Toast body when edit is blocked by organization permissions.
+func (msgs Messages) DetailNoEditPermission() string {
+	return Catalog.Format(msgs.locale, "detailNoEditPermission", nil)
+}
+
+// DetailNoDeletePermission says "You do not have permission to delete this item."
+// in the language the app shows.
+//
+// Toast body when delete is blocked by organization permissions.
+func DetailNoDeletePermission() string {
+	return Catalog.Say("detailNoDeletePermission", nil)
+}
+
+// DetailNoDeletePermission says "You do not have permission to delete this item."
+// in the language of msgs.
+//
+// Toast body when delete is blocked by organization permissions.
+func (msgs Messages) DetailNoDeletePermission() string {
+	return Catalog.Format(msgs.locale, "detailNoDeletePermission", nil)
+}
+
+// DetailHiddenNoClone says "Items with hidden passwords cannot be cloned."
+// in the language the app shows.
+//
+// Toast body when cloning a hidden-password item is refused.
+func DetailHiddenNoClone() string {
+	return Catalog.Say("detailHiddenNoClone", nil)
+}
+
+// DetailHiddenNoClone says "Items with hidden passwords cannot be cloned."
+// in the language of msgs.
+//
+// Toast body when cloning a hidden-password item is refused.
+func (msgs Messages) DetailHiddenNoClone() string {
+	return Catalog.Format(msgs.locale, "detailHiddenNoClone", nil)
+}
+
+// DetailHiddenNoCopy says "This field is hidden by your organization."
+// in the language the app shows.
+//
+// Toast body when copying or auto-pasting a hidden secret is refused.
+func DetailHiddenNoCopy() string {
+	return Catalog.Say("detailHiddenNoCopy", nil)
+}
+
+// DetailHiddenNoCopy says "This field is hidden by your organization."
+// in the language of msgs.
+//
+// Toast body when copying or auto-pasting a hidden secret is refused.
+func (msgs Messages) DetailHiddenNoCopy() string {
+	return Catalog.Format(msgs.locale, "detailHiddenNoCopy", nil)
+}
+
+// EditorOwnerLabel says "Owner"
+// in the language the app shows.
+//
+// Label for the item owner selector in the item editor.
+func EditorOwnerLabel() string {
+	return Catalog.Say("editorOwnerLabel", nil)
+}
+
+// EditorOwnerLabel says "Owner"
+// in the language of msgs.
+//
+// Label for the item owner selector in the item editor.
+func (msgs Messages) EditorOwnerLabel() string {
+	return Catalog.Format(msgs.locale, "editorOwnerLabel", nil)
+}
+
+// EditorOwnerPersonal says "My vault (personal)"
+// in the language the app shows.
+//
+// Option representing personal vault ownership.
+func EditorOwnerPersonal() string {
+	return Catalog.Say("editorOwnerPersonal", nil)
+}
+
+// EditorOwnerPersonal says "My vault (personal)"
+// in the language of msgs.
+//
+// Option representing personal vault ownership.
+func (msgs Messages) EditorOwnerPersonal() string {
+	return Catalog.Format(msgs.locale, "editorOwnerPersonal", nil)
+}
+
+// EditorCollectionsLabel says "Collections"
+// in the language the app shows.
+//
+// Label for the collection checkboxes in the item editor.
+func EditorCollectionsLabel() string {
+	return Catalog.Say("editorCollectionsLabel", nil)
+}
+
+// EditorCollectionsLabel says "Collections"
+// in the language of msgs.
+//
+// Label for the collection checkboxes in the item editor.
+func (msgs Messages) EditorCollectionsLabel() string {
+	return Catalog.Format(msgs.locale, "editorCollectionsLabel", nil)
+}
+
+// EditorCollectionsRequired says "Choose at least one collection."
+// in the language the app shows.
+//
+// Validation error when saving an org item without selecting any
+// collection.
+func EditorCollectionsRequired() string {
+	return Catalog.Say("editorCollectionsRequired", nil)
+}
+
+// EditorCollectionsRequired says "Choose at least one collection."
+// in the language of msgs.
+//
+// Validation error when saving an org item without selecting any
+// collection.
+func (msgs Messages) EditorCollectionsRequired() string {
+	return Catalog.Format(msgs.locale, "editorCollectionsRequired", nil)
+}
+
+// EditorNoWritableCollections says "No editable collections in this organization."
+// in the language the app shows.
+//
+// Hint shown when an organization has no writable collections for the user.
+func EditorNoWritableCollections() string {
+	return Catalog.Say("editorNoWritableCollections", nil)
+}
+
+// EditorNoWritableCollections says "No editable collections in this organization."
+// in the language of msgs.
+//
+// Hint shown when an organization has no writable collections for the user.
+func (msgs Messages) EditorNoWritableCollections() string {
+	return Catalog.Format(msgs.locale, "editorNoWritableCollections", nil)
+}
+
+// EditorHiddenPasswordKeepHint says "Password is hidden by your organization. Leave blank to keep the existing password."
+// in the language the app shows.
+//
+// Hint in editor when editing an org item with viewPassword=false.
+func EditorHiddenPasswordKeepHint() string {
+	return Catalog.Say("editorHiddenPasswordKeepHint", nil)
+}
+
+// EditorHiddenPasswordKeepHint says "Password is hidden by your organization. Leave blank to keep the existing password."
+// in the language of msgs.
+//
+// Hint in editor when editing an org item with viewPassword=false.
+func (msgs Messages) EditorHiddenPasswordKeepHint() string {
+	return Catalog.Format(msgs.locale, "editorHiddenPasswordKeepHint", nil)
+}
+
+// EditorEncryptedOrg says "Encrypted with {org} key"
+// in the language the app shows.
+//
+// Footer encryption note when saving an organization item.
+func EditorEncryptedOrg(org string) string {
+	return Catalog.Say("editorEncryptedOrg", map[string]any{"org": org})
+}
+
+// EditorEncryptedOrg says "Encrypted with {org} key"
+// in the language of msgs.
+//
+// Footer encryption note when saving an organization item.
+func (msgs Messages) EditorEncryptedOrg(org string) string {
+	return Catalog.Format(msgs.locale, "editorEncryptedOrg", map[string]any{"org": org})
+}
+
+// AssignCollectionsTitle says "Assign collections"
+// in the language the app shows.
+//
+// Dialog title for updating an item's collections.
+func AssignCollectionsTitle() string {
+	return Catalog.Say("assignCollectionsTitle", nil)
+}
+
+// AssignCollectionsTitle says "Assign collections"
+// in the language of msgs.
+//
+// Dialog title for updating an item's collections.
+func (msgs Messages) AssignCollectionsTitle() string {
+	return Catalog.Format(msgs.locale, "assignCollectionsTitle", nil)
+}
+
+// AssignCollectionsSubtitle says "Choose which collections in {org} include this item."
+// in the language the app shows.
+//
+// Dialog subtitle for updating an item's collections.
+func AssignCollectionsSubtitle(org string) string {
+	return Catalog.Say("assignCollectionsSubtitle", map[string]any{"org": org})
+}
+
+// AssignCollectionsSubtitle says "Choose which collections in {org} include this item."
+// in the language of msgs.
+//
+// Dialog subtitle for updating an item's collections.
+func (msgs Messages) AssignCollectionsSubtitle(org string) string {
+	return Catalog.Format(msgs.locale, "assignCollectionsSubtitle", map[string]any{"org": org})
+}
+
+// ShareTitle says "Move to organization"
+// in the language the app shows.
+//
+// Dialog title for sharing/moving personal items to an organization.
+func ShareTitle() string {
+	return Catalog.Say("shareTitle", nil)
+}
+
+// ShareTitle says "Move to organization"
+// in the language of msgs.
+//
+// Dialog title for sharing/moving personal items to an organization.
+func (msgs Messages) ShareTitle() string {
+	return Catalog.Format(msgs.locale, "shareTitle", nil)
+}
+
+// ShareSubtitle says "Share \"{name}\" with an organization and its collections."
+// in the language the app shows.
+//
+// Dialog subtitle for moving a single personal item to an organization.
+func ShareSubtitle(name string) string {
+	return Catalog.Say("shareSubtitle", map[string]any{"name": name})
+}
+
+// ShareSubtitle says "Share \"{name}\" with an organization and its collections."
+// in the language of msgs.
+//
+// Dialog subtitle for moving a single personal item to an organization.
+func (msgs Messages) ShareSubtitle(name string) string {
+	return Catalog.Format(msgs.locale, "shareSubtitle", map[string]any{"name": name})
+}
+
+// ShareBulkSubtitle says "Share {count} personal items with an organization."
+// in the language the app shows.
+//
+// Dialog subtitle for moving multiple personal items to an organization.
+func ShareBulkSubtitle(count int) string {
+	return Catalog.Say("shareBulkSubtitle", map[string]any{"count": count})
+}
+
+// ShareBulkSubtitle says "Share {count} personal items with an organization."
+// in the language of msgs.
+//
+// Dialog subtitle for moving multiple personal items to an organization.
+func (msgs Messages) ShareBulkSubtitle(count int) string {
+	return Catalog.Format(msgs.locale, "shareBulkSubtitle", map[string]any{"count": count})
+}
+
+// ShareWarning says "Ownership transfers to the organization and items are re-encrypted with the organization key. They cannot be moved ba…"
+// in the language the app shows.
+//
+// One-way ownership transfer warning in Move to Organization dialog.
+func ShareWarning() string {
+	return Catalog.Say("shareWarning", nil)
+}
+
+// ShareWarning says "Ownership transfers to the organization and items are re-encrypted with the organization key. They cannot be moved ba…"
+// in the language of msgs.
+//
+// One-way ownership transfer warning in Move to Organization dialog.
+func (msgs Messages) ShareWarning() string {
+	return Catalog.Format(msgs.locale, "shareWarning", nil)
+}
+
+// ShareOrgLabel says "Organization"
+// in the language the app shows.
+//
+// Label for selecting the target organization when moving items.
+func ShareOrgLabel() string {
+	return Catalog.Say("shareOrgLabel", nil)
+}
+
+// ShareOrgLabel says "Organization"
+// in the language of msgs.
+//
+// Label for selecting the target organization when moving items.
+func (msgs Messages) ShareOrgLabel() string {
+	return Catalog.Format(msgs.locale, "shareOrgLabel", nil)
+}
+
+// ShareConfirmButton says "Move to organization"
+// in the language the app shows.
+//
+// Primary confirm button in Move to Organization dialog.
+func ShareConfirmButton() string {
+	return Catalog.Say("shareConfirmButton", nil)
+}
+
+// ShareConfirmButton says "Move to organization"
+// in the language of msgs.
+//
+// Primary confirm button in Move to Organization dialog.
+func (msgs Messages) ShareConfirmButton() string {
+	return Catalog.Format(msgs.locale, "shareConfirmButton", nil)
+}
+
+// ShareAttachmentsBlocked says "Items with attachments cannot be moved to an organization yet. Remove attachments first."
+// in the language the app shows.
+//
+// Error when attempting to share an item that has attachments.
+func ShareAttachmentsBlocked() string {
+	return Catalog.Say("shareAttachmentsBlocked", nil)
+}
+
+// ShareAttachmentsBlocked says "Items with attachments cannot be moved to an organization yet. Remove attachments first."
+// in the language of msgs.
+//
+// Error when attempting to share an item that has attachments.
+func (msgs Messages) ShareAttachmentsBlocked() string {
+	return Catalog.Format(msgs.locale, "shareAttachmentsBlocked", nil)
+}
+
+// ShareNoWritableOrgs says "No organizations with editable collections are available."
+// in the language the app shows.
+//
+// Toast when user tries to share an item but has no writable organizations.
+func ShareNoWritableOrgs() string {
+	return Catalog.Say("shareNoWritableOrgs", nil)
+}
+
+// ShareNoWritableOrgs says "No organizations with editable collections are available."
+// in the language of msgs.
+//
+// Toast when user tries to share an item but has no writable organizations.
+func (msgs Messages) ShareNoWritableOrgs() string {
+	return Catalog.Format(msgs.locale, "shareNoWritableOrgs", nil)
+}
+
+// CollectionDialogNew says "New collection"
+// in the language the app shows.
+//
+// Title of the dialog that creates a collection.
+func CollectionDialogNew() string {
+	return Catalog.Say("collectionDialogNew", nil)
+}
+
+// CollectionDialogNew says "New collection"
+// in the language of msgs.
+//
+// Title of the dialog that creates a collection.
+func (msgs Messages) CollectionDialogNew() string {
+	return Catalog.Format(msgs.locale, "collectionDialogNew", nil)
+}
+
+// CollectionDialogNewSub says "New sub-collection"
+// in the language the app shows.
+//
+// Title of the dialog that creates a nested collection.
+func CollectionDialogNewSub() string {
+	return Catalog.Say("collectionDialogNewSub", nil)
+}
+
+// CollectionDialogNewSub says "New sub-collection"
+// in the language of msgs.
+//
+// Title of the dialog that creates a nested collection.
+func (msgs Messages) CollectionDialogNewSub() string {
+	return Catalog.Format(msgs.locale, "collectionDialogNewSub", nil)
+}
+
+// CollectionDialogRename says "Rename collection"
+// in the language the app shows.
+//
+// Title of the dialog that renames a collection.
+func CollectionDialogRename() string {
+	return Catalog.Say("collectionDialogRename", nil)
+}
+
+// CollectionDialogRename says "Rename collection"
+// in the language of msgs.
+//
+// Title of the dialog that renames a collection.
+func (msgs Messages) CollectionDialogRename() string {
+	return Catalog.Format(msgs.locale, "collectionDialogRename", nil)
+}
+
+// CollectionDialogSubtitle says "Shared collection in {org}."
+// in the language the app shows.
+//
+// Subtitle of the collection create/rename dialog.
+func CollectionDialogSubtitle(org string) string {
+	return Catalog.Say("collectionDialogSubtitle", map[string]any{"org": org})
+}
+
+// CollectionDialogSubtitle says "Shared collection in {org}."
+// in the language of msgs.
+//
+// Subtitle of the collection create/rename dialog.
+func (msgs Messages) CollectionDialogSubtitle(org string) string {
+	return Catalog.Format(msgs.locale, "collectionDialogSubtitle", map[string]any{"org": org})
+}
+
+// CollectionDialogHint says "Use / to nest collections, e.g. Engineering/Infra."
+// in the language the app shows.
+//
+// Helper hint under the collection name input.
+func CollectionDialogHint() string {
+	return Catalog.Say("collectionDialogHint", nil)
+}
+
+// CollectionDialogHint says "Use / to nest collections, e.g. Engineering/Infra."
+// in the language of msgs.
+//
+// Helper hint under the collection name input.
+func (msgs Messages) CollectionDialogHint() string {
+	return Catalog.Format(msgs.locale, "collectionDialogHint", nil)
+}
+
+// CollectionDialogErrName says "Enter a collection name."
+// in the language the app shows.
+//
+// Validation error when the collection name is empty.
+func CollectionDialogErrName() string {
+	return Catalog.Say("collectionDialogErrName", nil)
+}
+
+// CollectionDialogErrName says "Enter a collection name."
+// in the language of msgs.
+//
+// Validation error when the collection name is empty.
+func (msgs Messages) CollectionDialogErrName() string {
+	return Catalog.Format(msgs.locale, "collectionDialogErrName", nil)
+}
+
+// CollectionDeleteTitle says "Delete \"{name}\"?"
+// in the language the app shows.
+//
+// Confirmation dialog title for deleting a collection.
+func CollectionDeleteTitle(name string) string {
+	return Catalog.Say("collectionDeleteTitle", map[string]any{"name": name})
+}
+
+// CollectionDeleteTitle says "Delete \"{name}\"?"
+// in the language of msgs.
+//
+// Confirmation dialog title for deleting a collection.
+func (msgs Messages) CollectionDeleteTitle(name string) string {
+	return Catalog.Format(msgs.locale, "collectionDeleteTitle", map[string]any{"name": name})
+}
+
+// CollectionDeleteMessage says "This removes the shared collection from the organization. Items belonging only to this collection may become unassigned."
+// in the language the app shows.
+//
+// Confirmation dialog message for deleting a collection.
+func CollectionDeleteMessage() string {
+	return Catalog.Say("collectionDeleteMessage", nil)
+}
+
+// CollectionDeleteMessage says "This removes the shared collection from the organization. Items belonging only to this collection may become unassigned."
+// in the language of msgs.
+//
+// Confirmation dialog message for deleting a collection.
+func (msgs Messages) CollectionDeleteMessage() string {
+	return Catalog.Format(msgs.locale, "collectionDeleteMessage", nil)
+}
+
+// ToastPermissionDeniedTitle says "Permission required"
+// in the language the app shows.
+//
+// Toast title when an action is blocked by organization permissions.
+func ToastPermissionDeniedTitle() string {
+	return Catalog.Say("toastPermissionDeniedTitle", nil)
+}
+
+// ToastPermissionDeniedTitle says "Permission required"
+// in the language of msgs.
+//
+// Toast title when an action is blocked by organization permissions.
+func (msgs Messages) ToastPermissionDeniedTitle() string {
+	return Catalog.Format(msgs.locale, "toastPermissionDeniedTitle", nil)
+}
+
+// BulkPermissionSkipped says "Some items were skipped due to organization permissions."
+// in the language the app shows.
+//
+// Toast when a bulk action skipped items lacking permission.
+func BulkPermissionSkipped() string {
+	return Catalog.Say("bulkPermissionSkipped", nil)
+}
+
+// BulkPermissionSkipped says "Some items were skipped due to organization permissions."
+// in the language of msgs.
+//
+// Toast when a bulk action skipped items lacking permission.
+func (msgs Messages) BulkPermissionSkipped() string {
+	return Catalog.Format(msgs.locale, "bulkPermissionSkipped", nil)
+}
+
+// BulkMoveToOrg says "Move to organization…"
+// in the language the app shows.
+//
+// Bulk action button and menu item to move personal items to an
+// organization.
+func BulkMoveToOrg() string {
+	return Catalog.Say("bulkMoveToOrg", nil)
+}
+
+// BulkMoveToOrg says "Move to organization…"
+// in the language of msgs.
+//
+// Bulk action button and menu item to move personal items to an
+// organization.
+func (msgs Messages) BulkMoveToOrg() string {
+	return Catalog.Format(msgs.locale, "bulkMoveToOrg", nil)
+}
+
+// ExportOrgHiddenSkipped says "{count} items were skipped (unsupported type or hidden passwords)."
+// in the language the app shows.
+//
+// Toast after export when unsupported or hidden-password items were
+// excluded.
+func ExportOrgHiddenSkipped(count int) string {
+	return Catalog.Say("exportOrgHiddenSkipped", map[string]any{"count": count})
+}
+
+// ExportOrgHiddenSkipped says "{count} items were skipped (unsupported type or hidden passwords)."
+// in the language of msgs.
+//
+// Toast after export when unsupported or hidden-password items were
+// excluded.
+func (msgs Messages) ExportOrgHiddenSkipped(count int) string {
+	return Catalog.Format(msgs.locale, "exportOrgHiddenSkipped", map[string]any{"count": count})
+}

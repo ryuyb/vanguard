@@ -58,12 +58,15 @@ func (s *Session) UploadAttachment(ctx context.Context, cipherID, fileName strin
 	}
 	defer clear(attKey)
 
-	enc, mac := s.keys()
-	encKeyStr, err := crypto.EncryptBytes(attKey, enc, mac)
+	kp, err := s.cipherKeyPairForID(cipherID)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
-	encName, err := s.Enc(fileName)
+	encKeyStr, err := crypto.EncryptBytes(attKey, kp.enc, kp.mac)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	encName, err := kp.encStr(fileName)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
@@ -270,18 +273,21 @@ func (s *Session) DownloadAttachment(ctx context.Context, cipherID string, att v
 	if keyStr == "" {
 		keyStr = att.Key
 	}
-	enc, mac := s.keys()
+	kp, err := s.cipherKeyPairForID(cipherID)
+	if err != nil {
+		return nil, err
+	}
 	var attEncKey, attMacKey []byte
 	if keyStr != "" {
-		attKey, err := crypto.DecryptBytes(keyStr, enc, mac)
+		attKey, err := crypto.DecryptBytes(keyStr, kp.enc, kp.mac)
 		if err != nil || len(attKey) != 64 {
 			return nil, errors.New("could not decrypt attachment key")
 		}
 		defer clear(attKey)
 		attEncKey, attMacKey = attKey[:32], attKey[32:]
 	} else {
-		// Legacy Bitwarden attachments without a per-attachment key use the user key.
-		attEncKey, attMacKey = enc, mac
+		// Legacy Bitwarden attachments without a per-attachment key use the cipher's key.
+		attEncKey, attMacKey = kp.enc, kp.mac
 	}
 
 	return crypto.DecryptFileBytes(blob, attEncKey, attMacKey)
@@ -400,6 +406,16 @@ func (s *Session) resolveServerURL(raw string) string {
 		return raw
 	}
 	return base.ResolveReference(u).String()
+}
+
+// cipherKeyPairForID resolves the encryption keys for cipherID from the
+// latest snapshot (handling organization keys and per-cipher keys), falling
+// back to the personal user key when the cipher is not cached yet.
+func (s *Session) cipherKeyPairForID(cipherID string) (keyPair, error) {
+	if w, ok := s.wireCipherByID(cipherID); ok {
+		return s.cipherKeyPair(derefString(w.OrganizationID), derefString(w.Key))
+	}
+	return s.cipherKeyPair("", "")
 }
 
 func (s *Session) isSameHost(raw string) bool {

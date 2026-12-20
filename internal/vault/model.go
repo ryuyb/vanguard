@@ -298,7 +298,8 @@ type Attachment struct {
 }
 
 // Cipher is one item of the vault, as Vaultwarden keeps it: a type, a name,
-// a folder, and the data of its type. Only the data of its type is set.
+// a folder, optional organization and collection memberships, and the data of
+// its type. Only the data of its type is set.
 type Cipher struct {
 	ID       string
 	Type     CipherType
@@ -311,6 +312,26 @@ type Cipher struct {
 	Reprompt int
 	// DeletedAt is when the item went to the trash, nil while it shows.
 	DeletedAt *time.Time
+
+	// OrganizationID is empty for personal items and the owning organization's
+	// UUID for shared organization items. CollectionIDs lists the collections
+	// within that organization the cipher is assigned to.
+	OrganizationID string
+	CollectionIDs  []string
+
+	// Key is the server's encrypted per-cipher symmetric key (EncString),
+	// wrapped under the user key or organization key. Empty for ciphers
+	// encrypted directly under the user or organization key.
+	Key string
+
+	// Permission flags populated for organization ciphers (personal ciphers
+	// always have full access regardless of zero values).
+	Edit                bool
+	ViewPassword        bool
+	HasPermissions      bool
+	PermDelete          bool
+	PermRestore         bool
+	OrganizationUseTotp bool
 
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -338,12 +359,92 @@ type Cipher struct {
 	PasswordHistory []PasswordHistoryEntry
 }
 
-// ReadOnly reports whether the item is shown but cannot be changed: its
-// type is newer than this version understands, so its payload is not
-// decrypted and writing it back would drop data. Such an item is visible
-// (name, folder, favorite) and searchable, but editing, moving, trashing,
-// deleting, cloning and exporting it are refused.
+// IsOrg reports whether the cipher belongs to an organization.
+func (c Cipher) IsOrg() bool { return c.OrganizationID != "" }
+
+// ReadOnly reports whether the item's type is newer than this version
+// understands, so its payload is not decrypted and writing it back would drop
+// data. Organization view-only permissions are checked separately via CanEdit.
 func (c Cipher) ReadOnly() bool { return !c.Type.Supported() }
+
+// CanViewPassword reports whether the user is allowed to view, reveal, copy,
+// or auto-paste secret fields (password, TOTP, card code, SSH private key,
+// hidden custom fields, password history) of this cipher.
+func (c Cipher) CanViewPassword() bool {
+	return c.OrganizationID == "" || c.ViewPassword
+}
+
+// CanEdit reports whether the user can edit this cipher's fields and
+// attachments.
+func (c Cipher) CanEdit() bool {
+	return c.Type.Supported() && (c.OrganizationID == "" || c.Edit)
+}
+
+// CanClone reports whether the user can clone this cipher. Bitwarden forbids
+// cloning items whose passwords are hidden to prevent bypassing hidePasswords.
+func (c Cipher) CanClone() bool {
+	return c.Type.Supported() && c.CanViewPassword()
+}
+
+// CanModifyPersonalMeta reports whether the user can change per-user metadata
+// (personal folder and favorite) on this cipher. In Bitwarden, users can star
+// and organize even read-only organization ciphers into personal folders.
+func (c Cipher) CanModifyPersonalMeta() bool {
+	return c.Type.Supported()
+}
+
+// CanDeleteIn reports whether the user can soft-delete (trash) or permanently
+// delete this cipher within vault v.
+func (c Cipher) CanDeleteIn(v Vault) bool {
+	if !c.Type.Supported() {
+		return false
+	}
+	if c.OrganizationID == "" {
+		return true
+	}
+	if c.HasPermissions {
+		return c.PermDelete
+	}
+	org, ok := v.OrganizationByID(c.OrganizationID)
+	if !ok || !org.LimitItemDeletion {
+		return c.Edit
+	}
+	if org.IsAdminOrOwner() && org.AllowAdminAccessToAllCollectionItems {
+		return true
+	}
+	if org.Permissions.DeleteAnyCollection {
+		return true
+	}
+	for _, cid := range c.CollectionIDs {
+		if col, found := v.CollectionByID(cid); found && col.Manage {
+			return true
+		}
+	}
+	return false
+}
+
+// CanRestoreIn reports whether the user can restore this cipher from trash.
+func (c Cipher) CanRestoreIn(v Vault) bool {
+	if !c.Type.Supported() {
+		return false
+	}
+	if c.OrganizationID == "" {
+		return true
+	}
+	if c.HasPermissions {
+		return c.PermRestore
+	}
+	return c.CanDeleteIn(v)
+}
+
+// CanAssignCollectionsIn reports whether the user can modify collection
+// assignments for this organization cipher.
+func (c Cipher) CanAssignCollectionsIn(v Vault) bool {
+	if !c.Type.Supported() || c.OrganizationID == "" || !c.Edit {
+		return false
+	}
+	return len(v.WritableCollections(c.OrganizationID)) > 0
+}
 
 // RecordPasswordHistory prepends oldPassword to PasswordHistory and trims
 // the history to MaxPasswordHistory entries.
@@ -427,6 +528,115 @@ func (c Cipher) Clone(suffix string) Cipher {
 type Folder struct {
 	ID   string
 	Name string
+}
+
+// Organization user role types, matching Bitwarden OrganizationUserType.
+const (
+	OrgRoleOwner   = 0
+	OrgRoleAdmin   = 1
+	OrgRoleUser    = 2
+	OrgRoleManager = 3
+	OrgRoleCustom  = 4
+)
+
+// Organization membership statuses, matching Bitwarden OrganizationUserStatusType.
+const (
+	OrgStatusRevoked   = -1
+	OrgStatusInvited   = 0
+	OrgStatusAccepted  = 1
+	OrgStatusConfirmed = 2
+)
+
+// OrgPermissions captures custom organization role permissions relevant to
+// collections and vault items.
+type OrgPermissions struct {
+	CreateNewCollections      bool
+	EditAnyCollection         bool
+	DeleteAnyCollection       bool
+	EditAssignedCollections   bool
+	DeleteAssignedCollections bool
+}
+
+// Organization is a Bitwarden organization the account belongs to.
+type Organization struct {
+	ID                                   string
+	Name                                 string
+	Type                                 int
+	Status                               int
+	Enabled                              bool
+	UseTotp                              bool
+	LimitCollectionCreation              bool
+	LimitCollectionDeletion              bool
+	LimitItemDeletion                    bool
+	AllowAdminAccessToAllCollectionItems bool
+	Permissions                          OrgPermissions
+}
+
+// Active reports whether the user's membership is confirmed and the
+// organization is enabled.
+func (o Organization) Active() bool {
+	return o.Enabled && o.Status == OrgStatusConfirmed
+}
+
+// IsAdminOrOwner reports whether the user is an Owner or Admin of o.
+func (o Organization) IsAdminOrOwner() bool {
+	return o.Type == OrgRoleOwner || o.Type == OrgRoleAdmin
+}
+
+// CanCreateCollections reports whether the user can create collections in o.
+func (o Organization) CanCreateCollections() bool {
+	if !o.Active() {
+		return false
+	}
+	if o.IsAdminOrOwner() || o.Permissions.CreateNewCollections {
+		return true
+	}
+	return !o.LimitCollectionCreation
+}
+
+// CanEditCollection reports whether the user can rename or edit col in o.
+func (o Organization) CanEditCollection(col Collection) bool {
+	if !o.Active() || col.OrganizationID != o.ID {
+		return false
+	}
+	if col.Manage || o.Permissions.EditAnyCollection {
+		return true
+	}
+	if o.IsAdminOrOwner() && o.AllowAdminAccessToAllCollectionItems {
+		return true
+	}
+	return o.Permissions.EditAssignedCollections && !col.ReadOnly
+}
+
+// CanDeleteCollection reports whether the user can delete col in o.
+func (o Organization) CanDeleteCollection(col Collection) bool {
+	if !o.Active() || col.OrganizationID != o.ID {
+		return false
+	}
+	if o.IsAdminOrOwner() || o.Permissions.DeleteAnyCollection {
+		return true
+	}
+	if o.Permissions.DeleteAssignedCollections && col.Manage {
+		return true
+	}
+	return !o.LimitCollectionDeletion && col.Manage
+}
+
+// Collection is a shared collection within a Bitwarden organization.
+// Like Folder, its Name may use "/" separators to denote nested collections.
+type Collection struct {
+	ID             string
+	OrganizationID string
+	Name           string
+	ExternalID     string
+	ReadOnly       bool
+	HidePasswords  bool
+	Manage         bool
+}
+
+// CanEditItems reports whether the user can create, edit, or assign items in c.
+func (c Collection) CanEditItems() bool {
+	return !c.ReadOnly || c.Manage
 }
 
 // Scope is the rail's choice: the whole vault, its favorites, or its trash.

@@ -5,6 +5,21 @@ import (
 	"time"
 )
 
+func (v Vault) withCiphers(ciphers []Cipher) Vault {
+	v.Ciphers = ciphers
+	return v
+}
+
+func (v Vault) withFolders(folders []Folder) Vault {
+	v.Folders = folders
+	return v
+}
+
+func (v Vault) withCollections(cols []Collection) Vault {
+	v.Collections = cols
+	return v
+}
+
 // Deleted reports whether the cipher is in the trash.
 func (c Cipher) Deleted() bool { return c.DeletedAt != nil }
 
@@ -20,7 +35,7 @@ func (v Vault) Add(c Cipher) (Vault, Cipher) {
 		c.CreatedAt = now
 	}
 	c.UpdatedAt = now
-	return Vault{Ciphers: append(slices.Clone(v.Ciphers), c), Folders: v.Folders}, c
+	return v.withCiphers(append(slices.Clone(v.Ciphers), c)), c
 }
 
 // Put returns the vault with the cipher of ID replaced by c, its UpdatedAt
@@ -34,7 +49,7 @@ func (v Vault) Put(c Cipher) Vault {
 			c.DeletedAt = ciphers[i].DeletedAt
 			c.UpdatedAt = time.Now()
 			ciphers[i] = c
-			return Vault{Ciphers: ciphers, Folders: v.Folders}
+			return v.withCiphers(ciphers)
 		}
 	}
 	return v
@@ -45,7 +60,7 @@ func (v Vault) Put(c Cipher) Vault {
 func (v Vault) Remove(id string) Vault {
 	ciphers := slices.Clone(v.Ciphers)
 	ciphers = slices.DeleteFunc(ciphers, func(c Cipher) bool { return c.ID == id })
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // Trash puts the cipher of ID in the Trash, or takes it out when back is
@@ -64,7 +79,7 @@ func (v Vault) Trash(id string, to bool) Vault {
 		}
 		break
 	}
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // SetFavorite sets the favorite flag of the cipher of ID: the item's
@@ -77,7 +92,7 @@ func (v Vault) SetFavorite(id string, on bool) Vault {
 			break
 		}
 	}
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // MoveCiphers assigns folderID (empty for no folder) to every cipher in ids.
@@ -95,7 +110,7 @@ func (v Vault) MoveCiphers(ids []string, folderID string) Vault {
 			ciphers[i].FolderID = folderID
 		}
 	}
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // TrashMany moves every cipher in ids to the trash (to == true) or restores it.
@@ -120,7 +135,7 @@ func (v Vault) TrashMany(ids []string, to bool) Vault {
 			ciphers[i].DeletedAt = nil
 		}
 	}
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // RemoveMany permanently removes every cipher in ids from the vault.
@@ -133,7 +148,7 @@ func (v Vault) RemoveMany(ids []string) Vault {
 		set[id] = true
 	}
 	ciphers := slices.DeleteFunc(slices.Clone(v.Ciphers), func(c Cipher) bool { return set[c.ID] })
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // SetFavoriteMany sets the favorite flag on every cipher in ids.
@@ -151,7 +166,7 @@ func (v Vault) SetFavoriteMany(ids []string, on bool) Vault {
 			ciphers[i].Favorite = on
 		}
 	}
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // Upsert stores a cipher the server answered with, replacing the one of the
@@ -161,11 +176,11 @@ func (v Vault) Upsert(c Cipher) Vault {
 	for i := range ciphers {
 		if ciphers[i].ID == c.ID {
 			ciphers[i] = c
-			return Vault{Ciphers: ciphers, Folders: v.Folders}
+			return v.withCiphers(ciphers)
 		}
 	}
 	ciphers = append(ciphers, c)
-	return Vault{Ciphers: ciphers, Folders: v.Folders}
+	return v.withCiphers(ciphers)
 }
 
 // UpsertFolder stores a folder the server answered with.
@@ -174,9 +189,50 @@ func (v Vault) UpsertFolder(f Folder) Vault {
 	for i := range folders {
 		if folders[i].ID == f.ID {
 			folders[i] = f
-			return Vault{Ciphers: v.Ciphers, Folders: folders}
+			return v.withFolders(folders)
 		}
 	}
 	folders = append(folders, f)
-	return Vault{Ciphers: v.Ciphers, Folders: folders}
+	return v.withFolders(folders)
+}
+
+// UpsertCollection stores a collection returned by the server (or created locally).
+func (v Vault) UpsertCollection(col Collection) Vault {
+	cols := append([]Collection(nil), v.Collections...)
+	for i := range cols {
+		if cols[i].ID == col.ID {
+			cols[i] = col
+			return v.withCollections(cols)
+		}
+	}
+	cols = append(cols, col)
+	return v.withCollections(cols)
+}
+
+// RemoveCollection removes collection id and detaches it from any ciphers.
+func (v Vault) RemoveCollection(id string) Vault {
+	cols := slices.DeleteFunc(slices.Clone(v.Collections), func(c Collection) bool { return c.ID == id })
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if slices.Contains(ciphers[i].CollectionIDs, id) {
+			ciphers[i].CollectionIDs = slices.DeleteFunc(slices.Clone(ciphers[i].CollectionIDs), func(cid string) bool {
+				return cid == id
+			})
+		}
+	}
+	v.Collections = cols
+	v.Ciphers = ciphers
+	return v
+}
+
+// SetCipherCollections updates the collection IDs assigned to cipher id.
+func (v Vault) SetCipherCollections(id string, collectionIDs []string) Vault {
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if ciphers[i].ID == id {
+			ciphers[i].CollectionIDs = slices.Clone(collectionIDs)
+			break
+		}
+	}
+	return v.withCiphers(ciphers)
 }

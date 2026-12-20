@@ -130,8 +130,33 @@ func TestNewAccountKeys(t *testing.T) {
 	if _, err := unb64(pub); err != nil {
 		t.Fatalf("public key not base64: %v", err)
 	}
-	if _, err := DecryptBytes(encPriv, userKey[:32], userKey[32:]); err != nil {
+	privDER, err := DecryptBytes(encPriv, userKey[:32], userKey[32:])
+	if err != nil {
 		t.Fatalf("private key does not unwrap: %v", err)
+	}
+	priv, err := ParsePrivateKey(privDER)
+	if err != nil {
+		t.Fatalf("ParsePrivateKey: %v", err)
+	}
+	orgKey, err := NewUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, encType := range []int{EncTypeRSA2048OAEP256, EncTypeRSA2048OAEP1} {
+		wrapped, err := EncryptRSA(orgKey, &priv.PublicKey, encType)
+		if err != nil {
+			t.Fatalf("EncryptRSA(type=%d): %v", encType, err)
+		}
+		got, err := DecryptRSA(wrapped, priv)
+		if err != nil {
+			t.Fatalf("DecryptRSA(type=%d): %v", encType, err)
+		}
+		if !ConstTimeEqual(got, orgKey) {
+			t.Fatalf("DecryptRSA(type=%d) mismatch", encType)
+		}
+	}
+	if _, err := DecryptRSA("2.abc|def|ghi", priv); err == nil {
+		t.Fatalf("DecryptRSA accepted symmetric type 2")
 	}
 }
 

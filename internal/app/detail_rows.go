@@ -102,6 +102,27 @@ func (a *app) notesRows(c vault.Cipher) []detailRow {
 	}}
 }
 
+// hiddenSecretRow builds a non-copyable, non-revealable detail row for a
+// secret field hidden by organization policy (viewPassword == false).
+func hiddenSecretRow(label, maskText string) detailRow {
+	return detailRow{
+		label: label,
+		value: func(a *app) {
+			ui.Text(maskText).Style(fieldMono, s.TextColor(cTextMuted))
+		},
+		adorn: func(a *app) {
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+				s.Padding(2, 8), s.Radius(99), s.Background(cInputBg),
+				s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+			).Children(func() {
+				ui.Icon(lockSVG).Style(s.Width(10), s.Height(10), s.TextColor(cTextMuted), s.NoShrink(true))
+				ui.Text(locales.DetailHiddenByOrg()).Style(s.FontSize(10.5), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
+			})
+		},
+	}
+}
+
 // loginRows are a login's credentials: its username, its password, its
 // verification code, and its passkeys.
 func (a *app) loginRows(c vault.Cipher) []detailRow {
@@ -121,61 +142,69 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 	}
 
 	if l.Password != "" {
-		password := l.Password
-		shown := a.reveal("password:" + c.ID)
-		score := passwordScore(password)
-		label := passwordScoreLabel(score)
-		dotColor, bgColor, fgColor := strengthBadgeColors(score)
-		rows = append(rows, detailRow{
-			label: locales.FieldPassword(),
-			value: func(a *app) {
-				ui.Text(func() string {
-					if shown.Get() {
-						return password
-					}
-					return masked(password)
-				}).Style(fieldMono)
-			},
-			adorn: func(a *app) {
-				ui.Row().Style(strengthPill, s.Background(bgColor)).Children(func() {
-					ui.Box().Style(strengthDot, s.Background(dotColor))
-					ui.Text(label).Style(strengthText, s.TextColor(fgColor))
-				})
-			},
-			primary: &rowAction{
-				cue: locales.DetailCopyCue(), label: locales.DetailCopyPassword(),
-				do: func() { a.withReprompt(c, func() { a.copySecretText(password) }) },
-			},
-			more: []rowMenuAction{
-				a.revealMenuAction(c, shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
-			},
-		})
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(locales.FieldPassword(), "••••••••••••"))
+		} else {
+			password := l.Password
+			shown := a.reveal("password:" + c.ID)
+			score := passwordScore(password)
+			label := passwordScoreLabel(score)
+			dotColor, bgColor, fgColor := strengthBadgeColors(score)
+			rows = append(rows, detailRow{
+				label: locales.FieldPassword(),
+				value: func(a *app) {
+					ui.Text(func() string {
+						if shown.Get() {
+							return password
+						}
+						return masked(password)
+					}).Style(fieldMono)
+				},
+				adorn: func(a *app) {
+					ui.Row().Style(strengthPill, s.Background(bgColor)).Children(func() {
+						ui.Box().Style(strengthDot, s.Background(dotColor))
+						ui.Text(label).Style(strengthText, s.TextColor(fgColor))
+					})
+				},
+				primary: &rowAction{
+					cue: locales.DetailCopyCue(), label: locales.DetailCopyPassword(),
+					do: func() { a.withReprompt(c, func() { a.copySecretText(password) }) },
+				},
+				more: []rowMenuAction{
+					a.revealMenuAction(c, shown, locales.AuthShowPassword(), locales.AuthHidePassword()),
+				},
+			})
+		}
 	}
 
 	if l.TOTP != "" {
-		// One tick drives both the code and its dial, following the secret's
-		// configured period (30s by default, or custom via otpauth://).
-		period := crypto.TOTPPeriod(l.TOTP)
-		otpTick := otpTicker(period)
-		totpSecret := l.TOTP
-		rows = append(rows, detailRow{
-			label: locales.FieldOneTimeCode(),
-			value: func(a *app) {
-				ui.Text(func() string {
-					otpTick.Get()
-					return oneTimeCode(totpSecret)
-				}).Style(fieldOTP)
-			},
-			adorn: func(a *app) { otpDial(otpTick, period) },
-			primary: &rowAction{
-				cue: locales.DetailCopyCue(), label: locales.DetailCopyOneTimeCode(),
-				do: func() {
-					a.withReprompt(c, func() {
-						a.copySecretText(crypto.TOTPRawCode(totpSecret, time.Now()))
-					})
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(locales.FieldOneTimeCode(), "••• •••"))
+		} else {
+			// One tick drives both the code and its dial, following the secret's
+			// configured period (30s by default, or custom via otpauth://).
+			period := crypto.TOTPPeriod(l.TOTP)
+			otpTick := otpTicker(period)
+			totpSecret := l.TOTP
+			rows = append(rows, detailRow{
+				label: locales.FieldOneTimeCode(),
+				value: func(a *app) {
+					ui.Text(func() string {
+						otpTick.Get()
+						return oneTimeCode(totpSecret)
+					}).Style(fieldOTP)
 				},
-			},
-		})
+				adorn: func(a *app) { otpDial(otpTick, period) },
+				primary: &rowAction{
+					cue: locales.DetailCopyCue(), label: locales.DetailCopyOneTimeCode(),
+					do: func() {
+						a.withReprompt(c, func() {
+							a.copySecretText(crypto.TOTPRawCode(totpSecret, time.Now()))
+						})
+					},
+				},
+			})
+		}
 	}
 
 	for _, p := range l.Passkeys {
@@ -274,31 +303,35 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 	}
 
 	if k.Number != "" {
-		number := k.Number
-		shown := a.reveal("number:" + c.ID)
-		rows = append(rows, detailRow{
-			label: locales.FieldCardNumber(),
-			value: func(a *app) {
-				ui.Text(func() string {
-					if shown.Get() {
-						return groupDigits(number, 4)
-					}
-					if len(number) <= 4 {
-						return masked(number)
-					}
-					return strings.Repeat("•", 4) + " " +
-						strings.Repeat("•", 4) + " " +
-						strings.Repeat("•", 4) + " " + number[len(number)-4:]
-				}).Style(fieldMono)
-			},
-			primary: &rowAction{
-				cue: locales.DetailCopyCue(), label: locales.DetailCopyCardNumber(),
-				do: func() { a.withReprompt(c, func() { a.copySecretText(number) }) },
-			},
-			more: []rowMenuAction{
-				a.revealMenuAction(c, shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
-			},
-		})
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(locales.FieldCardNumber(), "•••• •••• •••• ••••"))
+		} else {
+			number := k.Number
+			shown := a.reveal("number:" + c.ID)
+			rows = append(rows, detailRow{
+				label: locales.FieldCardNumber(),
+				value: func(a *app) {
+					ui.Text(func() string {
+						if shown.Get() {
+							return groupDigits(number, 4)
+						}
+						if len(number) <= 4 {
+							return masked(number)
+						}
+						return strings.Repeat("•", 4) + " " +
+							strings.Repeat("•", 4) + " " +
+							strings.Repeat("•", 4) + " " + number[len(number)-4:]
+					}).Style(fieldMono)
+				},
+				primary: &rowAction{
+					cue: locales.DetailCopyCue(), label: locales.DetailCopyCardNumber(),
+					do: func() { a.withReprompt(c, func() { a.copySecretText(number) }) },
+				},
+				more: []rowMenuAction{
+					a.revealMenuAction(c, shown, locales.DetailShowNumber(), locales.DetailHideNumber()),
+				},
+			})
+		}
 	}
 
 	if k.ExpMonth != "" || k.ExpYear != "" {
@@ -314,26 +347,30 @@ func (a *app) cardRowsOf(c vault.Cipher) []detailRow {
 	}
 
 	if k.Code != "" {
-		code := k.Code
-		shown := a.reveal("code:" + c.ID)
-		rows = append(rows, detailRow{
-			label: locales.FieldVerificationNumber(),
-			value: func(a *app) {
-				ui.Text(func() string {
-					if shown.Get() {
-						return code
-					}
-					return masked(code)
-				}).Style(fieldMono)
-			},
-			primary: &rowAction{
-				cue: locales.DetailCopyCue(), label: locales.DetailCopySecurityCode(),
-				do: func() { a.withReprompt(c, func() { a.copySecretText(code) }) },
-			},
-			more: []rowMenuAction{
-				a.revealMenuAction(c, shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
-			},
-		})
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(locales.FieldVerificationNumber(), "•••"))
+		} else {
+			code := k.Code
+			shown := a.reveal("code:" + c.ID)
+			rows = append(rows, detailRow{
+				label: locales.FieldVerificationNumber(),
+				value: func(a *app) {
+					ui.Text(func() string {
+						if shown.Get() {
+							return code
+						}
+						return masked(code)
+					}).Style(fieldMono)
+				},
+				primary: &rowAction{
+					cue: locales.DetailCopyCue(), label: locales.DetailCopySecurityCode(),
+					do: func() { a.withReprompt(c, func() { a.copySecretText(code) }) },
+				},
+				more: []rowMenuAction{
+					a.revealMenuAction(c, shown, locales.DetailShowSecurityCode(), locales.DetailHideSecurityCode()),
+				},
+			})
+		}
 	}
 	return rows
 }
@@ -345,6 +382,10 @@ func (a *app) identityRows(c vault.Cipher) []detailRow {
 
 	add := func(label, text string, secret, mono bool) {
 		if text == "" {
+			return
+		}
+		if secret && !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(label, "••••••••"))
 			return
 		}
 		value := text
@@ -411,26 +452,30 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 	var rows []detailRow
 
 	if k.PrivateKey != "" {
-		private := k.PrivateKey
-		shown := a.reveal("private:" + c.ID)
-		rows = append(rows, detailRow{
-			label: locales.FieldPrivateKey(),
-			value: func(a *app) {
-				ui.Text(func() string {
-					if shown.Get() {
-						return "-----BEGIN OPENSSH PRIVATE KEY-----"
-					}
-					return masked("1234567890123456")
-				}).Style(fieldMono)
-			},
-			primary: &rowAction{
-				cue: locales.DetailCopyCue(), label: locales.DetailCopyPrivateKey(),
-				do: func() { a.withReprompt(c, func() { a.copySecretText(private) }) },
-			},
-			more: []rowMenuAction{
-				a.revealMenuAction(c, shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
-			},
-		})
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(locales.FieldPrivateKey(), "••••••••••••••••"))
+		} else {
+			private := k.PrivateKey
+			shown := a.reveal("private:" + c.ID)
+			rows = append(rows, detailRow{
+				label: locales.FieldPrivateKey(),
+				value: func(a *app) {
+					ui.Text(func() string {
+						if shown.Get() {
+							return "-----BEGIN OPENSSH PRIVATE KEY-----"
+						}
+						return masked("1234567890123456")
+					}).Style(fieldMono)
+				},
+				primary: &rowAction{
+					cue: locales.DetailCopyCue(), label: locales.DetailCopyPrivateKey(),
+					do: func() { a.withReprompt(c, func() { a.copySecretText(private) }) },
+				},
+				more: []rowMenuAction{
+					a.revealMenuAction(c, shown, locales.DetailShowPrivateKey(), locales.DetailHidePrivateKey()),
+				},
+			})
+		}
 	}
 
 	if k.PublicKey != "" {
@@ -499,6 +544,10 @@ func (a *app) customRows(c vault.Cipher) []detailRow {
 			})
 			continue
 		}
+		if f.Type == vault.FieldHidden && !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(f.Name, "••••••••"))
+			continue
+		}
 		shown := a.reveal("field:" + f.Name + ":" + c.ID)
 		row := detailRow{
 			label: f.Name,
@@ -558,16 +607,21 @@ func (a *app) attachmentRows(c vault.Cipher) []detailRow {
 				label: locales.DetailDownloadAttachment(att.FileName),
 				do:    func() { a.downloadAttachment(c, att) },
 			},
-			more: []rowMenuAction{
-				staticMenuAction(locales.DetailDownloadAttachment(att.FileName), func() {
-					a.downloadAttachment(c, att)
-				}),
-				{
-					label:  locales.DetailDeleteAttachment,
-					do:     func() { a.confirmDeleteAttachment(c, att) },
-					danger: true,
-				},
-			},
+			more: func() []rowMenuAction {
+				actions := []rowMenuAction{
+					staticMenuAction(locales.DetailDownloadAttachment(att.FileName), func() {
+						a.downloadAttachment(c, att)
+					}),
+				}
+				if c.CanEdit() {
+					actions = append(actions, rowMenuAction{
+						label:  locales.DetailDeleteAttachment,
+						do:     func() { a.confirmDeleteAttachment(c, att) },
+						danger: true,
+					})
+				}
+				return actions
+			}(),
 		}
 		if sizeTxt != "" {
 			row.adorn = func(a *app) {

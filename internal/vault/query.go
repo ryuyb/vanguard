@@ -9,6 +9,11 @@ import (
 // no folder assigned (FolderID == ""). An empty Folder filter means "any folder".
 const FolderNone = "__none__"
 
+// VaultPersonal is the sentinel vault filter value that matches only personal
+// items (OrganizationID == ""). An empty Vault filter means "all vaults"; any
+// other value matches items owned by that organization ID.
+const VaultPersonal = "__personal__"
+
 // SortBy controls how Vault.Matching orders ciphers.
 type SortBy string
 
@@ -20,26 +25,38 @@ const (
 	SortCreatedDesc SortBy = "created_desc"
 )
 
-// Filter is what the window shows: a scope, a folder and a type, each
-// narrowing the others, and a query within all of them. Every part is
-// optional, and the parts are independent: Work's logins is a folder and a
-// type at once.
+// Filter is what the window shows: a vault scope (all, personal, or an org),
+// a rail scope, a folder, a collection, and a type, each narrowing the others,
+// and a query within all of them.
 type Filter struct {
-	Scope  Scope
-	Folder string
-	Type   CipherType // 0 for every type
-	Query  string
-	Sort   SortBy
+	Vault      string // "", VaultPersonal, or OrganizationID
+	Scope      Scope
+	Folder     string
+	Collection string
+	Type       CipherType // 0 for every type
+	Query      string
+	Sort       SortBy
 }
 
 // Keeps reports whether the filter shows c. folders is the filter's folder
 // and the folders under it (vault.FolderSet): a folder's choice shows what
 // its subfolders hold too.
 func (f Filter) Keeps(c Cipher, folders map[string]bool) bool {
-	return f.keepsIn(c, folders, Vault{}, ParseQuery(f.Query))
+	return f.keepsIn(c, folders, nil, Vault{}, ParseQuery(f.Query))
 }
 
-func (f Filter) keepsIn(c Cipher, folders map[string]bool, v Vault, parsed SearchQuery) bool {
+func (f Filter) keepsIn(c Cipher, folders, collections map[string]bool, v Vault, parsed SearchQuery) bool {
+	switch f.Vault {
+	case "":
+	case VaultPersonal:
+		if c.OrganizationID != "" {
+			return false
+		}
+	default:
+		if c.OrganizationID != f.Vault {
+			return false
+		}
+	}
 	switch f.Scope {
 	case ScopeFavorites:
 		if !c.Favorite || c.DeletedAt != nil {
@@ -63,6 +80,9 @@ func (f Filter) keepsIn(c Cipher, folders map[string]bool, v Vault, parsed Searc
 		if !folders[c.FolderID] {
 			return false
 		}
+	}
+	if f.Collection != "" && !CipherHasAnyCollection(c, collections) {
+		return false
 	}
 	if f.Type != 0 && c.Type != f.Type {
 		return false
@@ -150,11 +170,14 @@ func (c Cipher) Subtitle() string {
 	return c.Type.Noun()
 }
 
-// Vault is the ciphers and folders, as the window shows them. It is a plain
-// value, not a signal: the signals the view reads live in app.
+// Vault is the ciphers, folders, organizations and collections, as the window
+// shows them. It is a plain value, not a signal: the signals the view reads
+// live in app.
 type Vault struct {
-	Ciphers []Cipher
-	Folders []Folder
+	Ciphers       []Cipher
+	Folders       []Folder
+	Organizations []Organization
+	Collections   []Collection
 }
 
 // Matching returns the ciphers the filter shows, ordered per f.Sort
@@ -167,10 +190,11 @@ func (v Vault) Matching(f Filter) []Cipher {
 		name string
 	}
 	folders := v.FolderSet(f.Folder)
+	collections := v.CollectionSet(f.Collection)
 	parsed := ParseQuery(f.Query)
 	var out []match
 	for _, c := range v.Ciphers {
-		if !f.keepsIn(c, folders, v, parsed) {
+		if !f.keepsIn(c, folders, collections, v, parsed) {
 			continue
 		}
 		out = append(out, match{c, strings.ToLower(c.Name)})
@@ -220,9 +244,10 @@ func (v Vault) Matching(f Filter) []Cipher {
 func (v Vault) Count(f Filter) int {
 	f.Query = ""
 	folders := v.FolderSet(f.Folder)
+	collections := v.CollectionSet(f.Collection)
 	n := 0
 	for _, c := range v.Ciphers {
-		if f.keepsIn(c, folders, v, SearchQuery{}) {
+		if f.keepsIn(c, folders, collections, v, SearchQuery{}) {
 			n++
 		}
 	}

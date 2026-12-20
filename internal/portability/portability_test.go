@@ -516,3 +516,25 @@ func Test1PUXWithDocumentAndFieldAttachments(t *testing.T) {
 		t.Fatalf("item 1 attachments = %+v", bundle.Items[1].Attachments)
 	}
 }
+
+func TestExportSkipsHiddenPasswordOrgCiphers(t *testing.T) {
+	v := vault.Vault{
+		Ciphers: []vault.Cipher{
+			{ID: "p1", Type: vault.TypeLogin, Name: "Personal", Login: &vault.Login{Username: "me", Password: "pw1"}},
+			{ID: "o1", Type: vault.TypeLogin, Name: "OrgVisible", OrganizationID: "org-1", ViewPassword: true, Login: &vault.Login{Username: "u", Password: "pw2"}},
+			{ID: "o2", Type: vault.TypeLogin, Name: "OrgHidden", OrganizationID: "org-1", ViewPassword: false, Login: &vault.Login{Username: "u", Password: "must-not-export"}},
+		},
+	}
+	for _, format := range []Format{FormatBitwardenJSON, FormatBitwardenCSV} {
+		data, stats, err := Export(v, ExportOptions{Format: format})
+		if err != nil {
+			t.Fatalf("Export(%v): %v", format, err)
+		}
+		if stats.ExportedCiphers != 2 || stats.SkippedCiphers != 1 {
+			t.Fatalf("Export(%v) stats = %+v, want 2 exported / 1 skipped", format, stats)
+		}
+		if strings.Contains(string(data), "must-not-export") {
+			t.Fatalf("Export(%v) leaked hidden org password", format)
+		}
+	}
+}

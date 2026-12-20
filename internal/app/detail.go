@@ -84,6 +84,8 @@ func (a *app) detailView(c vault.Cipher) {
 		a.hero(c)
 		if c.ReadOnly() {
 			a.readOnlyBanner(c)
+		} else if !c.CanViewPassword() {
+			a.hiddenSecretsBanner()
 		}
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
@@ -94,6 +96,24 @@ func (a *app) detailView(c vault.Cipher) {
 			})
 		})
 		a.meta(c)
+	})
+}
+
+// hiddenSecretsBanner calmly explains that secrets are hidden by organization
+// policy while personal folder and favorite actions remain available.
+func (a *app) hiddenSecretsBanner() {
+	ui.Row().Style(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Padding(8, 12), s.Radius(10),
+		s.Background(cInputBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Margin(6, 28, 0, 28),
+	).Children(func() {
+		ui.Icon(lockSVG).Style(s.Width(14), s.Height(14), s.TextColor(cTextMuted), s.NoShrink(true))
+		ui.Text(locales.DetailHiddenBanner()).Style(
+			s.FontSize(12), s.TextColor(cTextSecondary), s.LineHeight(1.4), s.Wrap(true), s.Grow(1), s.Basis(0),
+		)
 	})
 }
 
@@ -122,7 +142,21 @@ func (a *app) hero(c vault.Cipher) {
 	ui.Row().Style(hero).Children(func() {
 		cipherTile(c, 50, 13, 24, 21, true)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
-			ui.Text(c.Name).Style(heroTitle)
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
+				ui.Text(c.Name).Style(heroTitle)
+				if c.IsOrg() {
+					ui.Row().Style(
+						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+						s.Padding(2, 7), s.Radius(6), s.NoShrink(true),
+						s.Background(cOrgSoft),
+					).Children(func() {
+						ui.Icon(orgSVG).Style(s.Width(11), s.Height(11), s.TextColor(cOrg), s.NoShrink(true))
+						ui.Text(func() string {
+							return a.vault.Get().OrganizationName(c.OrganizationID)
+						}).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(cOrg), s.SingleLine(true))
+					})
+				}
+			})
 			ui.Text(func() string {
 				base := describeCipher(c, a.vault.Get())
 				if host := primaryHost(c); host != "" {
@@ -143,11 +177,28 @@ func (a *app) hero(c vault.Cipher) {
 				return
 			}
 			a.favButton(c)
-			ui.Row().Style(heroButton).Tooltip(locales.DetailEditItem()).Label(locales.DetailEditItem()).Role(ui.RoleButton).Focusable().
-				OnClick(func() { a.editCipher(c) }).Children(func() {
-				ui.Icon(editSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextSecondary))
-				ui.Text(locales.DetailEdit())
-			})
+			if c.CanEdit() && !c.Deleted() {
+				ui.Row().Style(heroButton).Tooltip(locales.DetailEditItem()).Label(locales.DetailEditItem()).Role(ui.RoleButton).Focusable().
+					OnClick(func() { a.editCipher(c) }).Children(func() {
+					ui.Icon(editSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextSecondary))
+					ui.Text(locales.DetailEdit())
+				})
+			} else if !c.Deleted() {
+				badge := locales.DetailViewOnlyBadge()
+				badgeIcon := eyeSVG
+				if !c.CanViewPassword() {
+					badge = locales.DetailViewOnlyHiddenBadge()
+					badgeIcon = eyeOffSVG
+				}
+				ui.Row().Style(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+					s.Padding(4, 9), s.Radius(99), s.NoShrink(true),
+					s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+				).Children(func() {
+					ui.Icon(badgeIcon).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(badge).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cTextSecondary))
+				})
+			}
 			a.actionMenu(c)
 		})
 	})
@@ -199,18 +250,34 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
 		return
 	}
+	v := a.vault.Peek()
 	if c.Deleted() {
-		m.Item(locales.DetailRestore()).OnClick(func() { a.TrashCipher(c, false) })
+		m.Item(locales.DetailRestore()).Disabled(!c.CanRestoreIn(v)).OnClick(func() { a.TrashCipher(c, false) })
 		m.Separator()
-		m.Item(locales.DetailDeleteForever()).Danger().OnClick(func() { a.deleteForever(c) })
+		m.Item(locales.DetailDeleteForever()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.deleteForever(c) })
 		return
 	}
-	m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
-	m.Item(locales.DetailCloneItem()).OnClick(func() { a.cloneCipher(c) })
+	if c.CanEdit() {
+		m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
+	}
+	if c.CanClone() {
+		m.Item(locales.DetailCloneItem()).OnClick(func() { a.cloneCipher(c) })
+	} else {
+		m.Item(locales.DetailCloneItem()).Disabled(true)
+	}
 	a.moveFolderSubmenu(m, []string{c.ID}, c.FolderID, true)
-	m.Item(locales.DetailAddAttachment()).OnClick(func() { a.attachFileToCipher(c) })
+	if c.IsOrg() {
+		if c.CanAssignCollectionsIn(v) {
+			m.Item(locales.DetailAssignCollections()).OnClick(func() { a.openAssignCollections(c) })
+		}
+	} else if len(v.WritableOrganizations()) > 0 {
+		m.Item(locales.DetailMoveToOrg()).OnClick(func() { a.openShareDialog([]string{c.ID}) })
+	}
+	if c.CanEdit() {
+		m.Item(locales.DetailAddAttachment()).OnClick(func() { a.attachFileToCipher(c) })
+	}
 	m.Separator()
-	m.Item(locales.DetailMoveToTrash()).Danger().OnClick(func() { a.TrashCipher(c, true) })
+	m.Item(locales.DetailMoveToTrash()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.TrashCipher(c, true) })
 }
 
 func (a *app) actionMenu(c vault.Cipher) {
@@ -365,12 +432,78 @@ func (a *app) looseFields(c vault.Cipher) {
 	if custom := a.customRows(c); len(custom) > 0 {
 		a.card(custom)
 	}
+	if c.IsOrg() {
+		a.orgCollectionsCard(c)
+	}
 	if notes := a.notesRows(c); len(notes) > 0 {
 		a.card(notes)
 	}
 	if atts := a.attachmentRows(c); len(atts) > 0 {
 		a.card(atts)
 	}
+}
+
+// orgCollectionsCard displays the organization badge and shared collection
+// chips for an organization cipher, with a quick Collections… action when
+// the user has permission to update assignments.
+func (a *app) orgCollectionsCard(c vault.Cipher) {
+	ui.Column().Style(fieldCard, s.Padding(12, 16), s.Gap(8)).Children(func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8)).Children(func() {
+			ui.Text(locales.DetailOrgCollections()).Style(fieldLabel)
+			ui.Show(func() bool {
+				return !c.Deleted() && c.CanAssignCollectionsIn(a.vault.Get())
+			}, func() {
+				ui.Row().Style(
+					s.Padding(3, 9), s.Radius(7), s.NoShrink(true),
+					s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+					s.Hover(s.Background(cHoverBg)), uiColorFast, s.Cursor(s.CursorPointer),
+				).Role(ui.RoleButton).Label(locales.DetailAssignCollections()).Focusable().
+					OnClick(func() { a.openAssignCollections(c) }).
+					Children(func() {
+						ui.Text(locales.DetailAssignCollections()).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextSecondary))
+					})
+			})
+		})
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Wrap(true)).Children(func() {
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+				s.Padding(4, 9), s.Radius(7), s.Background(cOrgSoft), s.NoShrink(true),
+			).Children(func() {
+				ui.Icon(orgSVG).Style(s.Width(12), s.Height(12), s.TextColor(cOrg), s.NoShrink(true))
+				ui.Text(func() string {
+					return a.vault.Get().OrganizationName(c.OrganizationID)
+				}).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cOrg), s.SingleLine(true))
+			})
+			for _, cid := range c.CollectionIDs {
+				colID := cid
+				ui.Row().Style(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+					s.Padding(4, 8), s.Radius(7), s.NoShrink(true),
+					s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+					s.Hover(s.Background(cHoverBg)), uiColorFast, s.Cursor(s.CursorPointer),
+				).Role(ui.RoleButton).Label(func() string {
+					return a.vault.Get().CollectionName(colID)
+				}).Focusable().OnClick(func() {
+					if a.scope.Peek() == vault.ScopeTrash {
+						a.scope.Set(vault.ScopeAll)
+					}
+					a.folder.Set("")
+					a.collection.Set(colID)
+					if a.vaultFilter.Peek() == vault.VaultPersonal {
+						a.vaultFilter.Set(c.OrganizationID)
+					}
+				}).Children(func() {
+					ui.Icon(collectionSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(func() string {
+						if name := a.vault.Get().CollectionName(colID); name != "" {
+							return name
+						}
+						return colID
+					}).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+				})
+			}
+		})
+	})
 }
 
 // meta is the quiet metadata footer at the bottom of the detail pane.
@@ -382,7 +515,7 @@ func (a *app) meta(c vault.Cipher) {
 		if c.Login != nil && !c.Login.PasswordRevisionDate.IsZero() {
 			ui.Text(locales.DetailPasswordChanged(stamp(c.Login.PasswordRevisionDate))).Style(metaText)
 		}
-		if len(c.PasswordHistory) > 0 {
+		if len(c.PasswordHistory) > 0 && c.CanViewPassword() {
 			ui.Row().Style(
 				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
 				s.Padding(2, 7), s.Radius(6),
@@ -395,6 +528,9 @@ func (a *app) meta(c vault.Cipher) {
 					ui.Icon(historySVG).Style(s.Width(11), s.Height(11))
 					ui.Text(locales.DetailPasswordHistory(len(c.PasswordHistory))).Style(s.FontSize(11), s.FontWeight(s.Medium))
 				})
+		}
+		if c.IsOrg() && c.CanEdit() && !c.CanDeleteIn(a.vault.Peek()) {
+			ui.Text(locales.DetailDeleteRestricted()).Style(metaText)
 		}
 	})
 }

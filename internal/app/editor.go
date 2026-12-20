@@ -167,6 +167,23 @@ func (a *app) dialogs() {
 		}
 		a.folderEditor(panel, req)
 	})
+	ui.DialogFor(a.assignDialog, func(c *vault.Cipher, panel ui.Element) {
+		panel.Label(locales.AssignCollectionsTitle()).Style(dialogAnim)
+		a.assignCollectionsDialog(panel, *c)
+	})
+	ui.DialogFor(a.shareDialog, func(req *shareRequest, panel ui.Element) {
+		panel.Label(locales.ShareTitle()).Style(dialogAnim)
+		a.shareDialogView(panel, req)
+	})
+	ui.DialogFor(a.collectionDialog, func(req *collectionRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		if req.ID == "" {
+			panel.Label(locales.CollectionDialogNew())
+		} else {
+			panel.Label(locales.CollectionDialogRename())
+		}
+		a.collectionEditor(panel, req)
+	})
 	ui.AlertDialog(a.confirmOpen, a.confirmTitle, a.confirmMessage,
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{
@@ -387,7 +404,7 @@ func (a *app) ask(title, message string, do func()) {
 
 // deleteForever asks to remove a cipher from the vault for good.
 func (a *app) deleteForever(c vault.Cipher) {
-	if !a.canEditCipher(c) {
+	if !a.canDeleteCipher(c) {
 		return
 	}
 	a.ask(locales.EditorDeleteItemTitle(c.Name), locales.EditorDeleteItemMessage(), func() {
@@ -471,8 +488,14 @@ func (a *app) removeFolder(f vault.Folder) {
 // TrashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
 func (a *app) TrashCipher(c vault.Cipher, to bool) {
-	if !a.canEditCipher(c) {
-		return
+	if to {
+		if !a.canDeleteCipher(c) {
+			return
+		}
+	} else {
+		if !a.canRestoreCipher(c) {
+			return
+		}
 	}
 	if a.session != nil {
 		if !a.ensureSessionReady() {
@@ -533,10 +556,20 @@ func (a *app) editCipher(c vault.Cipher) {
 }
 
 // showNew clears the filter that would hide a just-made item: the trash,
-// a type or folder it does not match, or a search.
+// a vault, collection, type or folder it does not match, or a search.
 func (a *app) showNew(c vault.Cipher) {
 	if a.scope.Peek() == vault.ScopeTrash {
 		a.scope.Set(vault.ScopeAll)
+	}
+	if vf := a.vaultFilter.Peek(); vf != "" {
+		if (vf == vault.VaultPersonal && c.IsOrg()) || (vf != vault.VaultPersonal && c.OrganizationID != vf) {
+			a.vaultFilter.Set("")
+		}
+	}
+	if col := a.collection.Peek(); col != "" {
+		if !vault.CipherHasAnyCollection(c, a.vault.Peek().CollectionSet(col)) {
+			a.collection.Set("")
+		}
 	}
 	if k := a.kind.Peek(); k != 0 && k != c.Type {
 		a.kind.Set(0)
@@ -566,6 +599,18 @@ func (a *app) newItemEditor(panel ui.Element) {
 	if curFolder := a.folder.Peek(); curFolder != "" && curFolder != vault.FolderNone {
 		seed.FolderID = curFolder
 	}
+	v := a.vault.Peek()
+	if curCol := a.collection.Peek(); curCol != "" {
+		if col, ok := v.CollectionByID(curCol); ok && col.CanEditItems() {
+			seed.OrganizationID = col.OrganizationID
+			seed.CollectionIDs = []string{col.ID}
+		}
+	} else if vf := a.vaultFilter.Peek(); vf != "" && vf != vault.VaultPersonal {
+		if cols := v.WritableCollections(vf); len(cols) > 0 {
+			seed.OrganizationID = vf
+			seed.CollectionIDs = []string{cols[0].ID}
+		}
+	}
 	if a.newSeed != nil {
 		seed = *a.newSeed
 		a.newSeed = nil
@@ -574,6 +619,10 @@ func (a *app) newItemEditor(panel ui.Element) {
 	a.editorForm(panel, locales.EditorNewItem(), d, true, func(d *draft, name string) {
 		c := d.cipher(name)
 		c.ID = ""
+		if c.IsOrg() {
+			c.Edit = true
+			c.ViewPassword = true
+		}
 		additions, removed := d.attachmentChanges()
 		stored := a.commitWithAttachments(c, false, additions, removed)
 		a.newOpen.Set(false)

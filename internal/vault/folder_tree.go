@@ -162,7 +162,7 @@ func (v Vault) AddFolder(name string) Vault {
 		}
 		folders = append(folders, Folder{ID: id, Name: p})
 	}
-	return Vault{Ciphers: v.Ciphers, Folders: folders}
+	return v.withFolders(folders)
 }
 
 // HasFolderID reports whether a folder already uses id.
@@ -276,7 +276,7 @@ func (v Vault) RenameFolder(id, name string) Vault {
 			folders[i].Name = next
 		}
 	}
-	return Vault{Ciphers: v.Ciphers, Folders: folders}
+	return v.withFolders(folders)
 }
 
 // RemoveFolder returns the vault without the folder of ID and the folders
@@ -300,7 +300,9 @@ func (v Vault) RemoveFolder(id string) Vault {
 			ciphers[i].FolderID = ""
 		}
 	}
-	return Vault{Ciphers: ciphers, Folders: folders}
+	v.Ciphers = ciphers
+	v.Folders = folders
+	return v
 }
 
 // NextID returns an ID no cipher has: one past the largest number the

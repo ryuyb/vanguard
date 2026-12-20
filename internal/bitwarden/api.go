@@ -572,14 +572,16 @@ func (c *Client) register(ctx context.Context, req RegisterRequest) error {
 // syncResponse is the vault as /sync returns it.
 type syncResponse struct {
 	Profile struct {
-		ID         string `json:"id"`
-		Name       string `json:"name"`
-		Email      string `json:"email"`
-		Key        string `json:"key"`
-		PrivateKey string `json:"privateKey"`
+		ID            string             `json:"id"`
+		Name          string             `json:"name"`
+		Email         string             `json:"email"`
+		Key           string             `json:"key"`
+		PrivateKey    string             `json:"privateKey"`
+		Organizations []WireOrganization `json:"organizations"`
 	} `json:"profile"`
-	Folders []WireFolder `json:"folders"`
-	Ciphers []WireCipher `json:"ciphers"`
+	Folders     []WireFolder     `json:"folders"`
+	Collections []WireCollection `json:"collections"`
+	Ciphers     []WireCipher     `json:"ciphers"`
 }
 
 // sync fetches the whole vault.

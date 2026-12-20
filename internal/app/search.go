@@ -122,7 +122,15 @@ func (a *app) globalPanel(panel ui.Element) {
 					cipherTile(c, 26, 7, 13, 11.5, false)
 					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 						ui.Text(c.Name).Style(globalResultName)
-						ui.Text(func() string { return describeCipher(c, a.vault.Get()) }).Style(globalResultSub)
+						ui.Text(func() string {
+							base := describeCipher(c, a.vault.Get())
+							if c.IsOrg() {
+								if org := a.vault.Get().OrganizationName(c.OrganizationID); org != "" {
+									return org + " · " + base
+								}
+							}
+							return base
+						}).Style(globalResultSub)
 					})
 				})
 			})
@@ -164,6 +172,7 @@ func (a *app) globalChosen() vault.Cipher {
 
 // chooseGlobal opens c and closes the search.
 func (a *app) chooseGlobal(c vault.Cipher) {
+	a.showNew(c)
 	a.selected.Set(c.ID)
 	a.closeGlobal()
 }

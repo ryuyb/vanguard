@@ -170,9 +170,9 @@ func buildPlainBWDoc(v vault.Vault, includeTrash bool) (bwPlainDoc, ExportStats)
 		}
 		stats.TotalCiphers++
 		// A type this version does not know has no decrypted payload to
-		// write: exporting only its common fields would silently drop the
-		// rest, so it is skipped and counted.
-		if !c.Type.Supported() {
+		// write, and an organization item with hidden passwords must not be
+		// exported in plaintext or re-encrypted by the user.
+		if !c.Type.Supported() || !c.CanViewPassword() {
 			stats.SkippedCiphers++
 			continue
 		}

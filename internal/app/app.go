@@ -57,12 +57,15 @@ type app struct {
 	// row's summary redraws.
 	transportRev *ui.Signal[int]
 
-	// scope, folder and kind are the filter: what the rail chose, the
-	// folder under it, and the type it narrows to. They are independent,
-	// so a folder's logins is a folder and a type at once.
-	scope  *ui.Signal[vault.Scope]
-	folder *ui.Signal[string]
-	kind   *ui.Signal[vault.CipherType]
+	// vaultFilter, scope, folder, collection and kind are the filter: the
+	// vault switcher (all, personal, or an organization), the rail scope,
+	// personal folder, shared collection, and item type.
+	vaultFilter   *ui.Signal[string]
+	vaultMenuOpen *ui.Signal[bool]
+	scope         *ui.Signal[vault.Scope]
+	folder        *ui.Signal[string]
+	collection    *ui.Signal[string]
+	kind          *ui.Signal[vault.CipherType]
 
 	// query filters within the list; globalQuery looks through the whole
 	// vault, whatever the filter is.
@@ -88,8 +91,12 @@ type app struct {
 	chosenCipher   *ui.Memo[vault.Cipher]
 	dragOverTarget *ui.Signal[string]
 
-	// expanded holds the folders whose subfolders show in the rail's tree.
-	expanded *ui.Set[string]
+	// expanded holds the folders whose subfolders show in the rail's tree;
+	// collapsedOrgs tracks organizations collapsed in the rail (expanded by
+	// default); expandedCols tracks nested collections expanded in the rail.
+	expanded      *ui.Set[string]
+	collapsedOrgs *ui.Set[string]
+	expandedCols  *ui.Set[string]
 
 	// locked says whether the vault asks for the master password. The menu
 	// says so, and Lock and Sign out change it.
@@ -108,12 +115,15 @@ type app struct {
 	// folderDialog holds the folder being added or renamed; repromptReq asks
 	// for the master password before protected actions; historyCipher shows a
 	// login's password history.
-	newOpen       *ui.Signal[bool]
-	newSeed       *vault.Cipher
-	editing       *ui.Signal[*vault.Cipher]
-	folderDialog  *ui.Signal[*folderRequest]
-	repromptReq   *ui.Signal[*repromptRequest]
-	historyCipher *ui.Signal[*vault.Cipher]
+	newOpen          *ui.Signal[bool]
+	newSeed          *vault.Cipher
+	editing          *ui.Signal[*vault.Cipher]
+	folderDialog     *ui.Signal[*folderRequest]
+	assignDialog     *ui.Signal[*vault.Cipher]
+	shareDialog      *ui.Signal[*shareRequest]
+	collectionDialog *ui.Signal[*collectionRequest]
+	repromptReq      *ui.Signal[*repromptRequest]
+	historyCipher    *ui.Signal[*vault.Cipher]
 	// confirmOpen asks about an irreversible action, whose title and
 	// message are confirmTitle and confirmMessage and whose action is
 	// confirmDo.
@@ -147,9 +157,12 @@ type app struct {
 	// goroutine may be reading it to post.
 	ctxP atomic.Pointer[ui.Context]
 
-	// syncing guards one sync at a time; syncing, syncStatus and
-	// pushConnected are what the top bar shows.
+	// syncing guards one sync at a time; syncPending coalesces a push that
+	// arrives while a sync is already in flight so a follow-up sync runs once
+	// it finishes. syncingSig, syncStatus and pushConnected are what the top
+	// bar shows.
 	syncing       atomic.Bool
+	syncPending   atomic.Bool
 	syncingSig    *ui.Signal[bool]
 	syncStatus    *ui.Signal[string]
 	pushConnected *ui.Signal[bool]
@@ -273,8 +286,11 @@ func newApp() *app {
 		vault:            ui.NewSignalFunc(vault.SeededVault(), sameVault),
 		user:             user{Name: "Avery", Email: "avery@example.com"},
 		screen:           ui.NewSignal(screenLogin),
+		vaultFilter:      ui.NewSignal(""),
+		vaultMenuOpen:    ui.NewSignal(false),
 		scope:            ui.NewSignal(vault.ScopeAll),
 		folder:           ui.NewSignal(""),
+		collection:       ui.NewSignal(""),
 		kind:             ui.NewSignal[vault.CipherType](0),
 		query:            ui.NewSignal(""),
 		listSearchOpen:   ui.NewSignal(false),
@@ -291,14 +307,17 @@ func newApp() *app {
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
 
-		newOpen:        ui.NewSignal(false),
-		editing:        ui.NewSignal[*vault.Cipher](nil),
-		folderDialog:   ui.NewSignal[*folderRequest](nil),
-		repromptReq:    ui.NewSignal[*repromptRequest](nil),
-		historyCipher:  ui.NewSignal[*vault.Cipher](nil),
-		confirmOpen:    ui.NewSignal(false),
-		confirmTitle:   ui.NewSignal(""),
-		confirmMessage: ui.NewSignal(""),
+		newOpen:          ui.NewSignal(false),
+		editing:          ui.NewSignal[*vault.Cipher](nil),
+		folderDialog:     ui.NewSignal[*folderRequest](nil),
+		assignDialog:     ui.NewSignal[*vault.Cipher](nil),
+		shareDialog:      ui.NewSignal[*shareRequest](nil),
+		collectionDialog: ui.NewSignal[*collectionRequest](nil),
+		repromptReq:      ui.NewSignal[*repromptRequest](nil),
+		historyCipher:    ui.NewSignal[*vault.Cipher](nil),
+		confirmOpen:      ui.NewSignal(false),
+		confirmTitle:     ui.NewSignal(""),
+		confirmMessage:   ui.NewSignal(""),
 
 		importOpen:     ui.NewSignal(false),
 		exportOpen:     ui.NewSignal(false),
@@ -308,10 +327,12 @@ func newApp() *app {
 		importBusy:     ui.NewSignal(false),
 		importProgress: ui.NewSignal(bitwarden.ImportProgress{}),
 
-		revealed:  map[string]*ui.Signal[bool]{},
-		expanded:  ui.NewSet[string](),
-		railWidth: ui.NewSignal[float32](196),
-		listWidth: ui.NewSignal[float32](266),
+		revealed:      map[string]*ui.Signal[bool]{},
+		expanded:      ui.NewSet[string](),
+		collapsedOrgs: ui.NewSet[string](),
+		expandedCols:  ui.NewSet[string](),
+		railWidth:     ui.NewSignal[float32](196),
+		listWidth:     ui.NewSignal[float32](266),
 
 		syncingSig:       ui.NewSignal(false),
 		syncStatus:       ui.NewSignal(""),
@@ -366,11 +387,13 @@ func newApp() *app {
 			return v.SearchAll(q)
 		}
 		return v.Matching(vault.Filter{
-			Scope:  a.scope.Get(),
-			Folder: a.folder.Get(),
-			Type:   a.kind.Get(),
-			Query:  a.query.Get(),
-			Sort:   a.sortBy.Get(),
+			Vault:      a.vaultFilter.Get(),
+			Scope:      a.scope.Get(),
+			Folder:     a.folder.Get(),
+			Collection: a.collection.Get(),
+			Type:       a.kind.Get(),
+			Query:      a.query.Get(),
+			Sort:       a.sortBy.Get(),
 		})
 	}, sameCiphers)
 
@@ -395,15 +418,28 @@ func newApp() *app {
 	return a
 }
 
-// sameVault reports whether two vaults hold the same folders and ciphers.
-// The vault signal notifies on every write, and the memos reading it
-// decide what actually changed.
+// sameVault reports whether two vaults hold the same folders, organizations,
+// collections, and ciphers. The vault signal notifies on every write, and the
+// memos reading it decide what actually changed.
 func sameVault(x, y vault.Vault) bool {
-	if len(x.Folders) != len(y.Folders) || len(x.Ciphers) != len(y.Ciphers) {
+	if len(x.Folders) != len(y.Folders) ||
+		len(x.Organizations) != len(y.Organizations) ||
+		len(x.Collections) != len(y.Collections) ||
+		len(x.Ciphers) != len(y.Ciphers) {
 		return false
 	}
 	for i := range x.Folders {
 		if x.Folders[i] != y.Folders[i] {
+			return false
+		}
+	}
+	for i := range x.Organizations {
+		if x.Organizations[i] != y.Organizations[i] {
+			return false
+		}
+	}
+	for i := range x.Collections {
+		if x.Collections[i] != y.Collections[i] {
 			return false
 		}
 	}

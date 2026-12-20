@@ -84,7 +84,7 @@ func ParseQuery(raw string) SearchQuery {
 
 func isSearchOperator(key string) bool {
 	switch key {
-	case "folder", "type", "is", "has", "name", "username", "uri", "url", "notes":
+	case "folder", "type", "is", "has", "name", "username", "uri", "url", "notes", "org", "organization", "vault", "collection":
 		return true
 	}
 	return false
@@ -139,7 +139,38 @@ func (q SearchQuery) Matches(c Cipher, v Vault) bool {
 func matchToken(tok SearchToken, c Cipher, v Vault) bool {
 	switch tok.Key {
 	case "":
-		return c.Holds(tok.Value)
+		if c.Holds(tok.Value) {
+			return true
+		}
+		if c.OrganizationID != "" && strings.Contains(strings.ToLower(v.OrganizationName(c.OrganizationID)), tok.Value) {
+			return true
+		}
+		return false
+	case "org", "organization":
+		if c.OrganizationID == "" {
+			return false
+		}
+		return strings.Contains(strings.ToLower(v.OrganizationName(c.OrganizationID)), tok.Value)
+	case "vault":
+		switch tok.Value {
+		case "personal", "my", "mine", "个人":
+			return c.OrganizationID == ""
+		case "shared", "org", "organization", "组织", "共享":
+			return c.OrganizationID != ""
+		default:
+			if c.OrganizationID == "" {
+				return false
+			}
+			return strings.Contains(strings.ToLower(v.OrganizationName(c.OrganizationID)), tok.Value)
+		}
+	case "collection":
+		for _, cid := range c.CollectionIDs {
+			cname := strings.ToLower(v.CollectionName(cid))
+			if cname != "" && (cname == tok.Value || strings.HasPrefix(cname, tok.Value+"/") || strings.Contains(cname, tok.Value)) {
+				return true
+			}
+		}
+		return false
 	case "name":
 		return strings.Contains(strings.ToLower(c.Name), tok.Value)
 	case "notes":
@@ -184,6 +215,14 @@ func matchToken(tok SearchToken, c Cipher, v Vault) bool {
 			return c.Reprompt != 0
 		case "trash", "deleted":
 			return c.Deleted()
+		case "shared", "org", "organization":
+			return c.OrganizationID != ""
+		case "personal", "mine":
+			return c.OrganizationID == ""
+		case "readonly", "viewonly":
+			return !c.CanEdit()
+		case "hidden", "hidepassword":
+			return !c.CanViewPassword()
 		}
 		return false
 	case "has":

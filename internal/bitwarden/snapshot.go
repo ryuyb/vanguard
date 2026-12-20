@@ -3,6 +3,7 @@ package bitwarden
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"vanguard/internal/crypto"
@@ -11,29 +12,33 @@ import (
 
 // VaultSnapshot is the encrypted vault cache written to disk: the exact
 // wire objects the server returned, where every secret field is still an
-// EncString encrypted under the user key.
+// EncString encrypted under the user or organization key.
 type VaultSnapshot struct {
-	Version  int          `json:"version"`
-	UserID   string       `json:"userId"`
-	SyncedAt time.Time    `json:"syncedAt"`
-	Folders  []WireFolder `json:"folders"`
-	Ciphers  []WireCipher `json:"ciphers"`
+	Version             int                `json:"version"`
+	UserID              string             `json:"userId"`
+	SyncedAt            time.Time          `json:"syncedAt"`
+	EncryptedPrivateKey string             `json:"encryptedPrivateKey,omitempty"`
+	Organizations       []WireOrganization `json:"organizations,omitempty"`
+	Collections         []WireCollection   `json:"collections,omitempty"`
+	Folders             []WireFolder       `json:"folders"`
+	Ciphers             []WireCipher       `json:"ciphers"`
 }
 
 // RestoreParams carries the persisted account metadata needed to rebuild a
 // locked Session across restarts without contacting the server.
 type RestoreParams struct {
-	Server           string
-	DeviceID         string
-	Endpoints        Endpoints
-	Email            string
-	UserID           string
-	Name             string
-	Hint             string
-	KDF              crypto.KDFParams
-	EncryptedUserKey string
-	EncryptedTokens  string
-	Transport        TransportOptions
+	Server              string
+	DeviceID            string
+	Endpoints           Endpoints
+	Email               string
+	UserID              string
+	Name                string
+	Hint                string
+	KDF                 crypto.KDFParams
+	EncryptedUserKey    string
+	EncryptedPrivateKey string
+	EncryptedTokens     string
+	Transport           TransportOptions
 }
 
 // RestoreSession builds a locked Session from persisted account state. No
@@ -42,14 +47,15 @@ func RestoreSession(p RestoreParams) *Session {
 	api := NewClientWith(p.Server, p.DeviceID, p.Endpoints)
 	_ = api.SetTransport(p.Transport)
 	s := &Session{
-		API:              api,
-		Email:            p.Email,
-		UserID:           p.UserID,
-		Name:             p.Name,
-		Hint:             p.Hint,
-		KDF:              p.KDF,
-		EncryptedUserKey: p.EncryptedUserKey,
-		EncryptedTokens:  p.EncryptedTokens,
+		API:                 api,
+		Email:               p.Email,
+		UserID:              p.UserID,
+		Name:                p.Name,
+		Hint:                p.Hint,
+		KDF:                 p.KDF,
+		EncryptedUserKey:    p.EncryptedUserKey,
+		EncryptedPrivateKey: p.EncryptedPrivateKey,
+		EncryptedTokens:     p.EncryptedTokens,
 	}
 	s.WireClient()
 	return s
@@ -126,11 +132,20 @@ func (s *Session) unsealTokensLocked(enc string) error {
 }
 
 // DecodeSnapshot decrypts an encrypted VaultSnapshot with the unlocked user
-// key and adopts it as the session's current snapshot.
+// and organization keys and adopts it as the session's current snapshot.
 func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 	if s.Locked() {
 		return vault.Vault{}, errors.New("session is locked")
 	}
+	if snap.EncryptedPrivateKey != "" {
+		s.mu.Lock()
+		if s.EncryptedPrivateKey == "" {
+			s.EncryptedPrivateKey = snap.EncryptedPrivateKey
+		}
+		s.mu.Unlock()
+	}
+	orgs := s.decryptOrganizations(snap.Organizations)
+	collections := s.decryptCollections(snap.Collections)
 	folders, err := s.decryptFolders(snap.Folders)
 	if err != nil {
 		return vault.Vault{}, err
@@ -142,7 +157,12 @@ func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 	s.snapMu.Lock()
 	s.snapshot = cloneSnapshot(snap)
 	s.snapMu.Unlock()
-	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
+	return vault.Vault{
+		Ciphers:       ciphers,
+		Folders:       folders,
+		Organizations: orgs,
+		Collections:   collections,
+	}, nil
 }
 
 // Snapshot returns a copy of the session's latest encrypted wire snapshot.
@@ -191,9 +211,18 @@ func (s *Session) SealedTokens() string {
 
 func cloneSnapshot(in VaultSnapshot) VaultSnapshot {
 	out := VaultSnapshot{
-		Version:  in.Version,
-		UserID:   in.UserID,
-		SyncedAt: in.SyncedAt,
+		Version:             in.Version,
+		UserID:              in.UserID,
+		SyncedAt:            in.SyncedAt,
+		EncryptedPrivateKey: in.EncryptedPrivateKey,
+	}
+	if len(in.Organizations) > 0 {
+		out.Organizations = make([]WireOrganization, len(in.Organizations))
+		copy(out.Organizations, in.Organizations)
+	}
+	if len(in.Collections) > 0 {
+		out.Collections = make([]WireCollection, len(in.Collections))
+		copy(out.Collections, in.Collections)
 	}
 	if len(in.Folders) > 0 {
 		out.Folders = make([]WireFolder, len(in.Folders))
@@ -361,5 +390,77 @@ func (s *Session) removeWireCiphers(ids []string) {
 			}
 		}
 		snap.Ciphers = out
+	})
+}
+
+func (s *Session) wireCipherByID(id string) (WireCipher, bool) {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	for _, c := range s.snapshot.Ciphers {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return WireCipher{}, false
+}
+
+func (s *Session) wireCollectionByID(id string) (WireCollection, bool) {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	for _, c := range s.snapshot.Collections {
+		if c.ID == id {
+			return c, true
+		}
+	}
+	return WireCollection{}, false
+}
+
+func (s *Session) setWireCipherCollections(cipherID string, collectionIDs []string) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Ciphers {
+			if snap.Ciphers[i].ID != cipherID {
+				continue
+			}
+			snap.Ciphers[i].CollectionIDs = slices.Clone(collectionIDs)
+			patchRaw(&snap.Ciphers[i], func(m map[string]any) {
+				m["collectionIds"] = slices.Clone(collectionIDs)
+			})
+			return
+		}
+	})
+}
+
+func (s *Session) upsertWireCollection(w WireCollection) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Collections {
+			if snap.Collections[i].ID == w.ID {
+				snap.Collections[i] = w
+				return
+			}
+		}
+		snap.Collections = append(snap.Collections, w)
+	})
+}
+
+func (s *Session) removeWireCollection(id string) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		out := snap.Collections[:0]
+		for _, c := range snap.Collections {
+			if c.ID != id {
+				out = append(out, c)
+			}
+		}
+		snap.Collections = out
+		for i := range snap.Ciphers {
+			if slices.Contains(snap.Ciphers[i].CollectionIDs, id) {
+				next := slices.DeleteFunc(slices.Clone(snap.Ciphers[i].CollectionIDs), func(cid string) bool {
+					return cid == id
+				})
+				snap.Ciphers[i].CollectionIDs = next
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) {
+					m["collectionIds"] = next
+				})
+			}
+		}
 	})
 }

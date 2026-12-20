@@ -11,6 +11,10 @@ import (
 )
 
 func (a *app) openPasswordHistory(c vault.Cipher) {
+	if !c.CanViewPassword() {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailHiddenNoCopy(), "")
+		return
+	}
 	a.withReprompt(c, func() {
 		cp := c
 		a.historyCipher.Set(&cp)
@@ -18,6 +22,9 @@ func (a *app) openPasswordHistory(c vault.Cipher) {
 }
 
 func (a *app) restorePasswordFromHistory(c vault.Cipher, password string) {
+	if !a.canEditCipher(c) {
+		return
+	}
 	a.ask(locales.HistoryRestoreTitle(), locales.HistoryRestoreMessage(), func() {
 		latest := a.vault.Peek().ByID(c.ID)
 		if latest.ID == "" || latest.Login == nil {
@@ -108,7 +115,7 @@ func (a *app) passwordHistoryDialog() {
 								Role(ui.RoleButton).Label(fmt.Sprintf("%s #%d", locales.DetailCopyPassword(), idx+1)).Focusable().
 								OnClick(func() { a.copySecretText(entry.Password) }).
 								Children(func() { ui.Text(locales.DetailCopyCue()) })
-							if c.Login != nil && !c.Deleted() {
+							if c.Login != nil && !c.Deleted() && c.CanEdit() {
 								ui.Row().Style(dlgLink, s.Height(28), s.Align(s.Center), s.Padding(0, 10)).
 									Role(ui.RoleButton).Label(locales.HistoryRestore()).Focusable().
 									OnClick(func() { a.restorePasswordFromHistory(*c, entry.Password) }).

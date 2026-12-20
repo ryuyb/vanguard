@@ -75,6 +75,7 @@ func (a *app) items() {
 			a.sortDropdown()
 			a.categoryDropdown()
 		})
+		a.collectionBanner()
 		a.trashBanner()
 		a.itemList()
 	})
@@ -122,12 +123,97 @@ func (a *app) sortMenu(panel ui.Element) {
 	})
 }
 
+// collectionBanner shows the active collection's path and permission pill at
+// the top of the list when browsing a shared collection.
+func (a *app) collectionBanner() {
+	ui.Show(func() bool {
+		cid := a.collection.Get()
+		if cid == "" {
+			return false
+		}
+		_, ok := a.vault.Get().CollectionByID(cid)
+		return ok
+	}, func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+			s.Padding(6, 10), s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+			s.Background(cDetailBg),
+		).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+				ui.Icon(collectionSVG).Style(s.Width(12), s.Height(12), s.TextColor(cOrg), s.NoShrink(true))
+				ui.Text(func() string {
+					v := a.vault.Get()
+					col, ok := v.CollectionByID(a.collection.Get())
+					if !ok {
+						return ""
+					}
+					if org := v.OrganizationName(col.OrganizationID); org != "" {
+						return org + " / " + col.Name
+					}
+					return col.Name
+				}).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+			})
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				base := s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.Padding(2, 7), s.Radius(99), s.NoShrink(true))
+				col, ok := a.vault.Get().CollectionByID(a.collection.Get())
+				if !ok {
+					return base
+				}
+				switch {
+				case col.Manage:
+					return s.Of(base, s.Background(cOrgSoft))
+				case !col.ReadOnly:
+					return s.Of(base, s.Background(cAccentSoft))
+				default:
+					return s.Of(base, s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cCardBorder))
+				}
+			})).Children(func() {
+				ui.Text(func() string {
+					col, ok := a.vault.Get().CollectionByID(a.collection.Get())
+					if !ok {
+						return ""
+					}
+					return collectionPermLabel(col)
+				}).Style(s.FontSize(10.5), s.FontWeight(s.Medium), s.Dynamic(func() s.Attr {
+					col, ok := a.vault.Get().CollectionByID(a.collection.Get())
+					if !ok {
+						return s.TextColor(cTextMuted)
+					}
+					switch {
+					case col.Manage:
+						return s.TextColor(cOrg)
+					case !col.ReadOnly:
+						return s.TextColor(cAccent)
+					default:
+						return s.TextColor(cTextSecondary)
+					}
+				}))
+			})
+		})
+	})
+}
+
+func collectionPermLabel(col vault.Collection) string {
+	switch {
+	case col.Manage:
+		return locales.CollectionPermManage()
+	case col.ReadOnly && col.HidePasswords:
+		return locales.DetailViewOnlyHiddenBadge()
+	case col.ReadOnly:
+		return locales.CollectionPermReadOnly()
+	case col.HidePasswords:
+		return locales.CollectionPermEdit() + " · " + locales.CollectionPermHidden()
+	default:
+		return locales.CollectionPermEdit()
+	}
+}
+
 // trashBanner shows an "Empty trash" action bar at the top of the list while
 // viewing the Trash scope with at least one trashed item.
 func (a *app) trashBanner() {
 	ui.Show(func() bool {
 		return a.scope.Get() == vault.ScopeTrash &&
-			a.vault.Get().Count(vault.Filter{Scope: vault.ScopeTrash}) > 0
+			a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}) > 0
 	}, func() {
 		ui.Row().Style(
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
@@ -135,7 +221,7 @@ func (a *app) trashBanner() {
 			s.Background(cDetailBg),
 		).Children(func() {
 			ui.Text(func() string {
-				return fmt.Sprintf("%s (%d)", locales.RailTrash(), a.vault.Get().Count(vault.Filter{Scope: vault.ScopeTrash}))
+				return fmt.Sprintf("%s (%d)", locales.RailTrash(), a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}))
 			}).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
 			ui.Row().Style(
 				s.Padding(3, 9), s.Radius(6),
@@ -250,9 +336,11 @@ func (a *app) categoryMenu(panel ui.Element) {
 			chosen := func() bool { return a.kind.Get() == kind }
 			count := func() int {
 				return a.vault.Get().Count(vault.Filter{
-					Scope:  a.scope.Get(),
-					Folder: a.folder.Get(),
-					Type:   kind,
+					Vault:      a.vaultFilter.Get(),
+					Scope:      a.scope.Get(),
+					Folder:     a.folder.Get(),
+					Collection: a.collection.Get(),
+					Type:       kind,
 				})
 			}
 			ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -322,7 +410,11 @@ func (a *app) itemList() {
 				RowLabel(func(c vault.Cipher) string { return c.Name }).
 				RowStyle(s.Of(s.Padding(0), s.Margin(1, 0), s.Radius(8))).
 				SelectionColor(s.Transparent).
-				OnActivate(func(c vault.Cipher) { a.editCipher(c) }).
+				OnActivate(func(c vault.Cipher) {
+					if c.CanEdit() {
+						a.editCipher(c)
+					}
+				}).
 				Style(s.Grow(1), s.Background(s.Transparent))
 		})
 		ui.Show(func() bool { return !found() }, func() {
@@ -360,8 +452,29 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 	}).Children(func() {
 		cipherTile(c, 32, 8, 15, 13, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
-			ui.Text(c.Name).Style(rowName)
-			ui.Text(c.Subtitle()).Style(rowSub)
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4)).Children(func() {
+				ui.Text(c.Name).Style(rowName, s.Grow(1), s.Basis(0))
+				if !c.CanViewPassword() {
+					ui.Icon(eyeOffSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true)).Tooltip(locales.DetailHiddenByOrg())
+				}
+			})
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5)).Children(func() {
+				ui.Text(c.Subtitle()).Style(rowSub, s.Grow(1), s.Basis(0))
+				if c.IsOrg() {
+					ui.Show(func() bool {
+						return a.vaultFilter.Get() == "" && a.collection.Get() == ""
+					}, func() {
+						ui.Row().Style(
+							s.Padding(1, 5), s.Radius(4), s.NoShrink(true),
+							s.Background(cOrgSoft),
+						).Children(func() {
+							ui.Text(func() string {
+								return a.vault.Get().OrganizationName(c.OrganizationID)
+							}).Style(s.FontSize(9.5), s.FontWeight(s.Semibold), s.TextColor(cOrg), s.SingleLine(true))
+						})
+					})
+				}
+			})
 		})
 		ui.Box().Style(s.Dynamic(func() s.Attr {
 			if c.Favorite {

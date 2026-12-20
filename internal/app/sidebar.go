@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -12,38 +13,418 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// rail is the first column: the vault's sections and folder tree. Scope,
-// folder, and the middle column's category dropdown compose independently.
+// rail is the first column: an optional Vault Switcher (when the user belongs
+// to organizations), the vault's sections, organizations & shared collections
+// tree, personal folder tree, and pinned Trash footer.
 func (a *app) rail() {
-	ui.Column().Style(rail).Children(func() {
-		ui.Row().Style(railSectionRow, s.PaddingTop(8)).Children(func() {
-			ui.Text(strings.ToUpper(locales.RailVault())).Style(railSectionText)
-		})
-		a.railEntry(vault.ScopeAll, locales.RailAllItems())
-		a.railEntry(vault.ScopeFavorites, locales.RailFavorites())
+	hasOrgs := func() bool { return len(a.vault.Get().ActiveOrganizations()) > 0 }
 
-		// The Folders section shows even while it is empty, so a new
-		// vault can make its first one.
-		ui.Row().Style(railSectionRow).Children(func() {
-			ui.Text(strings.ToUpper(locales.RailFolders())).Style(railSectionText)
-			a.railButton(locales.RailNewFolder(), plusSVG, a.newFolder)
+	ui.Column().Style(rail).Children(func() {
+		ui.Show(hasOrgs, func() {
+			a.vaultSwitcher()
 		})
-		ui.Column().Style(railTree).Children(func() {
-			ui.For(func() []vault.FolderNode { return a.vault.Get().FolderTree() }, func(n vault.FolderNode) string {
-				return n.Folder.ID
-			}, func(n vault.FolderNode) {
-				a.folderBranch(n)
+
+		ui.ScrollView().Style(s.Grow(1), s.Basis(0), s.Width(s.Fill)).Children(func() {
+			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
+				ui.Row().Style(railSectionRow, s.PaddingTop(8)).Children(func() {
+					ui.Text(strings.ToUpper(locales.RailVault())).Style(railSectionText)
+				})
+				a.railEntry(vault.ScopeAll, locales.RailAllItems())
+				a.railEntry(vault.ScopeFavorites, locales.RailFavorites())
+
+				ui.Show(func() bool {
+					return hasOrgs() && a.vaultFilter.Get() != vault.VaultPersonal
+				}, func() {
+					a.orgsSection()
+				})
+
+				// The Folders section shows even while it is empty, so a new
+				// vault can make its first one.
+				ui.Row().Style(railSectionRow).Children(func() {
+					ui.Text(strings.ToUpper(locales.RailFolders())).Style(railSectionText)
+					a.railButton(locales.RailNewFolder(), plusSVG, a.newFolder)
+				})
+				ui.Column().Style(railTree).Children(func() {
+					ui.For(func() []vault.FolderNode { return a.vault.Get().FolderTree() }, func(n vault.FolderNode) string {
+						return n.Folder.ID
+					}, func(n vault.FolderNode) {
+						a.folderBranch(n)
+					})
+					a.noFolderEntry()
+				})
 			})
-			a.noFolderEntry()
 		})
-		ui.Box().Style(s.Grow(1), s.Basis(0))
+
 		ui.Box().Style(s.Height(1), s.Margin(8, 12, 6, 12), s.Background(cDivider))
 		a.railEntry(vault.ScopeTrash, locales.RailTrash())
 	})
 }
 
+// vaultSwitcher is the Scheme A scope selector at the top of the rail, letting
+// users switch between All vaults, My vault, and individual organizations.
+func (a *app) vaultSwitcher() {
+	trigger := ui.Row().Style(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+		s.Height(34), s.Padding(0, 9), s.Margin(4, 8, 4, 8), s.Radius(9),
+		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),
+		uiColorFast,
+	).Role(ui.RoleButton).Label(locales.RailSwitchVault()).Tooltip(locales.RailSwitchVault()).Focusable().
+		OnClick(func() { a.vaultMenuOpen.Set(!a.vaultMenuOpen.Peek()) }).
+		Children(func() {
+			ui.Box().Style(s.Dynamic(func() s.Attr {
+				base := s.Of(s.Width(20), s.Height(20), s.Radius(6), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
+				switch a.vaultFilter.Get() {
+				case "":
+					return s.Of(base, s.Background(cAccentSoft))
+				case vault.VaultPersonal:
+					return s.Of(base, s.Background(cSuccessSoft))
+				default:
+					return s.Of(base, s.Background(cOrgSoft))
+				}
+			})).Children(func() {
+				ui.Icon(func() *ui.SVG {
+					switch a.vaultFilter.Get() {
+					case "":
+						return theme.AllIcon
+					case vault.VaultPersonal:
+						return theme.IdentityIcon
+					default:
+						return orgSVG
+					}
+				}).Style(s.Width(12), s.Height(12), s.Dynamic(func() s.Attr {
+					switch a.vaultFilter.Get() {
+					case "":
+						return s.TextColor(cAccent)
+					case vault.VaultPersonal:
+						return s.TextColor(cSuccess)
+					default:
+						return s.TextColor(cOrg)
+					}
+				}))
+			})
+			ui.Text(func() string {
+				vf := a.vaultFilter.Get()
+				switch vf {
+				case "":
+					return locales.RailAllVaults()
+				case vault.VaultPersonal:
+					return locales.RailMyVault()
+				default:
+					if name := a.vault.Get().OrganizationName(vf); name != "" {
+						return name
+					}
+					return locales.RailAllVaults()
+				}
+			}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.Grow(1), s.Basis(0), s.SingleLine(true))
+			ui.Icon(chevronsUpDownSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
+		})
+
+	ui.Popover(trigger, a.vaultMenuOpen, a.vaultSwitcherMenu, ui.Placement{
+		Side:       ui.SideBottom,
+		Align:      s.Start,
+		Offset:     5,
+		MatchWidth: true,
+	})
+}
+
+func (a *app) vaultSwitcherMenu(panel ui.Element) {
+	panel.Style(catPanel, s.MinWidth(180))
+	selectVault := func(vf string) {
+		a.vaultFilter.Set(vf)
+		a.collection.Set("")
+		a.folder.Set("")
+		if a.scope.Peek() == vault.ScopeTrash {
+			a.scope.Set(vault.ScopeAll)
+		}
+		a.clearMultiSelection()
+		a.selected.Set("")
+		a.vaultMenuOpen.Set(false)
+	}
+	menuRow := func(id, label string, icon *ui.SVG, tint s.Color) {
+		chosen := func() bool { return a.vaultFilter.Get() == id }
+		count := func() int {
+			return a.vault.Get().Count(vault.Filter{Vault: id, Scope: vault.ScopeAll})
+		}
+		ui.Row().Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return catItemOn
+			}
+			return catItem
+		})).Role(ui.RoleButton).Label(label).Focusable().OnClick(func() { selectVault(id) }).Children(func() {
+			ui.Icon(icon).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(func() s.Color {
+				if chosen() {
+					return tint
+				}
+				return cTextMuted
+			}))
+			ui.Text(label).Style(s.Grow(1), s.Basis(0), s.SingleLine(true))
+			ui.Show(func() bool { return count() > 0 }, func() {
+				ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
+					if chosen() {
+						return railCountOn
+					}
+					return railCount
+				}))
+			})
+		})
+	}
+
+	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
+		menuRow("", locales.RailAllVaults(), theme.AllIcon, cAccent)
+		menuRow(vault.VaultPersonal, locales.RailMyVault(), theme.IdentityIcon, cSuccess)
+		ui.Box().Style(s.Height(1), s.Margin(4, 6), s.Background(cDivider))
+		ui.For(func() []vault.Organization { return a.vault.Get().ActiveOrganizations() }, func(o vault.Organization) string {
+			return o.ID
+		}, func(o vault.Organization) {
+			menuRow(o.ID, o.Name, orgSVG, cOrg)
+		})
+	})
+}
+
+// orgsSection renders the Organizations / Collections section in the rail.
+// When a single organization is active (either by switcher or membership), its
+// collections appear directly under the COLLECTIONS heading; when viewing
+// All vaults with multiple organizations, each organization is a collapsible
+// group header above its collection tree.
+func (a *app) orgsSection() {
+	visibleOrgs := func() []vault.Organization {
+		v := a.vault.Get()
+		if vf := a.vaultFilter.Get(); vf != "" && vf != vault.VaultPersonal {
+			if o, ok := v.OrganizationByID(vf); ok && o.Active() {
+				return []vault.Organization{o}
+			}
+			return nil
+		}
+		return v.ActiveOrganizations()
+	}
+	singleOrgMode := func() bool {
+		return len(visibleOrgs()) == 1
+	}
+
+	ui.Row().Style(railSectionRow).Children(func() {
+		ui.Text(func() string {
+			orgs := visibleOrgs()
+			if len(orgs) == 1 {
+				return strings.ToUpper(locales.RailCollections())
+			}
+			return strings.ToUpper(locales.RailOrganizations())
+		}).Style(railSectionText)
+		ui.Show(func() bool {
+			orgs := visibleOrgs()
+			return len(orgs) == 1 && orgs[0].CanCreateCollections()
+		}, func() {
+			a.railButton(locales.RailNewCollection(), plusSVG, func() {
+				orgs := visibleOrgs()
+				if len(orgs) == 1 {
+					a.newCollection(orgs[0].ID, "")
+				}
+			})
+		})
+	})
+
+	ui.Column().Style(railTree).Children(func() {
+		ui.For(visibleOrgs, func(o vault.Organization) string { return o.ID }, func(o vault.Organization) {
+			a.orgGroup(o, singleOrgMode)
+		})
+	})
+}
+
+func (a *app) orgGroup(o vault.Organization, singleOrgMode func() bool) {
+	orgID := o.ID
+	org := func() vault.Organization {
+		if latest, ok := a.vault.Get().OrganizationByID(orgID); ok {
+			return latest
+		}
+		return o
+	}
+	expanded := func() bool {
+		return singleOrgMode() || !a.collapsedOrgs.Has(orgID)
+	}
+
+	ui.Show(func() bool { return !singleOrgMode() }, func() {
+		count := func() int {
+			sc := a.scope.Get()
+			if sc == vault.ScopeTrash {
+				sc = vault.ScopeAll
+			}
+			return a.vault.Get().Count(vault.Filter{
+				Vault: orgID, Scope: sc, Type: a.kind.Get(),
+			})
+		}
+		ui.Row().Style(railItem, s.PaddingLeft(8)).OnClick(func() {
+			a.collapsedOrgs.Toggle(orgID)
+		}).ContextMenu(func(m *ui.Menu) {
+			cur := org()
+			if cur.CanCreateCollections() {
+				m.Item(locales.RailNewCollection()).OnClick(func() {
+					a.newCollection(orgID, "")
+				})
+			}
+		}).Children(func() {
+			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(o.Name).Focusable().OnClick(func() {
+				a.collapsedOrgs.Toggle(orgID)
+			}).Children(func() {
+				ui.Icon(chevronSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted),
+					s.Rotate(func() float32 {
+						if !a.collapsedOrgs.Has(orgID) {
+							return 0
+						}
+						return -90
+					}),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Pose: true}),
+				)
+			})
+			ui.Icon(orgSVG).Style(s.Width(14), s.Height(14), s.TextColor(cOrg), s.NoShrink(true))
+			ui.Text(func() string { return org().Name }).Style(railLabel, s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.Grow(1), s.Basis(0), s.SingleLine(true))
+			ui.Show(func() bool { return count() > 0 }, func() {
+				ui.Text(func() string { return fmt.Sprint(count()) }).Style(railCount)
+			})
+		})
+	})
+
+	ui.Show(expanded, func() {
+		ui.Column().Style(railTree).Children(func() {
+			ui.For(func() []vault.CollectionNode {
+				return a.vault.Get().CollectionTree(orgID)
+			}, func(n vault.CollectionNode) string {
+				return n.Collection.ID
+			}, func(n vault.CollectionNode) {
+				a.collectionBranch(n, singleOrgMode)
+			})
+		})
+	})
+}
+
+func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool) {
+	col := n.Collection
+	depth := strings.Count(col.Name, "/")
+	chosen := func() bool { return a.collection.Get() == col.ID }
+	hasChildren := len(n.Children) > 0
+
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		basePad := float32(10 + depth*14)
+		if !singleOrgMode() {
+			basePad += 12
+		}
+		if chosen() {
+			return s.Of(railItemOn, s.PaddingLeft(basePad))
+		}
+		return s.Of(railItem, s.PaddingLeft(basePad))
+	})).OnClick(func() {
+		if a.scope.Peek() == vault.ScopeTrash {
+			a.scope.Set(vault.ScopeAll)
+		}
+		a.folder.Set("")
+		a.collection.Set(col.ID)
+		a.clearMultiSelection()
+		a.selected.Set("")
+	}).ContextMenu(func(m *ui.Menu) {
+		v := a.vault.Peek()
+		org, ok := v.OrganizationByID(col.OrganizationID)
+		if !ok {
+			return
+		}
+		added := false
+		if org.CanCreateCollections() {
+			m.Item(locales.CollectionNewSub()).OnClick(func() {
+				a.newCollection(col.OrganizationID, col.Name)
+			})
+			added = true
+		}
+		if org.CanEditCollection(col) {
+			m.Item(locales.CollectionRename()).OnClick(func() {
+				a.renameCollection(col)
+			})
+			added = true
+		}
+		if org.CanDeleteCollection(col) {
+			if added {
+				m.Separator()
+			}
+			m.Item(locales.CollectionDelete()).Danger().OnClick(func() {
+				a.removeCollection(col)
+			})
+		}
+	}).Children(func() {
+		if hasChildren {
+			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(
+				func() string {
+					if a.expandedCols.Has(col.ID) {
+						return locales.FolderCollapse(vault.FolderBase(col.Name))
+					}
+					return locales.FolderExpand(vault.FolderBase(col.Name))
+				}).Focusable().OnClick(func() {
+				a.expandedCols.Toggle(col.ID)
+			}).Children(func() {
+				ui.Icon(chevronSVG).Style(s.Width(11), s.Height(11), s.Dynamic(func() s.Attr {
+					rot := func() float32 {
+						if a.expandedCols.Has(col.ID) {
+							return 0
+						}
+						return -90
+					}
+					if chosen() {
+						return s.Of(s.TextColor(cAccent), s.Rotate(rot))
+					}
+					return s.Of(s.TextColor(cTextMuted), s.Rotate(rot))
+				}), ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Colors: true, Pose: true}))
+			})
+		} else {
+			ui.Box().Style(chevronSpacer)
+		}
+		ui.Icon(collectionSVG).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return s.Of(s.Width(14), s.Height(14), s.TextColor(cAccent))
+			}
+			return s.Of(s.Width(14), s.Height(14), s.TextColor(cTextMuted))
+		}), s.NoShrink(true))
+		ui.Text(vault.FolderBase(col.Name)).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return railLabelOn
+			}
+			return railLabel
+		}), s.Grow(1), s.Basis(0), s.SingleLine(true))
+		if col.HidePasswords {
+			ui.Icon(eyeOffSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true)).Tooltip(locales.CollectionPermHidden())
+		} else if col.ReadOnly && !col.Manage {
+			ui.Icon(eyeSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true)).Tooltip(locales.CollectionPermReadOnly())
+		}
+		count := func() int {
+			sc := a.scope.Get()
+			if sc == vault.ScopeTrash {
+				sc = vault.ScopeAll
+			}
+			return a.vault.Get().Count(vault.Filter{
+				Vault: a.vaultFilter.Get(), Scope: sc, Collection: col.ID, Type: a.kind.Get(),
+			})
+		}
+		ui.Show(func() bool { return count() > 0 }, func() {
+			ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
+				if chosen() {
+					return railCountOn
+				}
+				return railCount
+			}))
+		})
+	})
+
+	if hasChildren {
+		ui.Show(func() bool { return a.expandedCols.Has(col.ID) }, func() {
+			ui.Column().Style(railTree,
+				s.Enter(s.Opacity(0), s.Y(-4)),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 140 * time.Millisecond}, Opacity: true, Pose: true}),
+			).Children(func() {
+				ui.For(n.Children, func(c vault.CollectionNode) string { return c.Collection.ID }, func(c vault.CollectionNode) {
+					a.collectionBranch(c, singleOrgMode)
+				})
+			})
+		})
+	}
+}
+
 // railButton is a small icon button on a section header, as the plus that
-// adds a folder.
+// adds a folder or collection.
 func (a *app) railButton(label string, icon *ui.SVG, do func()) {
 	ui.Box().Style(railAction).Tooltip(label).Label(label).Role(ui.RoleButton).Focusable().
 		OnClick(do).Children(func() {
@@ -52,10 +433,10 @@ func (a *app) railButton(label string, icon *ui.SVG, do func()) {
 }
 
 // railEntry is one section of the rail: its icon, its name, and how many
-// ciphers it holds with the type filter's choice.
+// ciphers it holds with the vault and type filters' choices.
 func (a *app) railEntry(sc vault.Scope, label string) {
 	chosen := func() bool {
-		return a.scope.Get() == sc && a.folder.Get() == ""
+		return a.scope.Get() == sc && a.folder.Get() == "" && a.collection.Get() == ""
 	}
 	dropKey := "scope:" + string(sc)
 	row := ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -69,12 +450,13 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	})).OnClick(func() {
 		a.scope.Set(sc)
 		a.folder.Set("")
+		a.collection.Set("")
 		a.clearMultiSelection()
 		a.selected.Set("")
 	})
 	if sc == vault.ScopeTrash {
 		row.ContextMenu(func(m *ui.Menu) {
-			hasTrash := a.vault.Peek().Count(vault.Filter{Scope: vault.ScopeTrash}) > 0
+			hasTrash := a.vault.Peek().Count(vault.Filter{Vault: a.vaultFilter.Peek(), Scope: vault.ScopeTrash}) > 0
 			m.Item(locales.TrashEmptyButton()).Danger().Disabled(!hasTrash).OnClick(a.emptyTrash)
 		}).OnDragOver(func(p cipherDragPayload, over bool) {
 			if over && len(p.IDs) > 0 {
@@ -103,10 +485,10 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 			return railLabel
 		}), s.Grow(1))
 		ui.Show(func() bool {
-			return a.vault.Get().Count(vault.Filter{Scope: sc, Type: a.kind.Get()}) > 0
+			return a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}) > 0
 		}, func() {
 			ui.Text(func() string {
-				return fmt.Sprint(a.vault.Get().Count(vault.Filter{Scope: sc, Type: a.kind.Get()}))
+				return fmt.Sprint(a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}))
 			}).Style(s.Dynamic(func() s.Attr {
 				if chosen() {
 					return railCountOn
@@ -129,7 +511,7 @@ func (a *app) noFolderEntry() {
 			sc = vault.ScopeAll
 		}
 		return a.vault.Get().Count(vault.Filter{
-			Scope: sc, Folder: vault.FolderNone, Type: a.kind.Get(),
+			Vault: a.vaultFilter.Get(), Scope: sc, Folder: vault.FolderNone, Type: a.kind.Get(),
 		})
 	}
 	dropKey := "folder:" + vault.FolderNone
@@ -145,6 +527,7 @@ func (a *app) noFolderEntry() {
 		if a.scope.Peek() == vault.ScopeTrash {
 			a.scope.Set(vault.ScopeAll)
 		}
+		a.collection.Set("")
 		a.folder.Set(vault.FolderNone)
 		a.clearMultiSelection()
 		a.selected.Set("")
@@ -207,6 +590,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		if a.scope.Peek() == vault.ScopeTrash {
 			a.scope.Set(vault.ScopeAll)
 		}
+		a.collection.Set("")
 		a.folder.Set(n.Folder.ID)
 		a.clearMultiSelection()
 		a.selected.Set("")
@@ -268,8 +652,12 @@ func (a *app) folderBranch(n vault.FolderNode) {
 			return railLabel
 		}), s.Grow(1), s.SingleLine(true))
 		count := func() int {
+			sc := a.scope.Get()
+			if sc == vault.ScopeTrash {
+				sc = vault.ScopeAll
+			}
 			return a.vault.Get().Count(vault.Filter{
-				Scope: a.scope.Get(), Folder: n.Folder.ID, Type: a.kind.Get(),
+				Vault: a.vaultFilter.Get(), Scope: sc, Folder: n.Folder.ID, Type: a.kind.Get(),
 			})
 		}
 		ui.Show(func() bool { return count() > 0 }, func() {

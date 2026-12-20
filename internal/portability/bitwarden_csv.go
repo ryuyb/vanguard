@@ -44,6 +44,10 @@ func exportBitwardenCSV(v vault.Vault, opts ExportOptions) ([]byte, ExportStats,
 			continue
 		}
 		stats.TotalCiphers++
+		if !c.CanViewPassword() {
+			stats.SkippedCiphers++
+			continue
+		}
 		var typStr string
 		switch c.Type {
 		case vault.TypeLogin:

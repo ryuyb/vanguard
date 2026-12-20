@@ -24,6 +24,9 @@ type draft struct {
 	kind *ui.Signal[vault.CipherType] // the type being created, nil while editing
 
 	name, folder, notes *ui.Signal[string]
+	owner               *ui.Signal[string] // "" for personal, or OrganizationID
+	collections         *ui.Set[string]
+	hideSecrets         bool // true when editing an org item with viewPassword == false
 
 	// Custom fields, attachments, and whether the item asks for the master
 	// password again before it shows.
@@ -233,17 +236,27 @@ func newDraft(orig vault.Cipher) *draft {
 	if orig.Type == 0 {
 		orig.Type = vault.TypeLogin
 	}
+	hideSecrets := orig.ID != "" && !orig.CanViewPassword()
 	d := &draft{
-		orig: orig,
-		kind: ui.NewSignal(orig.Type),
-
-		name:     ui.NewSignal(orig.Name),
-		folder:   ui.NewSignal(orig.FolderID),
-		notes:    ui.NewSignal(orig.Notes),
-		reprompt: ui.NewSignal(orig.Reprompt != 0),
+		orig:        orig,
+		kind:        ui.NewSignal(orig.Type),
+		name:        ui.NewSignal(orig.Name),
+		folder:      ui.NewSignal(orig.FolderID),
+		notes:       ui.NewSignal(orig.Notes),
+		owner:       ui.NewSignal(orig.OrganizationID),
+		collections: ui.NewSet(orig.CollectionIDs...),
+		hideSecrets: hideSecrets,
+		reprompt:    ui.NewSignal(orig.Reprompt != 0),
 	}
 	rows := make([]*editField, 0, len(orig.Fields))
 	for _, f := range orig.Fields {
+		if hideSecrets && f.Type == vault.FieldHidden {
+			// Keep hidden custom field value redacted in the form.
+			redacted := f
+			redacted.Value = ""
+			rows = append(rows, newEditField(redacted, orig.Type))
+			continue
+		}
 		rows = append(rows, newEditField(f, orig.Type))
 	}
 	d.fields = ui.NewSignalFunc(rows, sameEditFields)
@@ -261,7 +274,11 @@ func newDraft(orig vault.Cipher) *draft {
 	if orig.Login != nil {
 		l = *orig.Login
 	}
-	d.username, d.password, d.totp = ui.NewSignal(l.Username), ui.NewSignal(l.Password), ui.NewSignal(l.TOTP)
+	if hideSecrets {
+		d.username, d.password, d.totp = ui.NewSignal(l.Username), ui.NewSignal(""), ui.NewSignal("")
+	} else {
+		d.username, d.password, d.totp = ui.NewSignal(l.Username), ui.NewSignal(l.Password), ui.NewSignal(l.TOTP)
+	}
 	uriRows := make([]*editURI, 0, len(l.URIs))
 	for _, u := range l.URIs {
 		uriRows = append(uriRows, newEditURI(u))
@@ -276,8 +293,13 @@ func newDraft(orig vault.Cipher) *draft {
 	if initBrand == "" {
 		initBrand = vault.DetectCardBrand(k.Number)
 	}
-	d.cardholder, d.brand, d.number = ui.NewSignal(k.CardholderName), ui.NewSignal(initBrand), ui.NewSignal(k.Number)
-	d.expMonth, d.expYear, d.code = ui.NewSignal(k.ExpMonth), ui.NewSignal(k.ExpYear), ui.NewSignal(k.Code)
+	if hideSecrets {
+		d.cardholder, d.brand, d.number = ui.NewSignal(k.CardholderName), ui.NewSignal(initBrand), ui.NewSignal("")
+		d.expMonth, d.expYear, d.code = ui.NewSignal(k.ExpMonth), ui.NewSignal(k.ExpYear), ui.NewSignal("")
+	} else {
+		d.cardholder, d.brand, d.number = ui.NewSignal(k.CardholderName), ui.NewSignal(initBrand), ui.NewSignal(k.Number)
+		d.expMonth, d.expYear, d.code = ui.NewSignal(k.ExpMonth), ui.NewSignal(k.ExpYear), ui.NewSignal(k.Code)
+	}
 
 	var i vault.Identity
 	if orig.Identity != nil {
@@ -287,14 +309,23 @@ func newDraft(orig vault.Cipher) *draft {
 	d.company, d.email, d.phone, d.userName = ui.NewSignal(i.Company), ui.NewSignal(i.Email), ui.NewSignal(i.Phone), ui.NewSignal(i.Username)
 	d.address1, d.address2, d.address3 = ui.NewSignal(i.Address1), ui.NewSignal(i.Address2), ui.NewSignal(i.Address3)
 	d.city, d.state = ui.NewSignal(i.City), ui.NewSignal(i.State)
-	d.postal, d.country, d.ssn = ui.NewSignal(i.PostalCode), ui.NewSignal(i.Country), ui.NewSignal(i.SSN)
-	d.passport, d.lic = ui.NewSignal(i.PassportNumber), ui.NewSignal(i.LicenseNumber)
+	if hideSecrets {
+		d.postal, d.country, d.ssn = ui.NewSignal(i.PostalCode), ui.NewSignal(i.Country), ui.NewSignal("")
+		d.passport, d.lic = ui.NewSignal(""), ui.NewSignal("")
+	} else {
+		d.postal, d.country, d.ssn = ui.NewSignal(i.PostalCode), ui.NewSignal(i.Country), ui.NewSignal(i.SSN)
+		d.passport, d.lic = ui.NewSignal(i.PassportNumber), ui.NewSignal(i.LicenseNumber)
+	}
 
 	var sk vault.SSHKey
 	if orig.SSHKey != nil {
 		sk = *orig.SSHKey
 	}
-	d.priv, d.pub, d.fp = ui.NewSignal(sk.PrivateKey), ui.NewSignal(sk.PublicKey), ui.NewSignal(sk.KeyFingerprint)
+	if hideSecrets {
+		d.priv, d.pub, d.fp = ui.NewSignal(""), ui.NewSignal(sk.PublicKey), ui.NewSignal(sk.KeyFingerprint)
+	} else {
+		d.priv, d.pub, d.fp = ui.NewSignal(sk.PrivateKey), ui.NewSignal(sk.PublicKey), ui.NewSignal(sk.KeyFingerprint)
+	}
 	return d
 }
 
@@ -306,6 +337,16 @@ func (d *draft) cipher(name string) vault.Cipher {
 	c.Name = name
 	c.FolderID = d.folder.Peek()
 	c.Notes = d.notes.Peek()
+	if d.orig.ID == "" {
+		c.OrganizationID = d.owner.Peek()
+		if c.OrganizationID != "" {
+			cids := d.collections.PeekKeys()
+			slices.Sort(cids)
+			c.CollectionIDs = cids
+		} else {
+			c.CollectionIDs = nil
+		}
+	}
 	if d.kind != nil {
 		c.Type = d.kind.Peek()
 	}
@@ -314,9 +355,22 @@ func (d *draft) cipher(name string) vault.Cipher {
 	} else {
 		c.Reprompt = 0
 	}
+	origHiddenVals := map[string]string{}
+	if d.hideSecrets {
+		for _, f := range d.orig.Fields {
+			if f.Type == vault.FieldHidden {
+				origHiddenVals[f.Name] = f.Value
+			}
+		}
+	}
 	c.Fields = nil
 	for _, ef := range d.fields.Peek() {
 		if f, ok := ef.field(c.Type); ok {
+			if d.hideSecrets && f.Type == vault.FieldHidden && f.Value == "" {
+				if prev, exists := origHiddenVals[f.Name]; exists {
+					f.Value = prev
+				}
+			}
 			c.Fields = append(c.Fields, f)
 		}
 	}
@@ -328,8 +382,14 @@ func (d *draft) cipher(name string) vault.Cipher {
 			l = *d.orig.Login
 		}
 		l.Username = d.username.Peek()
-		l.Password = d.password.Peek()
-		l.TOTP = d.totp.Peek()
+		pw := d.password.Peek()
+		if !d.hideSecrets || pw != "" {
+			l.Password = pw
+		}
+		totp := d.totp.Peek()
+		if !d.hideSecrets || totp != "" {
+			l.TOTP = totp
+		}
 		var uris []vault.LoginURI
 		for _, eu := range d.uris.Peek() {
 			if u, ok := eu.loginURI(); ok {
@@ -350,11 +410,17 @@ func (d *draft) cipher(name string) vault.Cipher {
 		if d.orig.Card != nil {
 			k = *d.orig.Card
 		}
-		k.CardholderName, k.Brand, k.Number = d.cardholder.Peek(), d.brand.Peek(), d.number.Peek()
+		k.CardholderName, k.Brand = d.cardholder.Peek(), d.brand.Peek()
+		if num := d.number.Peek(); !d.hideSecrets || num != "" {
+			k.Number = num
+		}
 		if k.Brand == "" {
 			k.Brand = vault.DetectCardBrand(k.Number)
 		}
-		k.ExpMonth, k.ExpYear, k.Code = d.expMonth.Peek(), d.expYear.Peek(), d.code.Peek()
+		k.ExpMonth, k.ExpYear = d.expMonth.Peek(), d.expYear.Peek()
+		if code := d.code.Peek(); !d.hideSecrets || code != "" {
+			k.Code = code
+		}
 		c.Card = &k
 		c.Login, c.Identity, c.SSHKey = nil, nil, nil
 	case vault.TypeIdentity:
@@ -366,12 +432,28 @@ func (d *draft) cipher(name string) vault.Cipher {
 		i.Company, i.Email, i.Phone, i.Username = d.company.Peek(), d.email.Peek(), d.phone.Peek(), d.userName.Peek()
 		i.Address1, i.Address2, i.Address3 = d.address1.Peek(), d.address2.Peek(), d.address3.Peek()
 		i.City, i.State = d.city.Peek(), d.state.Peek()
-		i.PostalCode, i.Country, i.SSN = d.postal.Peek(), d.country.Peek(), d.ssn.Peek()
-		i.PassportNumber, i.LicenseNumber = d.passport.Peek(), d.lic.Peek()
+		i.PostalCode, i.Country = d.postal.Peek(), d.country.Peek()
+		if ssn := d.ssn.Peek(); !d.hideSecrets || ssn != "" {
+			i.SSN = ssn
+		}
+		if pp := d.passport.Peek(); !d.hideSecrets || pp != "" {
+			i.PassportNumber = pp
+		}
+		if lic := d.lic.Peek(); !d.hideSecrets || lic != "" {
+			i.LicenseNumber = lic
+		}
 		c.Identity = &i
 		c.Login, c.Card, c.SSHKey = nil, nil, nil
 	case vault.TypeSSHKey:
-		sk := vault.SSHKey{PrivateKey: d.priv.Peek(), PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
+		var prevPriv string
+		if d.orig.SSHKey != nil {
+			prevPriv = d.orig.SSHKey.PrivateKey
+		}
+		priv := d.priv.Peek()
+		if d.hideSecrets && priv == "" {
+			priv = prevPriv
+		}
+		sk := vault.SSHKey{PrivateKey: priv, PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
 		c.SSHKey = &sk
 		c.Login, c.Card, c.Identity = nil, nil, nil
 	case vault.TypeNote:
@@ -404,6 +486,21 @@ func (d *draft) attachmentChanges() (additions []pendingAttachment, removedIDs [
 // optional type switcher, grouped Apple Atelier sections, and encrypted footer.
 func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, save func(d *draft, name string)) {
 	nameErr := ui.NewSignal("")
+	colErr := ui.NewSignal("")
+	if isNew {
+		ui.Watch(d.owner.Get, func(next, prev string) {
+			if next == prev {
+				return
+			}
+			colErr.Set("")
+			d.collections.Clear()
+			if next != "" {
+				if cols := a.vault.Peek().WritableCollections(next); len(cols) > 0 {
+					d.collections.Add(cols[0].ID)
+				}
+			}
+		})
+	}
 	closeDlg := func() {
 		a.editing.Set(nil)
 		a.newOpen.Set(false)
@@ -412,6 +509,10 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 		n := strings.TrimSpace(d.name.Peek())
 		if n == "" {
 			nameErr.Set(locales.EditorNameRequired())
+			return
+		}
+		if isNew && d.owner.Peek() != "" && d.collections.PeekLen() == 0 {
+			colErr.Set(locales.EditorCollectionsRequired())
 			return
 		}
 		save(d, n)
@@ -448,7 +549,8 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 
 	ui.ScrollView().Style(dlgScroll).Children(func() {
 		ui.Column().Style(dlgFields).Children(func() {
-			// Basics: compact 2-column Name + Folder card.
+			// Basics: compact 2-column Name + Folder card, plus Ownership /
+			// Collections when organizations are present.
 			ui.Column().Style(dlgSection).Children(func() {
 				ui.Row().Style(dlgRow).Children(func() {
 					ui.Box().Style(s.Grow(3), s.Basis(0)).Children(func() {
@@ -458,7 +560,20 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 						a.folderField(d.folder)
 					})
 				})
+				a.ownershipFields(d, isNew, colErr)
 			})
+			if d.hideSecrets {
+				ui.Row().Style(
+					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
+					s.Padding(8, 12), s.Radius(9), s.Background(cInputBg),
+					s.BorderWidth(1), s.BorderColor(cCardBorder),
+				).Children(func() {
+					ui.Icon(lockSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(locales.EditorHiddenPasswordKeepHint()).Style(
+						s.FontSize(11.5), s.TextColor(cTextSecondary), s.Wrap(true), s.Grow(1), s.Basis(0),
+					)
+				})
+			}
 
 			// Type-specific fields card.
 			ui.Dynamic(func() {
@@ -508,7 +623,14 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 	ui.Row().Style(dlgFoot).Children(func() {
 		ui.Row().Style(dlgFootNote).Children(func() {
 			ui.Icon(shieldSVG).Style(s.Width(13), s.Height(13), s.TextColor(cSuccess), s.NoShrink(true))
-			ui.Text(locales.EditorEncrypted())
+			ui.Text(func() string {
+				if oid := d.owner.Get(); oid != "" {
+					if name := a.vault.Get().OrganizationName(oid); name != "" {
+						return locales.EditorEncryptedOrg(name)
+					}
+				}
+				return locales.EditorEncrypted()
+			})
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			ui.Button(locales.CommonCancel()).Style(dlgCancel).OnClick(closeDlg)
@@ -527,6 +649,62 @@ func (a *app) nameField(name, err *ui.Signal[string]) {
 		}
 		return locales.EditorNameRequired()
 	})
+}
+
+// ownershipFields renders the Owner picker (editable on New Item when the
+// user belongs to writable organizations, read-only badge on Edit Item for org
+// ciphers) and the writable Collections checklist when creating an org item.
+func (a *app) ownershipFields(d *draft, isNew bool, colErr *ui.Signal[string]) {
+	if isNew {
+		ui.Show(func() bool { return len(a.vault.Get().WritableOrganizations()) > 0 }, func() {
+			ui.Column().Style(s.Gap(10), s.PaddingTop(8), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider)).Children(func() {
+				ui.Field(locales.EditorOwnerLabel(), func() {
+					options := func() []string {
+						orgs := a.vault.Get().WritableOrganizations()
+						ids := make([]string, 0, len(orgs)+1)
+						ids = append(ids, "")
+						for _, o := range orgs {
+							ids = append(ids, o.ID)
+						}
+						return ids
+					}
+					ui.SelectNamed(d.owner, options, func(id string) string {
+						if id == "" {
+							return locales.EditorOwnerPersonal()
+						}
+						return a.vault.Get().OrganizationName(id)
+					}).Label(locales.EditorOwnerLabel()).Style(dlgSelect)
+				})
+				ui.Show(func() bool { return d.owner.Get() != "" }, func() {
+					ui.Column().Style(s.Gap(5)).Children(func() {
+						ui.Text(locales.EditorCollectionsLabel()).Style(dlgLabel)
+						a.collectionChecklist(d.owner, d.collections, true)
+						ui.Show(func() bool { return colErr.Get() != "" }, func() {
+							ui.Text(colErr).Style(dlgError)
+						})
+					})
+				})
+			})
+		})
+		return
+	}
+	if d.orig.IsOrg() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+			s.PaddingTop(8), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider),
+		).Children(func() {
+			ui.Text(locales.EditorOwnerLabel()).Style(dlgLabel)
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
+				s.Padding(3, 8), s.Radius(6), s.Background(cOrgSoft),
+			).Children(func() {
+				ui.Icon(orgSVG).Style(s.Width(12), s.Height(12), s.TextColor(cOrg), s.NoShrink(true))
+				ui.Text(func() string {
+					return a.vault.Get().OrganizationName(d.orig.OrganizationID)
+				}).Style(s.FontSize(12), s.FontWeight(s.Semibold), s.TextColor(cOrg))
+			})
+		})
+	}
 }
 
 // folderField is the folder picker of the item form: None, or one of the

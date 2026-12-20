@@ -556,3 +556,62 @@ func TestDetailCopyFlashesThenHidesKeepingState(t *testing.T) {
 		t.Fatalf("after back: detailID=%q query=%q, want empty + git", l.detailID.Peek(), l.query.Peek())
 	}
 }
+
+func TestHiddenPasswordOrgCipherBlocksRevealCopyAndPaste(t *testing.T) {
+	v := vault.Vault{
+		Organizations: []vault.Organization{
+			{ID: "org-1", Name: "Acme Corp", Status: vault.OrgStatusConfirmed, Enabled: true},
+		},
+		Ciphers: []vault.Cipher{
+			{
+				ID: "hide-1", Type: vault.TypeLogin, Name: "Prod DB",
+				OrganizationID: "org-1", CollectionIDs: []string{"col-1"},
+				Edit: false, ViewPassword: false,
+				Login: &vault.Login{
+					Username: "pg_root",
+					Password: "super-secret-hidden-pw",
+					TOTP:     "JBSWY3DPEHPK3PXP",
+				},
+				Fields: []vault.Field{
+					{Name: "API Secret", Value: "hidden-custom-val", Type: vault.FieldHidden},
+				},
+			},
+		},
+	}
+
+	fields := detailFields(v.Ciphers[0])
+	for _, f := range fields {
+		if strings.Contains(f.value, "super-secret-hidden-pw") || strings.Contains(f.clip, "super-secret-hidden-pw") ||
+			strings.Contains(f.value, "JBSWY3DPEHPK3PXP") || strings.Contains(f.value, "hidden-custom-val") {
+			t.Fatalf("hidden secret leaked into launcher field: %+v", f)
+		}
+		if f.label != "username" && f.pasteable() {
+			t.Fatalf("hidden secret field must not be auto-pasteable: %+v", f)
+		}
+	}
+
+	sig := ui.NewSignalFunc(v, func(a, b vault.Vault) bool { return false })
+	l := New(sig, func() bool { return true }, func(vault.Cipher) {})
+	tt := ui.NewTester(l.view, 680, 420)
+	tt.Frame()
+	l.chosen.Set("hide-1")
+	tt.Frame()
+
+	// Cmd+Shift+C (password) and Cmd+T (OTP) must do nothing.
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyC)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "" {
+		t.Fatalf("Cmd+Shift+C copied hidden password: %q", got)
+	}
+	tt.Key(ui.Cmd, ui.KeyT)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "" {
+		t.Fatalf("Cmd+T copied hidden TOTP: %q", got)
+	}
+	// Cmd+C (username) still works.
+	tt.Key(ui.Cmd, ui.KeyC)
+	tt.Frame()
+	if got := tt.Clipboard(); got != "pg_root" {
+		t.Fatalf("Cmd+C username = %q, want pg_root", got)
+	}
+}

@@ -172,6 +172,10 @@ func detailFields(c vault.Cipher) []detailField {
 		}
 		fields = append(fields, f)
 	}
+	hideSecrets := !c.CanViewPassword()
+	hiddenField := func(label string) detailField {
+		return detailField{label: label, value: locales.DetailHiddenByOrg(), kind: fieldInfo, noCopy: true}
+	}
 	switch {
 	case c.Login != nil:
 		l := c.Login
@@ -179,13 +183,21 @@ func detailFields(c vault.Cipher) []detailField {
 			add(detailField{label: locales.QaFieldUsername(), value: l.Username, kind: fieldPlain, quick: quickUsername})
 		}
 		if l.Password != "" {
-			add(detailField{label: locales.QaFieldPassword(), value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true, quick: quickPassword})
+			if hideSecrets {
+				add(hiddenField(locales.QaFieldPassword()))
+			} else {
+				add(detailField{label: locales.QaFieldPassword(), value: l.Password, mask: maskText(l.Password), kind: fieldSecret, mono: true, quick: quickPassword})
+			}
 		}
 		for _, p := range l.Passkeys {
 			add(detailField{label: locales.QaFieldPasskey(), value: locales.DetailCreated(formatDate(p.CreatedAt)), kind: fieldInfo, noCopy: true})
 		}
 		if l.TOTP != "" {
-			add(detailField{label: locales.QaFieldOTP(), value: l.TOTP, kind: fieldOTP, mono: true, quick: quickOTP})
+			if hideSecrets {
+				add(hiddenField(locales.QaFieldOTP()))
+			} else {
+				add(detailField{label: locales.QaFieldOTP(), value: l.TOTP, kind: fieldOTP, mono: true, quick: quickOTP})
+			}
 		}
 		for i, u := range l.URIs {
 			label := ""
@@ -207,18 +219,30 @@ func detailFields(c vault.Cipher) []detailField {
 			add(detailField{label: locales.QaFieldBrand(), value: brand, kind: fieldPlain})
 		}
 		if k.Number != "" {
-			add(detailField{label: locales.QaFieldNumber(), value: k.Number, shown: groupDigits(k.Number, 4), mask: maskNumber(k.Number), kind: fieldSecret, mono: true})
+			if hideSecrets {
+				add(hiddenField(locales.QaFieldNumber()))
+			} else {
+				add(detailField{label: locales.QaFieldNumber(), value: k.Number, shown: groupDigits(k.Number, 4), mask: maskNumber(k.Number), kind: fieldSecret, mono: true})
+			}
 		}
 		if k.ExpMonth != "" || k.ExpYear != "" {
 			add(detailField{label: locales.QaFieldExpiryDate(), value: strings.TrimPrefix(k.ExpMonth+"/"+k.ExpYear, "/"), kind: fieldInfo, mono: true})
 		}
 		if k.Code != "" {
-			add(detailField{label: locales.QaFieldVerificationNumber(), value: k.Code, mask: maskText(k.Code), kind: fieldSecret, mono: true})
+			if hideSecrets {
+				add(hiddenField(locales.QaFieldVerificationNumber()))
+			} else {
+				add(detailField{label: locales.QaFieldVerificationNumber(), value: k.Code, mask: maskText(k.Code), kind: fieldSecret, mono: true})
+			}
 		}
 	case c.Identity != nil:
 		v := c.Identity
 		addID := func(label, text string, secret bool) {
 			if text == "" {
+				return
+			}
+			if secret && hideSecrets {
+				add(hiddenField(label))
 				return
 			}
 			f := detailField{label: label, value: text, kind: fieldPlain}
@@ -245,7 +269,11 @@ func detailFields(c vault.Cipher) []detailField {
 	case c.SSHKey != nil:
 		k := c.SSHKey
 		if k.PrivateKey != "" {
-			add(detailField{label: locales.QaFieldPrivateKey(), value: "-----BEGIN OPENSSH PRIVATE KEY-----", clip: k.PrivateKey, mask: maskText("1234567890123456"), kind: fieldSecret, mono: true})
+			if hideSecrets {
+				add(hiddenField(locales.QaFieldPrivateKey()))
+			} else {
+				add(detailField{label: locales.QaFieldPrivateKey(), value: "-----BEGIN OPENSSH PRIVATE KEY-----", clip: k.PrivateKey, mask: maskText("1234567890123456"), kind: fieldSecret, mono: true})
+			}
 		}
 		if k.PublicKey != "" {
 			add(detailField{label: locales.QaFieldPublicKey(), value: k.PublicKey, kind: fieldPlain, mono: true, wrap: true})
@@ -265,6 +293,10 @@ func detailFields(c vault.Cipher) []detailField {
 				}
 			}
 			add(detailField{label: strings.ToLower(f.Name), value: val, kind: fieldInfo, noCopy: true})
+			continue
+		}
+		if f.Type == vault.FieldHidden && hideSecrets {
+			add(hiddenField(strings.ToLower(f.Name)))
 			continue
 		}
 		df := detailField{label: strings.ToLower(f.Name), value: f.Value, kind: fieldPlain}

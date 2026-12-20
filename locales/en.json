@@ -3172,5 +3172,242 @@
         "example": "1"
       }
     }
+  },
+  "railAllVaults": "All vaults",
+  "@railAllVaults": {
+    "description": "Vault switcher option showing personal and all organization items."
+  },
+  "railMyVault": "My vault",
+  "@railMyVault": {
+    "description": "Vault switcher option showing only personal items."
+  },
+  "railOrganizations": "Organizations",
+  "@railOrganizations": {
+    "description": "Sidebar section header for organizations and shared collections."
+  },
+  "railCollections": "Collections",
+  "@railCollections": {
+    "description": "Sidebar section header for shared collections of the selected organization."
+  },
+  "railNewCollection": "New collection",
+  "@railNewCollection": {
+    "description": "Tooltip and button label to create a new organization collection."
+  },
+  "railSwitchVault": "Switch vault",
+  "@railSwitchVault": {
+    "description": "Accessible label for the vault scope switcher dropdown."
+  },
+  "collectionNewSub": "New sub-collection",
+  "@collectionNewSub": {
+    "description": "Context menu item to create a nested collection."
+  },
+  "collectionRename": "Rename collection",
+  "@collectionRename": {
+    "description": "Context menu item to rename a collection."
+  },
+  "collectionDelete": "Delete collection",
+  "@collectionDelete": {
+    "description": "Context menu item to delete a collection."
+  },
+  "collectionPermManage": "Manage",
+  "@collectionPermManage": {
+    "description": "Badge for collections where the user has Manage permission."
+  },
+  "collectionPermEdit": "Can edit",
+  "@collectionPermEdit": {
+    "description": "Badge for collections where the user can edit items."
+  },
+  "collectionPermReadOnly": "View only",
+  "@collectionPermReadOnly": {
+    "description": "Badge for read-only collections."
+  },
+  "collectionPermHidden": "Hidden passwords",
+  "@collectionPermHidden": {
+    "description": "Badge for collections with hidden passwords."
+  },
+  "detailViewOnlyBadge": "View only",
+  "@detailViewOnlyBadge": {
+    "description": "Calm pill shown on organization items without edit permission."
+  },
+  "detailViewOnlyHiddenBadge": "View only · Hidden",
+  "@detailViewOnlyHiddenBadge": {
+    "description": "Calm pill shown on view-only organization items with hidden passwords."
+  },
+  "detailHiddenByOrg": "Hidden by organization",
+  "@detailHiddenByOrg": {
+    "description": "Pill shown on secret fields hidden by organization policy."
+  },
+  "detailHiddenBanner": "Passwords and secret fields are hidden by your organization. You can still favorite this item or organize it into personal folders.",
+  "@detailHiddenBanner": {
+    "description": "Info strip shown on organization ciphers when viewPassword is false."
+  },
+  "detailOrgCollections": "Organization & Collections",
+  "@detailOrgCollections": {
+    "description": "Label of the organization and shared collections metadata card in detail view."
+  },
+  "detailAssignCollections": "Collections…",
+  "@detailAssignCollections": {
+    "description": "Action button and menu item to assign collections to an organization item."
+  },
+  "detailMoveToOrg": "Move to organization…",
+  "@detailMoveToOrg": {
+    "description": "Action menu item to move a personal item to an organization."
+  },
+  "detailDeleteRestricted": "Deletion restricted to collection managers",
+  "@detailDeleteRestricted": {
+    "description": "Footer hint when organization limits item deletion."
+  },
+  "detailNoEditPermission": "You do not have permission to edit this item.",
+  "@detailNoEditPermission": {
+    "description": "Toast body when edit is blocked by organization permissions."
+  },
+  "detailNoDeletePermission": "You do not have permission to delete this item.",
+  "@detailNoDeletePermission": {
+    "description": "Toast body when delete is blocked by organization permissions."
+  },
+  "detailHiddenNoClone": "Items with hidden passwords cannot be cloned.",
+  "@detailHiddenNoClone": {
+    "description": "Toast body when cloning a hidden-password item is refused."
+  },
+  "detailHiddenNoCopy": "This field is hidden by your organization.",
+  "@detailHiddenNoCopy": {
+    "description": "Toast body when copying or auto-pasting a hidden secret is refused."
+  },
+  "editorOwnerLabel": "Owner",
+  "@editorOwnerLabel": {
+    "description": "Label for the item owner selector in the item editor."
+  },
+  "editorOwnerPersonal": "My vault (personal)",
+  "@editorOwnerPersonal": {
+    "description": "Option representing personal vault ownership."
+  },
+  "editorCollectionsLabel": "Collections",
+  "@editorCollectionsLabel": {
+    "description": "Label for the collection checkboxes in the item editor."
+  },
+  "editorCollectionsRequired": "Choose at least one collection.",
+  "@editorCollectionsRequired": {
+    "description": "Validation error when saving an org item without selecting any collection."
+  },
+  "editorNoWritableCollections": "No editable collections in this organization.",
+  "@editorNoWritableCollections": {
+    "description": "Hint shown when an organization has no writable collections for the user."
+  },
+  "editorHiddenPasswordKeepHint": "Password is hidden by your organization. Leave blank to keep the existing password.",
+  "@editorHiddenPasswordKeepHint": {
+    "description": "Hint in editor when editing an org item with viewPassword=false."
+  },
+  "editorEncryptedOrg": "Encrypted with {org} key",
+  "@editorEncryptedOrg": {
+    "description": "Footer encryption note when saving an organization item.",
+    "placeholders": {
+      "org": { "type": "String", "example": "Acme Corp" }
+    }
+  },
+  "assignCollectionsTitle": "Assign collections",
+  "@assignCollectionsTitle": {
+    "description": "Dialog title for updating an item's collections."
+  },
+  "assignCollectionsSubtitle": "Choose which collections in {org} include this item.",
+  "@assignCollectionsSubtitle": {
+    "description": "Dialog subtitle for updating an item's collections.",
+    "placeholders": {
+      "org": { "type": "String", "example": "Acme Corp" }
+    }
+  },
+  "shareTitle": "Move to organization",
+  "@shareTitle": {
+    "description": "Dialog title for sharing/moving personal items to an organization."
+  },
+  "shareSubtitle": "Share \"{name}\" with an organization and its collections.",
+  "@shareSubtitle": {
+    "description": "Dialog subtitle for moving a single personal item to an organization.",
+    "placeholders": {
+      "name": { "type": "String", "example": "GitHub" }
+    }
+  },
+  "shareBulkSubtitle": "Share {count} personal items with an organization.",
+  "@shareBulkSubtitle": {
+    "description": "Dialog subtitle for moving multiple personal items to an organization.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "shareWarning": "Ownership transfers to the organization and items are re-encrypted with the organization key. They cannot be moved back to your personal vault.",
+  "@shareWarning": {
+    "description": "One-way ownership transfer warning in Move to Organization dialog."
+  },
+  "shareOrgLabel": "Organization",
+  "@shareOrgLabel": {
+    "description": "Label for selecting the target organization when moving items."
+  },
+  "shareConfirmButton": "Move to organization",
+  "@shareConfirmButton": {
+    "description": "Primary confirm button in Move to Organization dialog."
+  },
+  "shareAttachmentsBlocked": "Items with attachments cannot be moved to an organization yet. Remove attachments first.",
+  "@shareAttachmentsBlocked": {
+    "description": "Error when attempting to share an item that has attachments."
+  },
+  "shareNoWritableOrgs": "No organizations with editable collections are available.",
+  "@shareNoWritableOrgs": {
+    "description": "Toast when user tries to share an item but has no writable organizations."
+  },
+  "collectionDialogNew": "New collection",
+  "@collectionDialogNew": {
+    "description": "Title of the dialog that creates a collection."
+  },
+  "collectionDialogNewSub": "New sub-collection",
+  "@collectionDialogNewSub": {
+    "description": "Title of the dialog that creates a nested collection."
+  },
+  "collectionDialogRename": "Rename collection",
+  "@collectionDialogRename": {
+    "description": "Title of the dialog that renames a collection."
+  },
+  "collectionDialogSubtitle": "Shared collection in {org}.",
+  "@collectionDialogSubtitle": {
+    "description": "Subtitle of the collection create/rename dialog.",
+    "placeholders": {
+      "org": { "type": "String", "example": "Acme Corp" }
+    }
+  },
+  "collectionDialogHint": "Use / to nest collections, e.g. Engineering/Infra.",
+  "@collectionDialogHint": {
+    "description": "Helper hint under the collection name input."
+  },
+  "collectionDialogErrName": "Enter a collection name.",
+  "@collectionDialogErrName": {
+    "description": "Validation error when the collection name is empty."
+  },
+  "collectionDeleteTitle": "Delete \"{name}\"?",
+  "@collectionDeleteTitle": {
+    "description": "Confirmation dialog title for deleting a collection.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Engineering" }
+    }
+  },
+  "collectionDeleteMessage": "This removes the shared collection from the organization. Items belonging only to this collection may become unassigned.",
+  "@collectionDeleteMessage": {
+    "description": "Confirmation dialog message for deleting a collection."
+  },
+  "toastPermissionDeniedTitle": "Permission required",
+  "@toastPermissionDeniedTitle": {
+    "description": "Toast title when an action is blocked by organization permissions."
+  },
+  "bulkPermissionSkipped": "Some items were skipped due to organization permissions.",
+  "@bulkPermissionSkipped": {
+    "description": "Toast when a bulk action skipped items lacking permission."
+  },
+  "bulkMoveToOrg": "Move to organization…",
+  "@bulkMoveToOrg": {
+    "description": "Bulk action button and menu item to move personal items to an organization."
+  },
+  "exportOrgHiddenSkipped": "{count} items were skipped (unsupported type or hidden passwords).",
+  "@exportOrgHiddenSkipped": {
+    "description": "Toast after export when unsupported or hidden-password items were excluded.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
   }
 }

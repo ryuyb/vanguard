@@ -198,7 +198,18 @@ func (a *app) performExport(format portability.Format, filePassword, masterPassw
 				a.toast(locales.ExportToastSuccessTitle(), locales.ExportToastPlainReminder(stats.ExportedCiphers, base), "success")
 			}
 			if stats.SkippedCiphers > 0 {
-				a.toast(locales.ExportToastSuccessTitle(), locales.ExportToastSkipped(stats.SkippedCiphers), "")
+				hasHidden := false
+				for _, c := range v.Ciphers {
+					if !c.CanViewPassword() {
+						hasHidden = true
+						break
+					}
+				}
+				if hasHidden {
+					a.toast(locales.ExportToastSuccessTitle(), locales.ExportOrgHiddenSkipped(stats.SkippedCiphers), "")
+				} else {
+					a.toast(locales.ExportToastSuccessTitle(), locales.ExportToastSkipped(stats.SkippedCiphers), "")
+				}
 			}
 		})
 	}()

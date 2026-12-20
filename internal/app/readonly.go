@@ -5,11 +5,8 @@ import (
 	"vanguard/locales"
 )
 
-// readOnlyCount returns how many ciphers in ids this version cannot edit:
-// their type is newer than it understands (see vault.Cipher.ReadOnly), so
-// their payload was never decrypted and writing them back would drop it.
-// They stay visible, searchable and favorite-able, but edits, moves,
-// trashes, deletes, clones, exports and attachment changes skip them.
+// readOnlyCount returns how many ciphers in ids cannot be modified because
+// their type is unsupported by this version.
 func (a *app) readOnlyCount(ids []string) int {
 	v := a.vault.Peek()
 	n := 0
@@ -21,16 +18,17 @@ func (a *app) readOnlyCount(ids []string) int {
 	return n
 }
 
-// writableIDs keeps only the IDs of ciphers this version can change, and
-// reports whether any read-only item was left out so the caller can say so.
-func (a *app) writableIDs(ids []string) (out []string, skipped bool) {
+// personalMetaIDs keeps IDs whose personal folder / favorite metadata can be
+// changed (everything except unsupported newer cipher types; read-only org
+// items ARE allowed to be favorited or placed into personal folders).
+func (a *app) personalMetaIDs(ids []string) (out []string, skipped bool) {
 	v := a.vault.Peek()
 	for _, id := range ids {
 		c := v.ByID(id)
 		if c.ID == "" {
 			continue
 		}
-		if c.ReadOnly() {
+		if !c.CanModifyPersonalMeta() {
 			skipped = true
 			continue
 		}
@@ -39,26 +37,119 @@ func (a *app) writableIDs(ids []string) (out []string, skipped bool) {
 	return out, skipped
 }
 
-// refuseReadOnly tells the user why nothing happened to a read-only item,
-// and returns false for a guard's early return.
+// deletableIDs keeps IDs that the current user has permission to trash or
+// permanently delete.
+func (a *app) deletableIDs(ids []string) (out []string, skippedReadOnly, skippedPerm bool) {
+	v := a.vault.Peek()
+	for _, id := range ids {
+		c := v.ByID(id)
+		if c.ID == "" {
+			continue
+		}
+		if c.ReadOnly() {
+			skippedReadOnly = true
+			continue
+		}
+		if !c.CanDeleteIn(v) {
+			skippedPerm = true
+			continue
+		}
+		out = append(out, id)
+	}
+	return out, skippedReadOnly, skippedPerm
+}
+
+// restorableIDs keeps IDs that the current user has permission to restore.
+func (a *app) restorableIDs(ids []string) (out []string, skippedReadOnly, skippedPerm bool) {
+	v := a.vault.Peek()
+	for _, id := range ids {
+		c := v.ByID(id)
+		if c.ID == "" {
+			continue
+		}
+		if c.ReadOnly() {
+			skippedReadOnly = true
+			continue
+		}
+		if !c.CanRestoreIn(v) {
+			skippedPerm = true
+			continue
+		}
+		out = append(out, id)
+	}
+	return out, skippedReadOnly, skippedPerm
+}
+
+// refuseReadOnly tells the user why nothing happened to an unsupported-type
+// item, and returns false for a guard's early return.
 func (a *app) refuseReadOnly() bool {
 	a.toast(locales.ToastReadOnlyTitle(), locales.ToastReadOnlyBody(), "")
 	return false
 }
 
-// canEditCipher is the guard of a single-item action: false for a
-// read-only item, with the reason shown.
+// canEditCipher is the guard for editing a cipher or its attachments: refuses
+// both unsupported cipher types and view-only organization ciphers.
 func (a *app) canEditCipher(c vault.Cipher) bool {
-	if !c.ReadOnly() {
-		return true
+	if c.ReadOnly() {
+		return a.refuseReadOnly()
 	}
-	return a.refuseReadOnly()
+	if !c.CanEdit() {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoEditPermission(), "")
+		return false
+	}
+	return true
 }
 
-// noteReadOnlySkipped says that a bulk action left read-only items out,
-// when it did.
+// canDeleteCipher is the guard for trashing or permanently deleting a cipher.
+func (a *app) canDeleteCipher(c vault.Cipher) bool {
+	if c.ReadOnly() {
+		return a.refuseReadOnly()
+	}
+	if !c.CanDeleteIn(a.vault.Peek()) {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
+		return false
+	}
+	return true
+}
+
+// canRestoreCipher is the guard for restoring a trashed cipher.
+func (a *app) canRestoreCipher(c vault.Cipher) bool {
+	if c.ReadOnly() {
+		return a.refuseReadOnly()
+	}
+	if !c.CanRestoreIn(a.vault.Peek()) {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
+		return false
+	}
+	return true
+}
+
+// canCloneCipher is the guard for cloning a cipher: refuses unsupported types
+// and items whose passwords are hidden by the organization.
+func (a *app) canCloneCipher(c vault.Cipher) bool {
+	if c.ReadOnly() {
+		return a.refuseReadOnly()
+	}
+	if !c.CanClone() {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailHiddenNoClone(), "")
+		return false
+	}
+	return true
+}
+
+// noteReadOnlySkipped says that a bulk action left unsupported items out.
 func (a *app) noteReadOnlySkipped(skipped bool) {
 	if skipped {
 		a.toast(locales.ToastReadOnlyTitle(), locales.BulkReadOnlySkipped(), "")
+	}
+}
+
+// noteBulkSkipped notifies the user when a bulk action skipped unsupported or
+// permission-restricted items.
+func (a *app) noteBulkSkipped(skippedReadOnly, skippedPerm bool) {
+	if skippedReadOnly {
+		a.toast(locales.ToastReadOnlyTitle(), locales.BulkReadOnlySkipped(), "")
+	} else if skippedPerm {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.BulkPermissionSkipped(), "")
 	}
 }

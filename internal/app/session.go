@@ -93,23 +93,30 @@ func (a *app) beginSyncWith(quiet bool) {
 		return
 	}
 	if !a.syncing.CompareAndSwap(false, true) {
+		a.syncPending.Store(true)
 		return
 	}
+	a.syncPending.Store(false)
 	a.syncingSig.Set(true)
 	a.syncStatus.Set(locales.SyncSyncing())
 	ctx := context.Background()
 	go func() {
-		defer a.syncing.Store(false)
 		if err := sess.EnsureToken(ctx); err != nil {
+			a.syncPending.Store(false)
+			a.syncing.Store(false)
 			a.post(func() { a.handleSyncError(err, quiet) })
 			return
 		}
 		v, err := sess.Sync(ctx)
 		if err != nil {
+			a.syncPending.Store(false)
+			a.syncing.Store(false)
 			a.post(func() { a.handleSyncError(err, quiet) })
 			return
 		}
 		now := time.Now()
+		resync := a.syncPending.Swap(false)
+		a.syncing.Store(false)
 		a.post(func() {
 			if a.session != sess || a.locked.Peek() {
 				a.syncingSig.Set(false)
@@ -119,6 +126,9 @@ func (a *app) beginSyncWith(quiet bool) {
 			a.applySyncedVault(v)
 			a.syncingSig.Set(false)
 			a.syncStatus.Set(locales.SyncSynced(clock(now)))
+			if resync {
+				a.beginSyncQuiet()
+			}
 		})
 	}()
 }
@@ -257,6 +267,33 @@ func (a *app) applySyncedVault(v vault.Vault) {
 		if _, ok := v.FolderByID(id); !ok {
 			a.folder.Set("")
 		}
+	}
+	if vf := a.vaultFilter.Peek(); vf != "" && vf != vault.VaultPersonal {
+		if org, ok := v.OrganizationByID(vf); !ok || !org.Active() {
+			a.vaultFilter.Set("")
+		}
+	}
+	if cid := a.collection.Peek(); cid != "" {
+		if _, ok := v.CollectionByID(cid); !ok {
+			a.collection.Set("")
+		}
+	}
+	if c := a.assignDialog.Peek(); c != nil {
+		if latest := v.ByID(c.ID); latest.ID == "" || !latest.CanAssignCollectionsIn(v) {
+			a.assignDialog.Set(nil)
+		}
+	}
+	if req := a.collectionDialog.Peek(); req != nil {
+		if org, ok := v.OrganizationByID(req.OrgID); !ok || !org.Active() {
+			a.collectionDialog.Set(nil)
+		} else if req.ID != "" {
+			if _, ok := v.CollectionByID(req.ID); !ok {
+				a.collectionDialog.Set(nil)
+			}
+		}
+	}
+	if a.shareDialog.Peek() != nil && len(v.WritableOrganizations()) == 0 {
+		a.shareDialog.Set(nil)
 	}
 }
 

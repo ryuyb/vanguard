@@ -2,7 +2,9 @@ package bitwarden
 
 import (
 	"context"
+	"crypto/rsa"
 	"errors"
+	"net/http"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -27,9 +29,9 @@ type Session struct {
 	// KDF is what the server said the account's master key uses, and
 	// encryptedUserKey is the user key wrapped with the stretched master
 	// key: unlocking re-derives the master key and unwraps it.
-	KDF              crypto.KDFParams
-	EncryptedUserKey string
-	privateKey       string
+	KDF                 crypto.KDFParams
+	EncryptedUserKey    string
+	EncryptedPrivateKey string
 
 	// masterKey is the 32-byte key from the master password; stretchEnc
 	// and stretchMac are its HKDF stretch, which wraps the user key.
@@ -38,10 +40,15 @@ type Session struct {
 	stretchMac []byte
 
 	// userKey (64 bytes) encrypts the vault: encKey and macKey are its
-	// halves, used for every cipher and folder name.
+	// halves, used for every personal cipher and folder name.
 	userKey []byte
 	encKey  []byte
 	macKey  []byte
+
+	// rsaPriv is the decrypted account RSA private key used to unwrap
+	// organization symmetric keys; orgKeys maps orgID -> 64-byte orgKey.
+	rsaPriv *rsa.PrivateKey
+	orgKeys map[string][]byte
 
 	// tokens is the access token and the refresh token the server issued.
 	AccessToken  string
@@ -90,6 +97,98 @@ func (s *Session) keys() (enc, mac []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.encKey, s.macKey
+}
+
+// ensurePrivateKey lazily decrypts and parses the account's RSA private key
+// using the unlocked user key.
+func (s *Session) ensurePrivateKey() (*rsa.PrivateKey, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.rsaPriv != nil {
+		return s.rsaPriv, nil
+	}
+	if s.locked() {
+		return nil, errors.New("session is locked")
+	}
+	if s.EncryptedPrivateKey == "" {
+		return nil, nil
+	}
+	der, err := crypto.DecryptBytes(s.EncryptedPrivateKey, s.encKey, s.macKey)
+	if err != nil {
+		return nil, err
+	}
+	defer clear(der)
+	priv, err := crypto.ParsePrivateKey(der)
+	if err != nil {
+		return nil, err
+	}
+	s.rsaPriv = priv
+	return priv, nil
+}
+
+// setOrgKeys replaces the in-memory unwrapped organization symmetric keys,
+// zeroing any previously held key bytes.
+func (s *Session) setOrgKeys(keys map[string][]byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, k := range s.orgKeys {
+		clear(k)
+		delete(s.orgKeys, id)
+	}
+	if len(keys) == 0 {
+		s.orgKeys = nil
+		return
+	}
+	s.orgKeys = make(map[string][]byte, len(keys))
+	for id, k := range keys {
+		cp := make([]byte, len(k))
+		copy(cp, k)
+		s.orgKeys[id] = cp
+	}
+}
+
+// orgKeyPair returns the unwrapped 64-byte symmetric key for orgID.
+func (s *Session) orgKeyPair(orgID string) (keyPair, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	k := s.orgKeys[orgID]
+	if len(k) != 64 {
+		return keyPair{}, false
+	}
+	return keyPair{enc: k[:32], mac: k[32:]}, true
+}
+
+// cipherKeyPair resolves the effective enc/mac key pair for a cipher: the
+// personal user key (orgID == "") or organization key (orgID != ""), further
+// unwrapping the per-cipher key when encCipherKey is non-empty.
+func (s *Session) cipherKeyPair(orgID, encCipherKey string) (keyPair, error) {
+	var base keyPair
+	if orgID != "" {
+		kp, ok := s.orgKeyPair(orgID)
+		if !ok {
+			return keyPair{}, errors.New("organization key is not available")
+		}
+		base = kp
+	} else {
+		enc, mac := s.keys()
+		if len(enc) != 32 || len(mac) != 32 {
+			return keyPair{}, errors.New("session is locked")
+		}
+		base = keyPair{enc: enc, mac: mac}
+	}
+	if encCipherKey == "" {
+		return base, nil
+	}
+	if ck, err := crypto.DecryptBytes(encCipherKey, base.enc, base.mac); err == nil && len(ck) == 64 {
+		return keyPair{enc: ck[:32], mac: ck[32:]}, nil
+	}
+	return base, nil
+}
+
+// HasOrgKey reports whether the session has an unwrapped symmetric key for orgID.
+func (s *Session) HasOrgKey(orgID string) bool {
+	_, ok := s.orgKeyPair(orgID)
+	return ok
 }
 
 // EnsureToken refreshes the access token when it is close to its expiry:
@@ -154,6 +253,12 @@ func (s *Session) DropKeys() {
 	clear(s.stretchEnc)
 	clear(s.stretchMac)
 	clear(s.userKey)
+	for id, k := range s.orgKeys {
+		clear(k)
+		delete(s.orgKeys, id)
+	}
+	s.orgKeys = nil
+	s.rsaPriv = nil
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
 	if s.EncryptedTokens != "" {
@@ -276,7 +381,7 @@ func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte
 	if tok.encryptedUserKey() == "" {
 		return nil, errors.New("the server did not return the wrapped user key")
 	}
-	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), privateKey: tok.PrivateKey,
+	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), EncryptedPrivateKey: tok.PrivateKey,
 		AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken}
 	s.UserID = crypto.JWTSubject(tok.AccessToken)
 	s.WireClient()
@@ -402,6 +507,16 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	if s.Email == "" {
 		s.Email = resp.Profile.Email
 	}
+	if resp.Profile.PrivateKey != "" {
+		s.mu.Lock()
+		if s.EncryptedPrivateKey != resp.Profile.PrivateKey {
+			s.EncryptedPrivateKey = resp.Profile.PrivateKey
+			s.rsaPriv = nil
+		}
+		s.mu.Unlock()
+	}
+	orgs := s.decryptOrganizations(resp.Profile.Organizations)
+	collections := s.decryptCollections(resp.Collections)
 	folders, err := s.decryptFolders(resp.Folders)
 	if err != nil {
 		return vault.Vault{}, err
@@ -411,17 +526,36 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 		return vault.Vault{}, err
 	}
 	s.setSnapshot(VaultSnapshot{
-		Version:  1,
-		UserID:   s.UserID,
-		SyncedAt: time.Now().UTC(),
-		Folders:  resp.Folders,
-		Ciphers:  resp.Ciphers,
+		Version:             2,
+		UserID:              s.UserID,
+		SyncedAt:            time.Now().UTC(),
+		EncryptedPrivateKey: s.EncryptedPrivateKey,
+		Organizations:       resp.Profile.Organizations,
+		Collections:         resp.Collections,
+		Folders:             resp.Folders,
+		Ciphers:             resp.Ciphers,
 	})
-	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
+	return vault.Vault{
+		Ciphers:       ciphers,
+		Folders:       folders,
+		Organizations: orgs,
+		Collections:   collections,
+	}, nil
 }
 
-/* cipher and folder requests: the server answers with the stored object,
-   which the session decrypts back into the vault's shape */
+func nonNilStrings(in []string) []string {
+	if len(in) == 0 {
+		return []string{}
+	}
+	return append([]string(nil), in...)
+}
+
+// ErrShareWithAttachments is returned when trying to share a personal cipher
+// that still has file attachments, matching Bitwarden's restriction.
+var ErrShareWithAttachments = errors.New("items with attachments cannot be moved to an organization")
+
+/* cipher, folder and collection requests: the server answers with the stored
+   object, which the session decrypts back into the vault's shape */
 
 func (s *Session) CreateCipher(ctx context.Context, c vault.Cipher) (vault.Cipher, error) {
 	body, err := s.encryptCipher(c)
@@ -429,7 +563,72 @@ func (s *Session) CreateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 		return vault.Cipher{}, err
 	}
 	var w WireCipher
-	if err := s.API.do(ctx, "POST", s.API.ep.API+"/ciphers", body, nil, &w); err != nil {
+	if c.OrganizationID != "" {
+		payload := map[string]any{
+			"cipher":        body,
+			"collectionIds": nonNilStrings(c.CollectionIDs),
+		}
+		if err := s.API.do(ctx, http.MethodPost, s.API.ep.API+"/ciphers/create", payload, nil, &w); err != nil {
+			return vault.Cipher{}, err
+		}
+	} else {
+		if err := s.API.do(ctx, http.MethodPost, s.API.ep.API+"/ciphers", body, nil, &w); err != nil {
+			return vault.Cipher{}, err
+		}
+	}
+	out, err := s.decryptCipher(w)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	s.upsertWireCipher(w)
+	return out, nil
+}
+
+// UpdateCipherCollections updates the collections an organization cipher is
+// assigned to via PUT /api/ciphers/{id}/collections.
+func (s *Session) UpdateCipherCollections(ctx context.Context, cipherID string, collectionIDs []string) (vault.Cipher, error) {
+	cols := nonNilStrings(collectionIDs)
+	body := map[string]any{"collectionIds": cols}
+	var w WireCipher
+	if err := s.API.do(ctx, http.MethodPut, s.API.ep.API+"/ciphers/"+cipherID+"/collections", body, nil, &w); err != nil {
+		return vault.Cipher{}, err
+	}
+	if w.ID != "" {
+		out, err := s.decryptCipher(w)
+		if err != nil {
+			return vault.Cipher{}, err
+		}
+		s.upsertWireCipher(w)
+		return out, nil
+	}
+	s.setWireCipherCollections(cipherID, cols)
+	if snapCipher, ok := s.wireCipherByID(cipherID); ok {
+		return s.decryptCipher(snapCipher)
+	}
+	return vault.Cipher{ID: cipherID, CollectionIDs: cols}, nil
+}
+
+// ShareCipher moves a personal cipher to orgID and assigns collectionIDs via
+// PUT /api/ciphers/{id}/share, re-encrypting every field under the org key.
+func (s *Session) ShareCipher(ctx context.Context, c vault.Cipher, orgID string, collectionIDs []string) (vault.Cipher, error) {
+	if len(c.Attachments) > 0 {
+		return vault.Cipher{}, ErrShareWithAttachments
+	}
+	target := c
+	target.OrganizationID = orgID
+	target.CollectionIDs = nonNilStrings(collectionIDs)
+	target.Key = ""
+	target.Raw = nil
+	body, err := s.encryptCipher(target)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	payload := map[string]any{
+		"cipher":        body,
+		"collectionIds": target.CollectionIDs,
+	}
+	var w WireCipher
+	if err := s.API.do(ctx, http.MethodPut, s.API.ep.API+"/ciphers/"+c.ID+"/share", payload, nil, &w); err != nil {
 		return vault.Cipher{}, err
 	}
 	out, err := s.decryptCipher(w)
@@ -438,6 +637,150 @@ func (s *Session) CreateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 	}
 	s.upsertWireCipher(w)
 	return out, nil
+}
+
+// ShareCiphers moves multiple personal ciphers into orgID with collectionIDs
+// in one request via PUT /api/ciphers/share.
+func (s *Session) ShareCiphers(ctx context.Context, ciphers []vault.Cipher, orgID string, collectionIDs []string) error {
+	if len(ciphers) == 0 {
+		return nil
+	}
+	cols := nonNilStrings(collectionIDs)
+	encoded := make([]map[string]any, 0, len(ciphers))
+	for _, c := range ciphers {
+		if len(c.Attachments) > 0 {
+			return ErrShareWithAttachments
+		}
+		target := c
+		target.OrganizationID = orgID
+		target.CollectionIDs = cols
+		target.Key = ""
+		target.Raw = nil
+		body, err := s.encryptCipher(target)
+		if err != nil {
+			return err
+		}
+		body["id"] = c.ID
+		encoded = append(encoded, body)
+	}
+	payload := map[string]any{
+		"ciphers":       encoded,
+		"collectionIds": cols,
+	}
+	return s.API.do(ctx, http.MethodPut, s.API.ep.API+"/ciphers/share", payload, nil, nil)
+}
+
+// CreateCollection creates a new shared collection inside orgID.
+func (s *Session) CreateCollection(ctx context.Context, orgID, name string) (vault.Collection, error) {
+	kp, ok := s.orgKeyPair(orgID)
+	if !ok {
+		return vault.Collection{}, errors.New("organization key is not available")
+	}
+	encName, err := kp.encStr(name)
+	if err != nil {
+		return vault.Collection{}, err
+	}
+	payload := map[string]any{
+		"name":       encName,
+		"externalId": nil,
+		"groups":     []any{},
+		"users":      []any{},
+	}
+	var w WireCollection
+	if err := s.API.do(ctx, http.MethodPost, s.API.ep.API+"/organizations/"+orgID+"/collections", payload, nil, &w); err != nil {
+		return vault.Collection{}, err
+	}
+	if w.OrganizationID == "" {
+		w.OrganizationID = orgID
+	}
+	if !w.ReadOnly && !w.Manage {
+		w.Manage = true
+	}
+	decoded, err := kp.dec(w.Name)
+	if err != nil {
+		decoded = name
+	}
+	s.upsertWireCollection(w)
+	return vault.Collection{
+		ID:             w.ID,
+		OrganizationID: w.OrganizationID,
+		Name:           decoded,
+		ExternalID:     derefString(w.ExternalID),
+		ReadOnly:       w.ReadOnly,
+		HidePasswords:  w.HidePasswords,
+		Manage:         w.Manage,
+	}, nil
+}
+
+// UpdateCollection renames an existing collection while preserving its user
+// and group access assignments fetched from the collection details endpoint.
+func (s *Session) UpdateCollection(ctx context.Context, orgID, colID, name string) (vault.Collection, error) {
+	kp, ok := s.orgKeyPair(orgID)
+	if !ok {
+		return vault.Collection{}, errors.New("organization key is not available")
+	}
+	encName, err := kp.encStr(name)
+	if err != nil {
+		return vault.Collection{}, err
+	}
+	payload := map[string]any{
+		"name":       encName,
+		"externalId": nil,
+	}
+	// Preserve existing user/group access grants when the server supports
+	// fetching collection details.
+	var details map[string]any
+	if err := s.API.do(ctx, http.MethodGet, s.API.ep.API+"/organizations/"+orgID+"/collections/"+colID+"/details", nil, nil, &details); err == nil && details != nil {
+		if ext, exists := details["externalId"]; exists {
+			payload["externalId"] = ext
+		}
+		if groups, exists := details["groups"]; exists && groups != nil {
+			payload["groups"] = groups
+		}
+		if users, exists := details["users"]; exists && users != nil {
+			payload["users"] = users
+		}
+	}
+	var w WireCollection
+	if err := s.API.do(ctx, http.MethodPut, s.API.ep.API+"/organizations/"+orgID+"/collections/"+colID, payload, nil, &w); err != nil {
+		return vault.Collection{}, err
+	}
+	if w.ID == "" {
+		w.ID = colID
+	}
+	if w.OrganizationID == "" {
+		w.OrganizationID = orgID
+	}
+	if prev, found := s.wireCollectionByID(colID); found {
+		if !w.ReadOnly && !w.Manage && !w.HidePasswords {
+			w.ReadOnly = prev.ReadOnly
+			w.HidePasswords = prev.HidePasswords
+			w.Manage = prev.Manage
+		}
+	}
+	decoded, err := kp.dec(w.Name)
+	if err != nil || decoded == "" {
+		decoded = name
+	}
+	s.upsertWireCollection(w)
+	return vault.Collection{
+		ID:             w.ID,
+		OrganizationID: w.OrganizationID,
+		Name:           decoded,
+		ExternalID:     derefString(w.ExternalID),
+		ReadOnly:       w.ReadOnly,
+		HidePasswords:  w.HidePasswords,
+		Manage:         w.Manage,
+	}, nil
+}
+
+// DeleteCollection removes a shared collection from orgID.
+func (s *Session) DeleteCollection(ctx context.Context, orgID, colID string) error {
+	if err := s.API.do(ctx, http.MethodDelete, s.API.ep.API+"/organizations/"+orgID+"/collections/"+colID, nil, nil, nil); err != nil {
+		return err
+	}
+	s.removeWireCollection(colID)
+	return nil
 }
 
 func (s *Session) UpdateCipher(ctx context.Context, c vault.Cipher) (vault.Cipher, error) {
@@ -602,8 +945,18 @@ func (s *Session) UpdateProfile(ctx context.Context, name string) error {
 }
 
 // decodeSync returns the vault a sync response describes, decoded with the
-// session's user key.
+// session's user and organization keys.
 func decodeSync(resp *syncResponse, s *Session) (vault.Vault, error) {
+	if resp.Profile.PrivateKey != "" {
+		s.mu.Lock()
+		if s.EncryptedPrivateKey != resp.Profile.PrivateKey {
+			s.EncryptedPrivateKey = resp.Profile.PrivateKey
+			s.rsaPriv = nil
+		}
+		s.mu.Unlock()
+	}
+	orgs := s.decryptOrganizations(resp.Profile.Organizations)
+	collections := s.decryptCollections(resp.Collections)
 	folders, err := s.decryptFolders(resp.Folders)
 	if err != nil {
 		return vault.Vault{}, err
@@ -612,7 +965,12 @@ func decodeSync(resp *syncResponse, s *Session) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
-	return vault.Vault{Ciphers: ciphers, Folders: folders}, nil
+	return vault.Vault{
+		Ciphers:       ciphers,
+		Folders:       folders,
+		Organizations: orgs,
+		Collections:   collections,
+	}, nil
 }
 
 // NotificationsURL is the WebSocket hub address the session's server

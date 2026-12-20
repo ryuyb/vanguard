@@ -26,22 +26,25 @@ import (
 
 // UpdateType values, as Vaultwarden's src/api/mod.rs numbers them.
 const (
-	updateSyncCipherUpdate = 0
-	UpdateSyncCipherCreate = 1
-	updateSyncLoginDelete  = 2
-	updateSyncFolderDelete = 3
-	updateSyncCiphers      = 4
-	updateSyncVault        = 5
-	updateSyncOrgKeys      = 6
-	updateSyncFolderCreate = 7
-	updateSyncFolderUpdate = 8
-	updateSyncSettings     = 10
-	UpdateLogOut           = 11
-	updateSyncSendCreate   = 12
-	updateSyncSendUpdate   = 13
-	updateSyncSendDelete   = 14
-	updateAuthRequest      = 15
-	updateAuthRequestResp  = 16
+	updateSyncCipherUpdate                = 0
+	UpdateSyncCipherCreate                = 1
+	updateSyncLoginDelete                 = 2
+	updateSyncFolderDelete                = 3
+	updateSyncCiphers                     = 4
+	updateSyncVault                       = 5
+	updateSyncOrgKeys                     = 6
+	updateSyncFolderCreate                = 7
+	updateSyncFolderUpdate                = 8
+	updateSyncSettings                    = 10
+	UpdateLogOut                          = 11
+	updateSyncSendCreate                  = 12
+	updateSyncSendUpdate                  = 13
+	updateSyncSendDelete                  = 14
+	updateAuthRequest                     = 15
+	updateAuthRequestResp                 = 16
+	updateSyncOrgCollectionCreate         = 17
+	updateSyncOrgStatusChanged            = 18
+	updateSyncOrgCollectionSettingChanged = 19
 )
 
 const recordSeparator = 0x1e
@@ -84,12 +87,11 @@ func (e PushEvent) isFolder() bool {
 }
 
 // NeedsSync reports whether the event asks for the vault to be fetched
-// again: any change to what the vault holds, or a vault-wide sync.
+// again: any change to what the vault holds, organization keys, or a
+// vault-wide sync.
 func (e PushEvent) NeedsSync() bool {
 	switch e.Type {
-	case UpdateLogOut:
-		return false
-	case updateSyncOrgKeys, updateSyncSettings:
+	case UpdateLogOut, updateSyncSettings:
 		return false
 	}
 	return true

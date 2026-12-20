@@ -6,6 +6,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/x509"
@@ -90,6 +91,10 @@ func StretchMasterKey(masterKey []byte) (encKey, macKey []byte) {
 const (
 	encTypeAesCbc256        = 0
 	encTypeAesCbc256Hmac256 = 2
+	// EncTypeRSA2048OAEP256 is Bitwarden's RSA-2048 OAEP-SHA256 EncString type (3).
+	EncTypeRSA2048OAEP256 = 3
+	// EncTypeRSA2048OAEP1 is Bitwarden's RSA-2048 OAEP-SHA1 EncString type (4).
+	EncTypeRSA2048OAEP1 = 4
 )
 
 func b64(data []byte) string { return base64.StdEncoding.EncodeToString(data) }
@@ -329,6 +334,76 @@ func NewAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err 
 		return "", "", err
 	}
 	return encryptedPrivateKey, b64(spki), nil
+}
+
+// ParsePrivateKey parses a PKCS#8 (or legacy PKCS#1) DER-encoded RSA private key.
+func ParsePrivateKey(der []byte) (*rsa.PrivateKey, error) {
+	if key, err := x509.ParsePKCS8PrivateKey(der); err == nil {
+		if rsaKey, ok := key.(*rsa.PrivateKey); ok {
+			return rsaKey, nil
+		}
+		return nil, errors.New("private key is not RSA")
+	}
+	if rsaKey, err := x509.ParsePKCS1PrivateKey(der); err == nil {
+		return rsaKey, nil
+	}
+	return nil, errors.New("invalid RSA private key")
+}
+
+// EncryptRSA encrypts plain with an RSA public key as a Bitwarden type 3
+// (OAEP-SHA256) or type 4 (OAEP-SHA1) EncString.
+func EncryptRSA(plain []byte, pub *rsa.PublicKey, encType int) (string, error) {
+	if pub == nil {
+		return "", errors.New("missing RSA public key")
+	}
+	var h hash.Hash
+	var prefix string
+	switch encType {
+	case EncTypeRSA2048OAEP256:
+		h = sha256.New()
+		prefix = "3."
+	case EncTypeRSA2048OAEP1:
+		//nolint:gosec // G401: Bitwarden EncString type 4 specifies RSA-OAEP-SHA1.
+		h = sha1.New()
+		prefix = "4."
+	default:
+		return "", fmt.Errorf("unsupported RSA encryption type %d", encType)
+	}
+	ct, err := rsa.EncryptOAEP(h, rand.Reader, pub, plain, nil)
+	if err != nil {
+		return "", err
+	}
+	return prefix + b64(ct), nil
+}
+
+// DecryptRSA decrypts a Bitwarden RSA-OAEP EncString (type 3 SHA-256 or
+// type 4 SHA-1), used to unwrap organization symmetric keys.
+func DecryptRSA(s string, priv *rsa.PrivateKey) ([]byte, error) {
+	if priv == nil {
+		return nil, errors.New("missing RSA private key")
+	}
+	typ, rest, ok := strings.Cut(s, ".")
+	if !ok {
+		return nil, errors.New("not an EncString")
+	}
+	var h hash.Hash
+	switch typ {
+	case "3":
+		h = sha256.New()
+	case "4":
+		//nolint:gosec // G401: Bitwarden EncString type 4 specifies RSA-OAEP-SHA1.
+		h = sha1.New()
+	default:
+		return nil, fmt.Errorf("unsupported RSA encryption type %q", typ)
+	}
+	if strings.Contains(rest, "|") {
+		return nil, errors.New("unexpected RSA EncString format")
+	}
+	ct, err := unb64(rest)
+	if err != nil || len(ct) == 0 {
+		return nil, errors.New("invalid RSA ciphertext")
+	}
+	return rsa.DecryptOAEP(h, rand.Reader, priv, ct, nil)
 }
 
 // RandomID makes a random UUIDv4 for the device identifier.

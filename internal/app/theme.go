@@ -47,6 +47,8 @@ var (
 	cSuccessSoft = theme.SuccessSoft
 	cWarning     = theme.Warning
 	cDanger      = theme.Danger
+	cOrg         = theme.Org
+	cOrgSoft     = theme.OrgSoft
 )
 
 func cipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {

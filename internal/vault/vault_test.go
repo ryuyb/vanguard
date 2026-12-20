@@ -186,3 +186,74 @@ func TestFolderRenameAndDeletePlans(t *testing.T) {
 		t.Errorf("delete plan = %+v", del)
 	}
 }
+
+func TestOrganizationsCollectionsPermissionsAndSearch(t *testing.T) {
+	v := Vault{
+		Organizations: []Organization{
+			{ID: "org1", Name: "Acme Corp", Type: OrgRoleUser, Status: OrgStatusConfirmed, Enabled: true, LimitItemDeletion: true},
+			{ID: "org2", Name: "Disabled Org", Type: OrgRoleOwner, Status: OrgStatusConfirmed, Enabled: false},
+		},
+		Collections: []Collection{
+			{ID: "c-eng", OrganizationID: "org1", Name: "Engineering", Manage: true},
+			{ID: "c-infra", OrganizationID: "org1", Name: "Engineering/Infra", ReadOnly: false},
+			{ID: "c-ro", OrganizationID: "org1", Name: "Finance", ReadOnly: true},
+			{ID: "c-hide", OrganizationID: "org1", Name: "Prod", ReadOnly: true, HidePasswords: true},
+		},
+		Ciphers: []Cipher{
+			{ID: "p1", Type: TypeLogin, Name: "Personal GH", Login: &Login{Username: "me"}},
+			{ID: "o-mgr", Type: TypeLogin, Name: "AWS Root", OrganizationID: "org1", CollectionIDs: []string{"c-eng"}, Edit: true, ViewPassword: true},
+			{ID: "o-ed", Type: TypeLogin, Name: "Staging DB", OrganizationID: "org1", CollectionIDs: []string{"c-infra"}, Edit: true, ViewPassword: true},
+			{ID: "o-ro", Type: TypeLogin, Name: "Stripe", OrganizationID: "org1", CollectionIDs: []string{"c-ro"}, Edit: false, ViewPassword: true},
+			{ID: "o-hide", Type: TypeLogin, Name: "Prod PG", OrganizationID: "org1", CollectionIDs: []string{"c-hide"}, Edit: false, ViewPassword: false},
+		},
+	}
+
+	if active := v.ActiveOrganizations(); len(active) != 1 || active[0].ID != "org1" {
+		t.Fatalf("ActiveOrganizations = %+v", active)
+	}
+	tree := v.CollectionTree("org1")
+	if len(tree) != 3 {
+		t.Fatalf("CollectionTree top-level = %d, want 3", len(tree))
+	}
+	// Engineering includes Engineering/Infra items when filtering.
+	if got := v.Matching(Filter{Collection: "c-eng"}); len(got) != 2 {
+		t.Fatalf("Collection filter c-eng = %d, want 2", len(got))
+	}
+	if got := v.Matching(Filter{Vault: VaultPersonal}); len(got) != 1 || got[0].ID != "p1" {
+		t.Fatalf("VaultPersonal = %+v", got)
+	}
+	if got := v.Matching(Filter{Vault: "org1"}); len(got) != 4 {
+		t.Fatalf("Vault org1 = %d, want 4", len(got))
+	}
+
+	// Permissions.
+	if !v.ByID("p1").CanEdit() || !v.ByID("p1").CanViewPassword() || !v.ByID("p1").CanDeleteIn(v) {
+		t.Error("personal cipher should have full permissions")
+	}
+	if !v.ByID("o-mgr").CanDeleteIn(v) {
+		t.Error("managed collection item should be deletable under LimitItemDeletion")
+	}
+	if v.ByID("o-ed").CanDeleteIn(v) {
+		t.Error("non-managed editable item should not be deletable under LimitItemDeletion")
+	}
+	if v.ByID("o-ro").CanEdit() || !v.ByID("o-ro").CanClone() || !v.ByID("o-ro").CanModifyPersonalMeta() {
+		t.Error("read-only item permission mismatch")
+	}
+	if v.ByID("o-hide").CanViewPassword() || v.ByID("o-hide").CanClone() {
+		t.Error("hidePasswords item must not allow viewing password or cloning")
+	}
+
+	// Search operators.
+	if got := v.SearchAll("org:acme"); len(got) != 4 {
+		t.Fatalf("org:acme = %d, want 4", len(got))
+	}
+	if got := v.SearchAll("collection:engineering"); len(got) != 2 {
+		t.Fatalf("collection:engineering = %d, want 2", len(got))
+	}
+	if got := v.SearchAll("is:shared is:hidden"); len(got) != 1 || got[0].ID != "o-hide" {
+		t.Fatalf("is:shared is:hidden = %+v", got)
+	}
+	if got := v.SearchAll("vault:personal"); len(got) != 1 || got[0].ID != "p1" {
+		t.Fatalf("vault:personal = %+v", got)
+	}
+}

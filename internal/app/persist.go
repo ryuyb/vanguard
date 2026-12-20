@@ -74,16 +74,17 @@ type persistedState struct {
 }
 
 type persistedAccount struct {
-	Server           string              `json:"server"`
-	Endpoints        bitwarden.Endpoints `json:"endpoints"`
-	Email            string              `json:"email"`
-	UserID           string              `json:"userId"`
-	Name             string              `json:"name,omitempty"`
-	Hint             string              `json:"hint,omitempty"`
-	KDF              crypto.KDFParams    `json:"kdf"`
-	EncryptedUserKey string              `json:"encryptedUserKey"`
-	EncryptedTokens  string              `json:"encryptedTokens,omitempty"`
-	SyncedAt         time.Time           `json:"syncedAt,omitzero"`
+	Server              string              `json:"server"`
+	Endpoints           bitwarden.Endpoints `json:"endpoints"`
+	Email               string              `json:"email"`
+	UserID              string              `json:"userId"`
+	Name                string              `json:"name,omitempty"`
+	Hint                string              `json:"hint,omitempty"`
+	KDF                 crypto.KDFParams    `json:"kdf"`
+	EncryptedUserKey    string              `json:"encryptedUserKey"`
+	EncryptedPrivateKey string              `json:"encryptedPrivateKey,omitempty"`
+	EncryptedTokens     string              `json:"encryptedTokens,omitempty"`
+	SyncedAt            time.Time           `json:"syncedAt,omitzero"`
 }
 
 // persistStore serializes atomic reads and writes to the app's user-data
@@ -355,6 +356,9 @@ func (a *app) wireSessionPersistence(sess *bitwarden.Session) {
 				if sess.Email != "" {
 					st.Account.Email = sess.Email
 				}
+				if sess.EncryptedPrivateKey != "" {
+					st.Account.EncryptedPrivateKey = sess.EncryptedPrivateKey
+				}
 			}
 		}); err != nil {
 			log.Printf("updating sync state: %v", err)
@@ -383,16 +387,17 @@ func (a *app) persistActiveSession(sess *bitwarden.Session) {
 	}
 	a.lastSyncedAt = syncedAt
 	acc := &persistedAccount{
-		Server:           sess.Server(),
-		Endpoints:        sess.Endpoints(),
-		Email:            sess.Email,
-		UserID:           sess.UserID,
-		Name:             a.account.Name,
-		Hint:             a.account.Hint,
-		KDF:              sess.KDF,
-		EncryptedUserKey: sess.EncryptedUserKey,
-		EncryptedTokens:  sealed,
-		SyncedAt:         syncedAt,
+		Server:              sess.Server(),
+		Endpoints:           sess.Endpoints(),
+		Email:               sess.Email,
+		UserID:              sess.UserID,
+		Name:                a.account.Name,
+		Hint:                a.account.Hint,
+		KDF:                 sess.KDF,
+		EncryptedUserKey:    sess.EncryptedUserKey,
+		EncryptedPrivateKey: sess.EncryptedPrivateKey,
+		EncryptedTokens:     sealed,
+		SyncedAt:            syncedAt,
 	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
@@ -504,17 +509,18 @@ func (a *app) restorePersisted() bool {
 		tr = *st.Transport
 	}
 	sess := bitwarden.RestoreSession(bitwarden.RestoreParams{
-		Server:           acc.Server,
-		DeviceID:         a.ensureDeviceID(),
-		Endpoints:        acc.Endpoints,
-		Email:            acc.Email,
-		UserID:           acc.UserID,
-		Name:             acc.Name,
-		Hint:             acc.Hint,
-		KDF:              acc.KDF,
-		EncryptedUserKey: acc.EncryptedUserKey,
-		EncryptedTokens:  acc.EncryptedTokens,
-		Transport:        tr,
+		Server:              acc.Server,
+		DeviceID:            a.ensureDeviceID(),
+		Endpoints:           acc.Endpoints,
+		Email:               acc.Email,
+		UserID:              acc.UserID,
+		Name:                acc.Name,
+		Hint:                acc.Hint,
+		KDF:                 acc.KDF,
+		EncryptedUserKey:    acc.EncryptedUserKey,
+		EncryptedPrivateKey: acc.EncryptedPrivateKey,
+		EncryptedTokens:     acc.EncryptedTokens,
+		Transport:           tr,
 	})
 	a.wireSessionPersistence(sess)
 	a.session = sess

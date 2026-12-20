@@ -138,6 +138,24 @@ func TestCipherEncryptedFor(t *testing.T) {
 	}
 }
 
+// Organization ciphers carry encryptedFor too: Vaultwarden 1.37.5 refuses an
+// organization cipher on /api/ciphers/create without it.
+func TestOrgCipherEncryptedFor(t *testing.T) {
+	s := encSession(t, "user-abc")
+	orgKey, err := crypto.NewUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.setOrgKeys(map[string][]byte{"org-1": orgKey})
+	body, err := s.encryptCipher(vault.Cipher{Type: vault.TypeNote, Name: "N", OrganizationID: "org-1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := body["encryptedFor"]; got != "user-abc" {
+		t.Fatalf("encryptedFor = %v, want user-abc", got)
+	}
+}
+
 // The server's sync answer decodes: folders and ciphers are decrypted and
 // organization ciphers are left out.
 func TestDecodeSync(t *testing.T) {

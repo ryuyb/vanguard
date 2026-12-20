@@ -86,8 +86,11 @@ func (a *app) signIn(name, email, password, hint, server string) {
 // resetVaultView puts the vault's filters and dialogs back where a fresh
 // visit to the vault starts.
 func (a *app) resetVaultView() {
+	a.vaultFilter.Set("")
+	a.vaultMenuOpen.Set(false)
 	a.scope.Set(vault.ScopeAll)
 	a.folder.Set("")
+	a.collection.Set("")
 	a.kind.Set(vault.CipherType(0))
 	a.query.Set("")
 	a.listSearchOpen.Set(false)
@@ -103,6 +106,9 @@ func (a *app) resetVaultView() {
 	a.newSeed = nil
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
+	a.assignDialog.Set(nil)
+	a.shareDialog.Set(nil)
+	a.collectionDialog.Set(nil)
 	a.repromptReq.Set(nil)
 	a.historyCipher.Set(nil)
 	a.confirmOpen.Set(false)
@@ -121,6 +127,8 @@ func (a *app) lock() {
 		return
 	}
 	a.stopPush()
+	a.syncPending.Store(false)
+	a.vaultMenuOpen.Set(false)
 	a.listSearchOpen.Set(false)
 	a.categoryMenuOpen.Set(false)
 	a.sortMenuOpen.Set(false)
@@ -130,6 +138,9 @@ func (a *app) lock() {
 	a.newSeed = nil
 	a.editing.Set(nil)
 	a.folderDialog.Set(nil)
+	a.assignDialog.Set(nil)
+	a.shareDialog.Set(nil)
+	a.collectionDialog.Set(nil)
 	a.repromptReq.Set(nil)
 	a.historyCipher.Set(nil)
 	a.confirmOpen.Set(false)
@@ -185,6 +196,7 @@ func (a *app) unlock(password string) bool {
 // vault dropped, and persisted session state cleared.
 func (a *app) signOut() {
 	a.stopPush()
+	a.syncPending.Store(false)
 	a.clearBiometricsOnSignOut()
 	a.clearPINOnSignOut()
 	a.unlocking.Set(false)

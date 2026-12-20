@@ -280,7 +280,19 @@ func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 		l.tile(c)
 		ui.Column().Style(names).Children(func() {
 			ui.Text(c.Name).Style(title)
-			ui.Text(func() string { return subtitle(c) }).Style(place)
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6)).Children(func() {
+				ui.Text(func() string { return subtitle(c) }).Style(place, s.Grow(1), s.Basis(0))
+				if c.IsOrg() {
+					ui.Row().Style(
+						s.Padding(1, 5), s.Radius(4), s.NoShrink(true),
+						s.Background(theme.OrgSoft),
+					).Children(func() {
+						ui.Text(func() string {
+							return l.vault.Get().OrganizationName(c.OrganizationID)
+						}).Style(s.FontSize(9.5), s.FontWeight(s.Semibold), s.TextColor(theme.Org), s.SingleLine(true))
+					})
+				}
+			})
 		})
 	})
 }

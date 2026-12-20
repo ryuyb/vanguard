@@ -45,6 +45,8 @@ var (
 	SuccessSoft = s.LightDark(s.Hex("#16A34A").Alpha(0.11), s.Hex("#34D399").Alpha(0.16))
 	Warning     = s.LightDark(s.Hex("#D97706"), s.Hex("#FBBF24"))
 	Danger      = s.LightDark(s.Hex("#DC2626"), s.Hex("#F87171"))
+	Org         = s.LightDark(s.Hex("#4F46E5"), s.Hex("#818CF8"))
+	OrgSoft     = s.LightDark(s.Hex("#4F46E5").Alpha(0.10), s.Hex("#818CF8").Alpha(0.16))
 )
 
 var (
@@ -152,6 +154,7 @@ var (
 	IdentityIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>`))
 	SSHIcon      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13L20 3M17 6l3 3M14 9l3 3"/></svg>`))
 	NoteIcon     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v6h6"/><path d="M8 14h8M8 18h5"/></svg>`))
+	OrgIcon      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>`))
 )
 
 // TypeIcon is the icon of a type: the list's rows, the detail's header and

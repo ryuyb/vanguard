@@ -64,7 +64,7 @@ func (a *app) contextTargetIDs(c vault.Cipher) []string {
 
 // cloneCipher opens the New item dialog pre-filled with a clone of c.
 func (a *app) cloneCipher(c vault.Cipher) {
-	if !a.canEditCipher(c) {
+	if !a.canCloneCipher(c) {
 		return
 	}
 	a.withReprompt(c, func() {
@@ -79,7 +79,7 @@ func (a *app) moveCiphersToFolder(ids []string, folderID string) {
 	if len(ids) == 0 {
 		return
 	}
-	ids, skipped := a.writableIDs(ids)
+	ids, skipped := a.personalMetaIDs(ids)
 	a.noteReadOnlySkipped(skipped)
 	if len(ids) == 0 {
 		return
@@ -128,7 +128,7 @@ func (a *app) setFavoriteMany(ids []string, on bool) {
 	if len(ids) == 0 {
 		return
 	}
-	ids, skipped := a.writableIDs(ids)
+	ids, skipped := a.personalMetaIDs(ids)
 	a.noteReadOnlySkipped(skipped)
 	if len(ids) == 0 {
 		return
@@ -192,8 +192,13 @@ func (a *app) trashMany(ids []string, to bool) {
 	if len(ids) == 0 {
 		return
 	}
-	ids, skipped := a.writableIDs(ids)
-	a.noteReadOnlySkipped(skipped)
+	var skippedRO, skippedPerm bool
+	if to {
+		ids, skippedRO, skippedPerm = a.deletableIDs(ids)
+	} else {
+		ids, skippedRO, skippedPerm = a.restorableIDs(ids)
+	}
+	a.noteBulkSkipped(skippedRO, skippedPerm)
 	if len(ids) == 0 {
 		return
 	}
@@ -224,8 +229,8 @@ func (a *app) deleteManyForever(ids []string) {
 	if len(ids) == 0 {
 		return
 	}
-	ids, skipped := a.writableIDs(ids)
-	a.noteReadOnlySkipped(skipped)
+	ids, skippedRO, skippedPerm := a.deletableIDs(ids)
+	a.noteBulkSkipped(skippedRO, skippedPerm)
 	if len(ids) == 0 {
 		return
 	}
@@ -252,18 +257,33 @@ func (a *app) deleteManyForever(ids []string) {
 	})
 }
 
-// emptyTrash prompts for confirmation and permanently deletes every trashed cipher.
-// A read-only item stays in the trash: deleting it would be a write this
-// version does not understand.
+// emptyTrash prompts for confirmation and permanently deletes every trashed
+// cipher in the current vault scope that the user has permission to delete.
 func (a *app) emptyTrash() {
 	v := a.vault.Peek()
+	vf := a.vaultFilter.Peek()
 	var ids []string
+	skippedPerm := false
 	for _, c := range v.Ciphers {
-		if c.Deleted() && !c.ReadOnly() {
-			ids = append(ids, c.ID)
+		if !c.Deleted() || c.ReadOnly() {
+			continue
 		}
+		if vf == vault.VaultPersonal && c.IsOrg() {
+			continue
+		}
+		if vf != "" && vf != vault.VaultPersonal && c.OrganizationID != vf {
+			continue
+		}
+		if !c.CanDeleteIn(v) {
+			skippedPerm = true
+			continue
+		}
+		ids = append(ids, c.ID)
 	}
 	if len(ids) == 0 {
+		if skippedPerm {
+			a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
+		}
 		return
 	}
 	a.ask(locales.TrashEmptyTitle(), locales.TrashEmptyMessage(len(ids)), func() {
@@ -319,6 +339,8 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 	v := a.vault.Peek()
 	allTrashed := true
 	anyNotFav := false
+	anyPersonal := false
+	anyDeletable := false
 	for _, id := range ids {
 		c := v.ByID(id)
 		if c.ID == "" {
@@ -330,21 +352,30 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 		if !c.Favorite {
 			anyNotFav = true
 		}
+		if !c.IsOrg() && !c.ReadOnly() && !c.Deleted() {
+			anyPersonal = true
+		}
+		if c.CanDeleteIn(v) {
+			anyDeletable = true
+		}
 	}
 	if allTrashed {
 		m.Item(locales.BulkRestore()).OnClick(func() { a.trashMany(ids, false) })
 		m.Separator()
-		m.Item(locales.BulkDeleteForever()).Danger().OnClick(func() { a.deleteManyForever(ids) })
+		m.Item(locales.BulkDeleteForever()).Danger().Disabled(!anyDeletable).OnClick(func() { a.deleteManyForever(ids) })
 		return
 	}
 	a.moveFolderSubmenu(m, ids, "", false)
+	if anyPersonal && len(v.WritableOrganizations()) > 0 {
+		m.Item(locales.BulkMoveToOrg()).OnClick(func() { a.openShareDialog(ids) })
+	}
 	if anyNotFav {
 		m.Item(locales.BulkFavorite()).OnClick(func() { a.setFavoriteMany(ids, true) })
 	} else {
 		m.Item(locales.BulkUnfavorite()).OnClick(func() { a.setFavoriteMany(ids, false) })
 	}
 	m.Separator()
-	m.Item(locales.BulkMoveToTrash()).Danger().OnClick(func() { a.trashMany(ids, true) })
+	m.Item(locales.BulkMoveToTrash()).Danger().Disabled(!anyDeletable).OnClick(func() { a.trashMany(ids, true) })
 }
 
 // bulkDetailView is rendered in the detail pane when more than one item is
@@ -398,6 +429,17 @@ func (a *app) bulkDetailView() {
 						})
 				})
 				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
+					ui.Show(func() bool {
+						return len(a.vault.Get().WritableOrganizations()) > 0
+					}, func() {
+						ui.Row().Style(dlgCancel).
+							Role(ui.RoleButton).Label(locales.BulkMoveToOrg()).Focusable().
+							OnClick(func() { a.openShareDialog(a.activeSelectionIDs()) }).
+							Children(func() {
+								ui.Icon(orgSVG).Style(s.Width(13), s.Height(13), s.TextColor(cOrg))
+								ui.Text(locales.BulkMoveToOrg())
+							})
+					})
 					ui.Row().Style(dlgCancel, s.TextColor(cDanger), s.BorderColor(cDanger.Alpha(0.35))).
 						Role(ui.RoleButton).Label(locales.BulkMoveToTrash()).Focusable().
 						OnClick(func() { a.trashMany(a.activeSelectionIDs(), true) }).
