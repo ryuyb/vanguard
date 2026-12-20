@@ -1,0 +1,184 @@
+# Security
+
+vanguard is a desktop client for Vaultwarden and Bitwarden servers. It uses
+the same end-to-end encryption as the official clients: the server only ever
+sees encrypted vault data, and your master password never leaves the computer.
+
+## Reporting a vulnerability
+
+Please do not open a public issue. Use the repository's private
+**Security › Report a vulnerability** tab
+([GitHub Security Advisories](https://github.com/ryuyb/vanguard/security/advisories/new))
+and include the steps to reproduce. You should get an answer within a week.
+
+Problems in Vaultwarden or Bitwarden themselves belong to those projects.
+
+## Where secrets live
+
+| Secret | Where | Protection |
+|---|---|---|
+| Master password | Memory only, during sign-in and unlock | Never stored or sent. Only the derived *master password hash* goes to the server, at sign-in. |
+| Master key / stretched key | Memory only, while unlocked | Derived with PBKDF2-SHA256 or Argon2id from the KDF settings the server reports. Cleared when locking (`Session.DropKeys`). |
+| User key (vault key, 64 bytes) | Memory while unlocked | On disk only as the server's *encrypted user key* (wrapped with the stretched master key, AES-256-CBC + HMAC-SHA256). |
+| User key for Touch ID | `touchid.json` (0600, under `PathUserData`) | AES-256-GCM under a key from ECDH with a **Secure Enclave** P-256 key whose access control is `.privateKeyUsage` + `.biometryCurrentSet`. Enrolling a new finger or removing Touch ID invalidates the key, and the master password is then required. Where the Secure Enclave is unavailable, the app falls back to an in-memory-only envelope that never touches disk (session mode; a restart asks for the master password). |
+| User key for PIN | `pin.json` (0600) | Argon2id (64 MiB, 3 iterations, 4 lanes) + AES-256-GCM envelope of the user key. In the default *session* mode the PIN is only an in-memory envelope and `pin.json` holds the user-key-encrypted PIN for silent re-hydration after a restart; in *persistent* mode the Argon2id envelope is stored for cold-start PIN unlock. Five consecutive wrong attempts destroy the PIN credentials. |
+| Vault cache | `vault-cache.json` (0600) | The server's sync payload exactly as it arrived: every name, username, password, site, note and custom field is still an EncString encrypted under the user key. Item IDs, types, dates and folder IDs are visible. |
+| Account state | `state.json` (0600) | Server address, e-mail, KDF parameters, the wrapped user key, the user-key-sealed OAuth tokens (`encryptedTokens`), preferences, and optional server connection options (see below). Never holds the master password, master key, user key, or plaintext tokens. |
+| Refresh token / access token | Memory while unlocked; on disk only inside `encryptedTokens` in `state.json` | Encrypted with the user key (AES-256-CBC + HMAC-SHA256). Dropped from memory when locking (`Session.DropKeys`) and cleared from the HTTP client. |
+| Server connection options (extra request headers, private CA certificate) | `state.json` | Plain text in the user's private data directory. The headers are a reverse-proxy credential (for example a Cloudflare Access token), not vault material; see "Server connection options" below for what the app does and does not protect. |
+| Attachments | On the server; decrypted copies only while downloaded | Each attachment has its own 64-byte key (encrypted with the vault key) and is uploaded/downloaded as an encrypted buffer (type 2 EncArrayBuffer, AES-256-CBC + HMAC-SHA256). A downloaded copy is written with 0600 permissions at the path the user chose in the Save dialog; the plaintext in memory is cleared after the write. |
+| One-time codes (TOTP) | Inside the login item, encrypted with the vault key | Computed locally from the `otpauth://` secret; never sent to the server. |
+| Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the vault key like any other field. vanguard shows a passkey's creation date in the item's details but does not register or use passkeys yet. |
+
+Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
+macOS, `$XDG_CONFIG_HOME/vanguard` or `~/.config/vanguard` on Linux, and the
+user's config directory on Windows; the exact folder is shown in
+**Preferences › About › Data directory**). They are written atomically
+(temp file in the same directory, `Sync`, rename) and the sensitive ones are
+created 0600 in the user's data directory. `recent-apps.json` holds only the IDs
+of recently opened items (0600); `window-state.json`, `updater.json` and
+`logs/` hold window geometry, update preferences and operational logs only.
+
+## What the app does to limit exposure
+
+- **Locking** drops every key, the decrypted vault and the server
+  connection: `Session.DropKeys` clears the master key, the stretched key,
+  the user key and its halves, and (when sealed tokens are present) drops
+  the plaintext tokens from memory and from the HTTP client. Auto-lock after
+  inactivity, on OS screen lock, and on sleep are on by default.
+- **Clipboard**: copying a secret — a password, one-time code, card number,
+  security code, hidden custom field, SSN/passport/licence number, private
+  key, or any note — writes the clipboard with the platform's
+  confidential-content mark: macOS's `org.nspasteboard.ConcealedType`
+  (written for this host only, which keeps it off Universal Clipboard),
+  Windows' `ExcludeClipboardContentFromMonitorProcessing` (keeps it out of
+  clipboard history and off the user's other devices), and KDE's
+  `x-kde-passwordManagerHint`. What a clipboard manager does with the mark is
+  its own choice. Copied text is cleared after 30 seconds by default, and
+  only if the clipboard still holds the copied value. Non-secret copies
+  (usernames, websites, cardholder name, expiry date, public key, fingerprint)
+  carry no mark.
+- **Quick Access copy and paste**: Enter on the detail page pastes a
+  username, password or one-time code into the previously focused app when
+  auto-paste has captured a target; the clipboard is restored afterwards.
+  The paste writes a transient (and, for a password or code, concealed)
+  clipboard entry and restores the previous clipboard only if the clipboard
+  still holds what was written. If auto-paste is unavailable or fails, the
+  value is copied with the same concealed rule as a normal copy.
+- **Reprompt**: items marked "master password required" (`reprompt = 1`)
+  gate copying and revealing of their secrets, in the main window and in
+  Quick Access, behind a master-password verification against the wrapped
+  user key (offline; works after Touch ID or PIN unlock).
+- **Server connection options** (**Preferences › Account › Server
+  connection**): extra request headers for a reverse proxy in front of the
+  server, and a private CA certificate. The headers are sent only to the
+  server's own host: the API, identity, config and push-socket requests,
+  not to signed attachment URLs or redirects on other hosts. A private CA
+  is *added to* the system's trust roots for this client only, never to the
+  system keychain. Both are stored in `state.json` in plain text; do not put
+  vault material in them. The dialog validates header names, single-line
+  values and that the PEM parses before saving.
+- **Unknown item types**: an item whose numeric type this version does not
+  know (newer servers add types 6–8 and beyond) is decrypted only for its
+  common fields (name, notes, custom fields, folder, favorite); its
+  type-specific payload is left unread, and saving it is refused with
+  `unsupported cipher type` rather than writing it back incomplete. Its
+  encrypted data stays intact on the server and in the raw cache snapshot.
+- **Updates**: a packaged build checks for updates in the background
+  (daily, through the MyGo updater plugin) and on demand from the app menu
+  (**Check for Updates…**); a development build never checks. The download
+  is verified against the Ed25519 signature in `mygo.json`'s
+  `updates.publicKey` before it is installed. See
+  [docs/design/auto-update-release.md](design/auto-update-release.md).
+- **No telemetry**: the app makes no network requests except to the server
+  the user entered (API, identity, notifications hub) and, when the user
+  asks, the update channel.
+- **Logging**: the app logs operational errors only (paths, HTTP status,
+  crypto envelope failures). It does not log passwords, keys, tokens or
+  decrypted vault content.
+
+## Threat model
+
+**In scope**
+
+- A malicious or compromised server: it sees only encrypted vault data,
+  the account's public keys, the device identifier, and the client's
+  request metadata. KDF parameters are taken from the server but must be
+  non-zero (PBKDF2 iterations; Argon2id iterations, memory and
+  parallelism); on sign-up the client raises a weaker PBKDF2 setting to
+  its own floor of 600,000. An account's existing KDF settings are used as
+  the server reports them, since they are what the server's wrapped user
+  key was made with.
+- A local attacker who can read files but not the user's login keychain:
+  the vault cache, wrapped user key and sealed tokens are encrypted under
+  the user key; Touch ID and PIN envelopes are separately encrypted and the
+  PIN envelope is Argon2id-derived. Screen lock/sleep auto-lock is on by
+  default.
+- Network attackers: connections use the server's TLS (a private CA can be
+  added for a self-hosted server, see "Server connection options"). Plain
+  `http://` addresses are accepted for local or lab servers, with no
+  warning yet — a gap for anything reachable off the local network. The
+  access token is sent only to the server's endpoints.
+- Clipboard-sniffing apps: secrets carry the platform's concealed marks and
+  auto-clear after the configured delay.
+
+**Out of scope**
+
+- An attacker with the user's OS account and unlocked keychain, or with
+  admin/debugger access to the running process: the vault key is in memory
+  while unlocked.
+- A compromised device: the master password is typed into the app, and the
+  vault cache is on disk (encrypted, but readable by the same user).
+- An attacker who can modify the app binary: builds are currently ad hoc
+  signed and not notarized (see README's Gatekeeper note), and update
+  builds are not distributed through a notarized channel yet.
+- Malicious extensions or apps running as the same user: the clipboard is a
+  shared resource; masks are advisory marks, not access control.
+- Disk forensics after deletion: files are removed, not securely erased, so
+  deleted attachments or exports may remain in unallocated disk blocks.
+
+## Cryptography
+
+- **KDF**: PBKDF2-SHA256 (Bitwarden iterations, sign-up uses at least
+  600,000) or Argon2id, using the server's parameters.
+- **EncString**: type 0 (AES-256-CBC) is read for compatibility; everything
+  written is type 2 (AES-256-CBC + HMAC-SHA256, MAC over IV ‖ ciphertext).
+- **Attachment blobs**: type 2 EncArrayBuffer (`0x02 ‖ IV ‖ HMAC ‖
+  ciphertext`); legacy type 0 is read.
+- **Touch ID envelope**: Secure Enclave P-256 ECDH → HKDF-SHA256 (salt 32
+  bytes, info bound to account/user/server) → AES-256-GCM with AAD bound to
+  account, server and the wrapped user key's hash.
+- **PIN envelope**: Argon2id (64 MiB, 3 passes, 4 lanes, 32-byte salt) →
+  AES-256-GCM with AAD bound to account, server and the wrapped user key's
+  hash.
+- **TOTP**: SHA-1, SHA-256 or SHA-512, 5–10 digits (6 by default, Steam's 5),
+  30-second period by default, custom `otpauth://` parameters supported.
+- **RSA account keys**: RSA-2048 generated at sign-up; the private key is
+  wrapped with the user key (PKCS#8, type 2 EncString) for future
+  organization support.
+- **Randomness**: Go's `crypto/rand` and CryptoKit's secure RNG/Secure
+  Enclave; no custom RNG.
+
+## Known gaps (as of 0.1.0)
+
+This section records what is not yet done, so the gaps are explicit:
+
+- No organization/vault-share support: organization ciphers are skipped
+  during sync and cannot be decrypted.
+- No 2FA challenge flow at sign-in: an account that requires a second step
+  gets an error; TOTP stored inside items is unaffected.
+- Passkeys are shown but not created or used; there is no browser
+  extension, AutoFill credential provider, CLI, or SSH agent.
+- The app is ad hoc signed and not notarized, so Gatekeeper requires
+  clearing the quarantine flag on first launch (see README).
+- The refresh token is sealed with the user key in `state.json` rather than
+  held in the OS keychain. Under ad hoc signing the Keychain is not
+  available without entitlements (measured: `-34018`), so this is accepted
+  until Developer ID signing is in place.
+- Plain `http://` server addresses are accepted without a warning.
+- The server connection options (proxy headers, private CA) are stored in
+  plain text in `state.json`; a proxy header is a credential and could
+  instead live in the OS keychain once signing allows it.
+- `vault-cache.json`, `state.json` and `touchid.json` remain in the user
+  data directory until sign-out or manual removal; there is no secure
+  erase of deleted files.
