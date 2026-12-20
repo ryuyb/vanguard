@@ -80,6 +80,9 @@ func (a *app) contextTargetIDs(c vault.Cipher) []string {
 
 // cloneCipher opens the New item dialog pre-filled with a clone of c.
 func (a *app) cloneCipher(c vault.Cipher) {
+	if !a.canEditCipher(c) {
+		return
+	}
 	a.withReprompt(c, func() {
 		cloned := c.Clone(locales.CloneSuffix())
 		a.newSeed = &cloned
@@ -89,6 +92,11 @@ func (a *app) cloneCipher(c vault.Cipher) {
 
 // moveCiphersToFolder moves one or more ciphers to folderID ("" for no folder).
 func (a *app) moveCiphersToFolder(ids []string, folderID string) {
+	if len(ids) == 0 {
+		return
+	}
+	ids, skipped := a.writableIDs(ids)
+	a.noteReadOnlySkipped(skipped)
 	if len(ids) == 0 {
 		return
 	}
@@ -133,6 +141,11 @@ func (a *app) moveCiphersToFolder(ids []string, folderID string) {
 
 // setFavoriteMany sets the favorite flag on all ciphers in ids.
 func (a *app) setFavoriteMany(ids []string, on bool) {
+	if len(ids) == 0 {
+		return
+	}
+	ids, skipped := a.writableIDs(ids)
+	a.noteReadOnlySkipped(skipped)
 	if len(ids) == 0 {
 		return
 	}
@@ -195,6 +208,11 @@ func (a *app) trashMany(ids []string, to bool) {
 	if len(ids) == 0 {
 		return
 	}
+	ids, skipped := a.writableIDs(ids)
+	a.noteReadOnlySkipped(skipped)
+	if len(ids) == 0 {
+		return
+	}
 	if len(ids) == 1 {
 		if c := a.vault.Peek().ByID(ids[0]); c.ID != "" {
 			a.TrashCipher(c, to)
@@ -222,6 +240,11 @@ func (a *app) deleteManyForever(ids []string) {
 	if len(ids) == 0 {
 		return
 	}
+	ids, skipped := a.writableIDs(ids)
+	a.noteReadOnlySkipped(skipped)
+	if len(ids) == 0 {
+		return
+	}
 	if len(ids) == 1 {
 		if c := a.vault.Peek().ByID(ids[0]); c.ID != "" {
 			a.deleteForever(c)
@@ -246,11 +269,13 @@ func (a *app) deleteManyForever(ids []string) {
 }
 
 // emptyTrash prompts for confirmation and permanently deletes every trashed cipher.
+// A read-only item stays in the trash: deleting it would be a write this
+// version does not understand.
 func (a *app) emptyTrash() {
 	v := a.vault.Peek()
 	var ids []string
 	for _, c := range v.Ciphers {
-		if c.Deleted() {
+		if c.Deleted() && !c.ReadOnly() {
 			ids = append(ids, c.ID)
 		}
 	}
@@ -304,6 +329,10 @@ func (a *app) moveFolderSubmenu(m *ui.Menu, ids []string, currentFolderID string
 
 // bulkContextMenu builds the context menu for multiple selected items.
 func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
+	if a.readOnlyCount(ids) == len(ids) {
+		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
+		return
+	}
 	v := a.vault.Peek()
 	allTrashed := true
 	anyNotFav := false

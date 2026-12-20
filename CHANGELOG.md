@@ -6,6 +6,16 @@ version is the release notes the update window shows; its heading must read
 
 ## [Unreleased]
 
+- Lossless edits: a cipher's wire JSON is kept as the server sent it and
+  edits patch that object, so unknown fields (a per-item key, a newer
+  server's property) survive a save; `lastKnownRevisionDate` is sent so the
+  server refuses a stale edit, and the app names the conflict and resyncs.
+- Read-only protection for item types this version does not support: shown
+  by their common fields with a badge and hint, but edit, move, trash,
+  delete, clone, attach and export are refused; bulk actions skip them.
+- Two-step verification at sign-in: authenticator app code, emailed code
+  (requested from the server) or recovery code, with "remember this device".
+
 - Security documentation: `docs/SECURITY.md` lists where every key and secret
   lives, the threat model and the known gaps; add the Apache-2.0 `LICENSE`.
 - Copying a secret (password, one-time code, card number, security code,

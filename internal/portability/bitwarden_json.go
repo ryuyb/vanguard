@@ -169,6 +169,13 @@ func buildPlainBWDoc(v vault.Vault, includeTrash bool) (bwPlainDoc, ExportStats)
 			continue
 		}
 		stats.TotalCiphers++
+		// A type this version does not know has no decrypted payload to
+		// write: exporting only its common fields would silently drop the
+		// rest, so it is skipped and counted.
+		if !c.Type.Supported() {
+			stats.SkippedCiphers++
+			continue
+		}
 		item := bwExportItem{
 			ID:       c.ID,
 			FolderID: strPtrOrNil(c.FolderID),

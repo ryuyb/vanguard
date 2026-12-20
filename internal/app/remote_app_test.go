@@ -37,6 +37,18 @@ type fakeServer struct {
 	folders []bitwarden.WireFolder
 	ciphers []bitwarden.WireCipher
 
+	// twoFactorCode, when set, makes the token endpoint ask for two-step
+	// verification: the password grant answers the challenge, and a retry
+	// with twoFactorToken equal to it succeeds. emailSent counts the
+	// requests to the send-email-login endpoint.
+	twoFactorCode string
+	emailSent     int
+
+	// enforceRevision, when set, makes cipher updates refuse a body whose
+	// lastKnownRevisionDate is older than the stored cipher, as Vaultwarden
+	// does for a stale edit.
+	enforceRevision bool
+
 	// requests logged the auth header of each /api call.
 	requests []string
 }
@@ -58,6 +70,7 @@ func newFakeServer(t *testing.T) *fakeServer {
 	mux.HandleFunc("/identity/connect/token", f.token)
 	mux.HandleFunc("/identity/accounts/register/send-verification-email", f.registerToken)
 	mux.HandleFunc("/identity/accounts/register/finish", f.registerFinish)
+	mux.HandleFunc("/api/two-factor/send-email-login", f.sendEmailLogin)
 	mux.HandleFunc("/api/sync", f.handle(f.sync))
 	mux.HandleFunc("/api/ciphers", f.handle(f.ciphersHandler))
 	mux.HandleFunc("/api/ciphers/", f.handle(f.cipherByID))
@@ -130,9 +143,31 @@ func (f *fakeServer) token(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"message":"Username or password is incorrect. Try again","errorModel":{"object":"error"}}`))
 		return
 	}
+	// With two-step verification on: the password grant answers the
+	// challenge, and the retry must carry the code for provider "0".
+	if f.twoFactorCode != "" {
+		if r.FormValue("twoFactorToken") == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(`{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":["0"],"TwoFactorProviders2":{"0":null}}`))
+			return
+		}
+		if r.FormValue("twoFactorProvider") != "0" || r.FormValue("twoFactorToken") != f.twoFactorCode {
+			w.WriteHeader(http.StatusBadRequest)
+			w.Write([]byte(`{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":["0"]}`))
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	fmt.Fprintf(w, `{"access_token":%q,"expires_in":3600,"token_type":"Bearer","refresh_token":%q,"Key":%q,"PrivateKey":%q,"Kdf":0,"KdfIterations":%d,"UserDecryptionOptions":{"hasMasterPassword":true,"masterPasswordUnlock":{"kdf":{"kdfType":0,"iterations":%d},"masterKeyEncryptedUserKey":%q,"masterKeyWrappedUserKey":%q,"salt":%q}}}`,
 		f.access, f.refresh, f.key, f.privKey, f.kdfIter, f.kdfIter, f.key, f.key, f.email)
+}
+
+func (f *fakeServer) sendEmailLogin(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	f.emailSent++
+	f.mu.Unlock()
+	w.Header().Set("Content-Type", "application/json")
+	w.Write([]byte(`{}`))
 }
 
 func (f *fakeServer) registerToken(w http.ResponseWriter, r *http.Request) {
@@ -215,6 +250,14 @@ func (f *fakeServer) cipherByID(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && action == "":
 		var body map[string]any
 		_ = json.NewDecoder(r.Body).Decode(&body)
+		if f.enforceRevision {
+			known, _ := body["lastKnownRevisionDate"].(string)
+			if known == "" || known != f.ciphers[idx].RevisionDate {
+				w.WriteHeader(http.StatusBadRequest)
+				w.Write([]byte(`{"message":"The client copy of this cipher is out of date. Resync the client and try again."}`))
+				return
+			}
+		}
 		wc := wireFromBody(body)
 		wc.ID = id
 		wc.CreationDate = f.ciphers[idx].CreationDate

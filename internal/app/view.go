@@ -27,6 +27,8 @@ func (a *app) view() {
 			a.registerView()
 		case keyLocked:
 			a.lockedView()
+		case keyTwoFactor:
+			a.twoFactorView()
 		default:
 			a.vaultView()
 		}

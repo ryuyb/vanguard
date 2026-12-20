@@ -387,6 +387,9 @@ func (a *app) ask(title, message string, do func()) {
 
 // deleteForever asks to remove a cipher from the vault for good.
 func (a *app) deleteForever(c vault.Cipher) {
+	if !a.canEditCipher(c) {
+		return
+	}
 	a.ask(locales.EditorDeleteItemTitle(c.Name), locales.EditorDeleteItemMessage(), func() {
 		if a.session != nil {
 			if !a.ensureSessionReady() {
@@ -468,6 +471,9 @@ func (a *app) removeFolder(f vault.Folder) {
 // TrashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
 func (a *app) TrashCipher(c vault.Cipher, to bool) {
+	if !a.canEditCipher(c) {
+		return
+	}
 	if a.session != nil {
 		if !a.ensureSessionReady() {
 			return
@@ -521,7 +527,12 @@ func (a *app) edit() {
 }
 
 // editCipher opens the edit dialog for c, checking Reprompt if set.
+// A read-only item (a type newer than this version) is refused: its
+// payload was never decrypted, so an edit would drop it.
 func (a *app) editCipher(c vault.Cipher) {
+	if !a.canEditCipher(c) {
+		return
+	}
 	a.withReprompt(c, func() {
 		cp := c
 		a.editing.Set(&cp)

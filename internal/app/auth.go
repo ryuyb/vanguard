@@ -48,6 +48,7 @@ const (
 	keyRegister
 	keyVault
 	keyLocked
+	keyTwoFactor
 )
 
 // authKey is the screen the window shows. It reads its signals, so the
@@ -55,6 +56,9 @@ const (
 func (a *app) authKey() int {
 	switch a.screen.Get() {
 	case screenLogin:
+		if a.twoFactor.Get() != nil {
+			return keyTwoFactor
+		}
 		return keyLogin
 	case screenRegister:
 		return keyRegister
@@ -104,6 +108,8 @@ func (a *app) resetVaultView() {
 	a.confirmOpen.Set(false)
 	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
+	a.twoFactor.Set(nil)
+	a.twoFactorSending.Set(false)
 }
 
 // lock closes the vault behind the unlock form: the master password opens
@@ -192,6 +198,9 @@ func (a *app) signOut() {
 	a.clearPersistedSession()
 	a.clearLocalAttachments()
 	a.locked.Set(false)
+	a.twoFactor.Set(nil)
+	a.twoFactorSending.Set(false)
+	a.authErr.Set("")
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
 	a.syncFileMenuState()
@@ -303,6 +312,31 @@ var (
 	)
 	authAlt   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.Center), s.Gap(5))
 	authMuted = s.Of(s.FontSize(12.5), s.TextColor(cTextMuted))
+
+	// The two-step verification screen's provider switcher: a quiet
+	// segmented control over the auth surface.
+	authSegTrack = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.NoShrink(true),
+		s.Padding(2), s.Radius(8), s.Background(cInputBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+	)
+	authSegOpt = s.Of(
+		s.Height(26), s.Padding(0, 11), s.Radius(6), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextSecondary),
+		s.Hover(s.TextColor(cTextPrimary)),
+		uiColorFast,
+	)
+	authSegOptOn = s.Of(
+		authSegOpt,
+		s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
+	)
+	authSegPill = s.Of(
+		s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+		s.Radius(6), s.Background(cCardBg),
+		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.08)}),
+	)
 
 	authAvatar = s.Of(
 		s.Width(64), s.Height(64), s.Radius(32), s.NoShrink(true),

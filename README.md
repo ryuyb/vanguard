@@ -16,8 +16,13 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
 - Press `Enter` on the username, password or one-time code in the panel,
   and it lands in the input field you were typing in before; the clipboard
   is restored after. Other fields copy to the clipboard.
+- Sign in with two-step verification when the account has it on: an
+  authenticator app code, an emailed code or a recovery code.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
+- Edits are patched onto the server's own copy, so fields this version
+  does not know survive a save, and an item changed on another device is
+  refused rather than overwritten.
 - Changes made on another device arrive through the server's push socket,
   with a sync status dot in the top bar.
 - Installed copies update themselves from signed GitHub releases.

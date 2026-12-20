@@ -362,6 +362,20 @@ func (s *Session) removeWireAttachment(cipherID, attachmentID string) {
 				}
 			}
 			snap.Ciphers[i].Attachments = out
+			patchRaw(&snap.Ciphers[i], func(m map[string]any) {
+				list, ok := m["attachments"].([]any)
+				if !ok {
+					return
+				}
+				kept := make([]any, 0, len(list))
+				for _, raw := range list {
+					if obj, ok := raw.(map[string]any); ok && obj["id"] == attachmentID {
+						continue
+					}
+					kept = append(kept, raw)
+				}
+				m["attachments"] = kept
+			})
 			return
 		}
 	})

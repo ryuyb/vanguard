@@ -54,6 +54,9 @@ func lowerNounLabel(t vault.CipherType) string {
 // header under its name says.
 func describeCipher(c vault.Cipher, v vault.Vault) string {
 	kind := typeNounLabel(c.Type)
+	if c.ReadOnly() {
+		kind = locales.TypeUnsupportedItem()
+	}
 	if name := v.FolderName(c.FolderID); name != "" {
 		return kind + " · " + name
 	}

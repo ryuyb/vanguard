@@ -252,6 +252,13 @@ func OpenSessionWithTransport(ctx context.Context, server, email, password, devi
 	if err != nil {
 		return nil, err
 	}
+	return sessionFromToken(api, email, kdf, mk, tok)
+}
+
+// sessionFromToken builds the unlocked Session from a token answer: the
+// wrapped user key is unwrapped with the key derived from the master
+// password (mk), and the tokens are sealed for persistence.
+func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte, tok *tokenResponse) (*Session, error) {
 	if tok.encryptedUserKey() == "" {
 		return nil, errors.New("the server did not return the wrapped user key")
 	}

@@ -164,10 +164,18 @@ type app struct {
 	loggingIn *ui.Signal[bool]
 	unlocking *ui.Signal[bool]
 	authErr   *ui.Signal[string]
+	// twoFactor is the pending two-step sign-in while the verification
+	// code screen shows (nil on the log-in form); twoFactorSending is true
+	// while an email code is being requested.
+	twoFactor        *ui.Signal[*twoFactorPending]
+	twoFactorSending *ui.Signal[bool]
 	// online makes the auth forms log in on a server. It is set by main
 	// when the real app runs; the tests leave it off, on the seeded
 	// in-memory vault, so the views work without a network.
 	online bool
+	// toastFn, when set by a test, receives each toast instead of the
+	// window showing it.
+	toastFn func(title, description, kind string)
 
 	// store persists the account metadata, user-key-sealed tokens, and
 	// encrypted vault cache across restarts; nil in headless tests unless
@@ -307,9 +315,11 @@ func newApp() *app {
 		syncingSig:    ui.NewSignal(false),
 		syncStatus:    ui.NewSignal(""),
 		pushConnected: ui.NewSignal(false),
-		loggingIn:     ui.NewSignal(false),
-		unlocking:     ui.NewSignal(false),
-		authErr:       ui.NewSignal(""),
+		loggingIn:        ui.NewSignal(false),
+		unlocking:        ui.NewSignal(false),
+		authErr:          ui.NewSignal(""),
+		twoFactor:        ui.NewSignal[*twoFactorPending](nil),
+		twoFactorSending: ui.NewSignal(false),
 
 		prefs:              defaultPreferences(),
 		prefsTab:           ui.NewSignal(prefsGeneral),

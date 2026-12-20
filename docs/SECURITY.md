@@ -78,12 +78,29 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   system keychain. Both are stored in `state.json` in plain text; do not put
   vault material in them. The dialog validates header names, single-line
   values and that the PEM parses before saving.
-- **Unknown item types**: an item whose numeric type this version does not
-  know (newer servers add types 6–8 and beyond) is decrypted only for its
-  common fields (name, notes, custom fields, folder, favorite); its
-  type-specific payload is left unread, and saving it is refused with
-  `unsupported cipher type` rather than writing it back incomplete. Its
-  encrypted data stays intact on the server and in the raw cache snapshot.
+- **Edits patch the server's own JSON**: the wire cipher is kept exactly as
+  the server sent it (`vault.Cipher.Raw`), and an edit is applied onto that
+  object — so fields this version does not model (a per-item `key`, a newer
+  server's property, a passkey blob) survive the save. The copy's
+  `revisionDate` goes back as `lastKnownRevisionDate`, so the server refuses
+  an edit made from a stale copy instead of silently overwriting a change
+  made elsewhere; the app names the conflict, closes the editor and resyncs.
+  The `data` blob newer servers include is dropped from the request, since
+  sent back unchanged it would win over the fields just edited.
+- **Unknown item types are read-only**: an item whose numeric type this
+  version does not know (newer servers add types 6–8 and beyond) is kept and
+  shown by its common fields (name, folder, favorite) but its type-specific
+  payload is left encrypted and unread. Editing, moving, trashing, deleting,
+  cloning, attaching and exporting it are refused, and the app shows a
+  read-only badge and hint; its encrypted data stays intact on the server
+  and in the raw cache snapshot. Bulk actions skip it with a note.
+- **Two-step sign-in**: when the token endpoint answers `invalid_grant` with
+  `TwoFactorProviders`, the app asks for the code: authenticator app (TOTP),
+  emailed code (requested from `/api/two-factor/send-email-login`), or a
+  recovery code. Other providers (Duo, YubiKey, WebAuthn) are listed but
+  not completed by this app. "Remember this device" asks the server to
+  remember the device instead of remembering a code locally; the code and
+  the master password are never stored.
 - **Updates**: a packaged build checks for updates in the background
   (daily, through the MyGo updater plugin) and on demand from the app menu
   (**Check for Updates…**); a development build never checks. The download
@@ -165,8 +182,8 @@ This section records what is not yet done, so the gaps are explicit:
 
 - No organization/vault-share support: organization ciphers are skipped
   during sync and cannot be decrypted.
-- No 2FA challenge flow at sign-in: an account that requires a second step
-  gets an error; TOTP stored inside items is unaffected.
+- Two-step sign-in completes the authenticator app, email and recovery-code
+  providers; Duo, YubiKey and WebAuthn two-step login are not supported.
 - Passkeys are shown but not created or used; there is no browser
   extension, AutoFill credential provider, CLI, or SSH agent.
 - The app is ad hoc signed and not notarized, so Gatekeeper requires

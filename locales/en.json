@@ -3044,5 +3044,133 @@
   "prefsSectionConnection": "Connection",
   "@prefsSectionConnection": {
     "description": "The heading over the server connection settings; shown in capitals."
+  },
+  "twoFactorTitle": "Two-step verification",
+  "@twoFactorTitle": {
+    "description": "Heading on the sign-in screen that asks for a verification code."
+  },
+  "twoFactorAuthenticator": "Authenticator",
+  "@twoFactorAuthenticator": {
+    "description": "Provider name for the authenticator app code."
+  },
+  "twoFactorEmail": "Email",
+  "@twoFactorEmail": {
+    "description": "Provider name for the emailed code."
+  },
+  "twoFactorRecovery": "Recovery code",
+  "@twoFactorRecovery": {
+    "description": "Provider name for a recovery code."
+  },
+  "twoFactorCodeLabel": "Verification code",
+  "@twoFactorCodeLabel": {
+    "description": "Label of the code field on the two-step verification screen."
+  },
+  "twoFactorCodePlaceholder": "123456",
+  "@twoFactorCodePlaceholder": {
+    "description": "Placeholder of the verification code field."
+  },
+  "twoFactorRecoveryPlaceholder": "XXXXX-XXXXX",
+  "@twoFactorRecoveryPlaceholder": {
+    "description": "Placeholder of the recovery code field."
+  },
+  "twoFactorAuthenticatorSubtitle": "Enter the code from your authenticator app.",
+  "@twoFactorAuthenticatorSubtitle": {
+    "description": "Subtitle when the authenticator app provider is chosen."
+  },
+  "twoFactorEmailSubtitle": "Send a code to your email, then enter it here.",
+  "@twoFactorEmailSubtitle": {
+    "description": "Subtitle when the email provider is chosen and no code was sent yet."
+  },
+  "twoFactorEmailSent": "We sent a code to your email address.",
+  "@twoFactorEmailSent": {
+    "description": "Subtitle after an email code was requested."
+  },
+  "twoFactorEmailSentHint": "We sent a code to {email}.",
+  "@twoFactorEmailSentHint": {
+    "description": "Subtitle after an email code was requested, naming the address.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "a***@example.com"
+      }
+    }
+  },
+  "twoFactorRecoverySubtitle": "Enter a recovery code.",
+  "@twoFactorRecoverySubtitle": {
+    "description": "Subtitle when the recovery code provider is chosen."
+  },
+  "twoFactorSendCode": "Send code",
+  "@twoFactorSendCode": {
+    "description": "Button that asks the server to email the login code."
+  },
+  "twoFactorSending": "Sending…",
+  "@twoFactorSending": {
+    "description": "Button text while the email code is being requested."
+  },
+  "twoFactorRemember": "Remember this device",
+  "@twoFactorRemember": {
+    "description": "Check box asking the server to remember the device for two-step login."
+  },
+  "twoFactorVerify": "Verify",
+  "@twoFactorVerify": {
+    "description": "Button that submits the code."
+  },
+  "twoFactorVerifying": "Verifying…",
+  "@twoFactorVerifying": {
+    "description": "Button text while the code is being checked."
+  },
+  "twoFactorBack": "Use password instead",
+  "@twoFactorBack": {
+    "description": "Link that returns to the password form."
+  },
+  "twoFactorErrCodeRequired": "Enter the verification code.",
+  "@twoFactorErrCodeRequired": {
+    "description": "Validation error when the code field is empty."
+  },
+  "twoFactorErrWrongCode": "That code was not accepted. Try again.",
+  "@twoFactorErrWrongCode": {
+    "description": "Error when the server refused the code."
+  },
+  "detailReadOnlyBadge": "Read-only",
+  "@detailReadOnlyBadge": {
+    "description": "Badge on an item whose type this version does not support."
+  },
+  "detailReadOnlyHint": "This item was saved by a newer version of the server and can't be edited here.",
+  "@detailReadOnlyHint": {
+    "description": "Hint explaining why an item is read-only."
+  },
+  "toastStaleEditTitle": "Item changed elsewhere",
+  "@toastStaleEditTitle": {
+    "description": "Toast title when the server refused a save because the item changed elsewhere."
+  },
+  "toastStaleEditBody": "Someone changed this item since it was synced. It has been refreshed; try again.",
+  "@toastStaleEditBody": {
+    "description": "Toast body when the server refused a save because the item changed elsewhere."
+  },
+  "bulkReadOnlySkipped": "Some items are read-only and were left out.",
+  "@bulkReadOnlySkipped": {
+    "description": "Toast when a bulk action skipped read-only items."
+  },
+  "toastReadOnlyTitle": "Read-only item",
+  "@toastReadOnlyTitle": {
+    "description": "Toast title when an action was refused because the item is read-only."
+  },
+  "toastReadOnlyBody": "This item was saved by a newer server version and cannot be changed in this app.",
+  "@toastReadOnlyBody": {
+    "description": "Toast body when an action was refused because the item is read-only."
+  },
+  "typeUnsupportedItem": "Unsupported item",
+  "@typeUnsupportedItem": {
+    "description": "Type name for an item whose type this version does not support."
+  },
+  "exportToastSkipped": "{count} items of a type this version does not support were left out.",
+  "@exportToastSkipped": {
+    "description": "Toast after an export that skipped items of an unknown type.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "1"
+      }
+    }
   }
 }

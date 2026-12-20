@@ -252,8 +252,10 @@ func (s *Session) markWireCipherTrashed(id string, to bool) {
 			if to {
 				ts := FormatWireTime(time.Now())
 				snap.Ciphers[i].DeletedDate = &ts
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["deletedDate"] = ts })
 			} else {
 				snap.Ciphers[i].DeletedDate = nil
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["deletedDate"] = nil })
 			}
 			return
 		}
@@ -313,9 +315,11 @@ func (s *Session) moveWireCiphers(ids []string, folderID string) {
 			}
 			if folderID == "" {
 				snap.Ciphers[i].FolderID = nil
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["folderId"] = nil })
 			} else {
 				fid := folderID
 				snap.Ciphers[i].FolderID = &fid
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["folderId"] = fid })
 			}
 		}
 	})
@@ -335,8 +339,10 @@ func (s *Session) markWireCiphersTrashed(ids []string, to bool) {
 			if to {
 				t := ts
 				snap.Ciphers[i].DeletedDate = &t
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["deletedDate"] = t })
 			} else {
 				snap.Ciphers[i].DeletedDate = nil
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) { m["deletedDate"] = nil })
 			}
 		}
 	})

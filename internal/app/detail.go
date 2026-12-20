@@ -82,6 +82,9 @@ func (a *app) detailPane() {
 func (a *app) detailView(c vault.Cipher) {
 	ui.Column().Style(detailEnter).Children(func() {
 		a.hero(c)
+		if c.ReadOnly() {
+			a.readOnlyBanner(c)
+		}
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
 				ui.Column().Style(contentCol).Children(func() {
@@ -91,6 +94,25 @@ func (a *app) detailView(c vault.Cipher) {
 			})
 		})
 		a.meta(c)
+	})
+}
+
+// readOnlyBanner explains why a read-only item cannot be edited: its type
+// is newer than this version understands, so only its common fields are
+// shown and the payload stays encrypted.
+func (a *app) readOnlyBanner(c vault.Cipher) {
+	ui.Row().Style(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Padding(9, 12), s.Radius(10),
+		s.Background(cWarning.Alpha(0.11)),
+		s.BorderWidth(1), s.BorderColor(cWarning.Alpha(0.28)),
+		s.Margin(8, 28, 0, 28),
+	).Children(func() {
+		ui.Icon(warnSVG).Style(s.Width(15), s.Height(15), s.TextColor(cWarning), s.NoShrink(true))
+		ui.Text(locales.DetailReadOnlyHint()).Style(
+			s.FontSize(12), s.TextColor(cTextPrimary), s.LineHeight(1.4), s.Wrap(true), s.Grow(1), s.Basis(0),
+		)
 	})
 }
 
@@ -110,6 +132,16 @@ func (a *app) hero(c vault.Cipher) {
 			}).Style(heroSub)
 		})
 		ui.Row().Style(s.Align(s.Center), s.Gap(6)).Children(func() {
+			if c.ReadOnly() {
+				ui.Row().Style(
+					s.Padding(3, 9), s.Radius(99), s.NoShrink(true),
+					s.Background(cInputBg), s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+				).Children(func() {
+					ui.Text(locales.DetailReadOnlyBadge()).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
+				})
+				a.actionMenu(c)
+				return
+			}
 			a.favButton(c)
 			ui.Row().Style(heroButton).Tooltip(locales.DetailEditItem()).Label(locales.DetailEditItem()).Role(ui.RoleButton).Focusable().
 				OnClick(func() { a.editCipher(c) }).Children(func() {
@@ -161,6 +193,12 @@ func (a *app) favButton(c vault.Cipher) {
 // itemMenu is the item's actions, shared by the hero's ⋯ button and the
 // list's context menu.
 func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
+	if c.ReadOnly() {
+		// A newer server's item type: shown, but nothing that would write
+		// it back is offered.
+		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
+		return
+	}
 	if c.Deleted() {
 		m.Item(locales.DetailRestore()).OnClick(func() { a.TrashCipher(c, false) })
 		m.Separator()

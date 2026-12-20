@@ -160,6 +160,9 @@ func (a *app) attachFileToCipher(c vault.Cipher) {
 	if !a.canUsePortability() || c.ID == "" {
 		return
 	}
+	if !a.canEditCipher(c) {
+		return
+	}
 	a.pickAttachmentFile(func(fileName string, data []byte, errMsg string) {
 		if errMsg != "" {
 			a.toast(locales.AttachmentToastErrorTitle(), errMsg, "error")
@@ -170,6 +173,9 @@ func (a *app) attachFileToCipher(c vault.Cipher) {
 }
 
 func (a *app) uploadAttachmentNow(cipherID, fileName string, data []byte) {
+	if !a.canEditCipher(a.vault.Peek().ByID(cipherID)) {
+		return
+	}
 	if a.session == nil {
 		attID := crypto.RandomID()
 		a.setLocalAttachment(cipherID, attID, data)

@@ -197,6 +197,9 @@ func (a *app) performExport(format portability.Format, filePassword, masterPassw
 			default:
 				a.toast(locales.ExportToastSuccessTitle(), locales.ExportToastPlainReminder(stats.ExportedCiphers, base), "success")
 			}
+			if stats.SkippedCiphers > 0 {
+				a.toast(locales.ExportToastSuccessTitle(), locales.ExportToastSkipped(stats.SkippedCiphers), "")
+			}
 		})
 	}()
 }

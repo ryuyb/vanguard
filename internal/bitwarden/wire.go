@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"strings"
 	"time"
 	"vanguard/internal/vault"
 
@@ -152,6 +154,55 @@ type WireCipher struct {
 	RevisionDate    string          `json:"revisionDate"`
 	DeletedDate     *string         `json:"deletedDate"`
 	PasswordHistory []WirePasswordHistory `json:"passwordHistory"`
+	// Raw is the cipher's JSON exactly as the server sent it, captured by
+	// UnmarshalJSON. An edit patches this object instead of rebuilding one
+	// from the fields above, so keys this version does not model survive a
+	// save. Nil for a WireCipher built in Go (tests) rather than decoded.
+	Raw json.RawMessage `json:"-"`
+}
+
+// UnmarshalJSON keeps the object's raw bytes as well as its known fields.
+func (w *WireCipher) UnmarshalJSON(data []byte) error {
+	type plain WireCipher
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*w = WireCipher(p)
+	w.Raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+// MarshalJSON writes the cipher as the server sent it when its raw bytes
+// are known — so the encrypted offline cache round-trips every field,
+// including keys this version does not model — and otherwise writes the
+// known fields.
+func (w WireCipher) MarshalJSON() ([]byte, error) {
+	if len(w.Raw) > 0 {
+		return w.Raw, nil
+	}
+	type plain WireCipher
+	p := plain(w)
+	p.Raw = nil
+	return json.Marshal(p)
+}
+
+// patchRaw applies fn to the cipher's raw JSON object, when its raw bytes
+// are known, so a local snapshot change (trash, move, attachment removal)
+// stays in step with the fields beside it. A cipher decoded from a server
+// response always has the raw; one built in Go has none to patch.
+func patchRaw(w *WireCipher, fn func(m map[string]any)) {
+	if len(w.Raw) == 0 {
+		return
+	}
+	var m map[string]any
+	if json.Unmarshal(w.Raw, &m) != nil {
+		return
+	}
+	fn(m)
+	if b, err := json.Marshal(m); err == nil {
+		w.Raw = b
+	}
 }
 
 // parseWireTime reads a server timestamp; a timestamp that is not one
@@ -251,13 +302,15 @@ func (s *Session) decryptCiphers(wires []WireCipher) ([]vault.Cipher, error) {
 
 func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	c := vault.Cipher{
-		ID:        w.ID,
-		Type:      vault.CipherType(w.Type),
-		Favorite:  w.Favorite,
-		Reprompt:  w.Reprompt,
-		CreatedAt: parseWireTime(w.CreationDate),
-		UpdatedAt: parseWireTime(w.RevisionDate),
-		FolderID:  derefString(w.FolderID),
+		ID:           w.ID,
+		Type:         vault.CipherType(w.Type),
+		Favorite:     w.Favorite,
+		Reprompt:     w.Reprompt,
+		CreatedAt:    parseWireTime(w.CreationDate),
+		UpdatedAt:    parseWireTime(w.RevisionDate),
+		FolderID:     derefString(w.FolderID),
+		Raw:          append(json.RawMessage(nil), w.Raw...),
+		RevisionDate: w.RevisionDate,
 	}
 	name, err := s.Dec(w.Name)
 	if err != nil {
@@ -329,6 +382,11 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 			})
 		}
 	}
+	// A cipher type this version does not model keeps only its common
+	// fields: its payload (bankAccount, driversLicense, ...) is left
+	// encrypted and unread, and the raw JSON is kept for patching if the
+	// server ever accepts an edit from us (it will not: the item is
+	// read-only, see vault.Cipher.ReadOnly).
 	switch c.Type {
 	case vault.TypeLogin:
 		if w.Login != nil {
@@ -438,12 +496,41 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	return c, nil
 }
 
+// ErrUnsupportedType is returned when a write names a cipher type this
+// version does not model: its payload cannot be encrypted back safely, so
+// the item is read-only and the write is refused rather than made lossy.
+var ErrUnsupportedType = errors.New("cipher type is not supported by this version")
+
+// IsStaleEdit reports whether err is the server refusing an edit made from
+// an out-of-date copy: an item someone else changed since it was synced.
+// Vaultwarden answers 400 with "The client copy of this cipher is out of
+// date"; some servers answer 412. The caller should resync and let the
+// user try again on the fresh copy.
+func IsStaleEdit(err error) bool {
+	var ae *APIError
+	if !errors.As(err, &ae) {
+		return false
+	}
+	if ae.Status == http.StatusPreconditionFailed {
+		return true
+	}
+	return ae.Status == http.StatusBadRequest && strings.Contains(strings.ToLower(ae.Message), "out of date")
+}
+
 // encryptCipher builds the JSON body the server stores: the common fields
 // encrypted, and the type's own object encrypted under its key ("login",
-// "card", "identity", "sshKey", "secureNote").
+// "card", "identity", "sshKey", "secureNote"). When c carries the server's
+// raw object, the body is that object patched with the encrypted fields, so
+// keys this version does not model (a per-item key, a newer server's
+// property) survive the save. The revision the copy came from is sent as
+// lastKnownRevisionDate so the server refuses the edit if the item changed
+// meanwhile.
 func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if c.Type == 0 {
 		c.Type = vault.TypeLogin
+	}
+	if !c.Type.Supported() {
+		return nil, fmt.Errorf("%w (%d)", ErrUnsupportedType, int(c.Type))
 	}
 	name, err := s.Enc(c.Name)
 	if err != nil {
@@ -452,15 +539,30 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if name == "" {
 		return nil, errors.New("the cipher has no name")
 	}
-	body := map[string]any{
-		"type":                  int(c.Type),
-		"name":                  name,
-		"favorite":              c.Favorite,
-		"reprompt":              c.Reprompt,
-		"folderId":              nil,
-		"notes":                 nil,
-		"fields":                nil,
-		"lastKnownRevisionDate": nil,
+	body := map[string]any{}
+	if len(c.Raw) > 0 {
+		var existing map[string]any
+		if err := json.Unmarshal(c.Raw, &existing); err == nil {
+			body = existing
+		}
+	}
+	// Bitwarden serves the fields a second time sealed in a `data` blob
+	// (v2 accounts). Sent back unchanged it would win over the fields just
+	// edited, and the server would keep the old password; we edit the
+	// fields themselves, so the stale blob never goes back.
+	delete(body, "data")
+	delete(body, "dataEnc")
+	body["type"] = int(c.Type)
+	body["name"] = name
+	body["favorite"] = c.Favorite
+	body["reprompt"] = c.Reprompt
+	body["folderId"] = nil
+	body["notes"] = nil
+	body["fields"] = nil
+	if c.RevisionDate != "" {
+		body["lastKnownRevisionDate"] = c.RevisionDate
+	} else {
+		body["lastKnownRevisionDate"] = nil
 	}
 	// Vaultwarden 2026.6 requires encryptedFor: the account the cipher is
 	// encrypted for. Newer servers make it optional; older ones need it.
@@ -570,7 +672,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 		if len(l.Fido2) > 0 {
 			data["fido2Credentials"] = json.RawMessage(l.Fido2)
 		}
-		body["login"] = data
+		body["login"] = mergeWireObject(body["login"], data)
 	case vault.TypeNote:
 		body["secureNote"] = map[string]any{"type": 0}
 	case vault.TypeCard:
@@ -592,7 +694,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["card"] = data
+		body["card"] = mergeWireObject(body["card"], data)
 	case vault.TypeIdentity:
 		i := c.Identity
 		if i == nil {
@@ -616,7 +718,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["identity"] = data
+		body["identity"] = mergeWireObject(body["identity"], data)
 	case vault.TypeSSHKey:
 		sk := c.SSHKey
 		if sk == nil {
@@ -635,11 +737,27 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["sshKey"] = data
-	default:
-		return nil, fmt.Errorf("unsupported cipher type %d", c.Type)
+		body["sshKey"] = mergeWireObject(body["sshKey"], data)
 	}
 	return body, nil
+}
+
+// mergeWireObject puts data's keys into the type's existing wire object
+// when one came with the raw cipher, keeping any keys this version does not
+// model; without an existing object (a new item) it is data itself.
+func mergeWireObject(existing any, data map[string]any) map[string]any {
+	obj, ok := existing.(map[string]any)
+	if !ok {
+		return data
+	}
+	out := make(map[string]any, len(obj)+len(data))
+	for k, v := range obj {
+		out[k] = v
+	}
+	for k, v := range data {
+		out[k] = v
+	}
+	return out
 }
 
 // uriMatchFromWire maps the server's number to the app's match, nil for

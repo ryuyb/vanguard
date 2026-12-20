@@ -45,8 +45,11 @@ type APIError struct {
 	Message string
 	// Code is the `error` field of a token error, as "invalid_grant", and
 	// TwoFactor lists the providers when the log-in needs a second step.
-	Code      string
-	TwoFactor []string
+	// TwoFactorProviders2 carries each provider's challenge data (for
+	// provider "1" the masked email address the code goes to).
+	Code                string
+	TwoFactor           []string
+	TwoFactorProviders2 map[string]json.RawMessage
 }
 
 func (e *APIError) Error() string {
@@ -316,11 +319,12 @@ func (c *Client) do(ctx context.Context, method, rawURL string, body any, header
 func parseAPIError(status int, data []byte) *APIError {
 	e := &APIError{Status: status}
 	var body struct {
-		Message          string              `json:"message"`
-		Error            string              `json:"error"`
-		ErrorDescription string              `json:"error_description"`
-		Validation       map[string][]string `json:"validationErrors"`
-		TwoFactor        []string            `json:"TwoFactorProviders"`
+		Message          string                     `json:"message"`
+		Error            string                     `json:"error"`
+		ErrorDescription string                     `json:"error_description"`
+		Validation       map[string][]string        `json:"validationErrors"`
+		TwoFactor        []string                   `json:"TwoFactorProviders"`
+		TwoFactorModels  map[string]json.RawMessage `json:"TwoFactorProviders2"`
 	}
 	if json.Unmarshal(data, &body) == nil {
 		e.Code = body.Error
@@ -337,6 +341,7 @@ func parseAPIError(status int, data []byte) *APIError {
 			}
 		}
 		e.TwoFactor = body.TwoFactor
+		e.TwoFactorProviders2 = body.TwoFactorModels
 	}
 	if e.Message == "" && e.Code == "" {
 		text := strings.TrimSpace(string(data))
@@ -446,7 +451,9 @@ type loginForm struct {
 }
 
 // login exchanges the email and master password hash for tokens. The
-// device claims and scope are required by the token endpoint.
+// device claims and scope are required by the token endpoint. When the
+// account has two-step verification enabled, the answer is a
+// *TwoFactorChallenge instead of tokens.
 func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse, error) {
 	form := url.Values{}
 	form.Set("grant_type", "password")
@@ -457,6 +464,13 @@ func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse,
 	form.Set("deviceType", fmt.Sprint(deviceType()))
 	form.Set("deviceIdentifier", c.deviceID)
 	form.Set("deviceName", "vanguard")
+	return c.tokenExchange(ctx, form)
+}
+
+// tokenExchange posts a token-endpoint form and reads the token answer.
+// A 2FA challenge (400 invalid_grant with providers) comes back as a
+// *TwoFactorChallenge so the caller can ask for the code.
+func (c *Client) tokenExchange(ctx context.Context, form url.Values) (*tokenResponse, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.ep.Identity+"/connect/token", strings.NewReader(form.Encode()))
 	if err != nil {
 		return nil, err
@@ -475,7 +489,11 @@ func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse,
 		return nil, err
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, parseAPIError(resp.StatusCode, data)
+		ae := parseAPIError(resp.StatusCode, data)
+		if ch := parseTwoFactorChallenge(ae); ch != nil {
+			return nil, ch
+		}
+		return nil, ae
 	}
 	var out tokenResponse
 	if err := json.Unmarshal(data, &out); err != nil {

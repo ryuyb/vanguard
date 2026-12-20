@@ -22,6 +22,10 @@ import (
 // toast shows a short message near the bottom of the window. Outside a
 // window (in tests) it only logs.
 func (a *app) toast(title, description, kind string) {
+	if a.toastFn != nil {
+		a.toastFn(title, description, kind)
+		return
+	}
 	if a.ctx == nil {
 		log.Printf("%s: %s", title, description)
 		return
@@ -332,7 +336,7 @@ func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply f
 		}
 		out, err := call(ctx)
 		if err != nil {
-			a.post(func() { a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.reportWriteError(err) })
 			return
 		}
 		a.post(func() { apply(out) })
@@ -352,9 +356,25 @@ func runRemoteVoid(a *app, call func(ctx context.Context) error) {
 			return
 		}
 		if err := call(ctx); err != nil {
-			a.post(func() { a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error") })
+			a.post(func() { a.reportWriteError(err) })
 		}
 	}()
+}
+
+// reportWriteError shows why a write to the server failed. A stale edit —
+// the item changed elsewhere since this copy synced, which the server
+// refuses rather than overwrite — is named, the editor closed and the
+// vault refreshed, so the user reopens the fresh copy and tries again.
+// Anything else is the server's message.
+func (a *app) reportWriteError(err error) {
+	if bitwarden.IsStaleEdit(err) {
+		a.toast(locales.ToastStaleEditTitle(), locales.ToastStaleEditBody(), "error")
+		a.editing.Set(nil)
+		a.newOpen.Set(false)
+		a.beginSyncQuiet()
+		return
+	}
+	a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
 }
 
 // openRemoteSession opens the vault view for a server session that has
@@ -396,6 +416,13 @@ func (a *app) remoteSignIn(email, password, server string) {
 	go func() {
 		sess, err := bitwarden.OpenSessionWithTransport(ctx, server, email, password, deviceID, tr)
 		if err != nil {
+			if ch, isTwoFactor := bitwarden.IsTwoFactorChallenge(err); isTwoFactor {
+				a.post(func() {
+					a.loggingIn.Set(false)
+					a.beginTwoFactor(email, password, server, ch)
+				})
+				return
+			}
 			a.post(func() {
 				a.loggingIn.Set(false)
 				a.authErr.Set(friendlyAuthError(err))

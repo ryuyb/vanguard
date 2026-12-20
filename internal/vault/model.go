@@ -19,6 +19,18 @@ const (
 	TypeSSHKey   CipherType = 5
 )
 
+// Supported reports whether this app models the type's payload: treats,
+// encrypts and edits it. Newer servers add types (bank account, driver's
+// licence, passport, ...) this version does not know; an item of one is
+// shown read-only, its encrypted payload left untouched.
+func (t CipherType) Supported() bool {
+	switch t {
+	case TypeLogin, TypeNote, TypeCard, TypeIdentity, TypeSSHKey:
+		return true
+	}
+	return false
+}
+
 // Label is the name of a type, as the type filter shows it.
 func (t CipherType) Label() string {
 	switch t {
@@ -303,6 +315,16 @@ type Cipher struct {
 	CreatedAt time.Time
 	UpdatedAt time.Time
 
+	// Raw is the cipher's wire JSON exactly as the server last sent it,
+	// and RevisionDate is that JSON's revisionDate as the server wrote it.
+	// An edit is patched onto Raw (so fields this app does not model — a
+	// per-item key, a newer server's property, an unknown type's payload —
+	// survive the save) and sends RevisionDate back as lastKnownRevisionDate
+	// so the server refuses an edit made from a stale copy. Empty for an
+	// item this app made itself before its first save.
+	Raw          json.RawMessage
+	RevisionDate string
+
 	Login    *Login
 	Card     *Card
 	Identity *Identity
@@ -315,6 +337,13 @@ type Cipher struct {
 	// newest first (up to MaxPasswordHistory entries).
 	PasswordHistory []PasswordHistoryEntry
 }
+
+// ReadOnly reports whether the item is shown but cannot be changed: its
+// type is newer than this version understands, so its payload is not
+// decrypted and writing it back would drop data. Such an item is visible
+// (name, folder, favorite) and searchable, but editing, moving, trashing,
+// deleting, cloning and exporting it are refused.
+func (c Cipher) ReadOnly() bool { return !c.Type.Supported() }
 
 // RecordPasswordHistory prepends oldPassword to PasswordHistory and trims
 // the history to MaxPasswordHistory entries.
