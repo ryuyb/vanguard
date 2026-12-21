@@ -124,4 +124,9 @@ func TestRegisterAccountFallsBackToSingleStep(t *testing.T) {
 	if _, ok := body["emailVerificationToken"]; ok {
 		t.Fatalf("emailVerificationToken should be omitted on the single-step endpoint")
 	}
+	// Older servers only read the display name from the body, never from the
+	// token, so the single-step request carries it.
+	if body["name"] != "U" {
+		t.Fatalf("name = %v, want U", body["name"])
+	}
 }

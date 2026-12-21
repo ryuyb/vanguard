@@ -201,3 +201,41 @@ func TestAttachmentUploadAzureAndLegacyDownload(t *testing.T) {
 		t.Fatalf("legacy content = %q, want legacy-bytes", got)
 	}
 }
+
+// TestUploadAttachmentRelativeV2URL: Vaultwarden's attachment/v2 answer
+// points at "/ciphers/{id}/attachment/{attId}" (no "/api" prefix), a path
+// under the API base, and the blob is posted there rather than at the origin.
+func TestUploadAttachmentRelativeV2URL(t *testing.T) {
+	sess := newTestUnlockedSession(t, "https://vault.example.test", "u@example.com", "pw")
+	var uploadPath string
+	encName, _ := sess.Enc("note.txt")
+	encFile, _ := sess.Enc("note.txt")
+	sess.API.http.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/ciphers/c-1/attachment/v2":
+			k := "key"
+			resp := map[string]any{
+				"attachmentId":   "att-9",
+				"url":            "/ciphers/c-1/attachment/att-9",
+				"fileUploadType": fileUploadDirect,
+				"cipherResponse": WireCipher{
+					ID: "c-1", Type: int(vault.TypeNote), Name: encName,
+					Attachments: []WireAttachment{{ID: "att-9", FileName: encFile, Key: &k}},
+				},
+			}
+			raw, _ := json.Marshal(resp)
+			return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(raw))}, nil
+		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "/attachment/att-9"):
+			uploadPath = r.URL.Path
+			return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(nil))}, nil
+		default:
+			return &http.Response{StatusCode: http.StatusNotFound, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(nil))}, nil
+		}
+	})
+	if _, err := sess.UploadAttachment(context.Background(), "c-1", "note.txt", []byte("data")); err != nil {
+		t.Fatalf("UploadAttachment: %v", err)
+	}
+	if uploadPath != "/api/ciphers/c-1/attachment/att-9" {
+		t.Fatalf("upload path = %q, want /api/ciphers/c-1/attachment/att-9", uploadPath)
+	}
+}

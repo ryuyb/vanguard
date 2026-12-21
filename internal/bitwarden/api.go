@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -99,6 +100,9 @@ type Client struct {
 	http      *http.Client
 	transport TransportOptions
 	deviceID  string
+	// serverVersion is the Bitwarden API version /api/config reported
+	// (empty when it did not answer or named none).
+	serverVersion string
 	// mu guards access and refresh when a goroutine refreshes the token
 	// while another request is being sent.
 	mu      sync.Mutex
@@ -228,6 +232,7 @@ func (c *Client) initEndpoints(ctx context.Context) {
 		return
 	}
 	var cfg struct {
+		Version     string `json:"version"`
 		Environment struct {
 			API           string `json:"api"`
 			Identity      string `json:"identity"`
@@ -237,6 +242,7 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	if json.NewDecoder(resp.Body).Decode(&cfg) != nil {
 		return
 	}
+	c.serverVersion = cfg.Version
 	if cfg.Environment.API != "" {
 		c.ep.API = strings.TrimRight(cfg.Environment.API, "/")
 	}
@@ -246,6 +252,44 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	if cfg.Environment.Notifications != "" {
 		c.ep.Notifications = strings.TrimRight(cfg.Environment.Notifications, "/")
 	}
+}
+
+// supportsImportFolderIDs reports whether POST /api/ciphers/import reuses an
+// existing folder by the id it is sent. Vaultwarden 1.31.0 (API version
+// 2024.2.0) added that; 1.30.5 (2023.9.1) ignores the id and creates a
+// duplicate folder for every one sent, so an import there cannot place a
+// cipher into a folder that already exists. A server that did not name a
+// version is assumed current.
+func (c *Client) supportsImportFolderIDs() bool {
+	parts, ok := parseAPIVersion(c.serverVersion)
+	if !ok {
+		return true
+	}
+	return parts[0] > 2024 || (parts[0] == 2024 && (parts[1] > 2 || (parts[1] == 2 && parts[2] >= 0)))
+}
+
+// parseAPIVersion splits a Bitwarden API version string ("2026.6.0") into
+// major, minor and patch numbers.
+func parseAPIVersion(v string) ([3]int, bool) {
+	var out [3]int
+	if strings.TrimSpace(v) == "" {
+		return out, false
+	}
+	fields := strings.Split(v, ".")
+	if len(fields) < 2 {
+		return out, false
+	}
+	for i := range 3 {
+		if i >= len(fields) {
+			break
+		}
+		n, err := strconv.Atoi(fields[i])
+		if err != nil || n < 0 {
+			return out, false
+		}
+		out[i] = n
+	}
+	return out, true
 }
 
 // deviceType is the Bitwarden device type for this platform.
@@ -322,7 +366,7 @@ func parseAPIError(status int, data []byte) *APIError {
 		Error            string                     `json:"error"`
 		ErrorDescription string                     `json:"error_description"`
 		Validation       map[string][]string        `json:"validationErrors"`
-		TwoFactor        []string                   `json:"TwoFactorProviders"`
+		TwoFactor        json.RawMessage            `json:"TwoFactorProviders"`
 		TwoFactorModels  map[string]json.RawMessage `json:"TwoFactorProviders2"`
 	}
 	if json.Unmarshal(data, &body) == nil {
@@ -339,7 +383,7 @@ func parseAPIError(status int, data []byte) *APIError {
 				}
 			}
 		}
-		e.TwoFactor = body.TwoFactor
+		e.TwoFactor = parseTwoFactorProviders(body.TwoFactor)
 		e.TwoFactorProviders2 = body.TwoFactorModels
 	}
 	if e.Message == "" && e.Code == "" {
@@ -350,6 +394,34 @@ func parseAPIError(status int, data []byte) *APIError {
 		e.Message = text
 	}
 	return e
+}
+
+// parseTwoFactorProviders reads the provider ids out of the token
+// endpoint's TwoFactorProviders list. Vaultwarden versions disagree on the
+// element type: current ones send strings ("0"), 1.30.5 and earlier send
+// numbers (0), and both are the same provider ids the rest of the client
+// compares as strings.
+func parseTwoFactorProviders(raw json.RawMessage) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		return nil
+	}
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		var s string
+		if err := json.Unmarshal(item, &s); err == nil {
+			out = append(out, s)
+			continue
+		}
+		var n json.Number
+		if err := json.Unmarshal(item, &n); err == nil {
+			out = append(out, n.String())
+		}
+	}
+	return out
 }
 
 // needTwoFactor reports whether the log-in answer asks for a second step.
@@ -538,7 +610,12 @@ func (c *Client) refreshToken(ctx context.Context) (*tokenResponse, error) {
 // email verification additionally wants the token in EmailVerificationToken
 // (the two-step finish endpoint) or Token (the single-step one).
 type RegisterRequest struct {
-	Email              string `json:"email"`
+	Email string `json:"email"`
+	// Name is the account's display name. Current servers take it from the
+	// verification token's claims (registerAccount sends the name to the
+	// token endpoint) and ignore this field; older ones (1.30.5) read it
+	// here only.
+	Name               string `json:"name,omitempty"`
 	KDF                int    `json:"kdf"`
 	KDFIterations      int    `json:"kdfIterations"`
 	KDFMemory          *int   `json:"kdfMemory,omitempty"`
@@ -570,6 +647,9 @@ type RegisterRequest struct {
 // The two-step endpoint answers 404 when it does not exist, so a 404
 // falls through to the single-step one.
 func (c *Client) registerAccount(ctx context.Context, req RegisterRequest, name string) error {
+	if req.Name == "" {
+		req.Name = name
+	}
 	reached, err := c.twoStepRegister(ctx, req, name)
 	if err != nil {
 		return err

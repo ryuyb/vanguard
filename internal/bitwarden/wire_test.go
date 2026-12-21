@@ -336,6 +336,8 @@ func TestParseAPIError(t *testing.T) {
 		{`{"message":"Invalid token"}`, "Invalid token", "", false},
 		{`{"validationErrors":{"":["Username or password is incorrect. Try again"]}}`, "Username or password is incorrect. Try again", "", false},
 		{`{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":["0","1"]}`, "Two factor required.", "invalid_grant", true},
+		// Vaultwarden 1.30.5 numbers the providers instead of quoting them.
+		{`{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":[0]}`, "Two factor required.", "invalid_grant", true},
 		{`not json`, "not json", "", false},
 	}
 	for _, c := range cases {

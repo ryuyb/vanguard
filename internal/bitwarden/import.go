@@ -62,9 +62,50 @@ func (s *Session) VerifyMasterPassword(password string) error {
 	return nil
 }
 
+// Imports place ciphers in folders through folderRelationships, not through
+// each cipher's folderId: Vaultwarden assigns a cipher's folder from the
+// relationship and writes nil when there is none, so the cipher's own
+// folderId is ignored. The folders those relationships point at are sent in
+// the same request; a current server reuses one that carries an existing id,
+// an older one (1.30.5) ignores the id and creates a duplicate per entry,
+// which is why ImportVault only puts folder-bound ciphers through the import
+// endpoint when the server reuses ids (see supportsImportFolderIDs).
+
 // ImportCiphersBatch submits a single batch of already-folder-resolved ciphers
-// to POST /api/ciphers/import.
+// to POST /api/ciphers/import. Folder names are taken from the session's
+// snapshot (folder id -> encrypted name); a cipher whose folder is not in the
+// snapshot is sent without a folder relation.
 func (s *Session) ImportCiphersBatch(ctx context.Context, ciphers []vault.Cipher) error {
+	if s.Locked() {
+		return errors.New("session is locked")
+	}
+	if len(ciphers) == 0 {
+		return nil
+	}
+	// On a server that does not reuse folder ids (1.30.5 and earlier) the
+	// import request would create a duplicate folder for every cipher's
+	// folder, so those ciphers are created one by one with CreateCipher,
+	// which takes the folder id directly.
+	if !s.API.supportsImportFolderIDs() {
+		loose := make([]vault.Cipher, 0, len(ciphers))
+		for _, c := range ciphers {
+			if c.FolderID == "" {
+				loose = append(loose, c)
+				continue
+			}
+			if _, err := s.CreateCipher(ctx, c); err != nil {
+				return fmt.Errorf("create cipher %q in folder: %w", c.Name, err)
+			}
+		}
+		ciphers = loose
+	}
+	return s.importCiphersBatch(ctx, ciphers, s.wireFolderNames())
+}
+
+// importCiphersBatch is ImportCiphersBatch with the encrypted name of each
+// folder known up front (folder id -> encrypted name), which ImportVault can
+// supply for folders it creates itself without a sync in between.
+func (s *Session) importCiphersBatch(ctx context.Context, ciphers []vault.Cipher, folderEnc map[string]string) error {
 	if s.Locked() {
 		return errors.New("session is locked")
 	}
@@ -79,10 +120,34 @@ func (s *Session) ImportCiphersBatch(ctx context.Context, ciphers []vault.Cipher
 		}
 		encrypted = append(encrypted, body)
 	}
+
+	folderIDs := make([]string, 0)
+	folderIndex := map[string]int{}
+	relationships := make([]map[string]int, 0, len(ciphers))
+	for i, c := range ciphers {
+		if c.FolderID == "" {
+			continue
+		}
+		idx, ok := folderIndex[c.FolderID]
+		if !ok {
+			if folderEnc[c.FolderID] == "" {
+				continue
+			}
+			idx = len(folderIDs)
+			folderIndex[c.FolderID] = idx
+			folderIDs = append(folderIDs, c.FolderID)
+		}
+		relationships = append(relationships, map[string]int{"key": i, "value": idx})
+	}
+	folders := make([]map[string]any, 0, len(folderIDs))
+	for _, id := range folderIDs {
+		folders = append(folders, map[string]any{"id": id, "name": folderEnc[id]})
+	}
+
 	payload := map[string]any{
-		"folders":             []any{},
+		"folders":             folders,
 		"ciphers":             encrypted,
-		"folderRelationships": []any{},
+		"folderRelationships": relationships,
 	}
 
 	err := s.API.doWithTimeout(ctx, http.MethodPost, s.API.ep.API+"/ciphers/import", payload, 120*time.Second)
@@ -92,6 +157,18 @@ func (s *Session) ImportCiphersBatch(ctx context.Context, ciphers []vault.Cipher
 		}
 	}
 	return err
+}
+
+// wireFolderNames maps each folder in the session's snapshot to its
+// encrypted name, as the import request expects. The map is a fresh copy.
+func (s *Session) wireFolderNames() map[string]string {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	out := make(map[string]string, len(s.snapshot.Folders))
+	for _, f := range s.snapshot.Folders {
+		out[f.ID] = f.Name
+	}
+	return out
 }
 
 // ImportVault creates missing folders once (parent paths first) and uploads
@@ -112,8 +189,14 @@ func (s *Session) ImportVault(
 	}
 
 	folderIDByPath := make(map[string]string, len(existingFolders)+len(newFolderPaths))
+	folderEnc := make(map[string]string, len(existingFolders)+len(newFolderPaths))
 	for _, f := range existingFolders {
 		folderIDByPath[f.Name] = f.ID
+		enc, err := s.Enc(f.Name)
+		if err != nil {
+			return 0, err
+		}
+		folderEnc[f.ID] = enc
 	}
 
 	for _, path := range newFolderPaths {
@@ -136,12 +219,21 @@ func (s *Session) ImportVault(
 			return 0, fmt.Errorf("create folder %q: %w", path, err)
 		}
 		folderIDByPath[f.Name] = f.ID
+		if enc, encErr := s.Enc(f.Name); encErr == nil {
+			folderEnc[f.ID] = enc
+		}
 	}
 
 	if len(items) == 0 {
 		return 0, nil
 	}
 
+	// A cipher with a folder can only ride the import endpoint when the
+	// server reuses folder ids: otherwise the folder it is related to would
+	// be created again as a duplicate (see supportsImportFolderIDs). Those
+	// ciphers, like the ones with attachments, are created with CreateCipher,
+	// which takes the folder id directly.
+	importFolders := s.API.supportsImportFolderIDs()
 	var batchCiphers []vault.Cipher
 	var attItems []struct {
 		cipher vault.Cipher
@@ -155,7 +247,7 @@ func (s *Session) ImportVault(
 		} else {
 			c.FolderID = ""
 		}
-		if len(it.Attachments) > 0 {
+		if len(it.Attachments) > 0 || (c.FolderID != "" && !importFolders) {
 			attItems = append(attItems, struct {
 				cipher vault.Cipher
 				atts   []ImportAttachmentEntry
@@ -190,7 +282,7 @@ func (s *Session) ImportVault(
 				Total:        total,
 			})
 		}
-		if err := s.ImportCiphersBatch(ctx, batchCiphers[start:end]); err != nil {
+		if err := s.importCiphersBatch(ctx, batchCiphers[start:end], folderEnc); err != nil {
 			return done, err
 		}
 		done += end - start

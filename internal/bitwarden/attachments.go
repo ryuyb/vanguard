@@ -99,10 +99,7 @@ func (s *Session) UploadAttachment(ctx context.Context, cipherID, fileName strin
 
 	switch upResp.FileUploadType {
 	case fileUploadDirect:
-		uploadURL := s.resolveServerURL(upResp.URL)
-		if uploadURL == "" {
-			uploadURL = s.API.ep.API + "/ciphers/" + cipherID + "/attachment/" + attID
-		}
+		uploadURL := s.resolveDirectUploadURL(upResp.URL, cipherID, attID)
 		if err := s.uploadAttachmentDirect(ctx, uploadURL, encName, encData); err != nil {
 			return vault.Cipher{}, err
 		}
@@ -406,6 +403,25 @@ func (s *Session) resolveServerURL(raw string) string {
 		return raw
 	}
 	return base.ResolveReference(u).String()
+}
+
+// resolveDirectUploadURL is where the v2 upload response's `url` points for
+// FileUploadType Direct. Vaultwarden answers "/ciphers/{id}/attachment/{attId}"
+// (no "/api" prefix), a path relative to the API base, and the official
+// clients post to `${apiUrl}/ciphers/...` themselves. A server that already
+// gives an absolute or "/api"-prefixed URL is used as it is; an empty one
+// falls back to the same API path the official clients build.
+func (s *Session) resolveDirectUploadURL(raw, cipherID, attID string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return s.API.ep.API + "/ciphers/" + cipherID + "/attachment/" + attID
+	}
+	if !strings.Contains(raw, "://") && strings.HasPrefix(raw, "/") && !strings.HasPrefix(raw, "/api/") {
+		// A path the server meant relative to the API base, like
+		// Vaultwarden's "/ciphers/...": resolve it under the API endpoint.
+		return strings.TrimRight(s.API.ep.API, "/") + raw
+	}
+	return s.resolveServerURL(raw)
 }
 
 // cipherKeyPairForID resolves the encryption keys for cipherID from the
