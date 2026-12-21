@@ -183,28 +183,67 @@ func TestRemoteRoundTrip(t *testing.T) {
 
 func TestRemotePush(t *testing.T) {
 	server := e2eServer(t)
+	ctx := context.Background()
+
+	// The hub takes any account's access token. When the environment names
+	// no token, an account is registered and the notifier watches it; the
+	// events checked below come from that same account's own writes.
+	var token func() string
+	sess, _ := e2eAccount(t, server)
 	access := os.Getenv("VANGUARD_E2E_ACCESS_TOKEN")
-	if access == "" {
-		// The hub takes any account's access token, so register one when
-		// the environment does not name a token.
-		sess, _ := e2eAccount(t, server)
-		access = sess.Token()
+	if access != "" {
+		token = func() string { return access }
+	} else {
+		token = sess.Token
 	}
-	ctx := t.Context()
-	got := make(chan PushEvent, 4)
-	up := make(chan bool, 4)
-	n := StartNotifier(ctx, server+"/notifications", func() string { return access }, func(ev PushEvent) { got <- ev }, func(ok bool) { up <- ok })
+
+	got := make(chan PushEvent, 16)
+	up := make(chan bool, 16)
+	n := StartNotifier(ctx, server+"/notifications", token, func(ev PushEvent) { got <- ev }, func(ok bool) { up <- ok })
 	defer n.Stop()
 	deadline := time.After(20 * time.Second)
-	for {
+	connected := false
+	for !connected {
 		select {
 		case ok := <-up:
 			t.Logf("connected: %v", ok)
-			if ok {
-				return
-			}
+			connected = ok
 		case <-deadline:
 			t.Fatal("never connected")
+		}
+	}
+
+	if access != "" {
+		// A fixed token belongs to another account; this test can only see
+		// that the socket connects, not events it can trigger itself.
+		return
+	}
+
+	// Writing a cipher must push a SyncCipherCreate event carrying the new
+	// cipher's id; the client answers it by syncing.
+	c, err := sess.CreateCipher(ctx, vault.Cipher{
+		Type: vault.TypeLogin, Name: "Vanguard E2E Push",
+		Login: &vault.Login{Username: "push", Password: "pw"},
+	})
+	if err != nil {
+		t.Fatalf("createCipher: %v", err)
+	}
+	defer func() { _ = sess.DeleteCipher(context.Background(), c.ID) }()
+
+	click := time.After(10 * time.Second)
+	for {
+		select {
+		case ev := <-got:
+			t.Logf("event type=%d id=%q needsSync=%v", ev.Type, ev.ID(), ev.NeedsSync())
+			if ev.ID() != c.ID {
+				continue
+			}
+			if ev.Type != UpdateSyncCipherCreate || !ev.NeedsSync() {
+				t.Fatalf("push event for create = type %d needsSync %v, want %d true", ev.Type, ev.NeedsSync(), UpdateSyncCipherCreate)
+			}
+			return
+		case <-click:
+			t.Fatal("no push event for the cipher create")
 		}
 	}
 }

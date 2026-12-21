@@ -146,6 +146,16 @@ go tool mygo build -platform darwin/arm64
 go tool lefthook install
 ```
 
+### Integration tests against a real Vaultwarden
+
+`go test ./...` skips the tests that need a real server. They live in
+`internal/bitwarden/` (`TestRemote…`) and run against a Vaultwarden
+container when `VANGUARD_E2E_SERVER` names one: the client's whole API
+surface is exercised against `1.37.5` and `1.30.5` in CI (job `integration`),
+because the two server versions disagree on details a fake server does not
+model. [AGENTS.md](AGENTS.md) has the full rule and the commands to start
+both containers locally.
+
 ### Git hooks
 
 `lefthook.yml` runs the checks before they reach CI:
