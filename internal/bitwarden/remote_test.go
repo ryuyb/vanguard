@@ -3,8 +3,10 @@ package bitwarden
 import (
 	"context"
 	"os"
+	"sync"
 	"testing"
 	"time"
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 )
 
@@ -21,19 +23,55 @@ func e2eServer(t *testing.T) string {
 	return srv
 }
 
-func TestRemoteRoundTrip(t *testing.T) {
-	server := e2eServer(t)
+// e2ePassword is the password of the account e2eAccount registers (or the
+// one VANGUARD_E2E_PASSWORD names).
+const e2ePassword = "vanguard-e2e-correct-horse-battery-staple"
+
+// The account registered for a test run is per process: the tests run in
+// one binary, and every registration/login is rate limited (default 10 per
+// minute), so the account is registered and logged into once and the same
+// session is handed to each test.
+var (
+	e2eRegMu   sync.Mutex
+	e2eRegSess *Session
+	e2eRegPass string
+)
+
+// e2eAccount opens a session on the server e2eServer names. When
+// VANGUARD_E2E_EMAIL and VANGUARD_E2E_PASSWORD name an account, it logs
+// into that one; otherwise it registers a fresh account (once per process),
+// so the test runs against an empty server (the CI container) without
+// anything set up by hand. The account is the test's own either way.
+func e2eAccount(t *testing.T, server string) (*Session, string) {
+	t.Helper()
 	email := os.Getenv("VANGUARD_E2E_EMAIL")
 	password := os.Getenv("VANGUARD_E2E_PASSWORD")
-	if email == "" || password == "" {
-		t.Skip("set VANGUARD_E2E_EMAIL and VANGUARD_E2E_PASSWORD")
+	if email != "" && password != "" {
+		sess, err := OpenSession(context.Background(), server, email, password)
+		if err != nil {
+			t.Fatalf("openSession: %v", err)
+		}
+		return sess, password
 	}
+	e2eRegMu.Lock()
+	defer e2eRegMu.Unlock()
+	if e2eRegSess == nil {
+		email = "vanguard-e2e-" + crypto.RandomID() + "@example.com"
+		sess, err := RegisterAccount(context.Background(), server, "Vanguard E2E", email, e2ePassword, "vanguard e2e")
+		if err != nil {
+			t.Fatalf("registerAccount: %v", err)
+		}
+		t.Logf("registered %s on %s", email, server)
+		e2eRegSess, e2eRegPass = sess, e2ePassword
+	}
+	return e2eRegSess, e2eRegPass
+}
+
+func TestRemoteRoundTrip(t *testing.T) {
+	server := e2eServer(t)
 	ctx := context.Background()
 
-	sess, err := OpenSession(ctx, server, email, password)
-	if err != nil {
-		t.Fatalf("openSession: %v", err)
-	}
+	sess, _ := e2eAccount(t, server)
 	v, err := sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync: %v", err)
@@ -147,7 +185,10 @@ func TestRemotePush(t *testing.T) {
 	server := e2eServer(t)
 	access := os.Getenv("VANGUARD_E2E_ACCESS_TOKEN")
 	if access == "" {
-		t.Skip("set VANGUARD_E2E_ACCESS_TOKEN")
+		// The hub takes any account's access token, so register one when
+		// the environment does not name a token.
+		sess, _ := e2eAccount(t, server)
+		access = sess.Token()
 	}
 	ctx := t.Context()
 	got := make(chan PushEvent, 4)

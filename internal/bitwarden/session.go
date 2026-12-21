@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -449,17 +450,12 @@ func RegisterAccountWithTransport(ctx context.Context, server, name, email, pass
 	if err != nil {
 		return nil, err
 	}
-	token, err := api.registrationToken(ctx, email, name)
-	if err != nil {
-		return nil, err
-	}
 	req := RegisterRequest{
-		Email:                  email,
-		KDF:                    kdf.Type,
-		KDFIterations:          kdf.Iterations,
-		Key:                    wrappedKey,
-		MasterPasswordHash:     crypto.MasterPasswordHash(mk, password),
-		EmailVerificationToken: token,
+		Email:              email,
+		KDF:                kdf.Type,
+		KDFIterations:      kdf.Iterations,
+		Key:                wrappedKey,
+		MasterPasswordHash: crypto.MasterPasswordHash(mk, password),
 	}
 	if kdf.Type == crypto.KDFArgon2id {
 		req.KDFMemory = &kdf.Memory
@@ -470,7 +466,7 @@ func RegisterAccountWithTransport(ctx context.Context, server, name, email, pass
 	if hint != "" {
 		req.MasterPasswordHint = &hint
 	}
-	if err := api.register(ctx, req); err != nil {
+	if err := api.registerAccount(ctx, req, name); err != nil {
 		return nil, err
 	}
 	// Log in for the account's tokens, then open the session.
@@ -712,6 +708,21 @@ func (s *Session) CreateCollection(ctx context.Context, orgID, name string) (vau
 	}, nil
 }
 
+// detailField reads key from a collection-details object, tolerating the
+// PascalCase keys older Vaultwarden versions use (`ExternalId` for
+// `externalId`).
+func detailField(m map[string]any, key string) (any, bool) {
+	if v, ok := m[key]; ok {
+		return v, true
+	}
+	for k, v := range m {
+		if strings.EqualFold(k, key) {
+			return v, true
+		}
+	}
+	return nil, false
+}
+
 // UpdateCollection renames an existing collection while preserving its user
 // and group access assignments fetched from the collection details endpoint.
 func (s *Session) UpdateCollection(ctx context.Context, orgID, colID, name string) (vault.Collection, error) {
@@ -728,17 +739,24 @@ func (s *Session) UpdateCollection(ctx context.Context, orgID, colID, name strin
 		"externalId": nil,
 	}
 	// Preserve existing user/group access grants when the server supports
-	// fetching collection details.
+	// fetching collection details. Older Vaultwarden (1.30.5) answers with
+	// PascalCase keys (`Groups`, `Users`, `ExternalId`) and wants both
+	// arrays back on the update, so look them up either way.
 	var details map[string]any
 	if err := s.API.do(ctx, http.MethodGet, s.API.ep.API+"/organizations/"+orgID+"/collections/"+colID+"/details", nil, nil, &details); err == nil && details != nil {
-		if ext, exists := details["externalId"]; exists {
+		if ext, exists := detailField(details, "externalId"); exists {
 			payload["externalId"] = ext
 		}
-		if groups, exists := details["groups"]; exists && groups != nil {
+		if groups, exists := detailField(details, "groups"); exists && groups != nil {
 			payload["groups"] = groups
 		}
-		if users, exists := details["users"]; exists && users != nil {
+		if users, exists := detailField(details, "users"); exists && users != nil {
 			payload["users"] = users
+		} else {
+			payload["users"] = []any{}
+		}
+		if _, exists := payload["groups"]; !exists {
+			payload["groups"] = []any{}
 		}
 	}
 	var w WireCollection

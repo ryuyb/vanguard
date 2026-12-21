@@ -2,31 +2,27 @@ package bitwarden
 
 import (
 	"context"
+	"crypto/x509"
+	"encoding/base64"
 	"errors"
-	"os"
+	"net/http"
 	"testing"
 
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 )
 
 // TestRemoteOrgRoundTrip drives the organization and sharing flows against a
-// real Vaultwarden server. It runs only when VANGUARD_E2E_SERVER,
-// VANGUARD_E2E_EMAIL and VANGUARD_E2E_PASSWORD name an account that owns at
-// least one organization; otherwise it is skipped. Everything it creates is
-// removed again, so the account is left as it was found.
+// real Vaultwarden server. It runs when VANGUARD_E2E_SERVER names one; the
+// account is the one VANGUARD_E2E_EMAIL/PASSWORD name, or a fresh account it
+// registers, and when that account owns no organization the test creates one
+// and deletes it again at the end. Everything it creates is removed, so the
+// account is left as it was found.
 func TestRemoteOrgRoundTrip(t *testing.T) {
 	server := e2eServer(t)
-	email := os.Getenv("VANGUARD_E2E_EMAIL")
-	password := os.Getenv("VANGUARD_E2E_PASSWORD")
-	if email == "" || password == "" {
-		t.Skip("set VANGUARD_E2E_EMAIL and VANGUARD_E2E_PASSWORD")
-	}
 	ctx := context.Background()
 
-	sess, err := OpenSession(ctx, server, email, password)
-	if err != nil {
-		t.Fatalf("openSession: %v", err)
-	}
+	sess, password := e2eAccount(t, server)
 	v, err := sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync: %v", err)
@@ -40,7 +36,12 @@ func TestRemoteOrgRoundTrip(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Skip("the account owns no organization with a usable key; create one first")
+		org = createOrgForTest(t, ctx, sess, password)
+		defer func() {
+			if err := deleteOrgForTest(ctx, sess, password, org.ID); err != nil {
+				t.Logf("cleanup DeleteOrganization %s: %v", org.ID, err)
+			}
+		}()
 	}
 	t.Logf("organization %q (%s), ciphers=%d collections=%d", org.Name, org.ID, len(v.Ciphers), len(v.Collections))
 
@@ -252,4 +253,62 @@ func canEditOrgCipher(v vault.Vault, c vault.Cipher) bool {
 		return false
 	}
 	return c.CanEdit()
+}
+
+// createOrgForTest creates an organization owned by the signed-in account
+// on a server that has none yet (an empty CI container): a fresh org key
+// wrapped to the account's RSA public key, the account's encrypted private
+// key echoed back so the server stores the pair.
+func createOrgForTest(t *testing.T, ctx context.Context, sess *Session, password string) vault.Organization {
+	t.Helper()
+	priv, err := sess.ensurePrivateKey()
+	if err != nil || priv == nil {
+		t.Fatalf("ensurePrivateKey: %v", err)
+	}
+	orgKey, err := crypto.NewUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapped, err := crypto.EncryptRSA(orgKey, &priv.PublicKey, crypto.EncTypeRSA2048OAEP1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spki, err := x509.MarshalPKIXPublicKey(&priv.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := map[string]any{
+		"name":           "Vanguard E2E Org",
+		"billingEmail":   sess.Email,
+		"collectionName": "Vanguard E2E Org Default",
+		"key":            wrapped,
+		"planType":       0,
+		"keys": map[string]any{
+			"encryptedPrivateKey": sess.EncryptedPrivateKey,
+			"publicKey":           base64.StdEncoding.EncodeToString(spki),
+		},
+	}
+	var got struct {
+		ID string `json:"id"`
+	}
+	if err := sess.API.do(ctx, http.MethodPost, sess.API.ep.API+"/organizations", body, nil, &got); err != nil {
+		t.Fatalf("create organization: %v", err)
+	}
+	if got.ID == "" {
+		t.Fatal("create organization: server returned no id")
+	}
+	if _, err := sess.Sync(ctx); err != nil {
+		t.Fatalf("sync after organization create: %v", err)
+	}
+	if !sess.HasOrgKey(got.ID) {
+		t.Fatalf("org key missing after creating organization %s", got.ID)
+	}
+	return vault.Organization{ID: got.ID, Name: "Vanguard E2E Org"}
+}
+
+// deleteOrgForTest removes an organization created for a test run. The
+// server wants the master password hash in the body.
+func deleteOrgForTest(ctx context.Context, sess *Session, password, orgID string) error {
+	body := map[string]any{"masterPasswordHash": crypto.MasterPasswordHash(sess.masterKey, password)}
+	return sess.API.do(ctx, http.MethodDelete, sess.API.ep.API+"/organizations/"+orgID, body, nil, nil)
 }

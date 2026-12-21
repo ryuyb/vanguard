@@ -84,3 +84,42 @@ jobs:
         run: go install golang.org/x/vuln/cmd/govulncheck@latest
       - name: Scan for known vulnerabilities
         run: $(go env GOPATH)/bin/govulncheck ./...
+
+  # The integration tests run against real Vaultwarden versions: the newest
+  # supported release and the oldest one the client still talks to (its
+  # registration route, PascalCase JSON keys and websocket flag differ).
+  integration:
+    name: Integration (Vaultwarden ${{ matrix.vaultwarden }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vaultwarden: ["1.37.5", "1.30.5"]
+    services:
+      vaultwarden:
+        image: vaultwarden/server:${{ matrix.vaultwarden }}
+        env:
+          I_REALLY_WANT_VOLATILE_STORAGE: "true"
+          DOMAIN: http://localhost:8080
+          SIGNUPS_ALLOWED: "true"
+          SIGNUPS_VERIFY: "false"
+          # 1.37+ calls it ENABLE_WEBSOCKET, 1.30 called it WEBSOCKET_ENABLED;
+          # neither version rejects the other name.
+          ENABLE_WEBSOCKET: "true"
+          WEBSOCKET_ENABLED: "true"
+        ports:
+          - 8080:80
+        options: >-
+          --health-cmd "curl -fsS http://localhost/alive || exit 1"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Integration tests
+        env:
+          VANGUARD_E2E_SERVER: http://localhost:8080
+        run: go test -v -count=1 ./internal/bitwarden/ -run 'TestRemote'

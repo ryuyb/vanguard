@@ -348,3 +348,49 @@ func TestOrgPushEventsTriggerSync(t *testing.T) {
 		t.Error("UpdateLogOut should not request sync")
 	}
 }
+
+// TestUpdateCollectionPascalCaseDetails: Vaultwarden 1.30.5 answers the
+// collection-details endpoint with PascalCase keys (`Groups`, `Users`,
+// `ExternalId`) and rejects an update that omits groups/users, so the
+// client reads those keys either way and always sends both arrays.
+func TestUpdateCollectionPascalCaseDetails(t *testing.T) {
+	var putUsers, putGroups []any
+	var putErr error
+	s, orgKey, encOrgKey := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/organizations/org-1/collections/col-1/details":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Id": "col-1", "OrganizationId": "org-1", "Name": "enc",
+				"ExternalId": nil,
+				"Users":      []map[string]any{{"Id": "ou-1", "Manage": true}},
+				"Groups":     []map[string]any{{"Id": "grp-1", "ReadOnly": true}},
+			})
+		case r.Method == http.MethodPut && r.URL.Path == "/api/organizations/org-1/collections/col-1":
+			var req map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&req)
+			putUsers, _ = req["users"].([]any)
+			putGroups, _ = req["groups"].([]any)
+			nameEnc, _ := req["name"].(string)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id": "col-1", "organizationId": "org-1", "name": nameEnc, "manage": true,
+			})
+		default:
+			http.NotFound(w, r)
+			putErr = errors.New("unexpected request " + r.Method + " " + r.URL.Path)
+		}
+	})
+	_ = s.decryptOrganizations([]WireOrganization{{
+		ID: "org-1", Name: "Acme", Key: encOrgKey, Status: vault.OrgStatusConfirmed, Enabled: true,
+	}})
+	col, err := s.UpdateCollection(context.Background(), "org-1", "col-1", "Renamed")
+	if err != nil || putErr != nil {
+		t.Fatalf("UpdateCollection err=%v putErr=%v", err, putErr)
+	}
+	if len(putUsers) != 1 || len(putGroups) != 1 {
+		t.Fatalf("update did not carry details grants back: users=%v groups=%v", putUsers, putGroups)
+	}
+	if col.Name != "Renamed" {
+		t.Fatalf("renamed = %+v", col)
+	}
+	_ = orgKey
+}

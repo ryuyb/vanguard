@@ -532,9 +532,11 @@ func (c *Client) refreshToken(ctx context.Context) (*tokenResponse, error) {
 	return &out, nil
 }
 
-// RegisterRequest is the old-format registration body Vaultwarden accepts
-// for a new account: the wrapped user key, the master password hash and the
-// RSA key pair the user key wraps.
+// RegisterRequest is the registration body: the wrapped user key, the
+// master password hash and the RSA key pair the user key wraps. It is the
+// old format Vaultwarden accepts (the only one it takes); a server with
+// email verification additionally wants the token in EmailVerificationToken
+// (the two-step finish endpoint) or Token (the single-step one).
 type RegisterRequest struct {
 	Email              string `json:"email"`
 	KDF                int    `json:"kdf"`
@@ -549,24 +551,65 @@ type RegisterRequest struct {
 	} `json:"keys"`
 	MasterPasswordHint     *string `json:"masterPasswordHint,omitempty"`
 	EmailVerificationToken string  `json:"emailVerificationToken,omitempty"`
+	// Token is the email-verification token for the single-step
+	// registration endpoint (/accounts/register) older servers like
+	// Vaultwarden 1.30.5 take.
+	Token string `json:"token,omitempty"`
 }
 
-// registrationToken asks the server for the token a registration finishes
-// with. When the server verifies email by mail it answers 204 and the link
-// must be opened; a server without mail answers the token itself.
-func (c *Client) registrationToken(ctx context.Context, email, name string) (string, error) {
+// registerAccount signs a new account up, choosing the endpoint by what
+// the server answers:
+//
+//   - current servers (Vaultwarden 1.37+) have two-step registration:
+//     POST /accounts/register/send-verification-email returns a token (or
+//     204 when the server emails a link, which cannot be followed here),
+//     then POST /accounts/register/finish with the token in the body;
+//   - older servers (1.30.5) register in one step: POST /accounts/register
+//     with the token in the body.
+//
+// The two-step endpoint answers 404 when it does not exist, so a 404
+// falls through to the single-step one.
+func (c *Client) registerAccount(ctx context.Context, req RegisterRequest, name string) error {
+	reached, err := c.twoStepRegister(ctx, req, name)
+	if err != nil {
+		return err
+	}
+	if reached {
+		return nil
+	}
+	req.Token = req.EmailVerificationToken
+	req.EmailVerificationToken = ""
+	return c.registerLegacy(ctx, req)
+}
+
+// twoStepRegister runs the current registration flow. It reports whether
+// the server has the flow at all: false when the token endpoint answered
+// 404 (an older server), so the caller falls back to the single-step one.
+// A 204 answer means the server verifies email by mail: the link has to be
+// opened in a browser, so it is an error here, not a fallback.
+func (c *Client) twoStepRegister(ctx context.Context, req RegisterRequest, name string) (bool, error) {
 	var token string
 	headers := map[string]string{"Accept": "application/json"}
-	body := map[string]any{"email": email, "name": name}
-	if err := c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/send-verification-email", body, headers, &token); err != nil {
-		return "", err
+	body := map[string]any{"email": req.Email, "name": name}
+	err := c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/send-verification-email", body, headers, &token)
+	if err != nil {
+		var ae *APIError
+		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
+			return false, nil
+		}
+		return false, err
 	}
-	return token, nil
+	if token == "" {
+		return false, errors.New("the server requires email verification: open the link it emailed, then log in")
+	}
+	req.EmailVerificationToken = token
+	return true, c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/finish", req, nil, nil)
 }
 
-// register finishes the sign-up with the account's keys.
-func (c *Client) register(ctx context.Context, req RegisterRequest) error {
-	return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/finish", req, nil, nil)
+// registerLegacy signs up on a server without the two-step endpoints
+// (Vaultwarden 1.30.5 and earlier), in the one call they have.
+func (c *Client) registerLegacy(ctx context.Context, req RegisterRequest) error {
+	return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register", req, nil, nil)
 }
 
 // syncResponse is the vault as /sync returns it.
