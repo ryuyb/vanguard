@@ -1,0 +1,55 @@
+# Vaultwarden API & E2E Testing Guide
+
+vanguard's only external runtime dependency is the Vaultwarden/Bitwarden HTTP API. Server versions disagree on details a fake HTTP server does not model (JSON key casing, route paths, OAuth grant types, whether URLs are relative to origin or `/api`, and number vs. string encoding).
+
+## Version matrix
+
+Run every API change against **both** containers matching `.github/workflows/ci.yml` (`integration` job):
+
+| Image | Role |
+| --- | --- |
+| `vaultwarden/server:1.37.5` | Newest supported server (API 2026.6.0) |
+| `vaultwarden/server:1.30.5` | Oldest supported server (API 2023.9.1) |
+
+When the two versions diverge, handle the difference in the client rather than skipping the older server:
+- Fall back on `404` or `unsupported_grant_type` when a route or grant is newer (e.g. `twoStepRegister` → `registerLegacy`, `CreateFileSend` v2 → legacy multipart, `send_access` token → legacy `/sends/access/{id}`).
+- Parse flexible field shapes (e.g. `FlexSize`, `parseTwoFactorProviders`).
+- Gate capabilities from `GET /api/config` when behavior differs silently (e.g. `Client.supportsImportFolderIDs`).
+
+## Running e2e tests locally
+
+`go test ./...` skips `TestRemote…` tests so the default suite needs neither Docker nor network access. Setting `VANGUARD_E2E_SERVER` enables them:
+
+```sh
+docker run -d --name vw1375 -p 18080:80 \
+  -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18080 \
+  -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e ENABLE_WEBSOCKET=true \
+  vaultwarden/server:1.37.5
+
+docker run -d --name vw1305 -p 18081:80 \
+  -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18081 \
+  -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e WEBSOCKET_ENABLED=true \
+  vaultwarden/server:1.30.5
+
+VANGUARD_E2E_SERVER=http://localhost:18080 go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
+VANGUARD_E2E_SERVER=http://localhost:18081 go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
+```
+
+Notes on the container flags:
+- `ENABLE_WEBSOCKET=true` (1.37+) and `WEBSOCKET_ENABLED=true` (1.30.5) enable SignalR push notifications on their respective versions.
+- `SIGNUPS_VERIFY=false` allows registering accounts without SMTP.
+- `I_REALLY_WANT_VOLATILE_STORAGE=true` runs without a persistent volume.
+- If requests fail with `Too many requests` (default login rate limit: 10/min per IP), recreate the container (`docker rm -f vw1375` and start it again).
+
+## Conventions for writing `TestRemote…` tests
+
+- Place tests in `internal/bitwarden/remote_*_test.go` and gate them with `e2eServer(t)`.
+- Acquire a session through `e2eAccount(t, server)`. It registers one fresh account per test binary (to stay under login rate limits) unless `VANGUARD_E2E_EMAIL` and `VANGUARD_E2E_PASSWORD` are set.
+- Assume an empty server: create any required fixtures (e.g. `createOrgForTest` / `deleteOrgForTest`) and delete every created cipher, folder, organization, or Send via `defer` so runs leave the account clean.
+- Always register and sign in through `Session`/`Client` under test rather than raw HTTP calls so headers, endpoints, and key derivation match production.
+- `TestRemotePush` uses `VANGUARD_E2E_ACCESS_TOKEN` when set, and otherwise uses `e2eAccount` and asserts a live WebSocket event arrives.
+
+## Boundaries not covered by containers
+
+- **SMTP / real email delivery**: containers run without SMTP, so invitation links and emailed 2FA codes cannot arrive in a mailbox (`SendEmailTwoFactorCode` still verifies the server's disabled-SMTP refusal).
+- **Azure/S3 direct blob storage**: default containers answer with `fileUploadType = 0` (direct multipart). Cover Azure/S3 PUT paths with `httptest` unit tests.

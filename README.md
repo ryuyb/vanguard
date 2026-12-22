@@ -153,8 +153,8 @@ go tool lefthook install
 container when `VANGUARD_E2E_SERVER` names one: the client's whole API
 surface is exercised against `1.37.5` and `1.30.5` in CI (job `integration`),
 because the two server versions disagree on details a fake server does not
-model. [AGENTS.md](AGENTS.md) has the full rule and the commands to start
-both containers locally.
+model. [internal/bitwarden/AGENTS.md](internal/bitwarden/AGENTS.md) has the
+full rule and the commands to start both containers locally.
 
 ### Git hooks
 
