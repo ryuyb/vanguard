@@ -22,6 +22,7 @@ type VaultSnapshot struct {
 	Collections         []WireCollection   `json:"collections,omitempty"`
 	Folders             []WireFolder       `json:"folders"`
 	Ciphers             []WireCipher       `json:"ciphers"`
+	Sends               []WireSend         `json:"sends,omitempty"`
 }
 
 // RestoreParams carries the persisted account metadata needed to rebuild a
@@ -154,6 +155,7 @@ func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
+	sends := s.decryptSends(snap.Sends)
 	s.snapMu.Lock()
 	s.snapshot = cloneSnapshot(snap)
 	s.snapMu.Unlock()
@@ -162,6 +164,7 @@ func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 		Folders:       folders,
 		Organizations: orgs,
 		Collections:   collections,
+		Sends:         sends,
 	}, nil
 }
 
@@ -231,6 +234,10 @@ func cloneSnapshot(in VaultSnapshot) VaultSnapshot {
 	if len(in.Ciphers) > 0 {
 		out.Ciphers = make([]WireCipher, len(in.Ciphers))
 		copy(out.Ciphers, in.Ciphers)
+	}
+	if len(in.Sends) > 0 {
+		out.Sends = make([]WireSend, len(in.Sends))
+		copy(out.Sends, in.Sends)
 	}
 	return out
 }
@@ -463,4 +470,39 @@ func (s *Session) removeWireCollection(id string) {
 			}
 		}
 	})
+}
+
+func (s *Session) upsertWireSend(w WireSend) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		for i := range snap.Sends {
+			if snap.Sends[i].ID == w.ID {
+				snap.Sends[i] = w
+				return
+			}
+		}
+		snap.Sends = append(snap.Sends, w)
+	})
+}
+
+func (s *Session) removeWireSend(id string) {
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		out := snap.Sends[:0]
+		for _, item := range snap.Sends {
+			if item.ID != id {
+				out = append(out, item)
+			}
+		}
+		snap.Sends = out
+	})
+}
+
+func (s *Session) wireSendByID(id string) (WireSend, bool) {
+	s.snapMu.Lock()
+	defer s.snapMu.Unlock()
+	for _, item := range s.snapshot.Sends {
+		if item.ID == id {
+			return item, true
+		}
+	}
+	return WireSend{}, false
 }

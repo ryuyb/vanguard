@@ -85,12 +85,12 @@ func (a *app) globalPanel(panel ui.Element) {
 		ui.Text(locales.SearchPrompt()).Style(globalEmpty)
 	})
 	ui.Show(func() bool {
-		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) == 0
+		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) == 0 && len(a.globalSendResults()) == 0
 	}, func() {
 		ui.Text(locales.SearchNoMatches()).Style(globalEmpty)
 	})
 	ui.Show(func() bool {
-		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) > 0
+		return a.globalQuery.Get() != "" && (len(a.globalResults.Get()) > 0 || len(a.globalSendResults()) > 0)
 	}, func() {
 		ui.Show(func() bool { return len(a.globalResults.Get()) > 1 }, func() {
 			ui.Text(locales.SearchKeyHint()).Style(globalHintLine)
@@ -135,7 +135,33 @@ func (a *app) globalPanel(panel ui.Element) {
 				})
 			})
 		})
+		ui.Show(func() bool { return len(a.globalSendResults()) > 0 }, func() {
+			ui.Text(locales.SearchSectionSends()).Style(globalHintLine, s.FontWeight(s.Semibold), s.PaddingTop(8))
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				ui.For(a.globalSendResults, func(item vault.Send) string { return item.ID }, func(item vault.Send) {
+					ui.Row().Style(globalResult).Role(ui.RoleButton).Label(item.Name).Focusable().
+						OnClick(func() {
+							a.showSend(item)
+							a.closeGlobal()
+						}).Children(func() {
+						sendTile(item, 26, 7, 13)
+						ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
+							ui.Text(item.Name).Style(globalResultName)
+							ui.Text(formatSendHeroSub(item)).Style(globalResultSub)
+						})
+					})
+				})
+			})
+		})
 	})
+}
+
+func (a *app) globalSendResults() []vault.Send {
+	q := a.globalQuery.Get()
+	if q == "" {
+		return nil
+	}
+	return a.vault.Get().SearchSends(q)
 }
 
 // closeGlobal closes the global search, clearing the query.

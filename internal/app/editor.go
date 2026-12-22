@@ -200,6 +200,7 @@ func (a *app) dialogs() {
 	a.importDialog()
 	a.repromptDialog()
 	a.passwordHistoryDialog()
+	a.sendDialogs()
 }
 
 // commit saves a cipher: an existing one is replaced, a new one is added
@@ -558,7 +559,7 @@ func (a *app) editCipher(c vault.Cipher) {
 // showNew clears the filter that would hide a just-made item: the trash,
 // a vault, collection, type or folder it does not match, or a search.
 func (a *app) showNew(c vault.Cipher) {
-	if a.scope.Peek() == vault.ScopeTrash {
+	if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 		a.scope.Set(vault.ScopeAll)
 	}
 	if vf := a.vaultFilter.Peek(); vf != "" {

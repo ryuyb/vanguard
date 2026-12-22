@@ -58,6 +58,8 @@ func (f Filter) keepsIn(c Cipher, folders, collections map[string]bool, v Vault,
 		}
 	}
 	switch f.Scope {
+	case ScopeSend:
+		return false
 	case ScopeFavorites:
 		if !c.Favorite || c.DeletedAt != nil {
 			return false
@@ -178,6 +180,7 @@ type Vault struct {
 	Folders       []Folder
 	Organizations []Organization
 	Collections   []Collection
+	Sends         []Send
 }
 
 // Matching returns the ciphers the filter shows, ordered per f.Sort

@@ -91,6 +91,22 @@ type app struct {
 	chosenCipher   *ui.Memo[vault.Cipher]
 	dragOverTarget *ui.Signal[string]
 
+	// Send workspace state (filters, selection, dialogs, and local file store).
+	sendTypeFilter     *ui.Signal[vault.SendTypeFilter]
+	sendStatusFilter   *ui.Signal[vault.SendStatus]
+	sendSortBy         *ui.Signal[vault.SendSortBy]
+	sendQuery          *ui.Signal[string]
+	sendSearchOpen     *ui.Signal[bool]
+	sendTypeMenuOpen   *ui.Signal[bool]
+	sendSortMenuOpen   *ui.Signal[bool]
+	selectedSend       *ui.Signal[string]
+	shownSends         *ui.Memo[[]vault.Send]
+	chosenSend         *ui.Memo[vault.Send]
+	sendEditorReq      *ui.Signal[*sendEditorRequest]
+	sendPasswordPrompt *ui.Signal[*sendDownloadPrompt]
+	localSendFilesMu   sync.Mutex
+	localSendFiles     map[string][]byte
+
 	// expanded holds the folders whose subfolders show in the rail's tree;
 	// collapsedOrgs tracks organizations collapsed in the rail (expanded by
 	// default); expandedCols tracks nested collections expanded in the rail.
@@ -301,6 +317,17 @@ func newApp() *app {
 		selectedMany:     ui.NewSet[string](),
 		dragOverTarget:   ui.NewSignal(""),
 
+		sendTypeFilter:     ui.NewSignal(vault.SendFilterAll),
+		sendStatusFilter:   ui.NewSignal(vault.SendStatusAll),
+		sendSortBy:         ui.NewSignal(vault.SendSortDefault),
+		sendQuery:          ui.NewSignal(""),
+		sendSearchOpen:     ui.NewSignal(false),
+		sendTypeMenuOpen:   ui.NewSignal(false),
+		sendSortMenuOpen:   ui.NewSignal(false),
+		selectedSend:       ui.NewSignal(""),
+		sendEditorReq:      ui.NewSignal[*sendEditorRequest](nil),
+		sendPasswordPrompt: ui.NewSignal[*sendDownloadPrompt](nil),
+
 		globalQuery:  ui.NewSignal(""),
 		globalOpen:   ui.NewSignal(false),
 		globalCursor: ui.NewSignal(0),
@@ -415,7 +442,24 @@ func newApp() *app {
 		return a.vault.Get().SearchAll(q)
 	}, sameCiphers)
 
+	a.shownSends = ui.NewMemoFunc(func() []vault.Send {
+		return a.vault.Get().MatchingSends(vault.SendFilter{
+			Type:   a.sendTypeFilter.Get(),
+			Status: a.sendStatusFilter.Get(),
+			Query:  a.sendQuery.Get(),
+			Sort:   a.sendSortBy.Get(),
+		})
+	}, sameSends)
+
+	a.chosenSend = ui.NewMemoFunc(func() vault.Send {
+		return a.vault.Get().SendByID(a.selectedSend.Get())
+	}, sameSendValue)
+
 	return a
+}
+
+func (a *app) inSendScope() bool {
+	return a.scope.Get() == vault.ScopeSend && a.folder.Get() == "" && a.collection.Get() == ""
 }
 
 // sameVault reports whether two vaults hold the same folders, organizations,
@@ -425,7 +469,8 @@ func sameVault(x, y vault.Vault) bool {
 	if len(x.Folders) != len(y.Folders) ||
 		len(x.Organizations) != len(y.Organizations) ||
 		len(x.Collections) != len(y.Collections) ||
-		len(x.Ciphers) != len(y.Ciphers) {
+		len(x.Ciphers) != len(y.Ciphers) ||
+		len(x.Sends) != len(y.Sends) {
 		return false
 	}
 	for i := range x.Folders {
@@ -448,7 +493,28 @@ func sameVault(x, y vault.Vault) bool {
 			return false
 		}
 	}
+	for i := range x.Sends {
+		if !reflect.DeepEqual(x.Sends[i], y.Sends[i]) {
+			return false
+		}
+	}
 	return true
+}
+
+func sameSends(x, y []vault.Send) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for i := range x {
+		if !reflect.DeepEqual(x[i], y[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func sameSendValue(x, y vault.Send) bool {
+	return reflect.DeepEqual(x, y)
 }
 
 // sameCiphers reports whether two lists of ciphers are the same items with

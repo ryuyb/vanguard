@@ -2,6 +2,7 @@ package app
 
 import (
 	"vanguard/internal/keys"
+	"vanguard/internal/vault"
 	"vanguard/locales"
 
 	s "github.com/egoist/mygo/style"
@@ -41,7 +42,7 @@ func (a *app) vaultView() {
 	// ⌘K opens the vault-wide search, from anywhere in the window; ⌘N
 	// starts a new item, ⌘L locks the vault, and ⇧⌘Q signs out.
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() { a.globalOpen.Set(true) })
-	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.newItem() })
+	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.primaryNewAction() })
 	ui.Shortcut(ui.Cmd, ui.KeyL, a.lock)
 	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyQ, a.signOut)
 
@@ -49,7 +50,7 @@ func (a *app) vaultView() {
 		a.topBar()
 		ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Split(a.railWidth, a.rail, func() {
-				ui.Split(a.listWidth, a.items, a.detailPane).
+				ui.Split(a.listWidth, a.middlePane, a.rightPane).
 					Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
 					Style(s.Width(s.Fill), s.Height(s.Fill))
 			}).Limits(ui.SplitLimits{FirstMin: 168, SecondMin: 230 + 1 + 320}).
@@ -57,6 +58,34 @@ func (a *app) vaultView() {
 		})
 	})
 	a.dialogs()
+}
+
+func (a *app) primaryNewAction() {
+	if a.scope.Peek() == vault.ScopeSend && a.folder.Peek() == "" && a.collection.Peek() == "" {
+		a.openNewSend()
+		return
+	}
+	a.newItem()
+}
+
+func (a *app) middlePane() {
+	ui.DynamicOn(a.inSendScope, func(isSend bool) {
+		if isSend {
+			a.sendListPane()
+			return
+		}
+		a.items()
+	})
+}
+
+func (a *app) rightPane() {
+	ui.DynamicOn(a.inSendScope, func(isSend bool) {
+		if isSend {
+			a.sendDetailPane()
+			return
+		}
+		a.detailPane()
+	})
 }
 
 // topBar draws the window's bar: the traffic lights' room and brand mark,
@@ -82,14 +111,29 @@ func (a *app) topBar() {
 		})
 		a.syncIndicator()
 		ui.Row().Style(topNewButton).
-			Tooltip(locales.TopNewItemTooltip(keys.Keys("CmdOrCtrl+N"))).
-			Label(locales.TopNewItem()).
+			Tooltip(func() string {
+				if a.inSendScope() {
+					return locales.TopNewSendTooltip(keys.Keys("CmdOrCtrl+N"))
+				}
+				return locales.TopNewItemTooltip(keys.Keys("CmdOrCtrl+N"))
+			}).
+			Label(func() string {
+				if a.inSendScope() {
+					return locales.TopNewSend()
+				}
+				return locales.TopNewItem()
+			}).
 			Role(ui.RoleButton).
 			Focusable().
-			OnClick(a.newItem).
+			OnClick(a.primaryNewAction).
 			Children(func() {
 				ui.Icon(plusSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccentText), s.NoShrink(true))
-				ui.Text(locales.TopNewItemButton()).Style(topNewLabel)
+				ui.Text(func() string {
+					if a.inSendScope() {
+						return locales.TopNewSend()
+					}
+					return locales.TopNewItemButton()
+				}).Style(topNewLabel)
 			})
 		a.userChip()
 		// On Windows the minimize, maximize and close buttons sit over the

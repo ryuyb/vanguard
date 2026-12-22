@@ -86,6 +86,15 @@ func (e PushEvent) isFolder() bool {
 	return false
 }
 
+// IsSend reports whether the push event signals a Send create, update, or delete.
+func (e PushEvent) IsSend() bool {
+	switch e.Type {
+	case updateSyncSendCreate, updateSyncSendUpdate, updateSyncSendDelete:
+		return true
+	}
+	return false
+}
+
 // NeedsSync reports whether the event asks for the vault to be fetched
 // again: any change to what the vault holds, organization keys, or a
 // vault-wide sync.

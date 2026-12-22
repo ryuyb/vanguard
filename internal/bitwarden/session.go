@@ -521,6 +521,7 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
+	sends := s.decryptSends(resp.Sends)
 	s.setSnapshot(VaultSnapshot{
 		Version:             2,
 		UserID:              s.UserID,
@@ -530,12 +531,14 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 		Collections:         resp.Collections,
 		Folders:             resp.Folders,
 		Ciphers:             resp.Ciphers,
+		Sends:               resp.Sends,
 	})
 	return vault.Vault{
 		Ciphers:       ciphers,
 		Folders:       folders,
 		Organizations: orgs,
 		Collections:   collections,
+		Sends:         sends,
 	}, nil
 }
 

@@ -56,6 +56,7 @@ func (a *app) rail() {
 		})
 
 		ui.Box().Style(s.Height(1), s.Margin(8, 12, 6, 12), s.Background(cDivider))
+		a.railSendEntry()
 		a.railEntry(vault.ScopeTrash, locales.RailTrash())
 	})
 }
@@ -134,7 +135,7 @@ func (a *app) vaultSwitcherMenu(panel ui.Element) {
 		a.vaultFilter.Set(vf)
 		a.collection.Set("")
 		a.folder.Set("")
-		if a.scope.Peek() == vault.ScopeTrash {
+		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
 		a.clearMultiSelection()
@@ -245,7 +246,7 @@ func (a *app) orgGroup(o vault.Organization, singleOrgMode func() bool) {
 	ui.Show(func() bool { return !singleOrgMode() }, func() {
 		count := func() int {
 			sc := a.scope.Get()
-			if sc == vault.ScopeTrash {
+			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
 			return a.vault.Get().Count(vault.Filter{
@@ -312,7 +313,7 @@ func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool
 		}
 		return s.Of(railItem, s.PaddingLeft(basePad))
 	})).OnClick(func() {
-		if a.scope.Peek() == vault.ScopeTrash {
+		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
 		a.folder.Set("")
@@ -392,7 +393,7 @@ func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool
 		}
 		count := func() int {
 			sc := a.scope.Get()
-			if sc == vault.ScopeTrash {
+			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
 			return a.vault.Get().Count(vault.Filter{
@@ -524,7 +525,7 @@ func (a *app) noFolderEntry() {
 		}
 		return railItem
 	}), s.PaddingLeft(10)).OnClick(func() {
-		if a.scope.Peek() == vault.ScopeTrash {
+		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
 		a.collection.Set("")
@@ -587,7 +588,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		}
 		return railItem
 	}), s.PaddingLeft(float32(10+depth*14))).OnClick(func() {
-		if a.scope.Peek() == vault.ScopeTrash {
+		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
 		a.collection.Set("")
@@ -653,7 +654,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		}), s.Grow(1), s.SingleLine(true))
 		count := func() int {
 			sc := a.scope.Get()
-			if sc == vault.ScopeTrash {
+			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
 			return a.vault.Get().Count(vault.Filter{

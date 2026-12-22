@@ -44,14 +44,18 @@ var (
 	Success     = s.LightDark(s.Hex("#16A34A"), s.Hex("#34D399"))
 	SuccessSoft = s.LightDark(s.Hex("#16A34A").Alpha(0.11), s.Hex("#34D399").Alpha(0.16))
 	Warning     = s.LightDark(s.Hex("#D97706"), s.Hex("#FBBF24"))
+	WarningSoft = s.LightDark(s.Hex("#D97706").Alpha(0.12), s.Hex("#FBBF24").Alpha(0.16))
 	Danger      = s.LightDark(s.Hex("#DC2626"), s.Hex("#F87171"))
+	DangerSoft  = s.LightDark(s.Hex("#DC2626").Alpha(0.10), s.Hex("#F87171").Alpha(0.15))
+	Teal        = s.LightDark(s.Hex("#0D9488"), s.Hex("#2DD4BF"))
+	TealSoft    = s.LightDark(s.Hex("#0D9488").Alpha(0.12), s.Hex("#2DD4BF").Alpha(0.16))
 	Org         = s.LightDark(s.Hex("#4F46E5"), s.Hex("#818CF8"))
 	OrgSoft     = s.LightDark(s.Hex("#4F46E5").Alpha(0.10), s.Hex("#818CF8").Alpha(0.16))
 )
 
 var (
 	sshKeyColor = s.LightDark(s.Hex("#7C3AED"), s.Hex("#A78BFA"))
-	noteColor   = s.LightDark(s.Hex("#0D9488"), s.Hex("#2DD4BF"))
+	noteColor   = Teal
 )
 
 // TypeColor is the color of a type: its icon in the list, the detail header,

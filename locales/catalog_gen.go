@@ -12467,3 +12467,2035 @@ func ExportOrgHiddenSkipped(count int) string {
 func (msgs Messages) ExportOrgHiddenSkipped(count int) string {
 	return Catalog.Format(msgs.locale, "exportOrgHiddenSkipped", map[string]any{"count": count})
 }
+
+// RailSend says "Send"
+// in the language the app shows.
+//
+// The sidebar entry that opens Bitwarden Send.
+func RailSend() string {
+	return Catalog.Say("railSend", nil)
+}
+
+// RailSend says "Send"
+// in the language of msgs.
+//
+// The sidebar entry that opens Bitwarden Send.
+func (msgs Messages) RailSend() string {
+	return Catalog.Format(msgs.locale, "railSend", nil)
+}
+
+// TopNewSend says "New Send"
+// in the language the app shows.
+//
+// The top bar primary button label when viewing Sends.
+func TopNewSend() string {
+	return Catalog.Say("topNewSend", nil)
+}
+
+// TopNewSend says "New Send"
+// in the language of msgs.
+//
+// The top bar primary button label when viewing Sends.
+func (msgs Messages) TopNewSend() string {
+	return Catalog.Format(msgs.locale, "topNewSend", nil)
+}
+
+// TopNewSendTooltip says "New Send ({shortcut})"
+// in the language the app shows.
+//
+// Tooltip for the New Send button.
+func TopNewSendTooltip(shortcut string) string {
+	return Catalog.Say("topNewSendTooltip", map[string]any{"shortcut": shortcut})
+}
+
+// TopNewSendTooltip says "New Send ({shortcut})"
+// in the language of msgs.
+//
+// Tooltip for the New Send button.
+func (msgs Messages) TopNewSendTooltip(shortcut string) string {
+	return Catalog.Format(msgs.locale, "topNewSendTooltip", map[string]any{"shortcut": shortcut})
+}
+
+// SendTypeAll says "All"
+// in the language the app shows.
+//
+// Short label for all Send types in the filter dropdown.
+func SendTypeAll() string {
+	return Catalog.Say("sendTypeAll", nil)
+}
+
+// SendTypeAll says "All"
+// in the language of msgs.
+//
+// Short label for all Send types in the filter dropdown.
+func (msgs Messages) SendTypeAll() string {
+	return Catalog.Format(msgs.locale, "sendTypeAll", nil)
+}
+
+// SendTypeAllFull says "All Sends"
+// in the language the app shows.
+//
+// Full label for all Send types in the filter menu.
+func SendTypeAllFull() string {
+	return Catalog.Say("sendTypeAllFull", nil)
+}
+
+// SendTypeAllFull says "All Sends"
+// in the language of msgs.
+//
+// Full label for all Send types in the filter menu.
+func (msgs Messages) SendTypeAllFull() string {
+	return Catalog.Format(msgs.locale, "sendTypeAllFull", nil)
+}
+
+// SendTypeText says "Text"
+// in the language the app shows.
+//
+// Label for text Sends.
+func SendTypeText() string {
+	return Catalog.Say("sendTypeText", nil)
+}
+
+// SendTypeText says "Text"
+// in the language of msgs.
+//
+// Label for text Sends.
+func (msgs Messages) SendTypeText() string {
+	return Catalog.Format(msgs.locale, "sendTypeText", nil)
+}
+
+// SendTypeFile says "File"
+// in the language the app shows.
+//
+// Label for file Sends in type picker.
+func SendTypeFile() string {
+	return Catalog.Say("sendTypeFile", nil)
+}
+
+// SendTypeFile says "File"
+// in the language of msgs.
+//
+// Label for file Sends in type picker.
+func (msgs Messages) SendTypeFile() string {
+	return Catalog.Format(msgs.locale, "sendTypeFile", nil)
+}
+
+// SendTypeFiles says "Files"
+// in the language the app shows.
+//
+// Plural label for file Sends in filter menu.
+func SendTypeFiles() string {
+	return Catalog.Say("sendTypeFiles", nil)
+}
+
+// SendTypeFiles says "Files"
+// in the language of msgs.
+//
+// Plural label for file Sends in filter menu.
+func (msgs Messages) SendTypeFiles() string {
+	return Catalog.Format(msgs.locale, "sendTypeFiles", nil)
+}
+
+// SendTypeTextNoun says "Text Send"
+// in the language the app shows.
+//
+// Type noun shown in the hero subtitle of a text Send.
+func SendTypeTextNoun() string {
+	return Catalog.Say("sendTypeTextNoun", nil)
+}
+
+// SendTypeTextNoun says "Text Send"
+// in the language of msgs.
+//
+// Type noun shown in the hero subtitle of a text Send.
+func (msgs Messages) SendTypeTextNoun() string {
+	return Catalog.Format(msgs.locale, "sendTypeTextNoun", nil)
+}
+
+// SendTypeFileNoun says "File Send"
+// in the language the app shows.
+//
+// Type noun shown in the hero subtitle of a file Send.
+func SendTypeFileNoun() string {
+	return Catalog.Say("sendTypeFileNoun", nil)
+}
+
+// SendTypeFileNoun says "File Send"
+// in the language of msgs.
+//
+// Type noun shown in the hero subtitle of a file Send.
+func (msgs Messages) SendTypeFileNoun() string {
+	return Catalog.Format(msgs.locale, "sendTypeFileNoun", nil)
+}
+
+// SendStatusAll says "All ({count})"
+// in the language the app shows.
+//
+// Status pill showing total Sends.
+func SendStatusAll(count int) string {
+	return Catalog.Say("sendStatusAll", map[string]any{"count": count})
+}
+
+// SendStatusAll says "All ({count})"
+// in the language of msgs.
+//
+// Status pill showing total Sends.
+func (msgs Messages) SendStatusAll(count int) string {
+	return Catalog.Format(msgs.locale, "sendStatusAll", map[string]any{"count": count})
+}
+
+// SendStatusActive says "Active ({count})"
+// in the language the app shows.
+//
+// Status pill showing active Sends.
+func SendStatusActive(count int) string {
+	return Catalog.Say("sendStatusActive", map[string]any{"count": count})
+}
+
+// SendStatusActive says "Active ({count})"
+// in the language of msgs.
+//
+// Status pill showing active Sends.
+func (msgs Messages) SendStatusActive(count int) string {
+	return Catalog.Format(msgs.locale, "sendStatusActive", map[string]any{"count": count})
+}
+
+// SendStatusInactive says "Inactive ({count})"
+// in the language the app shows.
+//
+// Status pill showing disabled and expired Sends.
+func SendStatusInactive(count int) string {
+	return Catalog.Say("sendStatusInactive", map[string]any{"count": count})
+}
+
+// SendStatusInactive says "Inactive ({count})"
+// in the language of msgs.
+//
+// Status pill showing disabled and expired Sends.
+func (msgs Messages) SendStatusInactive(count int) string {
+	return Catalog.Format(msgs.locale, "sendStatusInactive", map[string]any{"count": count})
+}
+
+// SendBadgeActive says "Active"
+// in the language the app shows.
+//
+// Status badge for a live Send.
+func SendBadgeActive() string {
+	return Catalog.Say("sendBadgeActive", nil)
+}
+
+// SendBadgeActive says "Active"
+// in the language of msgs.
+//
+// Status badge for a live Send.
+func (msgs Messages) SendBadgeActive() string {
+	return Catalog.Format(msgs.locale, "sendBadgeActive", nil)
+}
+
+// SendBadgeDisabled says "Disabled"
+// in the language the app shows.
+//
+// Status badge for a disabled Send.
+func SendBadgeDisabled() string {
+	return Catalog.Say("sendBadgeDisabled", nil)
+}
+
+// SendBadgeDisabled says "Disabled"
+// in the language of msgs.
+//
+// Status badge for a disabled Send.
+func (msgs Messages) SendBadgeDisabled() string {
+	return Catalog.Format(msgs.locale, "sendBadgeDisabled", nil)
+}
+
+// SendBadgeExpired says "Expired"
+// in the language the app shows.
+//
+// Status badge for an expired Send.
+func SendBadgeExpired() string {
+	return Catalog.Say("sendBadgeExpired", nil)
+}
+
+// SendBadgeExpired says "Expired"
+// in the language of msgs.
+//
+// Status badge for an expired Send.
+func (msgs Messages) SendBadgeExpired() string {
+	return Catalog.Format(msgs.locale, "sendBadgeExpired", nil)
+}
+
+// SendFilterPlaceholder says "Filter Sends…"
+// in the language the app shows.
+//
+// Placeholder in the Send list filter input.
+func SendFilterPlaceholder() string {
+	return Catalog.Say("sendFilterPlaceholder", nil)
+}
+
+// SendFilterPlaceholder says "Filter Sends…"
+// in the language of msgs.
+//
+// Placeholder in the Send list filter input.
+func (msgs Messages) SendFilterPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendFilterPlaceholder", nil)
+}
+
+// SendFilterLabel says "Filter Sends"
+// in the language the app shows.
+//
+// Accessible label for the Send list filter input.
+func SendFilterLabel() string {
+	return Catalog.Say("sendFilterLabel", nil)
+}
+
+// SendFilterLabel says "Filter Sends"
+// in the language of msgs.
+//
+// Accessible label for the Send list filter input.
+func (msgs Messages) SendFilterLabel() string {
+	return Catalog.Format(msgs.locale, "sendFilterLabel", nil)
+}
+
+// SendSortDefault says "Active first"
+// in the language the app shows.
+//
+// Default Send list sort option.
+func SendSortDefault() string {
+	return Catalog.Say("sendSortDefault", nil)
+}
+
+// SendSortDefault says "Active first"
+// in the language of msgs.
+//
+// Default Send list sort option.
+func (msgs Messages) SendSortDefault() string {
+	return Catalog.Format(msgs.locale, "sendSortDefault", nil)
+}
+
+// SendSortExpiresAsc says "Expiring soonest"
+// in the language the app shows.
+//
+// Sort Sends by soonest expiration date.
+func SendSortExpiresAsc() string {
+	return Catalog.Say("sendSortExpiresAsc", nil)
+}
+
+// SendSortExpiresAsc says "Expiring soonest"
+// in the language of msgs.
+//
+// Sort Sends by soonest expiration date.
+func (msgs Messages) SendSortExpiresAsc() string {
+	return Catalog.Format(msgs.locale, "sendSortExpiresAsc", nil)
+}
+
+// SendSortUpdatedDesc says "Recently updated"
+// in the language the app shows.
+//
+// Sort Sends by most recently updated.
+func SendSortUpdatedDesc() string {
+	return Catalog.Say("sendSortUpdatedDesc", nil)
+}
+
+// SendSortUpdatedDesc says "Recently updated"
+// in the language of msgs.
+//
+// Sort Sends by most recently updated.
+func (msgs Messages) SendSortUpdatedDesc() string {
+	return Catalog.Format(msgs.locale, "sendSortUpdatedDesc", nil)
+}
+
+// SendNoMatches says "No Sends match"
+// in the language the app shows.
+//
+// Empty list message when no Sends match the active filter.
+func SendNoMatches() string {
+	return Catalog.Say("sendNoMatches", nil)
+}
+
+// SendNoMatches says "No Sends match"
+// in the language of msgs.
+//
+// Empty list message when no Sends match the active filter.
+func (msgs Messages) SendNoMatches() string {
+	return Catalog.Format(msgs.locale, "sendNoMatches", nil)
+}
+
+// SendEmptyTitle says "Share text and files securely"
+// in the language the app shows.
+//
+// Empty detail pane title when the account has no Sends.
+func SendEmptyTitle() string {
+	return Catalog.Say("sendEmptyTitle", nil)
+}
+
+// SendEmptyTitle says "Share text and files securely"
+// in the language of msgs.
+//
+// Empty detail pane title when the account has no Sends.
+func (msgs Messages) SendEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "sendEmptyTitle", nil)
+}
+
+// SendEmptyHint says "Create an end-to-end encrypted link that expires automatically."
+// in the language the app shows.
+//
+// Empty detail pane subtitle when the account has no Sends.
+func SendEmptyHint() string {
+	return Catalog.Say("sendEmptyHint", nil)
+}
+
+// SendEmptyHint says "Create an end-to-end encrypted link that expires automatically."
+// in the language of msgs.
+//
+// Empty detail pane subtitle when the account has no Sends.
+func (msgs Messages) SendEmptyHint() string {
+	return Catalog.Format(msgs.locale, "sendEmptyHint", nil)
+}
+
+// SendChooseTitle says "Choose a Send to see its details"
+// in the language the app shows.
+//
+// Detail pane placeholder title when Sends exist but none is selected.
+func SendChooseTitle() string {
+	return Catalog.Say("sendChooseTitle", nil)
+}
+
+// SendChooseTitle says "Choose a Send to see its details"
+// in the language of msgs.
+//
+// Detail pane placeholder title when Sends exist but none is selected.
+func (msgs Messages) SendChooseTitle() string {
+	return Catalog.Format(msgs.locale, "sendChooseTitle", nil)
+}
+
+// SendChooseHint says "Copy its share link, check access count, or adjust expiration."
+// in the language the app shows.
+//
+// Detail pane placeholder subtitle when no Send is selected.
+func SendChooseHint() string {
+	return Catalog.Say("sendChooseHint", nil)
+}
+
+// SendChooseHint says "Copy its share link, check access count, or adjust expiration."
+// in the language of msgs.
+//
+// Detail pane placeholder subtitle when no Send is selected.
+func (msgs Messages) SendChooseHint() string {
+	return Catalog.Format(msgs.locale, "sendChooseHint", nil)
+}
+
+// SendCopyLink says "Copy Link"
+// in the language the app shows.
+//
+// Primary hero button to copy a Send's share URL.
+func SendCopyLink() string {
+	return Catalog.Say("sendCopyLink", nil)
+}
+
+// SendCopyLink says "Copy Link"
+// in the language of msgs.
+//
+// Primary hero button to copy a Send's share URL.
+func (msgs Messages) SendCopyLink() string {
+	return Catalog.Format(msgs.locale, "sendCopyLink", nil)
+}
+
+// SendCopyLinkTooltip says "Copy share link"
+// in the language the app shows.
+//
+// Tooltip for quick copy link buttons.
+func SendCopyLinkTooltip() string {
+	return Catalog.Say("sendCopyLinkTooltip", nil)
+}
+
+// SendCopyLinkTooltip says "Copy share link"
+// in the language of msgs.
+//
+// Tooltip for quick copy link buttons.
+func (msgs Messages) SendCopyLinkTooltip() string {
+	return Catalog.Format(msgs.locale, "sendCopyLinkTooltip", nil)
+}
+
+// SendOpenInBrowser says "Open in browser"
+// in the language the app shows.
+//
+// Action to open a Send link in the default browser.
+func SendOpenInBrowser() string {
+	return Catalog.Say("sendOpenInBrowser", nil)
+}
+
+// SendOpenInBrowser says "Open in browser"
+// in the language of msgs.
+//
+// Action to open a Send link in the default browser.
+func (msgs Messages) SendOpenInBrowser() string {
+	return Catalog.Format(msgs.locale, "sendOpenInBrowser", nil)
+}
+
+// SendShareLinkLabel says "Share link"
+// in the language the app shows.
+//
+// Field label for the Send share URL card.
+func SendShareLinkLabel() string {
+	return Catalog.Say("sendShareLinkLabel", nil)
+}
+
+// SendShareLinkLabel says "Share link"
+// in the language of msgs.
+//
+// Field label for the Send share URL card.
+func (msgs Messages) SendShareLinkLabel() string {
+	return Catalog.Format(msgs.locale, "sendShareLinkLabel", nil)
+}
+
+// SendTextLabel says "Text"
+// in the language the app shows.
+//
+// Field label for the Send text content card.
+func SendTextLabel() string {
+	return Catalog.Say("sendTextLabel", nil)
+}
+
+// SendTextLabel says "Text"
+// in the language of msgs.
+//
+// Field label for the Send text content card.
+func (msgs Messages) SendTextLabel() string {
+	return Catalog.Format(msgs.locale, "sendTextLabel", nil)
+}
+
+// SendTextHiddenTag says "Hidden by default"
+// in the language the app shows.
+//
+// Small tag indicating recipients must toggle to reveal text.
+func SendTextHiddenTag() string {
+	return Catalog.Say("sendTextHiddenTag", nil)
+}
+
+// SendTextHiddenTag says "Hidden by default"
+// in the language of msgs.
+//
+// Small tag indicating recipients must toggle to reveal text.
+func (msgs Messages) SendTextHiddenTag() string {
+	return Catalog.Format(msgs.locale, "sendTextHiddenTag", nil)
+}
+
+// SendShowText says "Show text"
+// in the language the app shows.
+//
+// Action to reveal hidden Send text.
+func SendShowText() string {
+	return Catalog.Say("sendShowText", nil)
+}
+
+// SendShowText says "Show text"
+// in the language of msgs.
+//
+// Action to reveal hidden Send text.
+func (msgs Messages) SendShowText() string {
+	return Catalog.Format(msgs.locale, "sendShowText", nil)
+}
+
+// SendHideText says "Hide text"
+// in the language the app shows.
+//
+// Action to mask Send text again.
+func SendHideText() string {
+	return Catalog.Say("sendHideText", nil)
+}
+
+// SendHideText says "Hide text"
+// in the language of msgs.
+//
+// Action to mask Send text again.
+func (msgs Messages) SendHideText() string {
+	return Catalog.Format(msgs.locale, "sendHideText", nil)
+}
+
+// SendCopyText says "Copy text"
+// in the language the app shows.
+//
+// Accessible label for copying Send text.
+func SendCopyText() string {
+	return Catalog.Say("sendCopyText", nil)
+}
+
+// SendCopyText says "Copy text"
+// in the language of msgs.
+//
+// Accessible label for copying Send text.
+func (msgs Messages) SendCopyText() string {
+	return Catalog.Format(msgs.locale, "sendCopyText", nil)
+}
+
+// SendFileLabel says "Encrypted file"
+// in the language the app shows.
+//
+// Field label for a File Send's file card.
+func SendFileLabel() string {
+	return Catalog.Say("sendFileLabel", nil)
+}
+
+// SendFileLabel says "Encrypted file"
+// in the language of msgs.
+//
+// Field label for a File Send's file card.
+func (msgs Messages) SendFileLabel() string {
+	return Catalog.Format(msgs.locale, "sendFileLabel", nil)
+}
+
+// SendFileEncryptedMeta says "{size} · End-to-end encrypted"
+// in the language the app shows.
+//
+// Subtitle under the filename in a File Send detail card.
+func SendFileEncryptedMeta(size string) string {
+	return Catalog.Say("sendFileEncryptedMeta", map[string]any{"size": size})
+}
+
+// SendFileEncryptedMeta says "{size} · End-to-end encrypted"
+// in the language of msgs.
+//
+// Subtitle under the filename in a File Send detail card.
+func (msgs Messages) SendFileEncryptedMeta(size string) string {
+	return Catalog.Format(msgs.locale, "sendFileEncryptedMeta", map[string]any{"size": size})
+}
+
+// SendFileDownload says "Download"
+// in the language the app shows.
+//
+// Button to download and decrypt a File Send.
+func SendFileDownload() string {
+	return Catalog.Say("sendFileDownload", nil)
+}
+
+// SendFileDownload says "Download"
+// in the language of msgs.
+//
+// Button to download and decrypt a File Send.
+func (msgs Messages) SendFileDownload() string {
+	return Catalog.Format(msgs.locale, "sendFileDownload", nil)
+}
+
+// SendAccessCountLabel says "Access count"
+// in the language the app shows.
+//
+// Label for the Send access count cell.
+func SendAccessCountLabel() string {
+	return Catalog.Say("sendAccessCountLabel", nil)
+}
+
+// SendAccessCountLabel says "Access count"
+// in the language of msgs.
+//
+// Label for the Send access count cell.
+func (msgs Messages) SendAccessCountLabel() string {
+	return Catalog.Format(msgs.locale, "sendAccessCountLabel", nil)
+}
+
+// SendViewsCount says "{count, plural, one {1 view} other {{count} views}}"
+// in the language the app shows.
+//
+// Compact view count in Send list subtitle.
+func SendViewsCount(count int) string {
+	return Catalog.Say("sendViewsCount", map[string]any{"count": count})
+}
+
+// SendViewsCount says "{count, plural, one {1 view} other {{count} views}}"
+// in the language of msgs.
+//
+// Compact view count in Send list subtitle.
+func (msgs Messages) SendViewsCount(count int) string {
+	return Catalog.Format(msgs.locale, "sendViewsCount", map[string]any{"count": count})
+}
+
+// SendViewsOfMax says "{count} / {max} views"
+// in the language the app shows.
+//
+// View count with max access limit.
+func SendViewsOfMax(count int, max int) string {
+	return Catalog.Say("sendViewsOfMax", map[string]any{"count": count, "max": max})
+}
+
+// SendViewsOfMax says "{count} / {max} views"
+// in the language of msgs.
+//
+// View count with max access limit.
+func (msgs Messages) SendViewsOfMax(count int, max int) string {
+	return Catalog.Format(msgs.locale, "sendViewsOfMax", map[string]any{"count": count, "max": max})
+}
+
+// SendViewsUnlimited says "{count, plural, one {1 view · Unlimited} other {{count} views · Unlimited}}"
+// in the language the app shows.
+//
+// View count when there is no max access limit.
+func SendViewsUnlimited(count int) string {
+	return Catalog.Say("sendViewsUnlimited", map[string]any{"count": count})
+}
+
+// SendViewsUnlimited says "{count, plural, one {1 view · Unlimited} other {{count} views · Unlimited}}"
+// in the language of msgs.
+//
+// View count when there is no max access limit.
+func (msgs Messages) SendViewsUnlimited(count int) string {
+	return Catalog.Format(msgs.locale, "sendViewsUnlimited", map[string]any{"count": count})
+}
+
+// SendSecurityLabel says "Security"
+// in the language the app shows.
+//
+// Label for the Send security metadata cell.
+func SendSecurityLabel() string {
+	return Catalog.Say("sendSecurityLabel", nil)
+}
+
+// SendSecurityLabel says "Security"
+// in the language of msgs.
+//
+// Label for the Send security metadata cell.
+func (msgs Messages) SendSecurityLabel() string {
+	return Catalog.Format(msgs.locale, "sendSecurityLabel", nil)
+}
+
+// SendPasswordProtected says "Password protected"
+// in the language the app shows.
+//
+// Pill indicating a Send requires a password.
+func SendPasswordProtected() string {
+	return Catalog.Say("sendPasswordProtected", nil)
+}
+
+// SendPasswordProtected says "Password protected"
+// in the language of msgs.
+//
+// Pill indicating a Send requires a password.
+func (msgs Messages) SendPasswordProtected() string {
+	return Catalog.Format(msgs.locale, "sendPasswordProtected", nil)
+}
+
+// SendNoPassword says "No password"
+// in the language the app shows.
+//
+// Pill indicating a Send has no password.
+func SendNoPassword() string {
+	return Catalog.Say("sendNoPassword", nil)
+}
+
+// SendNoPassword says "No password"
+// in the language of msgs.
+//
+// Pill indicating a Send has no password.
+func (msgs Messages) SendNoPassword() string {
+	return Catalog.Format(msgs.locale, "sendNoPassword", nil)
+}
+
+// SendRemovePassword says "Remove password"
+// in the language the app shows.
+//
+// Menu action to remove password protection from a Send.
+func SendRemovePassword() string {
+	return Catalog.Say("sendRemovePassword", nil)
+}
+
+// SendRemovePassword says "Remove password"
+// in the language of msgs.
+//
+// Menu action to remove password protection from a Send.
+func (msgs Messages) SendRemovePassword() string {
+	return Catalog.Format(msgs.locale, "sendRemovePassword", nil)
+}
+
+// SendRemovePasswordShort says "Remove"
+// in the language the app shows.
+//
+// Inline button to remove password protection from a Send.
+func SendRemovePasswordShort() string {
+	return Catalog.Say("sendRemovePasswordShort", nil)
+}
+
+// SendRemovePasswordShort says "Remove"
+// in the language of msgs.
+//
+// Inline button to remove password protection from a Send.
+func (msgs Messages) SendRemovePasswordShort() string {
+	return Catalog.Format(msgs.locale, "sendRemovePasswordShort", nil)
+}
+
+// SendEmailHidden says "Email hidden"
+// in the language the app shows.
+//
+// Pill indicating sender email is hidden from recipients.
+func SendEmailHidden() string {
+	return Catalog.Say("sendEmailHidden", nil)
+}
+
+// SendEmailHidden says "Email hidden"
+// in the language of msgs.
+//
+// Pill indicating sender email is hidden from recipients.
+func (msgs Messages) SendEmailHidden() string {
+	return Catalog.Format(msgs.locale, "sendEmailHidden", nil)
+}
+
+// SendExpirationLabel says "Expiration date"
+// in the language the app shows.
+//
+// Label for Send expiration date.
+func SendExpirationLabel() string {
+	return Catalog.Say("sendExpirationLabel", nil)
+}
+
+// SendExpirationLabel says "Expiration date"
+// in the language of msgs.
+//
+// Label for Send expiration date.
+func (msgs Messages) SendExpirationLabel() string {
+	return Catalog.Format(msgs.locale, "sendExpirationLabel", nil)
+}
+
+// SendDeletionLabel says "Deletion date"
+// in the language the app shows.
+//
+// Label for Send automatic deletion date.
+func SendDeletionLabel() string {
+	return Catalog.Say("sendDeletionLabel", nil)
+}
+
+// SendDeletionLabel says "Deletion date"
+// in the language of msgs.
+//
+// Label for Send automatic deletion date.
+func (msgs Messages) SendDeletionLabel() string {
+	return Catalog.Format(msgs.locale, "sendDeletionLabel", nil)
+}
+
+// SendExpirationSameAsDeletion says "Same as deletion date"
+// in the language the app shows.
+//
+// Value shown when no separate expiration date is set.
+func SendExpirationSameAsDeletion() string {
+	return Catalog.Say("sendExpirationSameAsDeletion", nil)
+}
+
+// SendExpirationSameAsDeletion says "Same as deletion date"
+// in the language of msgs.
+//
+// Value shown when no separate expiration date is set.
+func (msgs Messages) SendExpirationSameAsDeletion() string {
+	return Catalog.Format(msgs.locale, "sendExpirationSameAsDeletion", nil)
+}
+
+// SendNotesLabel says "Private notes"
+// in the language the app shows.
+//
+// Label for Send private notes.
+func SendNotesLabel() string {
+	return Catalog.Say("sendNotesLabel", nil)
+}
+
+// SendNotesLabel says "Private notes"
+// in the language of msgs.
+//
+// Label for Send private notes.
+func (msgs Messages) SendNotesLabel() string {
+	return Catalog.Format(msgs.locale, "sendNotesLabel", nil)
+}
+
+// SendNotesOnlyYou says "Only visible to you"
+// in the language the app shows.
+//
+// Hint clarifying private notes are never shared with recipients.
+func SendNotesOnlyYou() string {
+	return Catalog.Say("sendNotesOnlyYou", nil)
+}
+
+// SendNotesOnlyYou says "Only visible to you"
+// in the language of msgs.
+//
+// Hint clarifying private notes are never shared with recipients.
+func (msgs Messages) SendNotesOnlyYou() string {
+	return Catalog.Format(msgs.locale, "sendNotesOnlyYou", nil)
+}
+
+// SendMetaUpdated says "Updated {date}"
+// in the language the app shows.
+//
+// Footer revision timestamp on a Send detail view.
+func SendMetaUpdated(date string) string {
+	return Catalog.Say("sendMetaUpdated", map[string]any{"date": date})
+}
+
+// SendMetaUpdated says "Updated {date}"
+// in the language of msgs.
+//
+// Footer revision timestamp on a Send detail view.
+func (msgs Messages) SendMetaUpdated(date string) string {
+	return Catalog.Format(msgs.locale, "sendMetaUpdated", map[string]any{"date": date})
+}
+
+// SendMetaAccessID says "Access ID: {id}"
+// in the language the app shows.
+//
+// Footer access ID on a Send detail view.
+func SendMetaAccessID(id string) string {
+	return Catalog.Say("sendMetaAccessID", map[string]any{"id": id})
+}
+
+// SendMetaAccessID says "Access ID: {id}"
+// in the language of msgs.
+//
+// Footer access ID on a Send detail view.
+func (msgs Messages) SendMetaAccessID(id string) string {
+	return Catalog.Format(msgs.locale, "sendMetaAccessID", map[string]any{"id": id})
+}
+
+// SendDisable says "Disable Send"
+// in the language the app shows.
+//
+// Action to disable access to a Send.
+func SendDisable() string {
+	return Catalog.Say("sendDisable", nil)
+}
+
+// SendDisable says "Disable Send"
+// in the language of msgs.
+//
+// Action to disable access to a Send.
+func (msgs Messages) SendDisable() string {
+	return Catalog.Format(msgs.locale, "sendDisable", nil)
+}
+
+// SendEnable says "Enable Send"
+// in the language the app shows.
+//
+// Action to re-enable a disabled Send.
+func SendEnable() string {
+	return Catalog.Say("sendEnable", nil)
+}
+
+// SendEnable says "Enable Send"
+// in the language of msgs.
+//
+// Action to re-enable a disabled Send.
+func (msgs Messages) SendEnable() string {
+	return Catalog.Format(msgs.locale, "sendEnable", nil)
+}
+
+// SendDisabledBanner says "This Send is disabled. Its link cannot be opened until you re-enable it."
+// in the language the app shows.
+//
+// Banner shown at the top of a disabled Send.
+func SendDisabledBanner() string {
+	return Catalog.Say("sendDisabledBanner", nil)
+}
+
+// SendDisabledBanner says "This Send is disabled. Its link cannot be opened until you re-enable it."
+// in the language of msgs.
+//
+// Banner shown at the top of a disabled Send.
+func (msgs Messages) SendDisabledBanner() string {
+	return Catalog.Format(msgs.locale, "sendDisabledBanner", nil)
+}
+
+// SendExpiredBanner says "This Send has expired and can no longer be accessed. It will be deleted automatically on {date}."
+// in the language the app shows.
+//
+// Banner shown at the top of an expired Send.
+func SendExpiredBanner(date string) string {
+	return Catalog.Say("sendExpiredBanner", map[string]any{"date": date})
+}
+
+// SendExpiredBanner says "This Send has expired and can no longer be accessed. It will be deleted automatically on {date}."
+// in the language of msgs.
+//
+// Banner shown at the top of an expired Send.
+func (msgs Messages) SendExpiredBanner(date string) string {
+	return Catalog.Format(msgs.locale, "sendExpiredBanner", map[string]any{"date": date})
+}
+
+// SendDeleteNow says "Delete now"
+// in the language the app shows.
+//
+// Action button on an expired Send banner to delete immediately.
+func SendDeleteNow() string {
+	return Catalog.Say("sendDeleteNow", nil)
+}
+
+// SendDeleteNow says "Delete now"
+// in the language of msgs.
+//
+// Action button on an expired Send banner to delete immediately.
+func (msgs Messages) SendDeleteNow() string {
+	return Catalog.Format(msgs.locale, "sendDeleteNow", nil)
+}
+
+// SendDeleteConfirmTitle says "Delete \"{name}\"?"
+// in the language the app shows.
+//
+// Confirmation dialog title when deleting a Send.
+func SendDeleteConfirmTitle(name string) string {
+	return Catalog.Say("sendDeleteConfirmTitle", map[string]any{"name": name})
+}
+
+// SendDeleteConfirmTitle says "Delete \"{name}\"?"
+// in the language of msgs.
+//
+// Confirmation dialog title when deleting a Send.
+func (msgs Messages) SendDeleteConfirmTitle(name string) string {
+	return Catalog.Format(msgs.locale, "sendDeleteConfirmTitle", map[string]any{"name": name})
+}
+
+// SendDeleteConfirmMessage says "This permanently deletes the Send and immediately invalidates its share link."
+// in the language the app shows.
+//
+// Confirmation dialog message when deleting a Send.
+func SendDeleteConfirmMessage() string {
+	return Catalog.Say("sendDeleteConfirmMessage", nil)
+}
+
+// SendDeleteConfirmMessage says "This permanently deletes the Send and immediately invalidates its share link."
+// in the language of msgs.
+//
+// Confirmation dialog message when deleting a Send.
+func (msgs Messages) SendDeleteConfirmMessage() string {
+	return Catalog.Format(msgs.locale, "sendDeleteConfirmMessage", nil)
+}
+
+// SendDeletesIn says "Deletes in {rel}"
+// in the language the app shows.
+//
+// Relative deletion countdown.
+func SendDeletesIn(rel string) string {
+	return Catalog.Say("sendDeletesIn", map[string]any{"rel": rel})
+}
+
+// SendDeletesIn says "Deletes in {rel}"
+// in the language of msgs.
+//
+// Relative deletion countdown.
+func (msgs Messages) SendDeletesIn(rel string) string {
+	return Catalog.Format(msgs.locale, "sendDeletesIn", map[string]any{"rel": rel})
+}
+
+// SendExpiresIn says "Expires in {rel}"
+// in the language the app shows.
+//
+// Relative expiration countdown.
+func SendExpiresIn(rel string) string {
+	return Catalog.Say("sendExpiresIn", map[string]any{"rel": rel})
+}
+
+// SendExpiresIn says "Expires in {rel}"
+// in the language of msgs.
+//
+// Relative expiration countdown.
+func (msgs Messages) SendExpiresIn(rel string) string {
+	return Catalog.Format(msgs.locale, "sendExpiresIn", map[string]any{"rel": rel})
+}
+
+// SendRelDays says "{n}d"
+// in the language the app shows.
+//
+// Compact day count for Send countdowns.
+func SendRelDays(n int) string {
+	return Catalog.Say("sendRelDays", map[string]any{"n": n})
+}
+
+// SendRelDays says "{n}d"
+// in the language of msgs.
+//
+// Compact day count for Send countdowns.
+func (msgs Messages) SendRelDays(n int) string {
+	return Catalog.Format(msgs.locale, "sendRelDays", map[string]any{"n": n})
+}
+
+// SendRelHours says "{n}h"
+// in the language the app shows.
+//
+// Compact hour count for Send countdowns.
+func SendRelHours(n int) string {
+	return Catalog.Say("sendRelHours", map[string]any{"n": n})
+}
+
+// SendRelHours says "{n}h"
+// in the language of msgs.
+//
+// Compact hour count for Send countdowns.
+func (msgs Messages) SendRelHours(n int) string {
+	return Catalog.Format(msgs.locale, "sendRelHours", map[string]any{"n": n})
+}
+
+// SendRelMinutes says "{n}m"
+// in the language the app shows.
+//
+// Compact minute count for Send countdowns.
+func SendRelMinutes(n int) string {
+	return Catalog.Say("sendRelMinutes", map[string]any{"n": n})
+}
+
+// SendRelMinutes says "{n}m"
+// in the language of msgs.
+//
+// Compact minute count for Send countdowns.
+func (msgs Messages) SendRelMinutes(n int) string {
+	return Catalog.Format(msgs.locale, "sendRelMinutes", map[string]any{"n": n})
+}
+
+// SendRelSoon says "<1m"
+// in the language the app shows.
+//
+// Compact label when less than one minute remains.
+func SendRelSoon() string {
+	return Catalog.Say("sendRelSoon", nil)
+}
+
+// SendRelSoon says "<1m"
+// in the language of msgs.
+//
+// Compact label when less than one minute remains.
+func (msgs Messages) SendRelSoon() string {
+	return Catalog.Format(msgs.locale, "sendRelSoon", nil)
+}
+
+// SendEditorNewTitle says "New Send"
+// in the language the app shows.
+//
+// Title of the New Send dialog.
+func SendEditorNewTitle() string {
+	return Catalog.Say("sendEditorNewTitle", nil)
+}
+
+// SendEditorNewTitle says "New Send"
+// in the language of msgs.
+//
+// Title of the New Send dialog.
+func (msgs Messages) SendEditorNewTitle() string {
+	return Catalog.Format(msgs.locale, "sendEditorNewTitle", nil)
+}
+
+// SendEditorEditTitle says "Edit Send"
+// in the language the app shows.
+//
+// Title of the Edit Send dialog.
+func SendEditorEditTitle() string {
+	return Catalog.Say("sendEditorEditTitle", nil)
+}
+
+// SendEditorEditTitle says "Edit Send"
+// in the language of msgs.
+//
+// Title of the Edit Send dialog.
+func (msgs Messages) SendEditorEditTitle() string {
+	return Catalog.Format(msgs.locale, "sendEditorEditTitle", nil)
+}
+
+// SendEditorNewSub says "Create an end-to-end encrypted link that expires automatically."
+// in the language the app shows.
+//
+// Subtitle of the New Send dialog.
+func SendEditorNewSub() string {
+	return Catalog.Say("sendEditorNewSub", nil)
+}
+
+// SendEditorNewSub says "Create an end-to-end encrypted link that expires automatically."
+// in the language of msgs.
+//
+// Subtitle of the New Send dialog.
+func (msgs Messages) SendEditorNewSub() string {
+	return Catalog.Format(msgs.locale, "sendEditorNewSub", nil)
+}
+
+// SendEditorEditSub says "Update content, expiration, or access limits."
+// in the language the app shows.
+//
+// Subtitle of the Edit Send dialog.
+func SendEditorEditSub() string {
+	return Catalog.Say("sendEditorEditSub", nil)
+}
+
+// SendEditorEditSub says "Update content, expiration, or access limits."
+// in the language of msgs.
+//
+// Subtitle of the Edit Send dialog.
+func (msgs Messages) SendEditorEditSub() string {
+	return Catalog.Format(msgs.locale, "sendEditorEditSub", nil)
+}
+
+// SendEditorSectionContent says "Content"
+// in the language the app shows.
+//
+// Section heading for Send content fields.
+func SendEditorSectionContent() string {
+	return Catalog.Say("sendEditorSectionContent", nil)
+}
+
+// SendEditorSectionContent says "Content"
+// in the language of msgs.
+//
+// Section heading for Send content fields.
+func (msgs Messages) SendEditorSectionContent() string {
+	return Catalog.Format(msgs.locale, "sendEditorSectionContent", nil)
+}
+
+// SendEditorNamePlaceholder says "e.g. Staging DB credentials"
+// in the language the app shows.
+//
+// Placeholder for the Send name field.
+func SendEditorNamePlaceholder() string {
+	return Catalog.Say("sendEditorNamePlaceholder", nil)
+}
+
+// SendEditorNamePlaceholder says "e.g. Staging DB credentials"
+// in the language of msgs.
+//
+// Placeholder for the Send name field.
+func (msgs Messages) SendEditorNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorNamePlaceholder", nil)
+}
+
+// SendEditorTextPlaceholder says "Enter text, credentials, or a secret to share…"
+// in the language the app shows.
+//
+// Placeholder for the Send text body field.
+func SendEditorTextPlaceholder() string {
+	return Catalog.Say("sendEditorTextPlaceholder", nil)
+}
+
+// SendEditorTextPlaceholder says "Enter text, credentials, or a secret to share…"
+// in the language of msgs.
+//
+// Placeholder for the Send text body field.
+func (msgs Messages) SendEditorTextPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorTextPlaceholder", nil)
+}
+
+// SendEditorHideText says "Hide text by default (recipient must toggle to view)"
+// in the language the app shows.
+//
+// Checkbox to hide Send text by default on the recipient page.
+func SendEditorHideText() string {
+	return Catalog.Say("sendEditorHideText", nil)
+}
+
+// SendEditorHideText says "Hide text by default (recipient must toggle to view)"
+// in the language of msgs.
+//
+// Checkbox to hide Send text by default on the recipient page.
+func (msgs Messages) SendEditorHideText() string {
+	return Catalog.Format(msgs.locale, "sendEditorHideText", nil)
+}
+
+// SendEditorChooseFile says "Choose file…"
+// in the language the app shows.
+//
+// Button to choose a file for a File Send.
+func SendEditorChooseFile() string {
+	return Catalog.Say("sendEditorChooseFile", nil)
+}
+
+// SendEditorChooseFile says "Choose file…"
+// in the language of msgs.
+//
+// Button to choose a file for a File Send.
+func (msgs Messages) SendEditorChooseFile() string {
+	return Catalog.Format(msgs.locale, "sendEditorChooseFile", nil)
+}
+
+// SendEditorChangeFile says "Change file…"
+// in the language the app shows.
+//
+// Button to replace the staged file before creating a File Send.
+func SendEditorChangeFile() string {
+	return Catalog.Say("sendEditorChangeFile", nil)
+}
+
+// SendEditorChangeFile says "Change file…"
+// in the language of msgs.
+//
+// Button to replace the staged file before creating a File Send.
+func (msgs Messages) SendEditorChangeFile() string {
+	return Catalog.Format(msgs.locale, "sendEditorChangeFile", nil)
+}
+
+// SendEditorFileHint says "Encrypted locally before upload (max 100 MB)."
+// in the language the app shows.
+//
+// Helper hint below the file picker.
+func SendEditorFileHint() string {
+	return Catalog.Say("sendEditorFileHint", nil)
+}
+
+// SendEditorFileHint says "Encrypted locally before upload (max 100 MB)."
+// in the language of msgs.
+//
+// Helper hint below the file picker.
+func (msgs Messages) SendEditorFileHint() string {
+	return Catalog.Format(msgs.locale, "sendEditorFileHint", nil)
+}
+
+// SendEditorFileImmutable says "File content cannot be changed after creation."
+// in the language the app shows.
+//
+// Note shown when editing an existing File Send.
+func SendEditorFileImmutable() string {
+	return Catalog.Say("sendEditorFileImmutable", nil)
+}
+
+// SendEditorFileImmutable says "File content cannot be changed after creation."
+// in the language of msgs.
+//
+// Note shown when editing an existing File Send.
+func (msgs Messages) SendEditorFileImmutable() string {
+	return Catalog.Format(msgs.locale, "sendEditorFileImmutable", nil)
+}
+
+// SendEditorSectionLimits says "Expiration & limits"
+// in the language the app shows.
+//
+// Section heading for deletion date and access count limit.
+func SendEditorSectionLimits() string {
+	return Catalog.Say("sendEditorSectionLimits", nil)
+}
+
+// SendEditorSectionLimits says "Expiration & limits"
+// in the language of msgs.
+//
+// Section heading for deletion date and access count limit.
+func (msgs Messages) SendEditorSectionLimits() string {
+	return Catalog.Format(msgs.locale, "sendEditorSectionLimits", nil)
+}
+
+// SendEditorDeletionDate says "Deletion date"
+// in the language the app shows.
+//
+// Label for deletion date selector.
+func SendEditorDeletionDate() string {
+	return Catalog.Say("sendEditorDeletionDate", nil)
+}
+
+// SendEditorDeletionDate says "Deletion date"
+// in the language of msgs.
+//
+// Label for deletion date selector.
+func (msgs Messages) SendEditorDeletionDate() string {
+	return Catalog.Format(msgs.locale, "sendEditorDeletionDate", nil)
+}
+
+// SendEditorMaxAccess says "Maximum access count"
+// in the language the app shows.
+//
+// Label for max access count input.
+func SendEditorMaxAccess() string {
+	return Catalog.Say("sendEditorMaxAccess", nil)
+}
+
+// SendEditorMaxAccess says "Maximum access count"
+// in the language of msgs.
+//
+// Label for max access count input.
+func (msgs Messages) SendEditorMaxAccess() string {
+	return Catalog.Format(msgs.locale, "sendEditorMaxAccess", nil)
+}
+
+// SendEditorMaxAccessPlaceholder says "Unlimited"
+// in the language the app shows.
+//
+// Placeholder for max access count input.
+func SendEditorMaxAccessPlaceholder() string {
+	return Catalog.Say("sendEditorMaxAccessPlaceholder", nil)
+}
+
+// SendEditorMaxAccessPlaceholder says "Unlimited"
+// in the language of msgs.
+//
+// Placeholder for max access count input.
+func (msgs Messages) SendEditorMaxAccessPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorMaxAccessPlaceholder", nil)
+}
+
+// SendEditorPreset1Hour says "1 hour"
+// in the language the app shows.
+//
+// Duration preset: 1 hour.
+func SendEditorPreset1Hour() string {
+	return Catalog.Say("sendEditorPreset1Hour", nil)
+}
+
+// SendEditorPreset1Hour says "1 hour"
+// in the language of msgs.
+//
+// Duration preset: 1 hour.
+func (msgs Messages) SendEditorPreset1Hour() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset1Hour", nil)
+}
+
+// SendEditorPreset1Day says "1 day"
+// in the language the app shows.
+//
+// Duration preset: 1 day.
+func SendEditorPreset1Day() string {
+	return Catalog.Say("sendEditorPreset1Day", nil)
+}
+
+// SendEditorPreset1Day says "1 day"
+// in the language of msgs.
+//
+// Duration preset: 1 day.
+func (msgs Messages) SendEditorPreset1Day() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset1Day", nil)
+}
+
+// SendEditorPreset2Days says "2 days"
+// in the language the app shows.
+//
+// Duration preset: 2 days.
+func SendEditorPreset2Days() string {
+	return Catalog.Say("sendEditorPreset2Days", nil)
+}
+
+// SendEditorPreset2Days says "2 days"
+// in the language of msgs.
+//
+// Duration preset: 2 days.
+func (msgs Messages) SendEditorPreset2Days() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset2Days", nil)
+}
+
+// SendEditorPreset3Days says "3 days"
+// in the language the app shows.
+//
+// Duration preset: 3 days.
+func SendEditorPreset3Days() string {
+	return Catalog.Say("sendEditorPreset3Days", nil)
+}
+
+// SendEditorPreset3Days says "3 days"
+// in the language of msgs.
+//
+// Duration preset: 3 days.
+func (msgs Messages) SendEditorPreset3Days() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset3Days", nil)
+}
+
+// SendEditorPreset7Days says "7 days"
+// in the language the app shows.
+//
+// Duration preset: 7 days.
+func SendEditorPreset7Days() string {
+	return Catalog.Say("sendEditorPreset7Days", nil)
+}
+
+// SendEditorPreset7Days says "7 days"
+// in the language of msgs.
+//
+// Duration preset: 7 days.
+func (msgs Messages) SendEditorPreset7Days() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset7Days", nil)
+}
+
+// SendEditorPreset30Days says "30 days"
+// in the language the app shows.
+//
+// Duration preset: 30 days.
+func SendEditorPreset30Days() string {
+	return Catalog.Say("sendEditorPreset30Days", nil)
+}
+
+// SendEditorPreset30Days says "30 days"
+// in the language of msgs.
+//
+// Duration preset: 30 days.
+func (msgs Messages) SendEditorPreset30Days() string {
+	return Catalog.Format(msgs.locale, "sendEditorPreset30Days", nil)
+}
+
+// SendEditorPresetKeep says "Keep current ({date})"
+// in the language the app shows.
+//
+// Option when editing a Send to preserve its current timestamp.
+func SendEditorPresetKeep(date string) string {
+	return Catalog.Say("sendEditorPresetKeep", map[string]any{"date": date})
+}
+
+// SendEditorPresetKeep says "Keep current ({date})"
+// in the language of msgs.
+//
+// Option when editing a Send to preserve its current timestamp.
+func (msgs Messages) SendEditorPresetKeep(date string) string {
+	return Catalog.Format(msgs.locale, "sendEditorPresetKeep", map[string]any{"date": date})
+}
+
+// SendEditorPresetNever says "Same as deletion date"
+// in the language the app shows.
+//
+// Option for no separate expiration date.
+func SendEditorPresetNever() string {
+	return Catalog.Say("sendEditorPresetNever", nil)
+}
+
+// SendEditorPresetNever says "Same as deletion date"
+// in the language of msgs.
+//
+// Option for no separate expiration date.
+func (msgs Messages) SendEditorPresetNever() string {
+	return Catalog.Format(msgs.locale, "sendEditorPresetNever", nil)
+}
+
+// SendEditorPresetClearExp says "Clear expiration date"
+// in the language the app shows.
+//
+// Option to remove a previously set expiration date.
+func SendEditorPresetClearExp() string {
+	return Catalog.Say("sendEditorPresetClearExp", nil)
+}
+
+// SendEditorPresetClearExp says "Clear expiration date"
+// in the language of msgs.
+//
+// Option to remove a previously set expiration date.
+func (msgs Messages) SendEditorPresetClearExp() string {
+	return Catalog.Format(msgs.locale, "sendEditorPresetClearExp", nil)
+}
+
+// SendEditorOptionsToggle says "Security & options"
+// in the language the app shows.
+//
+// Collapsible toggle heading for optional Send security fields.
+func SendEditorOptionsToggle() string {
+	return Catalog.Say("sendEditorOptionsToggle", nil)
+}
+
+// SendEditorOptionsToggle says "Security & options"
+// in the language of msgs.
+//
+// Collapsible toggle heading for optional Send security fields.
+func (msgs Messages) SendEditorOptionsToggle() string {
+	return Catalog.Format(msgs.locale, "sendEditorOptionsToggle", nil)
+}
+
+// SendEditorPasswordLabel says "Password (optional)"
+// in the language the app shows.
+//
+// Label for optional Send access password.
+func SendEditorPasswordLabel() string {
+	return Catalog.Say("sendEditorPasswordLabel", nil)
+}
+
+// SendEditorPasswordLabel says "Password (optional)"
+// in the language of msgs.
+//
+// Label for optional Send access password.
+func (msgs Messages) SendEditorPasswordLabel() string {
+	return Catalog.Format(msgs.locale, "sendEditorPasswordLabel", nil)
+}
+
+// SendEditorPasswordPlaceholder says "Leave blank for link-only access"
+// in the language the app shows.
+//
+// Placeholder for new Send password input.
+func SendEditorPasswordPlaceholder() string {
+	return Catalog.Say("sendEditorPasswordPlaceholder", nil)
+}
+
+// SendEditorPasswordPlaceholder says "Leave blank for link-only access"
+// in the language of msgs.
+//
+// Placeholder for new Send password input.
+func (msgs Messages) SendEditorPasswordPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorPasswordPlaceholder", nil)
+}
+
+// SendEditorPasswordKeepPlaceholder says "Leave blank to keep current password"
+// in the language the app shows.
+//
+// Placeholder when editing a password-protected Send.
+func SendEditorPasswordKeepPlaceholder() string {
+	return Catalog.Say("sendEditorPasswordKeepPlaceholder", nil)
+}
+
+// SendEditorPasswordKeepPlaceholder says "Leave blank to keep current password"
+// in the language of msgs.
+//
+// Placeholder when editing a password-protected Send.
+func (msgs Messages) SendEditorPasswordKeepPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorPasswordKeepPlaceholder", nil)
+}
+
+// SendEditorExpirationLabel says "Expiration date"
+// in the language the app shows.
+//
+// Label for optional earlier expiration date.
+func SendEditorExpirationLabel() string {
+	return Catalog.Say("sendEditorExpirationLabel", nil)
+}
+
+// SendEditorExpirationLabel says "Expiration date"
+// in the language of msgs.
+//
+// Label for optional earlier expiration date.
+func (msgs Messages) SendEditorExpirationLabel() string {
+	return Catalog.Format(msgs.locale, "sendEditorExpirationLabel", nil)
+}
+
+// SendEditorNotesLabel says "Private notes"
+// in the language the app shows.
+//
+// Label for private sender-only notes.
+func SendEditorNotesLabel() string {
+	return Catalog.Say("sendEditorNotesLabel", nil)
+}
+
+// SendEditorNotesLabel says "Private notes"
+// in the language of msgs.
+//
+// Label for private sender-only notes.
+func (msgs Messages) SendEditorNotesLabel() string {
+	return Catalog.Format(msgs.locale, "sendEditorNotesLabel", nil)
+}
+
+// SendEditorNotesPlaceholder says "Only visible to you"
+// in the language the app shows.
+//
+// Placeholder for Send private notes.
+func SendEditorNotesPlaceholder() string {
+	return Catalog.Say("sendEditorNotesPlaceholder", nil)
+}
+
+// SendEditorNotesPlaceholder says "Only visible to you"
+// in the language of msgs.
+//
+// Placeholder for Send private notes.
+func (msgs Messages) SendEditorNotesPlaceholder() string {
+	return Catalog.Format(msgs.locale, "sendEditorNotesPlaceholder", nil)
+}
+
+// SendEditorHideEmail says "Hide my email from recipients"
+// in the language the app shows.
+//
+// Checkbox to hide sender email on the public Send page.
+func SendEditorHideEmail() string {
+	return Catalog.Say("sendEditorHideEmail", nil)
+}
+
+// SendEditorHideEmail says "Hide my email from recipients"
+// in the language of msgs.
+//
+// Checkbox to hide sender email on the public Send page.
+func (msgs Messages) SendEditorHideEmail() string {
+	return Catalog.Format(msgs.locale, "sendEditorHideEmail", nil)
+}
+
+// SendEditorDisable says "Disable this Send"
+// in the language the app shows.
+//
+// Checkbox to disable a Send in the editor.
+func SendEditorDisable() string {
+	return Catalog.Say("sendEditorDisable", nil)
+}
+
+// SendEditorDisable says "Disable this Send"
+// in the language of msgs.
+//
+// Checkbox to disable a Send in the editor.
+func (msgs Messages) SendEditorDisable() string {
+	return Catalog.Format(msgs.locale, "sendEditorDisable", nil)
+}
+
+// SendEditorCopyAfterSave says "Copy link after saving"
+// in the language the app shows.
+//
+// Footer checkbox to copy the share URL automatically upon creation.
+func SendEditorCopyAfterSave() string {
+	return Catalog.Say("sendEditorCopyAfterSave", nil)
+}
+
+// SendEditorCopyAfterSave says "Copy link after saving"
+// in the language of msgs.
+//
+// Footer checkbox to copy the share URL automatically upon creation.
+func (msgs Messages) SendEditorCopyAfterSave() string {
+	return Catalog.Format(msgs.locale, "sendEditorCopyAfterSave", nil)
+}
+
+// SendEditorCreateButton says "Create Send"
+// in the language the app shows.
+//
+// Primary submit button for creating a new Send.
+func SendEditorCreateButton() string {
+	return Catalog.Say("sendEditorCreateButton", nil)
+}
+
+// SendEditorCreateButton says "Create Send"
+// in the language of msgs.
+//
+// Primary submit button for creating a new Send.
+func (msgs Messages) SendEditorCreateButton() string {
+	return Catalog.Format(msgs.locale, "sendEditorCreateButton", nil)
+}
+
+// SendEditorSaving says "Saving…"
+// in the language the app shows.
+//
+// Submit button label while uploading or saving a Send.
+func SendEditorSaving() string {
+	return Catalog.Say("sendEditorSaving", nil)
+}
+
+// SendEditorSaving says "Saving…"
+// in the language of msgs.
+//
+// Submit button label while uploading or saving a Send.
+func (msgs Messages) SendEditorSaving() string {
+	return Catalog.Format(msgs.locale, "sendEditorSaving", nil)
+}
+
+// SendEditorErrName says "Enter a name for this Send."
+// in the language the app shows.
+//
+// Validation error when Send name is blank.
+func SendEditorErrName() string {
+	return Catalog.Say("sendEditorErrName", nil)
+}
+
+// SendEditorErrName says "Enter a name for this Send."
+// in the language of msgs.
+//
+// Validation error when Send name is blank.
+func (msgs Messages) SendEditorErrName() string {
+	return Catalog.Format(msgs.locale, "sendEditorErrName", nil)
+}
+
+// SendEditorErrFile says "Choose a file to share."
+// in the language the app shows.
+//
+// Validation error when creating a File Send with no file selected.
+func SendEditorErrFile() string {
+	return Catalog.Say("sendEditorErrFile", nil)
+}
+
+// SendEditorErrFile says "Choose a file to share."
+// in the language of msgs.
+//
+// Validation error when creating a File Send with no file selected.
+func (msgs Messages) SendEditorErrFile() string {
+	return Catalog.Format(msgs.locale, "sendEditorErrFile", nil)
+}
+
+// SendEditorErrMaxAccess says "Maximum access count must be a positive number."
+// in the language the app shows.
+//
+// Validation error for invalid max access count.
+func SendEditorErrMaxAccess() string {
+	return Catalog.Say("sendEditorErrMaxAccess", nil)
+}
+
+// SendEditorErrMaxAccess says "Maximum access count must be a positive number."
+// in the language of msgs.
+//
+// Validation error for invalid max access count.
+func (msgs Messages) SendEditorErrMaxAccess() string {
+	return Catalog.Format(msgs.locale, "sendEditorErrMaxAccess", nil)
+}
+
+// SendEditorErrFileTooLarge says "File exceeds the 100 MB Send size limit."
+// in the language the app shows.
+//
+// Error when selected file is larger than 100 MB.
+func SendEditorErrFileTooLarge() string {
+	return Catalog.Say("sendEditorErrFileTooLarge", nil)
+}
+
+// SendEditorErrFileTooLarge says "File exceeds the 100 MB Send size limit."
+// in the language of msgs.
+//
+// Error when selected file is larger than 100 MB.
+func (msgs Messages) SendEditorErrFileTooLarge() string {
+	return Catalog.Format(msgs.locale, "sendEditorErrFileTooLarge", nil)
+}
+
+// SendDownloadPasswordTitle says "Enter Send password"
+// in the language the app shows.
+//
+// Dialog title asking for a password to download a protected File Send.
+func SendDownloadPasswordTitle() string {
+	return Catalog.Say("sendDownloadPasswordTitle", nil)
+}
+
+// SendDownloadPasswordTitle says "Enter Send password"
+// in the language of msgs.
+//
+// Dialog title asking for a password to download a protected File Send.
+func (msgs Messages) SendDownloadPasswordTitle() string {
+	return Catalog.Format(msgs.locale, "sendDownloadPasswordTitle", nil)
+}
+
+// SendDownloadPasswordSub says "\"{name}\" is password-protected. Enter its password to download and decrypt the file."
+// in the language the app shows.
+//
+// Dialog subtitle explaining why a password is needed to download the file.
+func SendDownloadPasswordSub(name string) string {
+	return Catalog.Say("sendDownloadPasswordSub", map[string]any{"name": name})
+}
+
+// SendDownloadPasswordSub says "\"{name}\" is password-protected. Enter its password to download and decrypt the file."
+// in the language of msgs.
+//
+// Dialog subtitle explaining why a password is needed to download the file.
+func (msgs Messages) SendDownloadPasswordSub(name string) string {
+	return Catalog.Format(msgs.locale, "sendDownloadPasswordSub", map[string]any{"name": name})
+}
+
+// SendDownloadButton says "Download"
+// in the language the app shows.
+//
+// Submit button in the Send password download dialog.
+func SendDownloadButton() string {
+	return Catalog.Say("sendDownloadButton", nil)
+}
+
+// SendDownloadButton says "Download"
+// in the language of msgs.
+//
+// Submit button in the Send password download dialog.
+func (msgs Messages) SendDownloadButton() string {
+	return Catalog.Format(msgs.locale, "sendDownloadButton", nil)
+}
+
+// SendFileOpenTitle says "Choose File for Send"
+// in the language the app shows.
+//
+// Native file picker title for creating a File Send.
+func SendFileOpenTitle() string {
+	return Catalog.Say("sendFileOpenTitle", nil)
+}
+
+// SendFileOpenTitle says "Choose File for Send"
+// in the language of msgs.
+//
+// Native file picker title for creating a File Send.
+func (msgs Messages) SendFileOpenTitle() string {
+	return Catalog.Format(msgs.locale, "sendFileOpenTitle", nil)
+}
+
+// SendFileSaveTitle says "Save Send File"
+// in the language the app shows.
+//
+// Native save dialog title when downloading a File Send.
+func SendFileSaveTitle() string {
+	return Catalog.Say("sendFileSaveTitle", nil)
+}
+
+// SendFileSaveTitle says "Save Send File"
+// in the language of msgs.
+//
+// Native save dialog title when downloading a File Send.
+func (msgs Messages) SendFileSaveTitle() string {
+	return Catalog.Format(msgs.locale, "sendFileSaveTitle", nil)
+}
+
+// SendToastCopiedTitle says "Link copied"
+// in the language the app shows.
+//
+// Toast title after copying a Send share URL.
+func SendToastCopiedTitle() string {
+	return Catalog.Say("sendToastCopiedTitle", nil)
+}
+
+// SendToastCopiedTitle says "Link copied"
+// in the language of msgs.
+//
+// Toast title after copying a Send share URL.
+func (msgs Messages) SendToastCopiedTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastCopiedTitle", nil)
+}
+
+// SendToastCopiedBody says "Share link copied to clipboard."
+// in the language the app shows.
+//
+// Toast body after copying a Send share URL.
+func SendToastCopiedBody() string {
+	return Catalog.Say("sendToastCopiedBody", nil)
+}
+
+// SendToastCopiedBody says "Share link copied to clipboard."
+// in the language of msgs.
+//
+// Toast body after copying a Send share URL.
+func (msgs Messages) SendToastCopiedBody() string {
+	return Catalog.Format(msgs.locale, "sendToastCopiedBody", nil)
+}
+
+// SendToastCreatedTitle says "Send created"
+// in the language the app shows.
+//
+// Toast title after creating a Send.
+func SendToastCreatedTitle() string {
+	return Catalog.Say("sendToastCreatedTitle", nil)
+}
+
+// SendToastCreatedTitle says "Send created"
+// in the language of msgs.
+//
+// Toast title after creating a Send.
+func (msgs Messages) SendToastCreatedTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastCreatedTitle", nil)
+}
+
+// SendToastCreatedCopiedBody says "Share link copied to clipboard."
+// in the language the app shows.
+//
+// Toast body after creating a Send with auto-copy enabled.
+func SendToastCreatedCopiedBody() string {
+	return Catalog.Say("sendToastCreatedCopiedBody", nil)
+}
+
+// SendToastCreatedCopiedBody says "Share link copied to clipboard."
+// in the language of msgs.
+//
+// Toast body after creating a Send with auto-copy enabled.
+func (msgs Messages) SendToastCreatedCopiedBody() string {
+	return Catalog.Format(msgs.locale, "sendToastCreatedCopiedBody", nil)
+}
+
+// SendToastUpdatedTitle says "Send updated"
+// in the language the app shows.
+//
+// Toast title after updating a Send.
+func SendToastUpdatedTitle() string {
+	return Catalog.Say("sendToastUpdatedTitle", nil)
+}
+
+// SendToastUpdatedTitle says "Send updated"
+// in the language of msgs.
+//
+// Toast title after updating a Send.
+func (msgs Messages) SendToastUpdatedTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastUpdatedTitle", nil)
+}
+
+// SendToastDeletedTitle says "Send deleted"
+// in the language the app shows.
+//
+// Toast title after deleting a Send.
+func SendToastDeletedTitle() string {
+	return Catalog.Say("sendToastDeletedTitle", nil)
+}
+
+// SendToastDeletedTitle says "Send deleted"
+// in the language of msgs.
+//
+// Toast title after deleting a Send.
+func (msgs Messages) SendToastDeletedTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastDeletedTitle", nil)
+}
+
+// SendToastPasswordRemoved says "Password protection removed."
+// in the language the app shows.
+//
+// Toast body after removing a Send password.
+func SendToastPasswordRemoved() string {
+	return Catalog.Say("sendToastPasswordRemoved", nil)
+}
+
+// SendToastPasswordRemoved says "Password protection removed."
+// in the language of msgs.
+//
+// Toast body after removing a Send password.
+func (msgs Messages) SendToastPasswordRemoved() string {
+	return Catalog.Format(msgs.locale, "sendToastPasswordRemoved", nil)
+}
+
+// SendToastDisabled says "Send disabled."
+// in the language the app shows.
+//
+// Toast body after disabling a Send.
+func SendToastDisabled() string {
+	return Catalog.Say("sendToastDisabled", nil)
+}
+
+// SendToastDisabled says "Send disabled."
+// in the language of msgs.
+//
+// Toast body after disabling a Send.
+func (msgs Messages) SendToastDisabled() string {
+	return Catalog.Format(msgs.locale, "sendToastDisabled", nil)
+}
+
+// SendToastEnabled says "Send enabled."
+// in the language the app shows.
+//
+// Toast body after re-enabling a Send.
+func SendToastEnabled() string {
+	return Catalog.Say("sendToastEnabled", nil)
+}
+
+// SendToastEnabled says "Send enabled."
+// in the language of msgs.
+//
+// Toast body after re-enabling a Send.
+func (msgs Messages) SendToastEnabled() string {
+	return Catalog.Format(msgs.locale, "sendToastEnabled", nil)
+}
+
+// SendToastErrorTitle says "Send failed"
+// in the language the app shows.
+//
+// Toast title when a Send operation fails.
+func SendToastErrorTitle() string {
+	return Catalog.Say("sendToastErrorTitle", nil)
+}
+
+// SendToastErrorTitle says "Send failed"
+// in the language of msgs.
+//
+// Toast title when a Send operation fails.
+func (msgs Messages) SendToastErrorTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastErrorTitle", nil)
+}
+
+// SendToastDownloadedTitle says "File downloaded"
+// in the language the app shows.
+//
+// Toast title after downloading and decrypting a File Send.
+func SendToastDownloadedTitle() string {
+	return Catalog.Say("sendToastDownloadedTitle", nil)
+}
+
+// SendToastDownloadedTitle says "File downloaded"
+// in the language of msgs.
+//
+// Toast title after downloading and decrypting a File Send.
+func (msgs Messages) SendToastDownloadedTitle() string {
+	return Catalog.Format(msgs.locale, "sendToastDownloadedTitle", nil)
+}
+
+// SendToastDownloadedBody says "Saved \"{name}\"."
+// in the language the app shows.
+//
+// Toast body after saving a downloaded File Send.
+func SendToastDownloadedBody(name string) string {
+	return Catalog.Say("sendToastDownloadedBody", map[string]any{"name": name})
+}
+
+// SendToastDownloadedBody says "Saved \"{name}\"."
+// in the language of msgs.
+//
+// Toast body after saving a downloaded File Send.
+func (msgs Messages) SendToastDownloadedBody(name string) string {
+	return Catalog.Format(msgs.locale, "sendToastDownloadedBody", map[string]any{"name": name})
+}
+
+// SearchSectionSends says "Sends"
+// in the language the app shows.
+//
+// Section heading for matching Sends in global search.
+func SearchSectionSends() string {
+	return Catalog.Say("searchSectionSends", nil)
+}
+
+// SearchSectionSends says "Sends"
+// in the language of msgs.
+//
+// Section heading for matching Sends in global search.
+func (msgs Messages) SearchSectionSends() string {
+	return Catalog.Format(msgs.locale, "searchSectionSends", nil)
+}

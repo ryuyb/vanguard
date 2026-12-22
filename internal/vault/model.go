@@ -646,5 +646,6 @@ type Scope string
 const (
 	ScopeAll       Scope = "all"
 	ScopeFavorites Scope = "favorites"
+	ScopeSend      Scope = "send"
 	ScopeTrash     Scope = "trash"
 )

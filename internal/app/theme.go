@@ -46,7 +46,11 @@ var (
 	cSuccess     = theme.Success
 	cSuccessSoft = theme.SuccessSoft
 	cWarning     = theme.Warning
+	cWarningSoft = theme.WarningSoft
 	cDanger      = theme.Danger
+	cDangerSoft  = theme.DangerSoft
+	cTeal        = theme.Teal
+	cTealSoft    = theme.TealSoft
 	cOrg         = theme.Org
 	cOrgSoft     = theme.OrgSoft
 )

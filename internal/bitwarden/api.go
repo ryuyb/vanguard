@@ -30,6 +30,7 @@ type Endpoints struct {
 	API           string `json:"api"`
 	Identity      string `json:"identity"`
 	Notifications string `json:"notifications"`
+	Vault         string `json:"vault,omitempty"`
 }
 
 func defaultEndpoints(server string) Endpoints {
@@ -37,6 +38,7 @@ func defaultEndpoints(server string) Endpoints {
 		API:           server + "/api",
 		Identity:      server + "/identity",
 		Notifications: server + "/notifications",
+		Vault:         server,
 	}
 }
 
@@ -205,6 +207,9 @@ func NewClientWith(server, deviceID string, ep Endpoints) *Client {
 	if ep.Notifications == "" {
 		ep.Notifications = def.Notifications
 	}
+	if ep.Vault == "" {
+		ep.Vault = def.Vault
+	}
 	if deviceID == "" {
 		deviceID = crypto.RandomID()
 	}
@@ -237,6 +242,7 @@ func (c *Client) initEndpoints(ctx context.Context) {
 			API           string `json:"api"`
 			Identity      string `json:"identity"`
 			Notifications string `json:"notifications"`
+			Vault         string `json:"vault"`
 		} `json:"environment"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&cfg) != nil {
@@ -251,6 +257,9 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	}
 	if cfg.Environment.Notifications != "" {
 		c.ep.Notifications = strings.TrimRight(cfg.Environment.Notifications, "/")
+	}
+	if cfg.Environment.Vault != "" {
+		c.ep.Vault = strings.TrimRight(cfg.Environment.Vault, "/")
 	}
 }
 
@@ -705,6 +714,7 @@ type syncResponse struct {
 	Folders     []WireFolder     `json:"folders"`
 	Collections []WireCollection `json:"collections"`
 	Ciphers     []WireCipher     `json:"ciphers"`
+	Sends       []WireSend       `json:"sends"`
 }
 
 // sync fetches the whole vault.

@@ -3409,5 +3409,574 @@
     "placeholders": {
       "count": { "type": "int", "example": "2" }
     }
+  },
+  "railSend": "Send",
+  "@railSend": {
+    "description": "The sidebar entry that opens Bitwarden Send."
+  },
+  "topNewSend": "New Send",
+  "@topNewSend": {
+    "description": "The top bar primary button label when viewing Sends."
+  },
+  "topNewSendTooltip": "New Send ({shortcut})",
+  "@topNewSendTooltip": {
+    "description": "Tooltip for the New Send button.",
+    "placeholders": {
+      "shortcut": { "type": "String", "example": "⌘N" }
+    }
+  },
+  "sendTypeAll": "All",
+  "@sendTypeAll": {
+    "description": "Short label for all Send types in the filter dropdown."
+  },
+  "sendTypeAllFull": "All Sends",
+  "@sendTypeAllFull": {
+    "description": "Full label for all Send types in the filter menu."
+  },
+  "sendTypeText": "Text",
+  "@sendTypeText": {
+    "description": "Label for text Sends."
+  },
+  "sendTypeFile": "File",
+  "@sendTypeFile": {
+    "description": "Label for file Sends in type picker."
+  },
+  "sendTypeFiles": "Files",
+  "@sendTypeFiles": {
+    "description": "Plural label for file Sends in filter menu."
+  },
+  "sendTypeTextNoun": "Text Send",
+  "@sendTypeTextNoun": {
+    "description": "Type noun shown in the hero subtitle of a text Send."
+  },
+  "sendTypeFileNoun": "File Send",
+  "@sendTypeFileNoun": {
+    "description": "Type noun shown in the hero subtitle of a file Send."
+  },
+  "sendStatusAll": "All ({count})",
+  "@sendStatusAll": {
+    "description": "Status pill showing total Sends.",
+    "placeholders": {
+      "count": { "type": "int", "example": "4" }
+    }
+  },
+  "sendStatusActive": "Active ({count})",
+  "@sendStatusActive": {
+    "description": "Status pill showing active Sends.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "sendStatusInactive": "Inactive ({count})",
+  "@sendStatusInactive": {
+    "description": "Status pill showing disabled and expired Sends.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "sendBadgeActive": "Active",
+  "@sendBadgeActive": {
+    "description": "Status badge for a live Send."
+  },
+  "sendBadgeDisabled": "Disabled",
+  "@sendBadgeDisabled": {
+    "description": "Status badge for a disabled Send."
+  },
+  "sendBadgeExpired": "Expired",
+  "@sendBadgeExpired": {
+    "description": "Status badge for an expired Send."
+  },
+  "sendFilterPlaceholder": "Filter Sends…",
+  "@sendFilterPlaceholder": {
+    "description": "Placeholder in the Send list filter input."
+  },
+  "sendFilterLabel": "Filter Sends",
+  "@sendFilterLabel": {
+    "description": "Accessible label for the Send list filter input."
+  },
+  "sendSortDefault": "Active first",
+  "@sendSortDefault": {
+    "description": "Default Send list sort option."
+  },
+  "sendSortExpiresAsc": "Expiring soonest",
+  "@sendSortExpiresAsc": {
+    "description": "Sort Sends by soonest expiration date."
+  },
+  "sendSortUpdatedDesc": "Recently updated",
+  "@sendSortUpdatedDesc": {
+    "description": "Sort Sends by most recently updated."
+  },
+  "sendNoMatches": "No Sends match",
+  "@sendNoMatches": {
+    "description": "Empty list message when no Sends match the active filter."
+  },
+  "sendEmptyTitle": "Share text and files securely",
+  "@sendEmptyTitle": {
+    "description": "Empty detail pane title when the account has no Sends."
+  },
+  "sendEmptyHint": "Create an end-to-end encrypted link that expires automatically.",
+  "@sendEmptyHint": {
+    "description": "Empty detail pane subtitle when the account has no Sends."
+  },
+  "sendChooseTitle": "Choose a Send to see its details",
+  "@sendChooseTitle": {
+    "description": "Detail pane placeholder title when Sends exist but none is selected."
+  },
+  "sendChooseHint": "Copy its share link, check access count, or adjust expiration.",
+  "@sendChooseHint": {
+    "description": "Detail pane placeholder subtitle when no Send is selected."
+  },
+  "sendCopyLink": "Copy Link",
+  "@sendCopyLink": {
+    "description": "Primary hero button to copy a Send's share URL."
+  },
+  "sendCopyLinkTooltip": "Copy share link",
+  "@sendCopyLinkTooltip": {
+    "description": "Tooltip for quick copy link buttons."
+  },
+  "sendOpenInBrowser": "Open in browser",
+  "@sendOpenInBrowser": {
+    "description": "Action to open a Send link in the default browser."
+  },
+  "sendShareLinkLabel": "Share link",
+  "@sendShareLinkLabel": {
+    "description": "Field label for the Send share URL card."
+  },
+  "sendTextLabel": "Text",
+  "@sendTextLabel": {
+    "description": "Field label for the Send text content card."
+  },
+  "sendTextHiddenTag": "Hidden by default",
+  "@sendTextHiddenTag": {
+    "description": "Small tag indicating recipients must toggle to reveal text."
+  },
+  "sendShowText": "Show text",
+  "@sendShowText": {
+    "description": "Action to reveal hidden Send text."
+  },
+  "sendHideText": "Hide text",
+  "@sendHideText": {
+    "description": "Action to mask Send text again."
+  },
+  "sendCopyText": "Copy text",
+  "@sendCopyText": {
+    "description": "Accessible label for copying Send text."
+  },
+  "sendFileLabel": "Encrypted file",
+  "@sendFileLabel": {
+    "description": "Field label for a File Send's file card."
+  },
+  "sendFileEncryptedMeta": "{size} · End-to-end encrypted",
+  "@sendFileEncryptedMeta": {
+    "description": "Subtitle under the filename in a File Send detail card.",
+    "placeholders": {
+      "size": { "type": "String", "example": "2.4 MB" }
+    }
+  },
+  "sendFileDownload": "Download",
+  "@sendFileDownload": {
+    "description": "Button to download and decrypt a File Send."
+  },
+  "sendAccessCountLabel": "Access count",
+  "@sendAccessCountLabel": {
+    "description": "Label for the Send access count cell."
+  },
+  "sendViewsCount": "{count, plural, one {1 view} other {{count} views}}",
+  "@sendViewsCount": {
+    "description": "Compact view count in Send list subtitle.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "sendViewsOfMax": "{count} / {max} views",
+  "@sendViewsOfMax": {
+    "description": "View count with max access limit.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" },
+      "max": { "type": "int", "example": "5" }
+    }
+  },
+  "sendViewsUnlimited": "{count, plural, one {1 view · Unlimited} other {{count} views · Unlimited}}",
+  "@sendViewsUnlimited": {
+    "description": "View count when there is no max access limit.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1" }
+    }
+  },
+  "sendSecurityLabel": "Security",
+  "@sendSecurityLabel": {
+    "description": "Label for the Send security metadata cell."
+  },
+  "sendPasswordProtected": "Password protected",
+  "@sendPasswordProtected": {
+    "description": "Pill indicating a Send requires a password."
+  },
+  "sendNoPassword": "No password",
+  "@sendNoPassword": {
+    "description": "Pill indicating a Send has no password."
+  },
+  "sendRemovePassword": "Remove password",
+  "@sendRemovePassword": {
+    "description": "Menu action to remove password protection from a Send."
+  },
+  "sendRemovePasswordShort": "Remove",
+  "@sendRemovePasswordShort": {
+    "description": "Inline button to remove password protection from a Send."
+  },
+  "sendEmailHidden": "Email hidden",
+  "@sendEmailHidden": {
+    "description": "Pill indicating sender email is hidden from recipients."
+  },
+  "sendExpirationLabel": "Expiration date",
+  "@sendExpirationLabel": {
+    "description": "Label for Send expiration date."
+  },
+  "sendDeletionLabel": "Deletion date",
+  "@sendDeletionLabel": {
+    "description": "Label for Send automatic deletion date."
+  },
+  "sendExpirationSameAsDeletion": "Same as deletion date",
+  "@sendExpirationSameAsDeletion": {
+    "description": "Value shown when no separate expiration date is set."
+  },
+  "sendNotesLabel": "Private notes",
+  "@sendNotesLabel": {
+    "description": "Label for Send private notes."
+  },
+  "sendNotesOnlyYou": "Only visible to you",
+  "@sendNotesOnlyYou": {
+    "description": "Hint clarifying private notes are never shared with recipients."
+  },
+  "sendMetaUpdated": "Updated {date}",
+  "@sendMetaUpdated": {
+    "description": "Footer revision timestamp on a Send detail view.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 22, 2026" }
+    }
+  },
+  "sendMetaAccessID": "Access ID: {id}",
+  "@sendMetaAccessID": {
+    "description": "Footer access ID on a Send detail view.",
+    "placeholders": {
+      "id": { "type": "String", "example": "a8f9c2K1xP9m" }
+    }
+  },
+  "sendDisable": "Disable Send",
+  "@sendDisable": {
+    "description": "Action to disable access to a Send."
+  },
+  "sendEnable": "Enable Send",
+  "@sendEnable": {
+    "description": "Action to re-enable a disabled Send."
+  },
+  "sendDisabledBanner": "This Send is disabled. Its link cannot be opened until you re-enable it.",
+  "@sendDisabledBanner": {
+    "description": "Banner shown at the top of a disabled Send."
+  },
+  "sendExpiredBanner": "This Send has expired and can no longer be accessed. It will be deleted automatically on {date}.",
+  "@sendExpiredBanner": {
+    "description": "Banner shown at the top of an expired Send.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 29, 2026" }
+    }
+  },
+  "sendDeleteNow": "Delete now",
+  "@sendDeleteNow": {
+    "description": "Action button on an expired Send banner to delete immediately."
+  },
+  "sendDeleteConfirmTitle": "Delete \"{name}\"?",
+  "@sendDeleteConfirmTitle": {
+    "description": "Confirmation dialog title when deleting a Send.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Staging DB Credentials" }
+    }
+  },
+  "sendDeleteConfirmMessage": "This permanently deletes the Send and immediately invalidates its share link.",
+  "@sendDeleteConfirmMessage": {
+    "description": "Confirmation dialog message when deleting a Send."
+  },
+  "sendDeletesIn": "Deletes in {rel}",
+  "@sendDeletesIn": {
+    "description": "Relative deletion countdown.",
+    "placeholders": {
+      "rel": { "type": "String", "example": "6d" }
+    }
+  },
+  "sendExpiresIn": "Expires in {rel}",
+  "@sendExpiresIn": {
+    "description": "Relative expiration countdown.",
+    "placeholders": {
+      "rel": { "type": "String", "example": "18h" }
+    }
+  },
+  "sendRelDays": "{n}d",
+  "@sendRelDays": {
+    "description": "Compact day count for Send countdowns.",
+    "placeholders": {
+      "n": { "type": "int", "example": "7" }
+    }
+  },
+  "sendRelHours": "{n}h",
+  "@sendRelHours": {
+    "description": "Compact hour count for Send countdowns.",
+    "placeholders": {
+      "n": { "type": "int", "example": "18" }
+    }
+  },
+  "sendRelMinutes": "{n}m",
+  "@sendRelMinutes": {
+    "description": "Compact minute count for Send countdowns.",
+    "placeholders": {
+      "n": { "type": "int", "example": "45" }
+    }
+  },
+  "sendRelSoon": "<1m",
+  "@sendRelSoon": {
+    "description": "Compact label when less than one minute remains."
+  },
+  "sendEditorNewTitle": "New Send",
+  "@sendEditorNewTitle": {
+    "description": "Title of the New Send dialog."
+  },
+  "sendEditorEditTitle": "Edit Send",
+  "@sendEditorEditTitle": {
+    "description": "Title of the Edit Send dialog."
+  },
+  "sendEditorNewSub": "Create an end-to-end encrypted link that expires automatically.",
+  "@sendEditorNewSub": {
+    "description": "Subtitle of the New Send dialog."
+  },
+  "sendEditorEditSub": "Update content, expiration, or access limits.",
+  "@sendEditorEditSub": {
+    "description": "Subtitle of the Edit Send dialog."
+  },
+  "sendEditorSectionContent": "Content",
+  "@sendEditorSectionContent": {
+    "description": "Section heading for Send content fields."
+  },
+  "sendEditorNamePlaceholder": "e.g. Staging DB credentials",
+  "@sendEditorNamePlaceholder": {
+    "description": "Placeholder for the Send name field."
+  },
+  "sendEditorTextPlaceholder": "Enter text, credentials, or a secret to share…",
+  "@sendEditorTextPlaceholder": {
+    "description": "Placeholder for the Send text body field."
+  },
+  "sendEditorHideText": "Hide text by default (recipient must toggle to view)",
+  "@sendEditorHideText": {
+    "description": "Checkbox to hide Send text by default on the recipient page."
+  },
+  "sendEditorChooseFile": "Choose file…",
+  "@sendEditorChooseFile": {
+    "description": "Button to choose a file for a File Send."
+  },
+  "sendEditorChangeFile": "Change file…",
+  "@sendEditorChangeFile": {
+    "description": "Button to replace the staged file before creating a File Send."
+  },
+  "sendEditorFileHint": "Encrypted locally before upload (max 100 MB).",
+  "@sendEditorFileHint": {
+    "description": "Helper hint below the file picker."
+  },
+  "sendEditorFileImmutable": "File content cannot be changed after creation.",
+  "@sendEditorFileImmutable": {
+    "description": "Note shown when editing an existing File Send."
+  },
+  "sendEditorSectionLimits": "Expiration & limits",
+  "@sendEditorSectionLimits": {
+    "description": "Section heading for deletion date and access count limit."
+  },
+  "sendEditorDeletionDate": "Deletion date",
+  "@sendEditorDeletionDate": {
+    "description": "Label for deletion date selector."
+  },
+  "sendEditorMaxAccess": "Maximum access count",
+  "@sendEditorMaxAccess": {
+    "description": "Label for max access count input."
+  },
+  "sendEditorMaxAccessPlaceholder": "Unlimited",
+  "@sendEditorMaxAccessPlaceholder": {
+    "description": "Placeholder for max access count input."
+  },
+  "sendEditorPreset1Hour": "1 hour",
+  "@sendEditorPreset1Hour": {
+    "description": "Duration preset: 1 hour."
+  },
+  "sendEditorPreset1Day": "1 day",
+  "@sendEditorPreset1Day": {
+    "description": "Duration preset: 1 day."
+  },
+  "sendEditorPreset2Days": "2 days",
+  "@sendEditorPreset2Days": {
+    "description": "Duration preset: 2 days."
+  },
+  "sendEditorPreset3Days": "3 days",
+  "@sendEditorPreset3Days": {
+    "description": "Duration preset: 3 days."
+  },
+  "sendEditorPreset7Days": "7 days",
+  "@sendEditorPreset7Days": {
+    "description": "Duration preset: 7 days."
+  },
+  "sendEditorPreset30Days": "30 days",
+  "@sendEditorPreset30Days": {
+    "description": "Duration preset: 30 days."
+  },
+  "sendEditorPresetKeep": "Keep current ({date})",
+  "@sendEditorPresetKeep": {
+    "description": "Option when editing a Send to preserve its current timestamp.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 29, 2026" }
+    }
+  },
+  "sendEditorPresetNever": "Same as deletion date",
+  "@sendEditorPresetNever": {
+    "description": "Option for no separate expiration date."
+  },
+  "sendEditorPresetClearExp": "Clear expiration date",
+  "@sendEditorPresetClearExp": {
+    "description": "Option to remove a previously set expiration date."
+  },
+  "sendEditorOptionsToggle": "Security & options",
+  "@sendEditorOptionsToggle": {
+    "description": "Collapsible toggle heading for optional Send security fields."
+  },
+  "sendEditorPasswordLabel": "Password (optional)",
+  "@sendEditorPasswordLabel": {
+    "description": "Label for optional Send access password."
+  },
+  "sendEditorPasswordPlaceholder": "Leave blank for link-only access",
+  "@sendEditorPasswordPlaceholder": {
+    "description": "Placeholder for new Send password input."
+  },
+  "sendEditorPasswordKeepPlaceholder": "Leave blank to keep current password",
+  "@sendEditorPasswordKeepPlaceholder": {
+    "description": "Placeholder when editing a password-protected Send."
+  },
+  "sendEditorExpirationLabel": "Expiration date",
+  "@sendEditorExpirationLabel": {
+    "description": "Label for optional earlier expiration date."
+  },
+  "sendEditorNotesLabel": "Private notes",
+  "@sendEditorNotesLabel": {
+    "description": "Label for private sender-only notes."
+  },
+  "sendEditorNotesPlaceholder": "Only visible to you",
+  "@sendEditorNotesPlaceholder": {
+    "description": "Placeholder for Send private notes."
+  },
+  "sendEditorHideEmail": "Hide my email from recipients",
+  "@sendEditorHideEmail": {
+    "description": "Checkbox to hide sender email on the public Send page."
+  },
+  "sendEditorDisable": "Disable this Send",
+  "@sendEditorDisable": {
+    "description": "Checkbox to disable a Send in the editor."
+  },
+  "sendEditorCopyAfterSave": "Copy link after saving",
+  "@sendEditorCopyAfterSave": {
+    "description": "Footer checkbox to copy the share URL automatically upon creation."
+  },
+  "sendEditorCreateButton": "Create Send",
+  "@sendEditorCreateButton": {
+    "description": "Primary submit button for creating a new Send."
+  },
+  "sendEditorSaving": "Saving…",
+  "@sendEditorSaving": {
+    "description": "Submit button label while uploading or saving a Send."
+  },
+  "sendEditorErrName": "Enter a name for this Send.",
+  "@sendEditorErrName": {
+    "description": "Validation error when Send name is blank."
+  },
+  "sendEditorErrFile": "Choose a file to share.",
+  "@sendEditorErrFile": {
+    "description": "Validation error when creating a File Send with no file selected."
+  },
+  "sendEditorErrMaxAccess": "Maximum access count must be a positive number.",
+  "@sendEditorErrMaxAccess": {
+    "description": "Validation error for invalid max access count."
+  },
+  "sendEditorErrFileTooLarge": "File exceeds the 100 MB Send size limit.",
+  "@sendEditorErrFileTooLarge": {
+    "description": "Error when selected file is larger than 100 MB."
+  },
+  "sendDownloadPasswordTitle": "Enter Send password",
+  "@sendDownloadPasswordTitle": {
+    "description": "Dialog title asking for a password to download a protected File Send."
+  },
+  "sendDownloadPasswordSub": "\"{name}\" is password-protected. Enter its password to download and decrypt the file.",
+  "@sendDownloadPasswordSub": {
+    "description": "Dialog subtitle explaining why a password is needed to download the file.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Q4-Audit.pdf" }
+    }
+  },
+  "sendDownloadButton": "Download",
+  "@sendDownloadButton": {
+    "description": "Submit button in the Send password download dialog."
+  },
+  "sendFileOpenTitle": "Choose File for Send",
+  "@sendFileOpenTitle": {
+    "description": "Native file picker title for creating a File Send."
+  },
+  "sendFileSaveTitle": "Save Send File",
+  "@sendFileSaveTitle": {
+    "description": "Native save dialog title when downloading a File Send."
+  },
+  "sendToastCopiedTitle": "Link copied",
+  "@sendToastCopiedTitle": {
+    "description": "Toast title after copying a Send share URL."
+  },
+  "sendToastCopiedBody": "Share link copied to clipboard.",
+  "@sendToastCopiedBody": {
+    "description": "Toast body after copying a Send share URL."
+  },
+  "sendToastCreatedTitle": "Send created",
+  "@sendToastCreatedTitle": {
+    "description": "Toast title after creating a Send."
+  },
+  "sendToastCreatedCopiedBody": "Share link copied to clipboard.",
+  "@sendToastCreatedCopiedBody": {
+    "description": "Toast body after creating a Send with auto-copy enabled."
+  },
+  "sendToastUpdatedTitle": "Send updated",
+  "@sendToastUpdatedTitle": {
+    "description": "Toast title after updating a Send."
+  },
+  "sendToastDeletedTitle": "Send deleted",
+  "@sendToastDeletedTitle": {
+    "description": "Toast title after deleting a Send."
+  },
+  "sendToastPasswordRemoved": "Password protection removed.",
+  "@sendToastPasswordRemoved": {
+    "description": "Toast body after removing a Send password."
+  },
+  "sendToastDisabled": "Send disabled.",
+  "@sendToastDisabled": {
+    "description": "Toast body after disabling a Send."
+  },
+  "sendToastEnabled": "Send enabled.",
+  "@sendToastEnabled": {
+    "description": "Toast body after re-enabling a Send."
+  },
+  "sendToastErrorTitle": "Send failed",
+  "@sendToastErrorTitle": {
+    "description": "Toast title when a Send operation fails."
+  },
+  "sendToastDownloadedTitle": "File downloaded",
+  "@sendToastDownloadedTitle": {
+    "description": "Toast title after downloading and decrypting a File Send."
+  },
+  "sendToastDownloadedBody": "Saved \"{name}\".",
+  "@sendToastDownloadedBody": {
+    "description": "Toast body after saving a downloaded File Send.",
+    "placeholders": {
+      "name": { "type": "String", "example": "report.pdf" }
+    }
+  },
+  "searchSectionSends": "Sends",
+  "@searchSectionSends": {
+    "description": "Section heading for matching Sends in global search."
   }
 }
