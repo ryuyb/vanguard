@@ -4,8 +4,22 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-22
 
+- Attachments: add, download, open and delete file attachments on ciphers.
+- Organizations: browse shared collections, create, rename and delete
+  collections, create and edit organization ciphers, and move personal
+  ciphers (one or in bulk) into an organization.
+- Bitwarden Send: create, share and manage text and file Sends.
+- Import and export: Bitwarden JSON (plain or password-encrypted with
+  Argon2id), Bitwarden ZIP with attachments, Bitwarden CSV, 1Password
+  `.1pux`, Apple Passwords CSV and browser CSVs.
+- Vault parity: TOTP one-time codes, master password re-prompt, password
+  history, cards and identities, SSH keys, bulk actions, folder tree and
+  in-order search.
+- Unlock with a PIN on macOS, Windows and Linux.
+- Paste the username, password or one-time code straight into the field
+  you were typing in from the quick-access panel.
 - Lossless edits: a cipher's wire JSON is kept as the server sent it and
   edits patch that object, so unknown fields (a per-item key, a newer
   server's property) survive a save; `lastKnownRevisionDate` is sent so the
@@ -15,7 +29,6 @@ version is the release notes the update window shows; its heading must read
   delete, clone, attach and export are refused; bulk actions skip them.
 - Two-step verification at sign-in: authenticator app code, emailed code
   (requested from the server) or recovery code, with "remember this device".
-
 - Security documentation: `docs/SECURITY.md` lists where every key and secret
   lives, the threat model and the known gaps; add the Apache-2.0 `LICENSE`.
 - Copying a secret (password, one-time code, card number, security code,
@@ -25,6 +38,8 @@ version is the release notes the update window shows; its heading must read
   (sent only to the server's host) and a private CA certificate, kept across
   sign-outs and applied to the API client and push socket.
 - `recent-apps.json` is written owner-only (0600).
+- Vaultwarden 1.30.5 and 1.37.5 compatibility fixes for attachments, two-step
+  sign-in, the legacy single-step registration and bulk import.
 
 ## [0.1.0] - 2026-12-19
 
