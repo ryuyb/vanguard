@@ -125,4 +125,5 @@ jobs:
       - name: Integration tests
         env:
           VANGUARD_E2E_SERVER: http://localhost:8080
+          VANGUARD_E2E_EXPECT_GROUPS: "true"
         run: go test -v -count=1 ./internal/bitwarden/ -run 'TestRemote'

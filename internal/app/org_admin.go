@@ -519,7 +519,7 @@ func (a *app) commitOrgInvite(orgID string, inv vault.OrgInvite) {
 		return sess.InviteOrganizationMembers(ctx, orgID, inv)
 	}, func() {
 		a.toast(locales.OrgAdminInvited(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -555,7 +555,7 @@ func (a *app) commitOrgMemberUpdate(orgID, memberID string, draft vault.OrgMembe
 		return sess.UpdateOrganizationMember(ctx, orgID, memberID, draft)
 	}, func() {
 		a.toast(locales.OrgAdminMemberUpdated(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -622,7 +622,7 @@ func (a *app) commitOrgMemberAction(orgID, memberID string, kind orgMemberAction
 		}
 	}, func() {
 		a.toast(a.orgMemberActionToast(kind), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -650,7 +650,7 @@ func (a *app) commitOrgMemberRemove(orgID, memberID string) {
 		return sess.RemoveOrganizationMember(ctx, orgID, memberID)
 	}, func() {
 		a.toast(locales.OrgAdminMemberRemoved(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -685,10 +685,10 @@ func (a *app) commitOrgGroupSave(orgID string, g vault.OrgGroup) {
 		return err
 	}, func() {
 		a.toast(locales.OrgAdminGroupSaved(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	}, func(err error) {
 		if errors.Is(err, bitwarden.ErrOrgGroupsUnavailable) {
-			a.markOrgGroupsUnavailable()
+			a.markOrgGroupsUnavailable(orgID)
 			return
 		}
 		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
@@ -710,10 +710,10 @@ func (a *app) commitOrgGroupDelete(orgID, groupID string) {
 		return sess.DeleteOrganizationGroup(ctx, orgID, groupID)
 	}, func() {
 		a.toast(locales.OrgAdminGroupDeleted(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	}, func(err error) {
 		if errors.Is(err, bitwarden.ErrOrgGroupsUnavailable) {
-			a.markOrgGroupsUnavailable()
+			a.markOrgGroupsUnavailable(orgID)
 			return
 		}
 		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
@@ -745,7 +745,7 @@ func (a *app) commitOrgCollectionAccess(orgID, colID string, users, groups []vau
 		return sess.UpdateCollectionGrants(ctx, orgID, colID, users, groups)
 	}, func() {
 		a.toast(locales.OrgAdminAccessSaved(), "", "")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -779,7 +779,7 @@ func (a *app) commitOrgSettings(orgID, name string, limits vault.OrgLimits) {
 	}, func(err error) {
 		a.orgAdminSettingsBusy.Set(false)
 		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
-		a.loadOrgAdmin(orgID)
+		a.reloadOrgAdminIfOpen(orgID)
 	})
 }
 
@@ -884,7 +884,10 @@ func (a *app) resetOrgAdminUI() {
 
 // markOrgGroupsUnavailable degrades the organization management data when
 // the server reports that user groups are disabled.
-func (a *app) markOrgGroupsUnavailable() {
+func (a *app) markOrgGroupsUnavailable(orgID string) {
+	if a.orgAdminOpen.Peek() && a.orgAdminOrgID.Peek() != orgID {
+		return
+	}
 	a.mutateOrgAdminData(func(d *orgAdminData) {
 		d.GroupsSupported = false
 		d.Groups = nil

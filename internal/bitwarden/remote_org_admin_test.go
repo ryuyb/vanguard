@@ -3,6 +3,7 @@ package bitwarden
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -119,6 +120,9 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 	var groupID string
 	groupEnabled := org.UseGroups
 	if !groupEnabled {
+		if os.Getenv("VANGUARD_E2E_EXPECT_GROUPS") == "true" {
+			t.Fatalf("organization groups are disabled on this server, but the integration matrix expects them enabled")
+		}
 		t.Logf("groups disabled on this server")
 	}
 	if groupEnabled {
