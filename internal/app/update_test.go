@@ -114,6 +114,25 @@ func TestAboutTabCheckUpdatesButton(t *testing.T) {
 	if checked != 1 {
 		t.Fatalf("check for updates ran %d times, want 1", checked)
 	}
+
+	// At the minimum window width the buttons move below the header and stay
+	// clickable, including while the "Copied" indicator is shown.
+	tt.Resize(640, 520)
+	tt.Frame()
+	if err := tt.Click("Copy version info"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Copied") {
+		t.Fatalf("about tab missing Copied indicator: %q", tt.Texts())
+	}
+	if err := tt.Click("Check for updates"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if checked != 2 {
+		t.Fatalf("check for updates ran %d times, want 2", checked)
+	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
