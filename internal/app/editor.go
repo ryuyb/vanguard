@@ -184,6 +184,35 @@ func (a *app) dialogs() {
 		}
 		a.collectionEditor(panel, req)
 	})
+	ui.DialogFor(a.orgAdminInviteReq, func(req *orgInviteRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		panel.Label(locales.OrgAdminInviteTitle())
+		a.orgInviteDialog(panel, req)
+	})
+	ui.DialogFor(a.orgAdminMemberReq, func(req *orgMemberRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		panel.Label(locales.OrgAdminMemberDetail())
+		a.orgMemberDialog(panel, req)
+	})
+	ui.DialogFor(a.orgAdminGroupReq, func(req *orgGroupRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		if req.GroupID == "" {
+			panel.Label(locales.OrgAdminGroupTitleNew())
+		} else {
+			panel.Label(locales.OrgAdminGroupTitleEdit())
+		}
+		a.orgGroupDialog(panel, req)
+	})
+	ui.DialogFor(a.orgAdminAccessReq, func(req *orgCollectionAccessRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		panel.Label(locales.OrgAdminAccessTitle())
+		a.orgCollectionAccessDialog(panel, req)
+	})
+	ui.DialogFor(a.orgAdminDeleteReq, func(req *orgDeleteRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		panel.Label(locales.OrgAdminDeleteButton())
+		a.orgDeleteDialog(panel, req)
+	})
 	ui.AlertDialog(a.confirmOpen, a.confirmTitle, a.confirmMessage,
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{

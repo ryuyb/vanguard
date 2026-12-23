@@ -390,7 +390,7 @@ func (a *app) vaultSwitcherMenu(panel ui.Element) {
 			return
 		}
 
-		menuRow := func(id, label string, icon *ui.SVG, tint s.Color) {
+		menuRow := func(id, label string, icon *ui.SVG, tint s.Color, manage bool) {
 			chosen := func() bool { return a.vaultFilter.Get() == id }
 			count := func() int {
 				return a.displayVault().Count(vault.Filter{Vault: id, Scope: vault.ScopeAll})
@@ -416,16 +416,25 @@ func (a *app) vaultSwitcherMenu(panel ui.Element) {
 						return railCount
 					}))
 				})
+				ui.Show(func() bool { return manage }, func() {
+					ui.Box().Style(railAction).Role(ui.RoleButton).Label(locales.OrgAdminManageEllipsis()).Tooltip(locales.OrgAdminManageEllipsis()).Focusable().
+						OnClick(func() {
+							a.vaultMenuOpen.Set(false)
+							a.openOrgAdmin(id)
+						}).Children(func() {
+						ui.Icon(settingsSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted))
+					})
+				})
 			})
 		}
 
-		menuRow("", locales.RailAllVaults(), theme.AllIcon, cAccent)
-		menuRow(vault.VaultPersonal, locales.RailMyVault(), theme.IdentityIcon, cSuccess)
+		menuRow("", locales.RailAllVaults(), theme.AllIcon, cAccent, false)
+		menuRow(vault.VaultPersonal, locales.RailMyVault(), theme.IdentityIcon, cSuccess, false)
 		ui.Box().Style(s.Height(1), s.Margin(4, 6), s.Background(cDivider))
 		ui.For(func() []vault.Organization { return a.displayVault().ActiveOrganizations() }, func(o vault.Organization) string {
 			return o.ID
 		}, func(o vault.Organization) {
-			menuRow(o.ID, o.Name, orgSVG, cOrg)
+			menuRow(o.ID, o.Name, orgSVG, cOrg, orgAdminCanManage(o))
 		})
 	})
 }
@@ -507,6 +516,12 @@ func (a *app) orgGroupForVault(o vault.Organization, getVault func() vault.Vault
 			if cur.CanCreateCollections() {
 				m.Item(locales.RailNewCollection()).OnClick(func() {
 					a.newCollection(orgID, "")
+				})
+			}
+			if orgAdminCanManage(cur) {
+				m.Separator()
+				m.Item(locales.OrgAdminManageEllipsis()).OnClick(func() {
+					a.openOrgAdmin(orgID)
 				})
 			}
 		}).Children(func() {

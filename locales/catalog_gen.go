@@ -18017,3 +18017,1817 @@ func GeneratorRailTools() string {
 func (msgs Messages) GeneratorRailTools() string {
 	return Catalog.Format(msgs.locale, "generatorRailTools", nil)
 }
+
+// OrgAdminManageEllipsis says "Manage organization…"
+// in the language the app shows.
+func OrgAdminManageEllipsis() string {
+	return Catalog.Say("orgAdminManageEllipsis", nil)
+}
+
+// OrgAdminManageEllipsis says "Manage organization…"
+// in the language of msgs.
+func (msgs Messages) OrgAdminManageEllipsis() string {
+	return Catalog.Format(msgs.locale, "orgAdminManageEllipsis", nil)
+}
+
+// OrgAdminBackToVault says "Back to vault"
+// in the language the app shows.
+func OrgAdminBackToVault() string {
+	return Catalog.Say("orgAdminBackToVault", nil)
+}
+
+// OrgAdminBackToVault says "Back to vault"
+// in the language of msgs.
+func (msgs Messages) OrgAdminBackToVault() string {
+	return Catalog.Format(msgs.locale, "orgAdminBackToVault", nil)
+}
+
+// OrgAdminTitle says "Organization management"
+// in the language the app shows.
+func OrgAdminTitle() string {
+	return Catalog.Say("orgAdminTitle", nil)
+}
+
+// OrgAdminTitle says "Organization management"
+// in the language of msgs.
+func (msgs Messages) OrgAdminTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminTitle", nil)
+}
+
+// OrgAdminNavOverview says "Overview"
+// in the language the app shows.
+func OrgAdminNavOverview() string {
+	return Catalog.Say("orgAdminNavOverview", nil)
+}
+
+// OrgAdminNavOverview says "Overview"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavOverview() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavOverview", nil)
+}
+
+// OrgAdminNavMembers says "Members"
+// in the language the app shows.
+func OrgAdminNavMembers() string {
+	return Catalog.Say("orgAdminNavMembers", nil)
+}
+
+// OrgAdminNavMembers says "Members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavMembers() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavMembers", nil)
+}
+
+// OrgAdminNavGroups says "User groups"
+// in the language the app shows.
+func OrgAdminNavGroups() string {
+	return Catalog.Say("orgAdminNavGroups", nil)
+}
+
+// OrgAdminNavGroups says "User groups"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavGroups() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavGroups", nil)
+}
+
+// OrgAdminNavRoles says "Roles & permissions"
+// in the language the app shows.
+func OrgAdminNavRoles() string {
+	return Catalog.Say("orgAdminNavRoles", nil)
+}
+
+// OrgAdminNavRoles says "Roles & permissions"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavRoles() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavRoles", nil)
+}
+
+// OrgAdminNavCollections says "Collections & access"
+// in the language the app shows.
+func OrgAdminNavCollections() string {
+	return Catalog.Say("orgAdminNavCollections", nil)
+}
+
+// OrgAdminNavCollections says "Collections & access"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavCollections() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavCollections", nil)
+}
+
+// OrgAdminNavSettings says "Organization settings"
+// in the language the app shows.
+func OrgAdminNavSettings() string {
+	return Catalog.Say("orgAdminNavSettings", nil)
+}
+
+// OrgAdminNavSettings says "Organization settings"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNavSettings() string {
+	return Catalog.Format(msgs.locale, "orgAdminNavSettings", nil)
+}
+
+// OrgAdminLoading says "Loading organization…"
+// in the language the app shows.
+func OrgAdminLoading() string {
+	return Catalog.Say("orgAdminLoading", nil)
+}
+
+// OrgAdminLoading says "Loading organization…"
+// in the language of msgs.
+func (msgs Messages) OrgAdminLoading() string {
+	return Catalog.Format(msgs.locale, "orgAdminLoading", nil)
+}
+
+// OrgAdminRetry says "Retry"
+// in the language the app shows.
+func OrgAdminRetry() string {
+	return Catalog.Say("orgAdminRetry", nil)
+}
+
+// OrgAdminRetry says "Retry"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRetry() string {
+	return Catalog.Format(msgs.locale, "orgAdminRetry", nil)
+}
+
+// OrgAdminLoadErrorTitle says "Couldn't load organization management"
+// in the language the app shows.
+func OrgAdminLoadErrorTitle() string {
+	return Catalog.Say("orgAdminLoadErrorTitle", nil)
+}
+
+// OrgAdminLoadErrorTitle says "Couldn't load organization management"
+// in the language of msgs.
+func (msgs Messages) OrgAdminLoadErrorTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminLoadErrorTitle", nil)
+}
+
+// OrgAdminForbiddenTitle says "Administrator access required"
+// in the language the app shows.
+func OrgAdminForbiddenTitle() string {
+	return Catalog.Say("orgAdminForbiddenTitle", nil)
+}
+
+// OrgAdminForbiddenTitle says "Administrator access required"
+// in the language of msgs.
+func (msgs Messages) OrgAdminForbiddenTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminForbiddenTitle", nil)
+}
+
+// OrgAdminForbiddenBody says "Your role doesn't allow managing this organization's members, groups, or settings. Contact an organization owner."
+// in the language the app shows.
+func OrgAdminForbiddenBody() string {
+	return Catalog.Say("orgAdminForbiddenBody", nil)
+}
+
+// OrgAdminForbiddenBody says "Your role doesn't allow managing this organization's members, groups, or settings. Contact an organization owner."
+// in the language of msgs.
+func (msgs Messages) OrgAdminForbiddenBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminForbiddenBody", nil)
+}
+
+// OrgAdminOwnerOnly says "Only owners can change this"
+// in the language the app shows.
+func OrgAdminOwnerOnly() string {
+	return Catalog.Say("orgAdminOwnerOnly", nil)
+}
+
+// OrgAdminOwnerOnly says "Only owners can change this"
+// in the language of msgs.
+func (msgs Messages) OrgAdminOwnerOnly() string {
+	return Catalog.Format(msgs.locale, "orgAdminOwnerOnly", nil)
+}
+
+// OrgAdminRoleLabel says "Role"
+// in the language the app shows.
+func OrgAdminRoleLabel() string {
+	return Catalog.Say("orgAdminRoleLabel", nil)
+}
+
+// OrgAdminRoleLabel says "Role"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleLabel", nil)
+}
+
+// OrgAdminStatusLabel says "Status"
+// in the language the app shows.
+func OrgAdminStatusLabel() string {
+	return Catalog.Say("orgAdminStatusLabel", nil)
+}
+
+// OrgAdminStatusLabel says "Status"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusLabel", nil)
+}
+
+// OrgAdminGroupsLabel says "Groups"
+// in the language the app shows.
+func OrgAdminGroupsLabel() string {
+	return Catalog.Say("orgAdminGroupsLabel", nil)
+}
+
+// OrgAdminGroupsLabel says "Groups"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupsLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupsLabel", nil)
+}
+
+// OrgAdminCollectionsLabel says "Collections"
+// in the language the app shows.
+func OrgAdminCollectionsLabel() string {
+	return Catalog.Say("orgAdminCollectionsLabel", nil)
+}
+
+// OrgAdminCollectionsLabel says "Collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCollectionsLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminCollectionsLabel", nil)
+}
+
+// OrgAdminSearchMembersPlaceholder says "Search name or email"
+// in the language the app shows.
+func OrgAdminSearchMembersPlaceholder() string {
+	return Catalog.Say("orgAdminSearchMembersPlaceholder", nil)
+}
+
+// OrgAdminSearchMembersPlaceholder says "Search name or email"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSearchMembersPlaceholder() string {
+	return Catalog.Format(msgs.locale, "orgAdminSearchMembersPlaceholder", nil)
+}
+
+// OrgAdminSearchGroupsPlaceholder says "Search user groups"
+// in the language the app shows.
+func OrgAdminSearchGroupsPlaceholder() string {
+	return Catalog.Say("orgAdminSearchGroupsPlaceholder", nil)
+}
+
+// OrgAdminSearchGroupsPlaceholder says "Search user groups"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSearchGroupsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "orgAdminSearchGroupsPlaceholder", nil)
+}
+
+// OrgAdminSearchCollectionsPlaceholder says "Search collections"
+// in the language the app shows.
+func OrgAdminSearchCollectionsPlaceholder() string {
+	return Catalog.Say("orgAdminSearchCollectionsPlaceholder", nil)
+}
+
+// OrgAdminSearchCollectionsPlaceholder says "Search collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSearchCollectionsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "orgAdminSearchCollectionsPlaceholder", nil)
+}
+
+// OrgAdminNoMatches says "No matches"
+// in the language the app shows.
+func OrgAdminNoMatches() string {
+	return Catalog.Say("orgAdminNoMatches", nil)
+}
+
+// OrgAdminNoMatches says "No matches"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoMatches() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoMatches", nil)
+}
+
+// OrgAdminClearFilters says "Clear filters"
+// in the language the app shows.
+func OrgAdminClearFilters() string {
+	return Catalog.Say("orgAdminClearFilters", nil)
+}
+
+// OrgAdminClearFilters says "Clear filters"
+// in the language of msgs.
+func (msgs Messages) OrgAdminClearFilters() string {
+	return Catalog.Format(msgs.locale, "orgAdminClearFilters", nil)
+}
+
+// OrgAdminInviteButton says "Invite members"
+// in the language the app shows.
+func OrgAdminInviteButton() string {
+	return Catalog.Say("orgAdminInviteButton", nil)
+}
+
+// OrgAdminInviteButton says "Invite members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteButton", nil)
+}
+
+// OrgAdminNewGroupButton says "New group"
+// in the language the app shows.
+func OrgAdminNewGroupButton() string {
+	return Catalog.Say("orgAdminNewGroupButton", nil)
+}
+
+// OrgAdminNewGroupButton says "New group"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNewGroupButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminNewGroupButton", nil)
+}
+
+// OrgAdminNewCollectionButton says "New collection"
+// in the language the app shows.
+func OrgAdminNewCollectionButton() string {
+	return Catalog.Say("orgAdminNewCollectionButton", nil)
+}
+
+// OrgAdminNewCollectionButton says "New collection"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNewCollectionButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminNewCollectionButton", nil)
+}
+
+// OrgAdminNoMembers says "No members yet"
+// in the language the app shows.
+func OrgAdminNoMembers() string {
+	return Catalog.Say("orgAdminNoMembers", nil)
+}
+
+// OrgAdminNoMembers says "No members yet"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoMembers() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoMembers", nil)
+}
+
+// OrgAdminNoMembersBody says "Invite teammates by email, then confirm them so the organization key is delivered."
+// in the language the app shows.
+func OrgAdminNoMembersBody() string {
+	return Catalog.Say("orgAdminNoMembersBody", nil)
+}
+
+// OrgAdminNoMembersBody says "Invite teammates by email, then confirm them so the organization key is delivered."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoMembersBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoMembersBody", nil)
+}
+
+// OrgAdminNoGroups says "No user groups yet"
+// in the language the app shows.
+func OrgAdminNoGroups() string {
+	return Catalog.Say("orgAdminNoGroups", nil)
+}
+
+// OrgAdminNoGroups says "No user groups yet"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoGroups() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoGroups", nil)
+}
+
+// OrgAdminNoGroupsBody says "Group members share collection access. Create one to organize your team."
+// in the language the app shows.
+func OrgAdminNoGroupsBody() string {
+	return Catalog.Say("orgAdminNoGroupsBody", nil)
+}
+
+// OrgAdminNoGroupsBody says "Group members share collection access. Create one to organize your team."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoGroupsBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoGroupsBody", nil)
+}
+
+// OrgAdminNoCollections says "No collections yet"
+// in the language the app shows.
+func OrgAdminNoCollections() string {
+	return Catalog.Say("orgAdminNoCollections", nil)
+}
+
+// OrgAdminNoCollections says "No collections yet"
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoCollections() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoCollections", nil)
+}
+
+// OrgAdminNoCollectionsBody says "Create a collection from the rail or here to share items with the team."
+// in the language the app shows.
+func OrgAdminNoCollectionsBody() string {
+	return Catalog.Say("orgAdminNoCollectionsBody", nil)
+}
+
+// OrgAdminNoCollectionsBody says "Create a collection from the rail or here to share items with the team."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoCollectionsBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoCollectionsBody", nil)
+}
+
+// OrgAdminGroupsUnavailableTitle says "User groups aren't available"
+// in the language the app shows.
+func OrgAdminGroupsUnavailableTitle() string {
+	return Catalog.Say("orgAdminGroupsUnavailableTitle", nil)
+}
+
+// OrgAdminGroupsUnavailableTitle says "User groups aren't available"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupsUnavailableTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupsUnavailableTitle", nil)
+}
+
+// OrgAdminGroupsUnavailableBody says "This server or plan doesn't offer organization groups. Members, collections, and settings still work."
+// in the language the app shows.
+func OrgAdminGroupsUnavailableBody() string {
+	return Catalog.Say("orgAdminGroupsUnavailableBody", nil)
+}
+
+// OrgAdminGroupsUnavailableBody says "This server or plan doesn't offer organization groups. Members, collections, and settings still work."
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupsUnavailableBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupsUnavailableBody", nil)
+}
+
+// OrgAdminAllCaughtUp says "All caught up"
+// in the language the app shows.
+func OrgAdminAllCaughtUp() string {
+	return Catalog.Say("orgAdminAllCaughtUp", nil)
+}
+
+// OrgAdminAllCaughtUp says "All caught up"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAllCaughtUp() string {
+	return Catalog.Format(msgs.locale, "orgAdminAllCaughtUp", nil)
+}
+
+// OrgAdminAllCaughtUpBody says "No pending member requests right now."
+// in the language the app shows.
+func OrgAdminAllCaughtUpBody() string {
+	return Catalog.Say("orgAdminAllCaughtUpBody", nil)
+}
+
+// OrgAdminAllCaughtUpBody says "No pending member requests right now."
+// in the language of msgs.
+func (msgs Messages) OrgAdminAllCaughtUpBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminAllCaughtUpBody", nil)
+}
+
+// OrgAdminPendingAccepted says "{count, plural, one{1 member awaiting confirmation} other{{count} members awaiting confirmation}}"
+// in the language the app shows.
+//
+// Overview card counting accepted members that an administrator has not
+// confirmed yet.
+func OrgAdminPendingAccepted(count int) string {
+	return Catalog.Say("orgAdminPendingAccepted", map[string]any{"count": count})
+}
+
+// OrgAdminPendingAccepted says "{count, plural, one{1 member awaiting confirmation} other{{count} members awaiting confirmation}}"
+// in the language of msgs.
+//
+// Overview card counting accepted members that an administrator has not
+// confirmed yet.
+func (msgs Messages) OrgAdminPendingAccepted(count int) string {
+	return Catalog.Format(msgs.locale, "orgAdminPendingAccepted", map[string]any{"count": count})
+}
+
+// OrgAdminPendingInvited says "{count, plural, one{1 invitation pending} other{{count} invitations pending}}"
+// in the language the app shows.
+//
+// Overview card counting invited members who have not accepted yet.
+func OrgAdminPendingInvited(count int) string {
+	return Catalog.Say("orgAdminPendingInvited", map[string]any{"count": count})
+}
+
+// OrgAdminPendingInvited says "{count, plural, one{1 invitation pending} other{{count} invitations pending}}"
+// in the language of msgs.
+//
+// Overview card counting invited members who have not accepted yet.
+func (msgs Messages) OrgAdminPendingInvited(count int) string {
+	return Catalog.Format(msgs.locale, "orgAdminPendingInvited", map[string]any{"count": count})
+}
+
+// OrgAdminStatMembers says "Members"
+// in the language the app shows.
+func OrgAdminStatMembers() string {
+	return Catalog.Say("orgAdminStatMembers", nil)
+}
+
+// OrgAdminStatMembers says "Members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatMembers() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatMembers", nil)
+}
+
+// OrgAdminStatGroups says "Groups"
+// in the language the app shows.
+func OrgAdminStatGroups() string {
+	return Catalog.Say("orgAdminStatGroups", nil)
+}
+
+// OrgAdminStatGroups says "Groups"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatGroups() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatGroups", nil)
+}
+
+// OrgAdminStatCollections says "Collections"
+// in the language the app shows.
+func OrgAdminStatCollections() string {
+	return Catalog.Say("orgAdminStatCollections", nil)
+}
+
+// OrgAdminStatCollections says "Collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatCollections() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatCollections", nil)
+}
+
+// OrgAdminItemsLabel says "Items"
+// in the language the app shows.
+func OrgAdminItemsLabel() string {
+	return Catalog.Say("orgAdminItemsLabel", nil)
+}
+
+// OrgAdminItemsLabel says "Items"
+// in the language of msgs.
+func (msgs Messages) OrgAdminItemsLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminItemsLabel", nil)
+}
+
+// OrgAdminOverviewSubtitle says "Members, groups, and collection access at a glance."
+// in the language the app shows.
+func OrgAdminOverviewSubtitle() string {
+	return Catalog.Say("orgAdminOverviewSubtitle", nil)
+}
+
+// OrgAdminOverviewSubtitle says "Members, groups, and collection access at a glance."
+// in the language of msgs.
+func (msgs Messages) OrgAdminOverviewSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminOverviewSubtitle", nil)
+}
+
+// OrgAdminQuickActions says "Quick actions"
+// in the language the app shows.
+func OrgAdminQuickActions() string {
+	return Catalog.Say("orgAdminQuickActions", nil)
+}
+
+// OrgAdminQuickActions says "Quick actions"
+// in the language of msgs.
+func (msgs Messages) OrgAdminQuickActions() string {
+	return Catalog.Format(msgs.locale, "orgAdminQuickActions", nil)
+}
+
+// OrgAdminMembersSubtitle says "Invite, confirm, and manage member access."
+// in the language the app shows.
+func OrgAdminMembersSubtitle() string {
+	return Catalog.Say("orgAdminMembersSubtitle", nil)
+}
+
+// OrgAdminMembersSubtitle says "Invite, confirm, and manage member access."
+// in the language of msgs.
+func (msgs Messages) OrgAdminMembersSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminMembersSubtitle", nil)
+}
+
+// OrgAdminGroupsSubtitle says "Member groups with shared collection access."
+// in the language the app shows.
+func OrgAdminGroupsSubtitle() string {
+	return Catalog.Say("orgAdminGroupsSubtitle", nil)
+}
+
+// OrgAdminGroupsSubtitle says "Member groups with shared collection access."
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupsSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupsSubtitle", nil)
+}
+
+// OrgAdminRolesSubtitle says "Built-in roles and what each can do."
+// in the language the app shows.
+func OrgAdminRolesSubtitle() string {
+	return Catalog.Say("orgAdminRolesSubtitle", nil)
+}
+
+// OrgAdminRolesSubtitle says "Built-in roles and what each can do."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesSubtitle", nil)
+}
+
+// OrgAdminCollectionsSubtitle says "Review who can access each shared collection."
+// in the language the app shows.
+func OrgAdminCollectionsSubtitle() string {
+	return Catalog.Say("orgAdminCollectionsSubtitle", nil)
+}
+
+// OrgAdminCollectionsSubtitle says "Review who can access each shared collection."
+// in the language of msgs.
+func (msgs Messages) OrgAdminCollectionsSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminCollectionsSubtitle", nil)
+}
+
+// OrgAdminSettingsSubtitle says "Organization identity, restrictions, and deletion."
+// in the language the app shows.
+func OrgAdminSettingsSubtitle() string {
+	return Catalog.Say("orgAdminSettingsSubtitle", nil)
+}
+
+// OrgAdminSettingsSubtitle says "Organization identity, restrictions, and deletion."
+// in the language of msgs.
+func (msgs Messages) OrgAdminSettingsSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminSettingsSubtitle", nil)
+}
+
+// OrgAdminOrgID says "Organization ID"
+// in the language the app shows.
+func OrgAdminOrgID() string {
+	return Catalog.Say("orgAdminOrgID", nil)
+}
+
+// OrgAdminOrgID says "Organization ID"
+// in the language of msgs.
+func (msgs Messages) OrgAdminOrgID() string {
+	return Catalog.Format(msgs.locale, "orgAdminOrgID", nil)
+}
+
+// OrgAdminCopyID says "Copy ID"
+// in the language the app shows.
+func OrgAdminCopyID() string {
+	return Catalog.Say("orgAdminCopyID", nil)
+}
+
+// OrgAdminCopyID says "Copy ID"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCopyID() string {
+	return Catalog.Format(msgs.locale, "orgAdminCopyID", nil)
+}
+
+// OrgAdminRoleOwner says "Owner"
+// in the language the app shows.
+func OrgAdminRoleOwner() string {
+	return Catalog.Say("orgAdminRoleOwner", nil)
+}
+
+// OrgAdminRoleOwner says "Owner"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleOwner() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleOwner", nil)
+}
+
+// OrgAdminRoleAdmin says "Admin"
+// in the language the app shows.
+func OrgAdminRoleAdmin() string {
+	return Catalog.Say("orgAdminRoleAdmin", nil)
+}
+
+// OrgAdminRoleAdmin says "Admin"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleAdmin() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleAdmin", nil)
+}
+
+// OrgAdminRoleManager says "Manager"
+// in the language the app shows.
+func OrgAdminRoleManager() string {
+	return Catalog.Say("orgAdminRoleManager", nil)
+}
+
+// OrgAdminRoleManager says "Manager"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleManager() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleManager", nil)
+}
+
+// OrgAdminRoleUser says "Member"
+// in the language the app shows.
+func OrgAdminRoleUser() string {
+	return Catalog.Say("orgAdminRoleUser", nil)
+}
+
+// OrgAdminRoleUser says "Member"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleUser() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleUser", nil)
+}
+
+// OrgAdminRoleCustom says "Custom"
+// in the language the app shows.
+func OrgAdminRoleCustom() string {
+	return Catalog.Say("orgAdminRoleCustom", nil)
+}
+
+// OrgAdminRoleCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleCustom() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleCustom", nil)
+}
+
+// OrgAdminRoleOwnerDesc says "Full control, including billing, organization settings, and deleting the organization."
+// in the language the app shows.
+func OrgAdminRoleOwnerDesc() string {
+	return Catalog.Say("orgAdminRoleOwnerDesc", nil)
+}
+
+// OrgAdminRoleOwnerDesc says "Full control, including billing, organization settings, and deleting the organization."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleOwnerDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleOwnerDesc", nil)
+}
+
+// OrgAdminRoleAdminDesc says "Manages members, groups, and collections, but can't delete the organization or transfer ownership."
+// in the language the app shows.
+func OrgAdminRoleAdminDesc() string {
+	return Catalog.Say("orgAdminRoleAdminDesc", nil)
+}
+
+// OrgAdminRoleAdminDesc says "Manages members, groups, and collections, but can't delete the organization or transfer ownership."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleAdminDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleAdminDesc", nil)
+}
+
+// OrgAdminRoleManagerDesc says "Can manage assigned collections and the items inside them."
+// in the language the app shows.
+func OrgAdminRoleManagerDesc() string {
+	return Catalog.Say("orgAdminRoleManagerDesc", nil)
+}
+
+// OrgAdminRoleManagerDesc says "Can manage assigned collections and the items inside them."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleManagerDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleManagerDesc", nil)
+}
+
+// OrgAdminRoleUserDesc says "Can only access the collections and items explicitly assigned to them."
+// in the language the app shows.
+func OrgAdminRoleUserDesc() string {
+	return Catalog.Say("orgAdminRoleUserDesc", nil)
+}
+
+// OrgAdminRoleUserDesc says "Can only access the collections and items explicitly assigned to them."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleUserDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleUserDesc", nil)
+}
+
+// OrgAdminRoleCustomDesc says "Grants a custom combination of permissions."
+// in the language the app shows.
+func OrgAdminRoleCustomDesc() string {
+	return Catalog.Say("orgAdminRoleCustomDesc", nil)
+}
+
+// OrgAdminRoleCustomDesc says "Grants a custom combination of permissions."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRoleCustomDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminRoleCustomDesc", nil)
+}
+
+// OrgAdminStatusConfirmed says "Confirmed"
+// in the language the app shows.
+func OrgAdminStatusConfirmed() string {
+	return Catalog.Say("orgAdminStatusConfirmed", nil)
+}
+
+// OrgAdminStatusConfirmed says "Confirmed"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusConfirmed() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusConfirmed", nil)
+}
+
+// OrgAdminStatusAccepted says "Awaiting confirmation"
+// in the language the app shows.
+func OrgAdminStatusAccepted() string {
+	return Catalog.Say("orgAdminStatusAccepted", nil)
+}
+
+// OrgAdminStatusAccepted says "Awaiting confirmation"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusAccepted() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusAccepted", nil)
+}
+
+// OrgAdminStatusInvited says "Invited"
+// in the language the app shows.
+func OrgAdminStatusInvited() string {
+	return Catalog.Say("orgAdminStatusInvited", nil)
+}
+
+// OrgAdminStatusInvited says "Invited"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusInvited() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusInvited", nil)
+}
+
+// OrgAdminStatusRevoked says "Revoked"
+// in the language the app shows.
+func OrgAdminStatusRevoked() string {
+	return Catalog.Say("orgAdminStatusRevoked", nil)
+}
+
+// OrgAdminStatusRevoked says "Revoked"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusRevoked() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusRevoked", nil)
+}
+
+// OrgAdminYouBadge says "You"
+// in the language the app shows.
+func OrgAdminYouBadge() string {
+	return Catalog.Say("orgAdminYouBadge", nil)
+}
+
+// OrgAdminYouBadge says "You"
+// in the language of msgs.
+func (msgs Messages) OrgAdminYouBadge() string {
+	return Catalog.Format(msgs.locale, "orgAdminYouBadge", nil)
+}
+
+// OrgAdminMemberDetail says "Member details"
+// in the language the app shows.
+func OrgAdminMemberDetail() string {
+	return Catalog.Say("orgAdminMemberDetail", nil)
+}
+
+// OrgAdminMemberDetail says "Member details"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberDetail() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberDetail", nil)
+}
+
+// OrgAdminInviteTitle says "Invite members"
+// in the language the app shows.
+func OrgAdminInviteTitle() string {
+	return Catalog.Say("orgAdminInviteTitle", nil)
+}
+
+// OrgAdminInviteTitle says "Invite members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteTitle", nil)
+}
+
+// OrgAdminInviteSubtitle says "Separate email addresses with commas or new lines."
+// in the language the app shows.
+func OrgAdminInviteSubtitle() string {
+	return Catalog.Say("orgAdminInviteSubtitle", nil)
+}
+
+// OrgAdminInviteSubtitle says "Separate email addresses with commas or new lines."
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteSubtitle", nil)
+}
+
+// OrgAdminEmailsLabel says "Email addresses"
+// in the language the app shows.
+func OrgAdminEmailsLabel() string {
+	return Catalog.Say("orgAdminEmailsLabel", nil)
+}
+
+// OrgAdminEmailsLabel says "Email addresses"
+// in the language of msgs.
+func (msgs Messages) OrgAdminEmailsLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminEmailsLabel", nil)
+}
+
+// OrgAdminEmailsPlaceholder says "teammate@example.com"
+// in the language the app shows.
+func OrgAdminEmailsPlaceholder() string {
+	return Catalog.Say("orgAdminEmailsPlaceholder", nil)
+}
+
+// OrgAdminEmailsPlaceholder says "teammate@example.com"
+// in the language of msgs.
+func (msgs Messages) OrgAdminEmailsPlaceholder() string {
+	return Catalog.Format(msgs.locale, "orgAdminEmailsPlaceholder", nil)
+}
+
+// OrgAdminInviteEmpty says "Enter at least one email address."
+// in the language the app shows.
+func OrgAdminInviteEmpty() string {
+	return Catalog.Say("orgAdminInviteEmpty", nil)
+}
+
+// OrgAdminInviteEmpty says "Enter at least one email address."
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteEmpty() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteEmpty", nil)
+}
+
+// OrgAdminInviteInvalid says "Check this email address: {email}"
+// in the language the app shows.
+//
+// Validation error for one invalid invitation email.
+func OrgAdminInviteInvalid(email string) string {
+	return Catalog.Say("orgAdminInviteInvalid", map[string]any{"email": email})
+}
+
+// OrgAdminInviteInvalid says "Check this email address: {email}"
+// in the language of msgs.
+//
+// Validation error for one invalid invitation email.
+func (msgs Messages) OrgAdminInviteInvalid(email string) string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteInvalid", map[string]any{"email": email})
+}
+
+// OrgAdminInviteExists says "{email} is already a member or invited"
+// in the language the app shows.
+//
+// Validation error when an invite email already belongs to the
+// organization.
+func OrgAdminInviteExists(email string) string {
+	return Catalog.Say("orgAdminInviteExists", map[string]any{"email": email})
+}
+
+// OrgAdminInviteExists says "{email} is already a member or invited"
+// in the language of msgs.
+//
+// Validation error when an invite email already belongs to the
+// organization.
+func (msgs Messages) OrgAdminInviteExists(email string) string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteExists", map[string]any{"email": email})
+}
+
+// OrgAdminInviteNoAccess says "Choose at least one collection or turn on access to all collections."
+// in the language the app shows.
+func OrgAdminInviteNoAccess() string {
+	return Catalog.Say("orgAdminInviteNoAccess", nil)
+}
+
+// OrgAdminInviteNoAccess says "Choose at least one collection or turn on access to all collections."
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteNoAccess() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteNoAccess", nil)
+}
+
+// OrgAdminAccessAllLabel says "Access all collections"
+// in the language the app shows.
+func OrgAdminAccessAllLabel() string {
+	return Catalog.Say("orgAdminAccessAllLabel", nil)
+}
+
+// OrgAdminAccessAllLabel says "Access all collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessAllLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessAllLabel", nil)
+}
+
+// OrgAdminAccessAllHint says "When on, the member can access every current and future collection."
+// in the language the app shows.
+func OrgAdminAccessAllHint() string {
+	return Catalog.Say("orgAdminAccessAllHint", nil)
+}
+
+// OrgAdminAccessAllHint says "When on, the member can access every current and future collection."
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessAllHint() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessAllHint", nil)
+}
+
+// OrgAdminCollectionAccessLabel says "Collection access"
+// in the language the app shows.
+func OrgAdminCollectionAccessLabel() string {
+	return Catalog.Say("orgAdminCollectionAccessLabel", nil)
+}
+
+// OrgAdminCollectionAccessLabel says "Collection access"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCollectionAccessLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminCollectionAccessLabel", nil)
+}
+
+// OrgAdminNoCollectionsToGrant says "No collections to assign yet."
+// in the language the app shows.
+func OrgAdminNoCollectionsToGrant() string {
+	return Catalog.Say("orgAdminNoCollectionsToGrant", nil)
+}
+
+// OrgAdminNoCollectionsToGrant says "No collections to assign yet."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoCollectionsToGrant() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoCollectionsToGrant", nil)
+}
+
+// OrgAdminPermView says "Can view"
+// in the language the app shows.
+func OrgAdminPermView() string {
+	return Catalog.Say("orgAdminPermView", nil)
+}
+
+// OrgAdminPermView says "Can view"
+// in the language of msgs.
+func (msgs Messages) OrgAdminPermView() string {
+	return Catalog.Format(msgs.locale, "orgAdminPermView", nil)
+}
+
+// OrgAdminPermEdit says "Can edit"
+// in the language the app shows.
+func OrgAdminPermEdit() string {
+	return Catalog.Say("orgAdminPermEdit", nil)
+}
+
+// OrgAdminPermEdit says "Can edit"
+// in the language of msgs.
+func (msgs Messages) OrgAdminPermEdit() string {
+	return Catalog.Format(msgs.locale, "orgAdminPermEdit", nil)
+}
+
+// OrgAdminPermManage says "Can manage"
+// in the language the app shows.
+func OrgAdminPermManage() string {
+	return Catalog.Say("orgAdminPermManage", nil)
+}
+
+// OrgAdminPermManage says "Can manage"
+// in the language of msgs.
+func (msgs Messages) OrgAdminPermManage() string {
+	return Catalog.Format(msgs.locale, "orgAdminPermManage", nil)
+}
+
+// OrgAdminHidePasswords says "Hide passwords"
+// in the language the app shows.
+func OrgAdminHidePasswords() string {
+	return Catalog.Say("orgAdminHidePasswords", nil)
+}
+
+// OrgAdminHidePasswords says "Hide passwords"
+// in the language of msgs.
+func (msgs Messages) OrgAdminHidePasswords() string {
+	return Catalog.Format(msgs.locale, "orgAdminHidePasswords", nil)
+}
+
+// OrgAdminNoGroupsToAssign says "No user groups available."
+// in the language the app shows.
+func OrgAdminNoGroupsToAssign() string {
+	return Catalog.Say("orgAdminNoGroupsToAssign", nil)
+}
+
+// OrgAdminNoGroupsToAssign says "No user groups available."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoGroupsToAssign() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoGroupsToAssign", nil)
+}
+
+// OrgAdminConfirmButton says "Confirm member"
+// in the language the app shows.
+func OrgAdminConfirmButton() string {
+	return Catalog.Say("orgAdminConfirmButton", nil)
+}
+
+// OrgAdminConfirmButton says "Confirm member"
+// in the language of msgs.
+func (msgs Messages) OrgAdminConfirmButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminConfirmButton", nil)
+}
+
+// OrgAdminReinviteButton says "Resend invite"
+// in the language the app shows.
+func OrgAdminReinviteButton() string {
+	return Catalog.Say("orgAdminReinviteButton", nil)
+}
+
+// OrgAdminReinviteButton says "Resend invite"
+// in the language of msgs.
+func (msgs Messages) OrgAdminReinviteButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminReinviteButton", nil)
+}
+
+// OrgAdminRevokeButton says "Revoke access"
+// in the language the app shows.
+func OrgAdminRevokeButton() string {
+	return Catalog.Say("orgAdminRevokeButton", nil)
+}
+
+// OrgAdminRevokeButton says "Revoke access"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRevokeButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminRevokeButton", nil)
+}
+
+// OrgAdminRestoreButton says "Restore access"
+// in the language the app shows.
+func OrgAdminRestoreButton() string {
+	return Catalog.Say("orgAdminRestoreButton", nil)
+}
+
+// OrgAdminRestoreButton says "Restore access"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRestoreButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminRestoreButton", nil)
+}
+
+// OrgAdminRemoveButton says "Remove from organization"
+// in the language the app shows.
+func OrgAdminRemoveButton() string {
+	return Catalog.Say("orgAdminRemoveButton", nil)
+}
+
+// OrgAdminRemoveButton says "Remove from organization"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRemoveButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminRemoveButton", nil)
+}
+
+// OrgAdminRemoveConfirmTitle says "Remove {name}?"
+// in the language the app shows.
+//
+// Title of the confirmation before removing an organization member.
+func OrgAdminRemoveConfirmTitle(name string) string {
+	return Catalog.Say("orgAdminRemoveConfirmTitle", map[string]any{"name": name})
+}
+
+// OrgAdminRemoveConfirmTitle says "Remove {name}?"
+// in the language of msgs.
+//
+// Title of the confirmation before removing an organization member.
+func (msgs Messages) OrgAdminRemoveConfirmTitle(name string) string {
+	return Catalog.Format(msgs.locale, "orgAdminRemoveConfirmTitle", map[string]any{"name": name})
+}
+
+// OrgAdminRemoveConfirmBody says "They will lose access to this organization's collections and items."
+// in the language the app shows.
+func OrgAdminRemoveConfirmBody() string {
+	return Catalog.Say("orgAdminRemoveConfirmBody", nil)
+}
+
+// OrgAdminRemoveConfirmBody says "They will lose access to this organization's collections and items."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRemoveConfirmBody() string {
+	return Catalog.Format(msgs.locale, "orgAdminRemoveConfirmBody", nil)
+}
+
+// OrgAdminRemoveSelf says "You can't remove yourself from the organization."
+// in the language the app shows.
+func OrgAdminRemoveSelf() string {
+	return Catalog.Say("orgAdminRemoveSelf", nil)
+}
+
+// OrgAdminRemoveSelf says "You can't remove yourself from the organization."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRemoveSelf() string {
+	return Catalog.Format(msgs.locale, "orgAdminRemoveSelf", nil)
+}
+
+// OrgAdminLastOwner says "The organization must keep at least one owner."
+// in the language the app shows.
+func OrgAdminLastOwner() string {
+	return Catalog.Say("orgAdminLastOwner", nil)
+}
+
+// OrgAdminLastOwner says "The organization must keep at least one owner."
+// in the language of msgs.
+func (msgs Messages) OrgAdminLastOwner() string {
+	return Catalog.Format(msgs.locale, "orgAdminLastOwner", nil)
+}
+
+// OrgAdminMemberUpdated says "Member updated"
+// in the language the app shows.
+func OrgAdminMemberUpdated() string {
+	return Catalog.Say("orgAdminMemberUpdated", nil)
+}
+
+// OrgAdminMemberUpdated says "Member updated"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberUpdated() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberUpdated", nil)
+}
+
+// OrgAdminInvited says "Invitations sent"
+// in the language the app shows.
+func OrgAdminInvited() string {
+	return Catalog.Say("orgAdminInvited", nil)
+}
+
+// OrgAdminInvited says "Invitations sent"
+// in the language of msgs.
+func (msgs Messages) OrgAdminInvited() string {
+	return Catalog.Format(msgs.locale, "orgAdminInvited", nil)
+}
+
+// OrgAdminMemberConfirmed says "Member confirmed"
+// in the language the app shows.
+func OrgAdminMemberConfirmed() string {
+	return Catalog.Say("orgAdminMemberConfirmed", nil)
+}
+
+// OrgAdminMemberConfirmed says "Member confirmed"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberConfirmed() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberConfirmed", nil)
+}
+
+// OrgAdminMemberRevoked says "Access revoked"
+// in the language the app shows.
+func OrgAdminMemberRevoked() string {
+	return Catalog.Say("orgAdminMemberRevoked", nil)
+}
+
+// OrgAdminMemberRevoked says "Access revoked"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberRevoked() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberRevoked", nil)
+}
+
+// OrgAdminMemberRestored says "Access restored"
+// in the language the app shows.
+func OrgAdminMemberRestored() string {
+	return Catalog.Say("orgAdminMemberRestored", nil)
+}
+
+// OrgAdminMemberRestored says "Access restored"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberRestored() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberRestored", nil)
+}
+
+// OrgAdminInviteResent says "Invitation sent again"
+// in the language the app shows.
+func OrgAdminInviteResent() string {
+	return Catalog.Say("orgAdminInviteResent", nil)
+}
+
+// OrgAdminInviteResent says "Invitation sent again"
+// in the language of msgs.
+func (msgs Messages) OrgAdminInviteResent() string {
+	return Catalog.Format(msgs.locale, "orgAdminInviteResent", nil)
+}
+
+// OrgAdminMemberRemoved says "Member removed"
+// in the language the app shows.
+func OrgAdminMemberRemoved() string {
+	return Catalog.Say("orgAdminMemberRemoved", nil)
+}
+
+// OrgAdminMemberRemoved says "Member removed"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMemberRemoved() string {
+	return Catalog.Format(msgs.locale, "orgAdminMemberRemoved", nil)
+}
+
+// OrgAdminGroupTitleNew says "New user group"
+// in the language the app shows.
+func OrgAdminGroupTitleNew() string {
+	return Catalog.Say("orgAdminGroupTitleNew", nil)
+}
+
+// OrgAdminGroupTitleNew says "New user group"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupTitleNew() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupTitleNew", nil)
+}
+
+// OrgAdminGroupTitleEdit says "Edit user group"
+// in the language the app shows.
+func OrgAdminGroupTitleEdit() string {
+	return Catalog.Say("orgAdminGroupTitleEdit", nil)
+}
+
+// OrgAdminGroupTitleEdit says "Edit user group"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupTitleEdit() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupTitleEdit", nil)
+}
+
+// OrgAdminGroupNameLabel says "Group name"
+// in the language the app shows.
+func OrgAdminGroupNameLabel() string {
+	return Catalog.Say("orgAdminGroupNameLabel", nil)
+}
+
+// OrgAdminGroupNameLabel says "Group name"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupNameLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupNameLabel", nil)
+}
+
+// OrgAdminGroupNamePlaceholder says "e.g. Platform Engineering"
+// in the language the app shows.
+func OrgAdminGroupNamePlaceholder() string {
+	return Catalog.Say("orgAdminGroupNamePlaceholder", nil)
+}
+
+// OrgAdminGroupNamePlaceholder says "e.g. Platform Engineering"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupNamePlaceholder", nil)
+}
+
+// OrgAdminGroupNameRequired says "Enter a group name."
+// in the language the app shows.
+func OrgAdminGroupNameRequired() string {
+	return Catalog.Say("orgAdminGroupNameRequired", nil)
+}
+
+// OrgAdminGroupNameRequired says "Enter a group name."
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupNameRequired() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupNameRequired", nil)
+}
+
+// OrgAdminGroupMembersLabel says "Members"
+// in the language the app shows.
+func OrgAdminGroupMembersLabel() string {
+	return Catalog.Say("orgAdminGroupMembersLabel", nil)
+}
+
+// OrgAdminGroupMembersLabel says "Members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupMembersLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupMembersLabel", nil)
+}
+
+// OrgAdminNoMembersToGrant says "No members to assign yet."
+// in the language the app shows.
+func OrgAdminNoMembersToGrant() string {
+	return Catalog.Say("orgAdminNoMembersToGrant", nil)
+}
+
+// OrgAdminNoMembersToGrant says "No members to assign yet."
+// in the language of msgs.
+func (msgs Messages) OrgAdminNoMembersToGrant() string {
+	return Catalog.Format(msgs.locale, "orgAdminNoMembersToGrant", nil)
+}
+
+// OrgAdminDeleteGroup says "Delete group"
+// in the language the app shows.
+func OrgAdminDeleteGroup() string {
+	return Catalog.Say("orgAdminDeleteGroup", nil)
+}
+
+// OrgAdminDeleteGroup says "Delete group"
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteGroup() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteGroup", nil)
+}
+
+// OrgAdminDeleteGroupConfirm says "Delete {name}? Members keep their direct collection access."
+// in the language the app shows.
+//
+// Confirmation before deleting a user group.
+func OrgAdminDeleteGroupConfirm(name string) string {
+	return Catalog.Say("orgAdminDeleteGroupConfirm", map[string]any{"name": name})
+}
+
+// OrgAdminDeleteGroupConfirm says "Delete {name}? Members keep their direct collection access."
+// in the language of msgs.
+//
+// Confirmation before deleting a user group.
+func (msgs Messages) OrgAdminDeleteGroupConfirm(name string) string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteGroupConfirm", map[string]any{"name": name})
+}
+
+// OrgAdminGroupSaved says "Group saved"
+// in the language the app shows.
+func OrgAdminGroupSaved() string {
+	return Catalog.Say("orgAdminGroupSaved", nil)
+}
+
+// OrgAdminGroupSaved says "Group saved"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupSaved() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupSaved", nil)
+}
+
+// OrgAdminGroupDeleted says "Group deleted"
+// in the language the app shows.
+func OrgAdminGroupDeleted() string {
+	return Catalog.Say("orgAdminGroupDeleted", nil)
+}
+
+// OrgAdminGroupDeleted says "Group deleted"
+// in the language of msgs.
+func (msgs Messages) OrgAdminGroupDeleted() string {
+	return Catalog.Format(msgs.locale, "orgAdminGroupDeleted", nil)
+}
+
+// OrgAdminAccessTitle says "Manage collection access"
+// in the language the app shows.
+func OrgAdminAccessTitle() string {
+	return Catalog.Say("orgAdminAccessTitle", nil)
+}
+
+// OrgAdminAccessTitle says "Manage collection access"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessTitle", nil)
+}
+
+// OrgAdminAccessSubtitle says "Choose which members and groups can view, edit, or manage this collection."
+// in the language the app shows.
+func OrgAdminAccessSubtitle() string {
+	return Catalog.Say("orgAdminAccessSubtitle", nil)
+}
+
+// OrgAdminAccessSubtitle says "Choose which members and groups can view, edit, or manage this collection."
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessSubtitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessSubtitle", nil)
+}
+
+// OrgAdminAccessSaved says "Collection access updated"
+// in the language the app shows.
+func OrgAdminAccessSaved() string {
+	return Catalog.Say("orgAdminAccessSaved", nil)
+}
+
+// OrgAdminAccessSaved says "Collection access updated"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessSaved() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessSaved", nil)
+}
+
+// OrgAdminRolesBuiltInTitle says "Built-in roles"
+// in the language the app shows.
+func OrgAdminRolesBuiltInTitle() string {
+	return Catalog.Say("orgAdminRolesBuiltInTitle", nil)
+}
+
+// OrgAdminRolesBuiltInTitle says "Built-in roles"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesBuiltInTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesBuiltInTitle", nil)
+}
+
+// OrgAdminRolesMatrixTitle says "Permission matrix"
+// in the language the app shows.
+func OrgAdminRolesMatrixTitle() string {
+	return Catalog.Say("orgAdminRolesMatrixTitle", nil)
+}
+
+// OrgAdminRolesMatrixTitle says "Permission matrix"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesMatrixTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesMatrixTitle", nil)
+}
+
+// OrgAdminRolesCustomTitle says "Custom roles"
+// in the language the app shows.
+func OrgAdminRolesCustomTitle() string {
+	return Catalog.Say("orgAdminRolesCustomTitle", nil)
+}
+
+// OrgAdminRolesCustomTitle says "Custom roles"
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesCustomTitle() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesCustomTitle", nil)
+}
+
+// OrgAdminRolesCustomUnavailable says "Custom roles depend on server support and aren't available here yet. Built-in roles keep working."
+// in the language the app shows.
+func OrgAdminRolesCustomUnavailable() string {
+	return Catalog.Say("orgAdminRolesCustomUnavailable", nil)
+}
+
+// OrgAdminRolesCustomUnavailable says "Custom roles depend on server support and aren't available here yet. Built-in roles keep working."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesCustomUnavailable() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesCustomUnavailable", nil)
+}
+
+// OrgAdminRolesOwnerOnly says "Only owners can create or change custom roles."
+// in the language the app shows.
+func OrgAdminRolesOwnerOnly() string {
+	return Catalog.Say("orgAdminRolesOwnerOnly", nil)
+}
+
+// OrgAdminRolesOwnerOnly says "Only owners can create or change custom roles."
+// in the language of msgs.
+func (msgs Messages) OrgAdminRolesOwnerOnly() string {
+	return Catalog.Format(msgs.locale, "orgAdminRolesOwnerOnly", nil)
+}
+
+// OrgAdminMatrixCapability says "Capability"
+// in the language the app shows.
+func OrgAdminMatrixCapability() string {
+	return Catalog.Say("orgAdminMatrixCapability", nil)
+}
+
+// OrgAdminMatrixCapability says "Capability"
+// in the language of msgs.
+func (msgs Messages) OrgAdminMatrixCapability() string {
+	return Catalog.Format(msgs.locale, "orgAdminMatrixCapability", nil)
+}
+
+// OrgAdminCapManageMembers says "Manage members"
+// in the language the app shows.
+func OrgAdminCapManageMembers() string {
+	return Catalog.Say("orgAdminCapManageMembers", nil)
+}
+
+// OrgAdminCapManageMembers says "Manage members"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapManageMembers() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapManageMembers", nil)
+}
+
+// OrgAdminCapManageGroups says "Manage groups"
+// in the language the app shows.
+func OrgAdminCapManageGroups() string {
+	return Catalog.Say("orgAdminCapManageGroups", nil)
+}
+
+// OrgAdminCapManageGroups says "Manage groups"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapManageGroups() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapManageGroups", nil)
+}
+
+// OrgAdminCapManageCollections says "Manage collections"
+// in the language the app shows.
+func OrgAdminCapManageCollections() string {
+	return Catalog.Say("orgAdminCapManageCollections", nil)
+}
+
+// OrgAdminCapManageCollections says "Manage collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapManageCollections() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapManageCollections", nil)
+}
+
+// OrgAdminCapEditAnyCollection says "Edit any collection"
+// in the language the app shows.
+func OrgAdminCapEditAnyCollection() string {
+	return Catalog.Say("orgAdminCapEditAnyCollection", nil)
+}
+
+// OrgAdminCapEditAnyCollection says "Edit any collection"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapEditAnyCollection() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapEditAnyCollection", nil)
+}
+
+// OrgAdminCapDeleteOrg says "Delete organization"
+// in the language the app shows.
+func OrgAdminCapDeleteOrg() string {
+	return Catalog.Say("orgAdminCapDeleteOrg", nil)
+}
+
+// OrgAdminCapDeleteOrg says "Delete organization"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapDeleteOrg() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapDeleteOrg", nil)
+}
+
+// OrgAdminCapOrgSettings says "Organization settings"
+// in the language the app shows.
+func OrgAdminCapOrgSettings() string {
+	return Catalog.Say("orgAdminCapOrgSettings", nil)
+}
+
+// OrgAdminCapOrgSettings says "Organization settings"
+// in the language of msgs.
+func (msgs Messages) OrgAdminCapOrgSettings() string {
+	return Catalog.Format(msgs.locale, "orgAdminCapOrgSettings", nil)
+}
+
+// OrgAdminSettingsOrgName says "Organization name"
+// in the language the app shows.
+func OrgAdminSettingsOrgName() string {
+	return Catalog.Say("orgAdminSettingsOrgName", nil)
+}
+
+// OrgAdminSettingsOrgName says "Organization name"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSettingsOrgName() string {
+	return Catalog.Format(msgs.locale, "orgAdminSettingsOrgName", nil)
+}
+
+// OrgAdminSettingsOrgNameRequired says "Enter an organization name."
+// in the language the app shows.
+func OrgAdminSettingsOrgNameRequired() string {
+	return Catalog.Say("orgAdminSettingsOrgNameRequired", nil)
+}
+
+// OrgAdminSettingsOrgNameRequired says "Enter an organization name."
+// in the language of msgs.
+func (msgs Messages) OrgAdminSettingsOrgNameRequired() string {
+	return Catalog.Format(msgs.locale, "orgAdminSettingsOrgNameRequired", nil)
+}
+
+// OrgAdminSettingsLimits says "Collection & item restrictions"
+// in the language the app shows.
+func OrgAdminSettingsLimits() string {
+	return Catalog.Say("orgAdminSettingsLimits", nil)
+}
+
+// OrgAdminSettingsLimits says "Collection & item restrictions"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSettingsLimits() string {
+	return Catalog.Format(msgs.locale, "orgAdminSettingsLimits", nil)
+}
+
+// OrgAdminLimitCollectionCreation says "Limit who can create collections"
+// in the language the app shows.
+func OrgAdminLimitCollectionCreation() string {
+	return Catalog.Say("orgAdminLimitCollectionCreation", nil)
+}
+
+// OrgAdminLimitCollectionCreation says "Limit who can create collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminLimitCollectionCreation() string {
+	return Catalog.Format(msgs.locale, "orgAdminLimitCollectionCreation", nil)
+}
+
+// OrgAdminLimitCollectionDeletion says "Limit who can delete collections"
+// in the language the app shows.
+func OrgAdminLimitCollectionDeletion() string {
+	return Catalog.Say("orgAdminLimitCollectionDeletion", nil)
+}
+
+// OrgAdminLimitCollectionDeletion says "Limit who can delete collections"
+// in the language of msgs.
+func (msgs Messages) OrgAdminLimitCollectionDeletion() string {
+	return Catalog.Format(msgs.locale, "orgAdminLimitCollectionDeletion", nil)
+}
+
+// OrgAdminLimitItemDeletion says "Limit who can delete items"
+// in the language the app shows.
+func OrgAdminLimitItemDeletion() string {
+	return Catalog.Say("orgAdminLimitItemDeletion", nil)
+}
+
+// OrgAdminLimitItemDeletion says "Limit who can delete items"
+// in the language of msgs.
+func (msgs Messages) OrgAdminLimitItemDeletion() string {
+	return Catalog.Format(msgs.locale, "orgAdminLimitItemDeletion", nil)
+}
+
+// OrgAdminAllowAdminAccess says "Allow admins to access all collection items"
+// in the language the app shows.
+func OrgAdminAllowAdminAccess() string {
+	return Catalog.Say("orgAdminAllowAdminAccess", nil)
+}
+
+// OrgAdminAllowAdminAccess says "Allow admins to access all collection items"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAllowAdminAccess() string {
+	return Catalog.Format(msgs.locale, "orgAdminAllowAdminAccess", nil)
+}
+
+// OrgAdminSecurityPolicies says "Security policies"
+// in the language the app shows.
+func OrgAdminSecurityPolicies() string {
+	return Catalog.Say("orgAdminSecurityPolicies", nil)
+}
+
+// OrgAdminSecurityPolicies says "Security policies"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSecurityPolicies() string {
+	return Catalog.Format(msgs.locale, "orgAdminSecurityPolicies", nil)
+}
+
+// OrgAdminSecurityPoliciesNote says "Two-step login, single-organization, and master password policies depend on server support and come later."
+// in the language the app shows.
+func OrgAdminSecurityPoliciesNote() string {
+	return Catalog.Say("orgAdminSecurityPoliciesNote", nil)
+}
+
+// OrgAdminSecurityPoliciesNote says "Two-step login, single-organization, and master password policies depend on server support and come later."
+// in the language of msgs.
+func (msgs Messages) OrgAdminSecurityPoliciesNote() string {
+	return Catalog.Format(msgs.locale, "orgAdminSecurityPoliciesNote", nil)
+}
+
+// OrgAdminDangerZone says "Danger zone"
+// in the language the app shows.
+func OrgAdminDangerZone() string {
+	return Catalog.Say("orgAdminDangerZone", nil)
+}
+
+// OrgAdminDangerZone says "Danger zone"
+// in the language of msgs.
+func (msgs Messages) OrgAdminDangerZone() string {
+	return Catalog.Format(msgs.locale, "orgAdminDangerZone", nil)
+}
+
+// OrgAdminDeleteOrgDesc says "Permanently delete this organization, its collections, and its items. This can't be undone."
+// in the language the app shows.
+func OrgAdminDeleteOrgDesc() string {
+	return Catalog.Say("orgAdminDeleteOrgDesc", nil)
+}
+
+// OrgAdminDeleteOrgDesc says "Permanently delete this organization, its collections, and its items. This can't be undone."
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteOrgDesc() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteOrgDesc", nil)
+}
+
+// OrgAdminDeleteConfirmLabel says "Type the organization name to confirm"
+// in the language the app shows.
+func OrgAdminDeleteConfirmLabel() string {
+	return Catalog.Say("orgAdminDeleteConfirmLabel", nil)
+}
+
+// OrgAdminDeleteConfirmLabel says "Type the organization name to confirm"
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteConfirmLabel() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteConfirmLabel", nil)
+}
+
+// OrgAdminDeleteMasterPassword says "Master password"
+// in the language the app shows.
+func OrgAdminDeleteMasterPassword() string {
+	return Catalog.Say("orgAdminDeleteMasterPassword", nil)
+}
+
+// OrgAdminDeleteMasterPassword says "Master password"
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteMasterPassword() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteMasterPassword", nil)
+}
+
+// OrgAdminDeleteNameMismatch says "The name doesn't match the organization."
+// in the language the app shows.
+func OrgAdminDeleteNameMismatch() string {
+	return Catalog.Say("orgAdminDeleteNameMismatch", nil)
+}
+
+// OrgAdminDeleteNameMismatch says "The name doesn't match the organization."
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteNameMismatch() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteNameMismatch", nil)
+}
+
+// OrgAdminDeleteMasterRequired says "Enter your master password."
+// in the language the app shows.
+func OrgAdminDeleteMasterRequired() string {
+	return Catalog.Say("orgAdminDeleteMasterRequired", nil)
+}
+
+// OrgAdminDeleteMasterRequired says "Enter your master password."
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteMasterRequired() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteMasterRequired", nil)
+}
+
+// OrgAdminDeleteOrgFailed says "Couldn't delete the organization: {error}"
+// in the language the app shows.
+//
+// Inline error shown when deleting an organization fails.
+func OrgAdminDeleteOrgFailed(error string) string {
+	return Catalog.Say("orgAdminDeleteOrgFailed", map[string]any{"error": error})
+}
+
+// OrgAdminDeleteOrgFailed says "Couldn't delete the organization: {error}"
+// in the language of msgs.
+//
+// Inline error shown when deleting an organization fails.
+func (msgs Messages) OrgAdminDeleteOrgFailed(error string) string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteOrgFailed", map[string]any{"error": error})
+}
+
+// OrgAdminDeleteButton says "Delete organization"
+// in the language the app shows.
+func OrgAdminDeleteButton() string {
+	return Catalog.Say("orgAdminDeleteButton", nil)
+}
+
+// OrgAdminDeleteButton says "Delete organization"
+// in the language of msgs.
+func (msgs Messages) OrgAdminDeleteButton() string {
+	return Catalog.Format(msgs.locale, "orgAdminDeleteButton", nil)
+}
+
+// OrgAdminSettingsSaved says "Organization settings saved"
+// in the language the app shows.
+func OrgAdminSettingsSaved() string {
+	return Catalog.Say("orgAdminSettingsSaved", nil)
+}
+
+// OrgAdminSettingsSaved says "Organization settings saved"
+// in the language of msgs.
+func (msgs Messages) OrgAdminSettingsSaved() string {
+	return Catalog.Format(msgs.locale, "orgAdminSettingsSaved", nil)
+}
+
+// OrgAdminStatusAll says "All statuses"
+// in the language the app shows.
+func OrgAdminStatusAll() string {
+	return Catalog.Say("orgAdminStatusAll", nil)
+}
+
+// OrgAdminStatusAll says "All statuses"
+// in the language of msgs.
+func (msgs Messages) OrgAdminStatusAll() string {
+	return Catalog.Format(msgs.locale, "orgAdminStatusAll", nil)
+}
+
+// OrgAdminAllRoles says "All roles"
+// in the language the app shows.
+func OrgAdminAllRoles() string {
+	return Catalog.Say("orgAdminAllRoles", nil)
+}
+
+// OrgAdminAllRoles says "All roles"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAllRoles() string {
+	return Catalog.Format(msgs.locale, "orgAdminAllRoles", nil)
+}
+
+// OrgAdminSubtitle says "{org} · {role}"
+// in the language the app shows.
+//
+// Organization management header subtitle with the organization name and
+// the viewer's role.
+func OrgAdminSubtitle(org string, role string) string {
+	return Catalog.Say("orgAdminSubtitle", map[string]any{"org": org, "role": role})
+}
+
+// OrgAdminSubtitle says "{org} · {role}"
+// in the language of msgs.
+//
+// Organization management header subtitle with the organization name and
+// the viewer's role.
+func (msgs Messages) OrgAdminSubtitle(org string, role string) string {
+	return Catalog.Format(msgs.locale, "orgAdminSubtitle", map[string]any{"org": org, "role": role})
+}

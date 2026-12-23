@@ -647,6 +647,7 @@ func (a *app) resetVaultFiltersForSwitch() {
 	a.clearMultiSelection()
 	a.selectedSend.Set("")
 	a.revealed = map[string]*ui.Signal[bool]{}
+	a.resetOrgAdminUI()
 }
 
 // openAddAccountDialog opens the single-form Add Account overlay so the user
