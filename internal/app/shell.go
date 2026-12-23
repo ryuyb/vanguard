@@ -166,8 +166,14 @@ func (a *app) userMenu(panel ui.Element) {
 		if a.isMergedViewPeek() {
 			a.menuEntry(locales.AccountManageSignOutEllipsis(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, func() {
 				a.openPreferencesTab(prefsAccount)
-			}, true)
+			}, false)
 		} else {
+			if sl := a.activeSlot(); sl != nil {
+				slotID := sl.ID
+				a.menuEntry(locales.AccountManageEllipsis(), "", settingsSVG, func() {
+					a.openAccountDetail(slotID)
+				}, false)
+			}
 			a.menuEntry(locales.MenuSignOut(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
 		}
 	})

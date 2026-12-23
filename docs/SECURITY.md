@@ -69,6 +69,16 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   gate copying and revealing of their secrets, in the main window and in
   Quick Access, behind a master-password verification against the wrapped
   user key (offline; works after Touch ID or PIN unlock).
+- **Account management** (**Preferences › Account › Manage account…**):
+  changing the master password, KDF or email re-wraps the same user
+  key locally and on the server without re-encrypting the vault. The new
+  master password, verification codes and confirmation inputs live only in
+  memory, are cleared when the dialog closes, the account locks or the app
+  quits, and are never logged. Changing email requires a server-sent code,
+  then signs out only that account and clears its local tokens, cache, PIN
+  and Touch ID enrollment; deleting an account requires the current master
+  password and the account email, and local state is removed only after
+  the server confirms deletion.
 - **Server connection options** (**Preferences › Account › Server
   connection**): extra request headers for a reverse proxy in front of the
   server, and a private CA certificate. The headers are sent only to the
@@ -164,10 +174,11 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   ciphertext`); legacy type 0 is read.
 - **Touch ID envelope**: Secure Enclave P-256 ECDH → HKDF-SHA256 (salt 32
   bytes, info bound to account/user/server) → AES-256-GCM with AAD bound to
-  account, server and the wrapped user key's hash.
+  account, server and the key binding hash (initially the wrapped user key's
+  hash; kept stable across master-password/KDF re-wraps because the user
+  key itself is unchanged).
 - **PIN envelope**: Argon2id (64 MiB, 3 passes, 4 lanes, 32-byte salt) →
-  AES-256-GCM with AAD bound to account, server and the wrapped user key's
-  hash.
+  AES-256-GCM with AAD bound to account, server and the key binding hash.
 - **TOTP**: SHA-1, SHA-256 or SHA-512, 5–10 digits (6 by default, Steam's 5),
   30-second period by default, custom `otpauth://` parameters supported.
 - **RSA account keys**: RSA-2048 generated at sign-up; the private key is

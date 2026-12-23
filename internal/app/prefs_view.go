@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"runtime"
 	"strings"
 	"time"
@@ -179,6 +180,10 @@ func (a *app) prefsView() {
 		a.closePreferences()
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
+		if a.accountDialogOpen.Peek() {
+			a.closeAccountDialog()
+			return
+		}
 		if a.pinDialogOpen.Peek() {
 			a.closePINDialog()
 			return
@@ -220,6 +225,9 @@ func (a *app) prefsView() {
 					case prefsQuickAccess:
 						return locales.PrefsNavQuickAccess()
 					case prefsAccount:
+						if a.accountDetailID != nil && a.accountDetailID.Get() != "" {
+							return locales.AccountDetailHead()
+						}
 						return locales.PrefsHeadAccount()
 					case prefsAbout:
 						return locales.PrefsNavAbout()
@@ -252,6 +260,7 @@ func (a *app) prefsView() {
 	})
 	a.pinDialog()
 	a.transportDialog()
+	a.accountManageDialog()
 }
 
 func (a *app) prefsNavButton(tab *ui.Signal[prefsTab], id prefsTab, label string, icon *ui.SVG, onLeave func()) {
@@ -733,6 +742,46 @@ func (a *app) prefsQuickAccessTab(
 }
 
 func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
+	ui.DynamicOn(func() string {
+		if a.accountsRev != nil {
+			a.accountsRev.Get()
+		}
+		id := ""
+		if a.accountDetailID != nil {
+			id = a.accountDetailID.Get()
+		}
+		if id == "" {
+			return ""
+		}
+		sl := a.slotByID(id)
+		if sl == nil {
+			return ""
+		}
+		key := sl.ID
+		if sl.Locked.Get() {
+			key += "|locked"
+		} else {
+			key += "|unlocked"
+		}
+		if sl.Session != nil {
+			key += fmt.Sprintf("|%s|%d|%d|%d|%d", sl.Session.Email, sl.Session.KDF.Type, sl.Session.KDF.Iterations, sl.Session.KDF.Memory, sl.Session.KDF.Parallelism)
+		}
+		return key
+	}, func(key string) {
+		id, _, _ := strings.Cut(key, "|")
+		ui.Column().Style(s.Width(s.Fill), s.Gap(18)).Children(func() {
+			if id != "" {
+				if sl := a.slotByID(id); sl != nil {
+					a.prefsAccountDetail(sl)
+					return
+				}
+			}
+			a.prefsAccountList(cacheCleared)
+		})
+	})
+}
+
+func (a *app) prefsAccountList(cacheCleared *ui.Signal[bool]) {
 	// The server connection options belong to the server address, so they
 	// are offered on the log-in screen too: a server behind a reverse proxy
 	// or a private CA has to be reachable before signing in. They come last
@@ -810,6 +859,8 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 						})
 					})
 					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true)).Children(func() {
+						ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AccountManageEllipsis()).Focusable().
+							OnClick(func() { a.openAccountDetail(slotID) }).Children(func() { ui.Text(locales.AccountManageEllipsis()) })
 						ui.Show(sl.Locked.Get, func() {
 							ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AuthUnlockButton()).Focusable().
 								OnClick(func() {
@@ -823,7 +874,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 									a.post(func() { a.lockSlot(sl) })
 								}).Children(func() { ui.Text(locales.MenuLockNow()) })
 						})
-						ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
+						ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
 							OnClick(func() {
 								a.post(func() { a.signOutSlot(sl) })
 							}).Children(func() { ui.Text(locales.MenuSignOut()) })
@@ -855,6 +906,11 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 			})
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
 				ui.Text(host).Style(authServerPill)
+				if sl := a.activeSlot(); sl != nil {
+					slotID := sl.ID
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AccountManageEllipsis()).Focusable().
+						OnClick(func() { a.openAccountDetail(slotID) }).Children(func() { ui.Text(locales.AccountManageEllipsis()) })
+				}
 				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AccountAddEllipsis()).Focusable().
 					OnClick(func() {
 						a.closePreferences()
@@ -940,7 +996,7 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 		})
 
 		prefsSettingRow(false, locales.MenuSignOut(), locales.PrefsSignOutDesc(), func() {
-			ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
 				OnClick(func() {
 					a.closePreferences()
 					a.post(a.signOut)
