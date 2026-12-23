@@ -110,6 +110,9 @@ jobs:
           # Organization groups are off by default in both versions; the
           # organization management integration tests exercise their CRUD.
           ORG_GROUPS_ENABLED: "true"
+          # The e2e suite registers and signs in several accounts per run;
+          # raise the per-IP login burst above the default 10 requests/min.
+          LOGIN_RATELIMIT_MAX_BURST: "100"
         ports:
           - 8080:80
         options: >-
