@@ -4181,6 +4181,14 @@
       "unchecked": { "type": "int", "example": "1" }
     }
   },
+  "watchtowerSublinePassedUncheckedItems": "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}",
+  "@watchtowerSublinePassedUncheckedItems": {
+    "description": "Passed checks and the number of logins without a fresh breach result.",
+    "placeholders": {
+      "passed": { "type": "int", "example": "3" },
+      "count": { "type": "int", "example": "2" }
+    }
+  },
   "watchtowerCheckWeak": "Weak passwords",
   "@watchtowerCheckWeak": {
     "description": "The weak-password check's title."
@@ -4566,6 +4574,186 @@
     "placeholders": {
       "threshold": { "type": "int", "example": "2" }
     }
+  },
+  "watchtowerScanning": "Checking…",
+  "@watchtowerScanning": {
+    "description": "Shown while a watchtower scan is running."
+  },
+  "watchtowerPrivacyLink": "Privacy details",
+  "@watchtowerPrivacyLink": {
+    "description": "The link that opens the breach-check privacy explanation."
+  },
+  "watchtowerBreachUnavailable": "Could not complete breach check",
+  "@watchtowerBreachUnavailable": {
+    "description": "The breach check subtitle when it did not finish."
+  },
+  "watchtowerBreachUnavailableTitle": "Temporarily unable to complete breach check",
+  "@watchtowerBreachUnavailableTitle": {
+    "description": "The title of the breach check's unavailable card."
+  },
+  "watchtowerBreachUnavailableBody": "The breach service could not be reached. No password or account data was sent. Any earlier result is kept and labeled with its check time; this check is not shown as passed.",
+  "@watchtowerBreachUnavailableBody": {
+    "description": "The body of the breach check's unavailable card."
+  },
+  "watchtowerBreachStaleNote": "Earlier result from {time}; it may be out of date.",
+  "@watchtowerBreachStaleNote": {
+    "description": "The note under a retained breach result after a failed refresh.",
+    "placeholders": {
+      "time": { "type": "String", "example": "14:32" }
+    }
+  },
+  "watchtowerBreachCheckingTitle": "Checking for breached passwords…",
+  "@watchtowerBreachCheckingTitle": {
+    "description": "The title shown while breach prefixes are being fetched."
+  },
+  "watchtowerBreachCheckingBody": "Sending only the first 5 characters of each SHA-1 hash to Have I Been Pwned. Results stay in memory.",
+  "@watchtowerBreachCheckingBody": {
+    "description": "The body shown while breach prefixes are being fetched."
+  },
+  "watchtowerBreachTimes": "{count, plural, one{Appeared 1 time in breaches} other{Appeared {count} times in breaches}}",
+  "@watchtowerBreachTimes": {
+    "description": "How many times a breached password appeared in the breach corpus.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1234567" }
+    }
+  },
+  "watchtowerBreachEnable": "Enable and check",
+  "@watchtowerBreachEnable": {
+    "description": "The button that starts the first-time HIBP privacy confirmation."
+  },
+  "watchtowerBreachEnableHint": "Asks for privacy confirmation before turning on HIBP breach checks.",
+  "@watchtowerBreachEnableHint": {
+    "description": "The tooltip of the enable breach checks button."
+  },
+  "watchtowerBreachCheckedMeta": "Checked {time}",
+  "@watchtowerBreachCheckedMeta": {
+    "description": "The meta chip showing when the breach cache was last fetched.",
+    "placeholders": {
+      "time": { "type": "String", "example": "14:32" }
+    }
+  },
+  "watchtowerBreachPrivacyNote": "Only the first 5 characters of each SHA-1 hash are sent to api.pwnedpasswords.com; passwords, usernames, emails and URLs are never sent. Results stay in memory and clear on lock or sign-out.",
+  "@watchtowerBreachPrivacyNote": {
+    "description": "The privacy note at the bottom of the breach check detail."
+  },
+  "hibpDialogTitle": "Turn on breach detection?",
+  "@hibpDialogTitle": {
+    "description": "The title of the first-time HIBP confirmation dialog."
+  },
+  "hibpDialogSubtitle": "Have I Been Pwned compares passwords without sending them.",
+  "@hibpDialogSubtitle": {
+    "description": "The subtitle of the HIBP dialog."
+  },
+  "hibpPrivacyTitle": "Breach detection & privacy",
+  "@hibpPrivacyTitle": {
+    "description": "The title of the HIBP privacy explanation dialog."
+  },
+  "hibpDialogDestinationTitle": "Where it connects",
+  "@hibpDialogDestinationTitle": {
+    "description": "The HIBP destination row title."
+  },
+  "hibpDialogDestination": "https://api.pwnedpasswords.com/range/… over HTTPS, using Add-Padding: true and a generic Vanguard User-Agent.",
+  "@hibpDialogDestination": {
+    "description": "The HIBP request destination and headers."
+  },
+  "hibpDialogSentTitle": "What is sent",
+  "@hibpDialogSentTitle": {
+    "description": "The HIBP sent-data row title."
+  },
+  "hibpDialogSent": "Only the first 5 characters of each password's SHA-1 hash (a k-anonymity prefix). The same prefix is requested once per session and reused.",
+  "@hibpDialogSent": {
+    "description": "The data sent to HIBP."
+  },
+  "hibpDialogNotSentTitle": "What is never sent",
+  "@hibpDialogNotSentTitle": {
+    "description": "The HIBP never-sent row title."
+  },
+  "hibpDialogNotSent": "The password, its full hash, username, email, website, server address, account ID or device identifier.",
+  "@hibpDialogNotSent": {
+    "description": "The data never sent to HIBP."
+  },
+  "hibpDialogCacheTitle": "Memory-only cache",
+  "@hibpDialogCacheTitle": {
+    "description": "The HIBP cache row title."
+  },
+  "hibpDialogCache": "Responses stay in memory only (up to 256 prefixes, 24 hours) and are cleared when you lock or sign out. Nothing is logged or written to disk.",
+  "@hibpDialogCache": {
+    "description": "The HIBP cache behaviour."
+  },
+  "hibpDialogOffTitle": "You stay in control",
+  "@hibpDialogOffTitle": {
+    "description": "The HIBP opt-out row title."
+  },
+  "hibpDialogOff": "Turn it off anytime in Preferences › Security. Turning it off stops requests and clears the cache immediately; the check then shows as unchecked, never passed.",
+  "@hibpDialogOff": {
+    "description": "How to turn HIBP breach checks off."
+  },
+  "hibpDialogFooterNote": "Off by default. Nothing leaves this device until you enable it.",
+  "@hibpDialogFooterNote": {
+    "description": "The footer note of the HIBP dialog."
+  },
+  "hibpDialogEnable": "Enable and check",
+  "@hibpDialogEnable": {
+    "description": "The confirmation button that enables HIBP breach checks."
+  },
+  "hibpPrivacyTurnOff": "Turn off breach detection",
+  "@hibpPrivacyTurnOff": {
+    "description": "The button that turns HIBP breach checks off from the privacy dialog."
+  },
+  "prefsSectionBreach": "Breach monitoring",
+  "@prefsSectionBreach": {
+    "description": "The heading over breach monitoring settings in Security preferences; shown in capitals."
+  },
+  "prefsHIBP": "HIBP breach detection",
+  "@prefsHIBP": {
+    "description": "The label of the HIBP breach detection switch."
+  },
+  "prefsHIBPDesc": "Check passwords against public breaches. Off by default; enabling asks for confirmation and sends only the first 5 hash characters.",
+  "@prefsHIBPDesc": {
+    "description": "The description of the HIBP breach detection switch."
+  },
+  "prefsHIBPEnabledNote": "On. Only the first 5 SHA-1 characters of each password are sent to api.pwnedpasswords.com; results stay in memory and clear on lock or sign-out.",
+  "@prefsHIBPEnabledNote": {
+    "description": "The note under the HIBP switch while it is on."
+  },
+  "prefsHIBPDisabledNote": "Off. Breach checks show as unchecked, not passed.",
+  "@prefsHIBPDisabledNote": {
+    "description": "The note under the HIBP switch while it is off."
+  },
+  "prefsHIBPPrivacy": "Breach-check privacy",
+  "@prefsHIBPPrivacy": {
+    "description": "The label of the breach-check privacy row."
+  },
+  "prefsHIBPPrivacyDesc": "See exactly what is sent, what is never sent, and how the memory-only cache works.",
+  "@prefsHIBPPrivacyDesc": {
+    "description": "The description of the breach-check privacy row."
+  },
+  "prefsHIBPPrivacyButton": "Privacy details",
+  "@prefsHIBPPrivacyButton": {
+    "description": "The button that opens the breach-check privacy details."
+  },
+  "qaSecurityTitle": "Security watchtower",
+  "@qaSecurityTitle": {
+    "description": "The Quick Access shield button's neutral tooltip."
+  },
+  "qaSecurityPending": "Security watchtower · {count, plural, one{1 check needs attention} other{{count} checks need attention}}",
+  "@qaSecurityPending": {
+    "description": "The Quick Access shield button's tooltip with pending checks.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "qaSecurityPassed": "Security watchtower · All clear",
+  "@qaSecurityPassed": {
+    "description": "The Quick Access shield button's tooltip when all checks passed."
+  },
+  "qaSecurityChecking": "Security watchtower · Checking…",
+  "@qaSecurityChecking": {
+    "description": "The Quick Access shield button's tooltip while a scan runs."
+  },
+  "qaSecurityView": "View security watchtower",
+  "@qaSecurityView": {
+    "description": "The Quick Access item detail link to the security watchtower."
   },
   "accountManageEllipsis": "Manage account…",
   "@accountManageEllipsis": {

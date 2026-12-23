@@ -1,6 +1,7 @@
 package launcher
 
 import (
+	"fmt"
 	"time"
 
 	"vanguard/internal/kbd"
@@ -14,6 +15,12 @@ import (
 )
 
 var searchIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>`))
+
+var (
+	shieldIcon      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 6v5.5c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10V6L12 2.5z"/></svg>`))
+	shieldCheckIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 6v5.5c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10V6L12 2.5z"/><path d="m9.2 12 2 2 3.8-4"/></svg>`))
+	warnIcon        = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></svg>`))
+)
 
 var (
 	// Translucent glass tokens for the vibrant Quick Access panel so
@@ -59,10 +66,21 @@ var (
 	names  = s.Of(s.Grow(1), s.Gap(2))
 	// title is the item's name with its type; place is the username or
 	// folder it belongs to, under it.
-	title  = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
-	place  = s.Of(s.FontSize(11.5), s.TextColor(glassMuted), s.SingleLine(true))
-	footer = s.Of(s.Direction(s.Horizontal), s.Padding(10, 20), s.Gap(16), s.Align(s.Center), s.BorderWidth(1, 0, 0, 0), s.BorderColor(glassDivider))
-	hint   = s.Of(s.FontSize(11), s.TextColor(glassMuted))
+	title        = s.Of(s.FontSize(13.5), s.FontWeight(s.Semibold), s.TextColor(theme.TextPrimary), s.SingleLine(true))
+	place        = s.Of(s.FontSize(11.5), s.TextColor(glassMuted), s.SingleLine(true))
+	footer       = s.Of(s.Direction(s.Horizontal), s.Padding(10, 20), s.Gap(16), s.Align(s.Center), s.BorderWidth(1, 0, 0, 0), s.BorderColor(glassDivider))
+	hint         = s.Of(s.FontSize(11), s.TextColor(glassMuted))
+	searchShield = s.Of(
+		s.Width(28), s.Height(28), s.Radius(7), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.Background(glassBtnBg), s.BorderWidth(0.5), s.BorderColor(glassBtnBorder),
+		s.Hover(s.Background(glassBtnHoverBg)), glassColorAnim,
+	)
+	searchShieldCount = s.Of(
+		s.Padding(1, 6), s.Radius(99), s.NoShrink(true),
+		s.FontSize(10.5), s.FontWeight(s.Semibold), s.TextColor(theme.Danger),
+		s.Background(theme.DangerSoft),
+	)
 	// section labels the list before a search.
 	section = s.Of(s.Padding(10, 22, 4, 22), s.FontSize(10.5), s.FontWeight(s.Semibold), s.LetterSpacing(0.6), s.TextColor(glassMuted))
 )
@@ -78,6 +96,7 @@ func (l *Launcher) view() {
 
 	l.watchResults()
 	l.watchDetail()
+	l.watchDetailSecurity()
 	l.bindKeys()
 	// A light frosted scrim over the vibrancy material softens busy wallpapers
 	// while keeping the glass translucent.
@@ -177,6 +196,13 @@ func (l *Launcher) bindKeys() {
 	ui.Shortcut(0, ui.KeyDown, onList(func() { l.move(1) }))
 	ui.Shortcut(0, ui.KeyUp, onList(func() { l.move(-1) }))
 	ui.Shortcut(0, ui.KeyEnter, onList(l.open))
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyH, func() {
+		if l.OpenSecurity == nil {
+			return
+		}
+		l.hide()
+		l.OpenSecurity()
+	})
 	// The copy shortcuts work on both pages: on the list they take the
 	// chosen row's item, on the detail page the item shown. The search
 	// field takes Cmd+C first, in listKey, when it has the focus.
@@ -230,6 +256,60 @@ func (l *Launcher) searchRow() {
 					}
 					return locales.AccountAllShort()
 				}).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassSecondary), s.SingleLine(true))
+			})
+		})
+		l.securityShieldButton()
+	})
+}
+
+// securityShieldButton is the fixed shield entry at the right of the search
+// row: it shows the pending check count (1–4), turns green when all checks
+// passed, and opens the main window's Watchtower.
+func (l *Launcher) securityShieldButton() {
+	if l.SecuritySummary == nil {
+		return
+	}
+	ui.DynamicOn(func() string {
+		if l.SecurityRev != nil {
+			l.SecurityRev.Get()
+		}
+		count, state := l.SecuritySummary()
+		return fmt.Sprintf("%s:%d", state, count)
+	}, func(string) {
+		count, state := l.SecuritySummary()
+		tooltip := locales.QaSecurityTitle()
+		switch state {
+		case SecurityFinding:
+			tooltip = locales.QaSecurityPending(count)
+		case SecurityPassed:
+			tooltip = locales.QaSecurityPassed()
+		case SecurityChecking:
+			tooltip = locales.QaSecurityChecking()
+		}
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true)).Children(func() {
+			if state == SecurityFinding && count > 0 {
+				ui.Text(fmt.Sprint(count)).Style(searchShieldCount)
+			}
+			icon := shieldIcon
+			color := theme.TextMuted
+			switch state {
+			case SecurityFinding:
+				icon = warnIcon
+				color = theme.Warning
+			case SecurityPassed:
+				icon = shieldCheckIcon
+				color = theme.Success
+			case SecurityChecking:
+				color = theme.Accent
+			}
+			ui.Row().Style(searchShield).Role(ui.RoleButton).Label(tooltip).Tooltip(tooltip).
+				Focusable().OnClick(func() {
+				l.hide()
+				if l.OpenSecurity != nil {
+					l.OpenSecurity()
+				}
+			}).Children(func() {
+				ui.Icon(icon).Style(s.Width(15), s.Height(15), s.TextColor(color), s.NoShrink(true))
 			})
 		})
 	})

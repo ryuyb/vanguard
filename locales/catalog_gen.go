@@ -15154,6 +15154,22 @@ func (msgs Messages) WatchtowerSublinePassedUnchecked(passed int, unchecked int)
 	return Catalog.Format(msgs.locale, "watchtowerSublinePassedUnchecked", map[string]any{"passed": passed, "unchecked": unchecked})
 }
 
+// WatchtowerSublinePassedUncheckedItems says "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}"
+// in the language the app shows.
+//
+// Passed checks and the number of logins without a fresh breach result.
+func WatchtowerSublinePassedUncheckedItems(passed int, count int) string {
+	return Catalog.Say("watchtowerSublinePassedUncheckedItems", map[string]any{"passed": passed, "count": count})
+}
+
+// WatchtowerSublinePassedUncheckedItems says "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}"
+// in the language of msgs.
+//
+// Passed checks and the number of logins without a fresh breach result.
+func (msgs Messages) WatchtowerSublinePassedUncheckedItems(passed int, count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerSublinePassedUncheckedItems", map[string]any{"passed": passed, "count": count})
+}
+
 // WatchtowerCheckWeak says "Weak passwords"
 // in the language the app shows.
 //
@@ -16488,6 +16504,680 @@ func PrefsWeakThresholdNote(threshold int) string {
 // The inline note under the threshold picker.
 func (msgs Messages) PrefsWeakThresholdNote(threshold int) string {
 	return Catalog.Format(msgs.locale, "prefsWeakThresholdNote", map[string]any{"threshold": threshold})
+}
+
+// WatchtowerScanning says "Checking…"
+// in the language the app shows.
+//
+// Shown while a watchtower scan is running.
+func WatchtowerScanning() string {
+	return Catalog.Say("watchtowerScanning", nil)
+}
+
+// WatchtowerScanning says "Checking…"
+// in the language of msgs.
+//
+// Shown while a watchtower scan is running.
+func (msgs Messages) WatchtowerScanning() string {
+	return Catalog.Format(msgs.locale, "watchtowerScanning", nil)
+}
+
+// WatchtowerPrivacyLink says "Privacy details"
+// in the language the app shows.
+//
+// The link that opens the breach-check privacy explanation.
+func WatchtowerPrivacyLink() string {
+	return Catalog.Say("watchtowerPrivacyLink", nil)
+}
+
+// WatchtowerPrivacyLink says "Privacy details"
+// in the language of msgs.
+//
+// The link that opens the breach-check privacy explanation.
+func (msgs Messages) WatchtowerPrivacyLink() string {
+	return Catalog.Format(msgs.locale, "watchtowerPrivacyLink", nil)
+}
+
+// WatchtowerBreachUnavailable says "Could not complete breach check"
+// in the language the app shows.
+//
+// The breach check subtitle when it did not finish.
+func WatchtowerBreachUnavailable() string {
+	return Catalog.Say("watchtowerBreachUnavailable", nil)
+}
+
+// WatchtowerBreachUnavailable says "Could not complete breach check"
+// in the language of msgs.
+//
+// The breach check subtitle when it did not finish.
+func (msgs Messages) WatchtowerBreachUnavailable() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachUnavailable", nil)
+}
+
+// WatchtowerBreachUnavailableTitle says "Temporarily unable to complete breach check"
+// in the language the app shows.
+//
+// The title of the breach check's unavailable card.
+func WatchtowerBreachUnavailableTitle() string {
+	return Catalog.Say("watchtowerBreachUnavailableTitle", nil)
+}
+
+// WatchtowerBreachUnavailableTitle says "Temporarily unable to complete breach check"
+// in the language of msgs.
+//
+// The title of the breach check's unavailable card.
+func (msgs Messages) WatchtowerBreachUnavailableTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachUnavailableTitle", nil)
+}
+
+// WatchtowerBreachUnavailableBody says "The breach service could not be reached. No password or account data was sent. Any earlier result is kept and labeled…"
+// in the language the app shows.
+//
+// The body of the breach check's unavailable card.
+func WatchtowerBreachUnavailableBody() string {
+	return Catalog.Say("watchtowerBreachUnavailableBody", nil)
+}
+
+// WatchtowerBreachUnavailableBody says "The breach service could not be reached. No password or account data was sent. Any earlier result is kept and labeled…"
+// in the language of msgs.
+//
+// The body of the breach check's unavailable card.
+func (msgs Messages) WatchtowerBreachUnavailableBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachUnavailableBody", nil)
+}
+
+// WatchtowerBreachStaleNote says "Earlier result from {time}; it may be out of date."
+// in the language the app shows.
+//
+// The note under a retained breach result after a failed refresh.
+func WatchtowerBreachStaleNote(time_ string) string {
+	return Catalog.Say("watchtowerBreachStaleNote", map[string]any{"time": time_})
+}
+
+// WatchtowerBreachStaleNote says "Earlier result from {time}; it may be out of date."
+// in the language of msgs.
+//
+// The note under a retained breach result after a failed refresh.
+func (msgs Messages) WatchtowerBreachStaleNote(time_ string) string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachStaleNote", map[string]any{"time": time_})
+}
+
+// WatchtowerBreachCheckingTitle says "Checking for breached passwords…"
+// in the language the app shows.
+//
+// The title shown while breach prefixes are being fetched.
+func WatchtowerBreachCheckingTitle() string {
+	return Catalog.Say("watchtowerBreachCheckingTitle", nil)
+}
+
+// WatchtowerBreachCheckingTitle says "Checking for breached passwords…"
+// in the language of msgs.
+//
+// The title shown while breach prefixes are being fetched.
+func (msgs Messages) WatchtowerBreachCheckingTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachCheckingTitle", nil)
+}
+
+// WatchtowerBreachCheckingBody says "Sending only the first 5 characters of each SHA-1 hash to Have I Been Pwned. Results stay in memory."
+// in the language the app shows.
+//
+// The body shown while breach prefixes are being fetched.
+func WatchtowerBreachCheckingBody() string {
+	return Catalog.Say("watchtowerBreachCheckingBody", nil)
+}
+
+// WatchtowerBreachCheckingBody says "Sending only the first 5 characters of each SHA-1 hash to Have I Been Pwned. Results stay in memory."
+// in the language of msgs.
+//
+// The body shown while breach prefixes are being fetched.
+func (msgs Messages) WatchtowerBreachCheckingBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachCheckingBody", nil)
+}
+
+// WatchtowerBreachTimes says "{count, plural, one{Appeared 1 time in breaches} other{Appeared {count} times in breaches}}"
+// in the language the app shows.
+//
+// How many times a breached password appeared in the breach corpus.
+func WatchtowerBreachTimes(count int) string {
+	return Catalog.Say("watchtowerBreachTimes", map[string]any{"count": count})
+}
+
+// WatchtowerBreachTimes says "{count, plural, one{Appeared 1 time in breaches} other{Appeared {count} times in breaches}}"
+// in the language of msgs.
+//
+// How many times a breached password appeared in the breach corpus.
+func (msgs Messages) WatchtowerBreachTimes(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachTimes", map[string]any{"count": count})
+}
+
+// WatchtowerBreachEnable says "Enable and check"
+// in the language the app shows.
+//
+// The button that starts the first-time HIBP privacy confirmation.
+func WatchtowerBreachEnable() string {
+	return Catalog.Say("watchtowerBreachEnable", nil)
+}
+
+// WatchtowerBreachEnable says "Enable and check"
+// in the language of msgs.
+//
+// The button that starts the first-time HIBP privacy confirmation.
+func (msgs Messages) WatchtowerBreachEnable() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachEnable", nil)
+}
+
+// WatchtowerBreachEnableHint says "Asks for privacy confirmation before turning on HIBP breach checks."
+// in the language the app shows.
+//
+// The tooltip of the enable breach checks button.
+func WatchtowerBreachEnableHint() string {
+	return Catalog.Say("watchtowerBreachEnableHint", nil)
+}
+
+// WatchtowerBreachEnableHint says "Asks for privacy confirmation before turning on HIBP breach checks."
+// in the language of msgs.
+//
+// The tooltip of the enable breach checks button.
+func (msgs Messages) WatchtowerBreachEnableHint() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachEnableHint", nil)
+}
+
+// WatchtowerBreachCheckedMeta says "Checked {time}"
+// in the language the app shows.
+//
+// The meta chip showing when the breach cache was last fetched.
+func WatchtowerBreachCheckedMeta(time_ string) string {
+	return Catalog.Say("watchtowerBreachCheckedMeta", map[string]any{"time": time_})
+}
+
+// WatchtowerBreachCheckedMeta says "Checked {time}"
+// in the language of msgs.
+//
+// The meta chip showing when the breach cache was last fetched.
+func (msgs Messages) WatchtowerBreachCheckedMeta(time_ string) string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachCheckedMeta", map[string]any{"time": time_})
+}
+
+// WatchtowerBreachPrivacyNote says "Only the first 5 characters of each SHA-1 hash are sent to api.pwnedpasswords.com; passwords, usernames, emails and U…"
+// in the language the app shows.
+//
+// The privacy note at the bottom of the breach check detail.
+func WatchtowerBreachPrivacyNote() string {
+	return Catalog.Say("watchtowerBreachPrivacyNote", nil)
+}
+
+// WatchtowerBreachPrivacyNote says "Only the first 5 characters of each SHA-1 hash are sent to api.pwnedpasswords.com; passwords, usernames, emails and U…"
+// in the language of msgs.
+//
+// The privacy note at the bottom of the breach check detail.
+func (msgs Messages) WatchtowerBreachPrivacyNote() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachPrivacyNote", nil)
+}
+
+// HibpDialogTitle says "Turn on breach detection?"
+// in the language the app shows.
+//
+// The title of the first-time HIBP confirmation dialog.
+func HibpDialogTitle() string {
+	return Catalog.Say("hibpDialogTitle", nil)
+}
+
+// HibpDialogTitle says "Turn on breach detection?"
+// in the language of msgs.
+//
+// The title of the first-time HIBP confirmation dialog.
+func (msgs Messages) HibpDialogTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogTitle", nil)
+}
+
+// HibpDialogSubtitle says "Have I Been Pwned compares passwords without sending them."
+// in the language the app shows.
+//
+// The subtitle of the HIBP dialog.
+func HibpDialogSubtitle() string {
+	return Catalog.Say("hibpDialogSubtitle", nil)
+}
+
+// HibpDialogSubtitle says "Have I Been Pwned compares passwords without sending them."
+// in the language of msgs.
+//
+// The subtitle of the HIBP dialog.
+func (msgs Messages) HibpDialogSubtitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogSubtitle", nil)
+}
+
+// HibpPrivacyTitle says "Breach detection & privacy"
+// in the language the app shows.
+//
+// The title of the HIBP privacy explanation dialog.
+func HibpPrivacyTitle() string {
+	return Catalog.Say("hibpPrivacyTitle", nil)
+}
+
+// HibpPrivacyTitle says "Breach detection & privacy"
+// in the language of msgs.
+//
+// The title of the HIBP privacy explanation dialog.
+func (msgs Messages) HibpPrivacyTitle() string {
+	return Catalog.Format(msgs.locale, "hibpPrivacyTitle", nil)
+}
+
+// HibpDialogDestinationTitle says "Where it connects"
+// in the language the app shows.
+//
+// The HIBP destination row title.
+func HibpDialogDestinationTitle() string {
+	return Catalog.Say("hibpDialogDestinationTitle", nil)
+}
+
+// HibpDialogDestinationTitle says "Where it connects"
+// in the language of msgs.
+//
+// The HIBP destination row title.
+func (msgs Messages) HibpDialogDestinationTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogDestinationTitle", nil)
+}
+
+// HibpDialogDestination says "https://api.pwnedpasswords.com/range/… over HTTPS, using Add-Padding: true and a generic Vanguard User-Agent."
+// in the language the app shows.
+//
+// The HIBP request destination and headers.
+func HibpDialogDestination() string {
+	return Catalog.Say("hibpDialogDestination", nil)
+}
+
+// HibpDialogDestination says "https://api.pwnedpasswords.com/range/… over HTTPS, using Add-Padding: true and a generic Vanguard User-Agent."
+// in the language of msgs.
+//
+// The HIBP request destination and headers.
+func (msgs Messages) HibpDialogDestination() string {
+	return Catalog.Format(msgs.locale, "hibpDialogDestination", nil)
+}
+
+// HibpDialogSentTitle says "What is sent"
+// in the language the app shows.
+//
+// The HIBP sent-data row title.
+func HibpDialogSentTitle() string {
+	return Catalog.Say("hibpDialogSentTitle", nil)
+}
+
+// HibpDialogSentTitle says "What is sent"
+// in the language of msgs.
+//
+// The HIBP sent-data row title.
+func (msgs Messages) HibpDialogSentTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogSentTitle", nil)
+}
+
+// HibpDialogSent says "Only the first 5 characters of each password's SHA-1 hash (a k-anonymity prefix). The same prefix is requested once p…"
+// in the language the app shows.
+//
+// The data sent to HIBP.
+func HibpDialogSent() string {
+	return Catalog.Say("hibpDialogSent", nil)
+}
+
+// HibpDialogSent says "Only the first 5 characters of each password's SHA-1 hash (a k-anonymity prefix). The same prefix is requested once p…"
+// in the language of msgs.
+//
+// The data sent to HIBP.
+func (msgs Messages) HibpDialogSent() string {
+	return Catalog.Format(msgs.locale, "hibpDialogSent", nil)
+}
+
+// HibpDialogNotSentTitle says "What is never sent"
+// in the language the app shows.
+//
+// The HIBP never-sent row title.
+func HibpDialogNotSentTitle() string {
+	return Catalog.Say("hibpDialogNotSentTitle", nil)
+}
+
+// HibpDialogNotSentTitle says "What is never sent"
+// in the language of msgs.
+//
+// The HIBP never-sent row title.
+func (msgs Messages) HibpDialogNotSentTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogNotSentTitle", nil)
+}
+
+// HibpDialogNotSent says "The password, its full hash, username, email, website, server address, account ID or device identifier."
+// in the language the app shows.
+//
+// The data never sent to HIBP.
+func HibpDialogNotSent() string {
+	return Catalog.Say("hibpDialogNotSent", nil)
+}
+
+// HibpDialogNotSent says "The password, its full hash, username, email, website, server address, account ID or device identifier."
+// in the language of msgs.
+//
+// The data never sent to HIBP.
+func (msgs Messages) HibpDialogNotSent() string {
+	return Catalog.Format(msgs.locale, "hibpDialogNotSent", nil)
+}
+
+// HibpDialogCacheTitle says "Memory-only cache"
+// in the language the app shows.
+//
+// The HIBP cache row title.
+func HibpDialogCacheTitle() string {
+	return Catalog.Say("hibpDialogCacheTitle", nil)
+}
+
+// HibpDialogCacheTitle says "Memory-only cache"
+// in the language of msgs.
+//
+// The HIBP cache row title.
+func (msgs Messages) HibpDialogCacheTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogCacheTitle", nil)
+}
+
+// HibpDialogCache says "Responses stay in memory only (up to 256 prefixes, 24 hours) and are cleared when you lock or sign out. Nothing is lo…"
+// in the language the app shows.
+//
+// The HIBP cache behaviour.
+func HibpDialogCache() string {
+	return Catalog.Say("hibpDialogCache", nil)
+}
+
+// HibpDialogCache says "Responses stay in memory only (up to 256 prefixes, 24 hours) and are cleared when you lock or sign out. Nothing is lo…"
+// in the language of msgs.
+//
+// The HIBP cache behaviour.
+func (msgs Messages) HibpDialogCache() string {
+	return Catalog.Format(msgs.locale, "hibpDialogCache", nil)
+}
+
+// HibpDialogOffTitle says "You stay in control"
+// in the language the app shows.
+//
+// The HIBP opt-out row title.
+func HibpDialogOffTitle() string {
+	return Catalog.Say("hibpDialogOffTitle", nil)
+}
+
+// HibpDialogOffTitle says "You stay in control"
+// in the language of msgs.
+//
+// The HIBP opt-out row title.
+func (msgs Messages) HibpDialogOffTitle() string {
+	return Catalog.Format(msgs.locale, "hibpDialogOffTitle", nil)
+}
+
+// HibpDialogOff says "Turn it off anytime in Preferences › Security. Turning it off stops requests and clears the cache immediately; the …"
+// in the language the app shows.
+//
+// How to turn HIBP breach checks off.
+func HibpDialogOff() string {
+	return Catalog.Say("hibpDialogOff", nil)
+}
+
+// HibpDialogOff says "Turn it off anytime in Preferences › Security. Turning it off stops requests and clears the cache immediately; the …"
+// in the language of msgs.
+//
+// How to turn HIBP breach checks off.
+func (msgs Messages) HibpDialogOff() string {
+	return Catalog.Format(msgs.locale, "hibpDialogOff", nil)
+}
+
+// HibpDialogFooterNote says "Off by default. Nothing leaves this device until you enable it."
+// in the language the app shows.
+//
+// The footer note of the HIBP dialog.
+func HibpDialogFooterNote() string {
+	return Catalog.Say("hibpDialogFooterNote", nil)
+}
+
+// HibpDialogFooterNote says "Off by default. Nothing leaves this device until you enable it."
+// in the language of msgs.
+//
+// The footer note of the HIBP dialog.
+func (msgs Messages) HibpDialogFooterNote() string {
+	return Catalog.Format(msgs.locale, "hibpDialogFooterNote", nil)
+}
+
+// HibpDialogEnable says "Enable and check"
+// in the language the app shows.
+//
+// The confirmation button that enables HIBP breach checks.
+func HibpDialogEnable() string {
+	return Catalog.Say("hibpDialogEnable", nil)
+}
+
+// HibpDialogEnable says "Enable and check"
+// in the language of msgs.
+//
+// The confirmation button that enables HIBP breach checks.
+func (msgs Messages) HibpDialogEnable() string {
+	return Catalog.Format(msgs.locale, "hibpDialogEnable", nil)
+}
+
+// HibpPrivacyTurnOff says "Turn off breach detection"
+// in the language the app shows.
+//
+// The button that turns HIBP breach checks off from the privacy dialog.
+func HibpPrivacyTurnOff() string {
+	return Catalog.Say("hibpPrivacyTurnOff", nil)
+}
+
+// HibpPrivacyTurnOff says "Turn off breach detection"
+// in the language of msgs.
+//
+// The button that turns HIBP breach checks off from the privacy dialog.
+func (msgs Messages) HibpPrivacyTurnOff() string {
+	return Catalog.Format(msgs.locale, "hibpPrivacyTurnOff", nil)
+}
+
+// PrefsSectionBreach says "Breach monitoring"
+// in the language the app shows.
+//
+// The heading over breach monitoring settings in Security preferences;
+// shown in capitals.
+func PrefsSectionBreach() string {
+	return Catalog.Say("prefsSectionBreach", nil)
+}
+
+// PrefsSectionBreach says "Breach monitoring"
+// in the language of msgs.
+//
+// The heading over breach monitoring settings in Security preferences;
+// shown in capitals.
+func (msgs Messages) PrefsSectionBreach() string {
+	return Catalog.Format(msgs.locale, "prefsSectionBreach", nil)
+}
+
+// PrefsHIBP says "HIBP breach detection"
+// in the language the app shows.
+//
+// The label of the HIBP breach detection switch.
+func PrefsHIBP() string {
+	return Catalog.Say("prefsHIBP", nil)
+}
+
+// PrefsHIBP says "HIBP breach detection"
+// in the language of msgs.
+//
+// The label of the HIBP breach detection switch.
+func (msgs Messages) PrefsHIBP() string {
+	return Catalog.Format(msgs.locale, "prefsHIBP", nil)
+}
+
+// PrefsHIBPDesc says "Check passwords against public breaches. Off by default; enabling asks for confirmation and sends only the first 5 ha…"
+// in the language the app shows.
+//
+// The description of the HIBP breach detection switch.
+func PrefsHIBPDesc() string {
+	return Catalog.Say("prefsHIBPDesc", nil)
+}
+
+// PrefsHIBPDesc says "Check passwords against public breaches. Off by default; enabling asks for confirmation and sends only the first 5 ha…"
+// in the language of msgs.
+//
+// The description of the HIBP breach detection switch.
+func (msgs Messages) PrefsHIBPDesc() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPDesc", nil)
+}
+
+// PrefsHIBPEnabledNote says "On. Only the first 5 SHA-1 characters of each password are sent to api.pwnedpasswords.com; results stay in memory and…"
+// in the language the app shows.
+//
+// The note under the HIBP switch while it is on.
+func PrefsHIBPEnabledNote() string {
+	return Catalog.Say("prefsHIBPEnabledNote", nil)
+}
+
+// PrefsHIBPEnabledNote says "On. Only the first 5 SHA-1 characters of each password are sent to api.pwnedpasswords.com; results stay in memory and…"
+// in the language of msgs.
+//
+// The note under the HIBP switch while it is on.
+func (msgs Messages) PrefsHIBPEnabledNote() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPEnabledNote", nil)
+}
+
+// PrefsHIBPDisabledNote says "Off. Breach checks show as unchecked, not passed."
+// in the language the app shows.
+//
+// The note under the HIBP switch while it is off.
+func PrefsHIBPDisabledNote() string {
+	return Catalog.Say("prefsHIBPDisabledNote", nil)
+}
+
+// PrefsHIBPDisabledNote says "Off. Breach checks show as unchecked, not passed."
+// in the language of msgs.
+//
+// The note under the HIBP switch while it is off.
+func (msgs Messages) PrefsHIBPDisabledNote() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPDisabledNote", nil)
+}
+
+// PrefsHIBPPrivacy says "Breach-check privacy"
+// in the language the app shows.
+//
+// The label of the breach-check privacy row.
+func PrefsHIBPPrivacy() string {
+	return Catalog.Say("prefsHIBPPrivacy", nil)
+}
+
+// PrefsHIBPPrivacy says "Breach-check privacy"
+// in the language of msgs.
+//
+// The label of the breach-check privacy row.
+func (msgs Messages) PrefsHIBPPrivacy() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPPrivacy", nil)
+}
+
+// PrefsHIBPPrivacyDesc says "See exactly what is sent, what is never sent, and how the memory-only cache works."
+// in the language the app shows.
+//
+// The description of the breach-check privacy row.
+func PrefsHIBPPrivacyDesc() string {
+	return Catalog.Say("prefsHIBPPrivacyDesc", nil)
+}
+
+// PrefsHIBPPrivacyDesc says "See exactly what is sent, what is never sent, and how the memory-only cache works."
+// in the language of msgs.
+//
+// The description of the breach-check privacy row.
+func (msgs Messages) PrefsHIBPPrivacyDesc() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPPrivacyDesc", nil)
+}
+
+// PrefsHIBPPrivacyButton says "Privacy details"
+// in the language the app shows.
+//
+// The button that opens the breach-check privacy details.
+func PrefsHIBPPrivacyButton() string {
+	return Catalog.Say("prefsHIBPPrivacyButton", nil)
+}
+
+// PrefsHIBPPrivacyButton says "Privacy details"
+// in the language of msgs.
+//
+// The button that opens the breach-check privacy details.
+func (msgs Messages) PrefsHIBPPrivacyButton() string {
+	return Catalog.Format(msgs.locale, "prefsHIBPPrivacyButton", nil)
+}
+
+// QaSecurityTitle says "Security watchtower"
+// in the language the app shows.
+//
+// The Quick Access shield button's neutral tooltip.
+func QaSecurityTitle() string {
+	return Catalog.Say("qaSecurityTitle", nil)
+}
+
+// QaSecurityTitle says "Security watchtower"
+// in the language of msgs.
+//
+// The Quick Access shield button's neutral tooltip.
+func (msgs Messages) QaSecurityTitle() string {
+	return Catalog.Format(msgs.locale, "qaSecurityTitle", nil)
+}
+
+// QaSecurityPending says "Security watchtower · {count, plural, one{1 check needs attention} other{{count} checks need attention}}"
+// in the language the app shows.
+//
+// The Quick Access shield button's tooltip with pending checks.
+func QaSecurityPending(count int) string {
+	return Catalog.Say("qaSecurityPending", map[string]any{"count": count})
+}
+
+// QaSecurityPending says "Security watchtower · {count, plural, one{1 check needs attention} other{{count} checks need attention}}"
+// in the language of msgs.
+//
+// The Quick Access shield button's tooltip with pending checks.
+func (msgs Messages) QaSecurityPending(count int) string {
+	return Catalog.Format(msgs.locale, "qaSecurityPending", map[string]any{"count": count})
+}
+
+// QaSecurityPassed says "Security watchtower · All clear"
+// in the language the app shows.
+//
+// The Quick Access shield button's tooltip when all checks passed.
+func QaSecurityPassed() string {
+	return Catalog.Say("qaSecurityPassed", nil)
+}
+
+// QaSecurityPassed says "Security watchtower · All clear"
+// in the language of msgs.
+//
+// The Quick Access shield button's tooltip when all checks passed.
+func (msgs Messages) QaSecurityPassed() string {
+	return Catalog.Format(msgs.locale, "qaSecurityPassed", nil)
+}
+
+// QaSecurityChecking says "Security watchtower · Checking…"
+// in the language the app shows.
+//
+// The Quick Access shield button's tooltip while a scan runs.
+func QaSecurityChecking() string {
+	return Catalog.Say("qaSecurityChecking", nil)
+}
+
+// QaSecurityChecking says "Security watchtower · Checking…"
+// in the language of msgs.
+//
+// The Quick Access shield button's tooltip while a scan runs.
+func (msgs Messages) QaSecurityChecking() string {
+	return Catalog.Format(msgs.locale, "qaSecurityChecking", nil)
+}
+
+// QaSecurityView says "View security watchtower"
+// in the language the app shows.
+//
+// The Quick Access item detail link to the security watchtower.
+func QaSecurityView() string {
+	return Catalog.Say("qaSecurityView", nil)
+}
+
+// QaSecurityView says "View security watchtower"
+// in the language of msgs.
+//
+// The Quick Access item detail link to the security watchtower.
+func (msgs Messages) QaSecurityView() string {
+	return Catalog.Format(msgs.locale, "qaSecurityView", nil)
 }
 
 // AccountManageEllipsis says "Manage account…"

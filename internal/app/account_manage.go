@@ -738,6 +738,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	if sl == nil {
 		return
 	}
+	a.clearWatchtowerSession()
 	isLast := len(a.slots) <= 1
 	if a.accountDialogOpen != nil && a.accountDialogOpen.Peek() &&
 		a.accountDialogSlot != nil && a.accountDialogSlot.Peek() == sl.ID {

@@ -98,6 +98,9 @@ func (a *app) closePreferences() {
 	if a.accountNotice != nil {
 		a.accountNotice.Set("")
 	}
+	if a.hibpDialogPrefs != nil {
+		a.hibpDialogPrefs.Set(hibpDialogClosed)
+	}
 	if a.prefsWin != nil {
 		a.prefsWin.Hide()
 	}
@@ -226,6 +229,12 @@ func (a *app) ready() {
 		}
 		return ""
 	}
+	a.quick.SecurityRev = a.quickSecurityRev
+	a.quick.SecuritySummary = a.quickSecuritySummary
+	a.quick.OpenSecurity = a.openWatchtowerFromQuick
+	a.quick.ItemSecurity = a.quickSecurityHint
+	a.quick.OpenSecurityItem = a.openWatchtowerCipherFromQuick
+	a.quick.OnShow = a.quickAccessOpened
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)

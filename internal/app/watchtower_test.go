@@ -220,6 +220,19 @@ func TestWatchtowerSummaryStates(t *testing.T) {
 		subline != "2/4 passed · 1 unchecked" || tone != "danger" {
 		t.Fatalf("pending summary = %q / %q / %q", headline, subline, tone)
 	}
+
+	mixed := security.Analyze(security.Options{
+		Items:             []security.Item{{ID: "1", Password: wtStrongPassword}},
+		TwoFactor:         security.TwoFactorEnabled,
+		BreachEnabled:     true,
+		BreachCounts:      map[string]int{"1": 42},
+		BreachUnavailable: true,
+		BreachUnchecked:   2,
+	})
+	if headline, subline, tone := wtSummary(mixed); headline != "1 item needs attention" ||
+		subline != "3/4 passed · 2 logins unchecked" || tone != "warning" {
+		t.Fatalf("mixed breach summary = %q / %q / %q", headline, subline, tone)
+	}
 }
 
 func TestWatchtowerLockAndSignOutClear(t *testing.T) {

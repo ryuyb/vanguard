@@ -16,6 +16,18 @@ func (a *app) view() {
 	// request can post its result back to the window.
 	a.setCtx(ui.Current())
 	ui.Shortcut(ui.Cmd, ui.KeyComma, a.preferences)
+	// A vault change (edit, delete, sync, account switch or unlock) waits
+	// for a short debounce before the background Watchtower pass so a burst
+	// of changes only scans once and reuses fresh HIBP prefixes.
+	ui.Watch(a.watchtowerVaultSignature, func(_ wtVaultSig, _ wtVaultSig) {
+		if a.locked.Peek() {
+			return
+		}
+		a.scheduleWatchtowerScan(wtScanDebounce, false)
+	})
+	ui.WatchFunc(func() []wtAccountReport { return a.wtReports.Get() }, func(_, _ []wtAccountReport) {
+		a.bumpQuickSecurity()
+	}, sameWTAccountReports)
 	// The screen follows the session: the log-in and sign-up forms, the
 	// vault's columns, or the unlock form while the vault is locked. Each
 	// branch is made anew as the screen changes, so the vault's shortcuts
@@ -47,6 +59,7 @@ func (a *app) vaultView() {
 	ui.Shortcut(ui.Cmd, ui.KeyL, a.lock)
 	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyL, a.lockAll)
 	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyQ, a.signOut)
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyH, a.openWatchtower)
 	for i := range 10 {
 		n := i
 		ui.Shortcut(ui.Cmd, ui.Key0+ui.Key(n), func() { a.switchAccountByIndex(n) })

@@ -35,6 +35,10 @@ type Preferences struct {
 	// WeakPasswordThreshold is the machine-wide score (1–3, default 2) at or
 	// below which a password is flagged as weak by the Watchtower.
 	WeakPasswordThreshold int `json:"weakPasswordThreshold"`
+	// HIBPEnabled is the machine-wide opt-in for Have I Been Pwned breach
+	// checks. It is off by default and survives sign-out, while all results
+	// and prefix caches stay in memory only.
+	HIBPEnabled bool `json:"hibpEnabled"`
 }
 
 func defaultPreferences() Preferences {
@@ -189,6 +193,9 @@ func (a *app) syncPrefsSignals() {
 	a.prefLocale.Set(shownChosenLocale())
 	if a.prefWeakThreshold != nil {
 		a.prefWeakThreshold.Set(a.prefs.WeakPasswordThreshold)
+	}
+	if a.prefHIBPEnabled != nil {
+		a.prefHIBPEnabled.Set(a.prefs.HIBPEnabled)
 	}
 	if a.sortBy != nil && a.prefs.SortBy != "" {
 		a.sortBy.Set(vault.SortBy(a.prefs.SortBy))

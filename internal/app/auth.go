@@ -112,6 +112,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 		a.projectSlot(sl)
 	}
 	a.reloadGeneratorHistory()
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 }
 
@@ -160,6 +161,9 @@ func (a *app) resetVaultView() {
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.twoFactor.Set(nil)
 	a.twoFactorSending.Set(false)
+	if a.hibpDialogMain != nil {
+		a.hibpDialogMain.Set(hibpDialogClosed)
+	}
 }
 
 // lock closes the active vault behind the unlock form (or locks all accounts
@@ -229,6 +233,9 @@ func (a *app) lockSlot(sl *accountSlot) {
 	if a.globalAccountFilter != nil {
 		a.globalAccountFilter.Delete(sl.ID)
 	}
+	if a.hasAnyUnlockedAccountPeek() {
+		a.scheduleWatchtowerScan(0, false)
+	}
 	a.syncFileMenuState()
 }
 
@@ -296,7 +303,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.closePortabilityDialogs()
 	a.closeAccountDialogForLock()
 	a.revealed = map[string]*ui.Signal[bool]{}
-	a.resetWatchtower()
+	a.clearWatchtowerSession()
 	if a.generatorHistoryModal != nil {
 		a.generatorHistoryModal.Set(nil)
 	}
@@ -324,6 +331,7 @@ func (a *app) unlock(password string) bool {
 		}
 		a.locked.Set(false)
 		a.reloadGeneratorHistory()
+		a.scheduleWatchtowerScan(0, false)
 		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
@@ -338,6 +346,7 @@ func (a *app) unlock(password string) bool {
 	}
 	a.locked.Set(false)
 	a.reloadGeneratorHistory()
+	a.scheduleWatchtowerScan(0, false)
 	a.refreshLauncherVault()
 	a.syncFileMenuState()
 	return true
@@ -382,6 +391,7 @@ func (a *app) signOut() {
 	}
 	a.stopPush()
 	a.syncPending.Store(false)
+	a.clearWatchtowerSession()
 	a.clearBiometricsOnSignOut()
 	a.clearPINOnSignOut()
 	a.unlocking.Set(false)

@@ -301,17 +301,28 @@ type app struct {
 	prefQuickEnabled     *ui.Signal[bool]
 	prefQuickShortcut    *ui.Signal[string]
 	prefWeakThreshold    *ui.Signal[int]
+	prefHIBPEnabled      *ui.Signal[bool]
 
 	// Security watchtower state: whether the middle/right panes show the
 	// report and one check's detail, which account/check is open, the item
 	// an item detail was opened from, the daily recheck tick and the
 	// derived per-account reports (never persisted, cleared with the vault).
-	wtActive       *ui.Signal[bool]
-	wtSelected     *ui.Signal[security.CheckKind]
-	wtAccount      *ui.Signal[string]
-	wtReturnCipher *ui.Signal[string]
-	wtScanTick     *ui.Signal[int]
-	wtReports      *ui.Memo[[]wtAccountReport]
+	wtActive         *ui.Signal[bool]
+	wtSelected       *ui.Signal[security.CheckKind]
+	wtAccount        *ui.Signal[string]
+	wtReturnCipher   *ui.Signal[string]
+	wtScanTick       *ui.Signal[int]
+	wtScanning       *ui.Signal[bool]
+	wtHIBPRev        *ui.Signal[int]
+	wtReports        *ui.Memo[[]wtAccountReport]
+	hibp             *security.HIBPClient
+	wtScores         *security.ItemScoreCache
+	hibpDialogMain   *ui.Signal[hibpDialogMode]
+	hibpDialogPrefs  *ui.Signal[hibpDialogMode]
+	quickSecurityRev *ui.Signal[int]
+	wtScanCancel     context.CancelFunc
+	wtScanTimer      func()
+	wtScanGen        uint64
 
 	// Biometric (Touch ID) unlock state: primary hardware-backed Secure Enclave
 	// mode plus automatic in-memory session-only fallback.
@@ -522,12 +533,20 @@ func newApp() *app {
 		prefQuickEnabled:     ui.NewSignal(true),
 		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
 		prefWeakThreshold:    ui.NewSignal(security.DefaultWeakThreshold),
+		prefHIBPEnabled:      ui.NewSignal(false),
 
-		wtActive:       ui.NewSignal(false),
-		wtSelected:     ui.NewSignal[security.CheckKind](""),
-		wtAccount:      ui.NewSignal(""),
-		wtReturnCipher: ui.NewSignal(""),
-		wtScanTick:     ui.NewSignal(0),
+		wtActive:         ui.NewSignal(false),
+		wtSelected:       ui.NewSignal[security.CheckKind](""),
+		wtAccount:        ui.NewSignal(""),
+		wtReturnCipher:   ui.NewSignal(""),
+		wtScanTick:       ui.NewSignal(0),
+		wtScanning:       ui.NewSignal(false),
+		wtHIBPRev:        ui.NewSignal(0),
+		hibp:             security.NewHIBPClient(security.HIBPOptions{UserAgent: "vanguard/" + appVersion}),
+		wtScores:         security.NewItemScoreCache(),
+		hibpDialogMain:   ui.NewSignal(hibpDialogClosed),
+		hibpDialogPrefs:  ui.NewSignal(hibpDialogClosed),
+		quickSecurityRev: ui.NewSignal(0),
 
 		bioAvailable:   ui.NewSignal(false),
 		bioModeSig:     ui.NewSignal(""),

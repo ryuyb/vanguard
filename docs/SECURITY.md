@@ -30,6 +30,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Attachments | On the server; decrypted copies only while downloaded | Each attachment has its own 64-byte key (encrypted with the vault key) and is uploaded/downloaded as an encrypted buffer (type 2 EncArrayBuffer, AES-256-CBC + HMAC-SHA256). A downloaded copy is written with 0600 permissions at the path the user chose in the Save dialog; the plaintext in memory is cleared after the write. |
 | One-time codes (TOTP) | Inside the login item, encrypted with the vault key | Computed locally from the `otpauth://` secret; never sent to the server. |
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the vault key like any other field. vanguard shows a passkey's creation date in the item's details but does not register or use passkeys yet. |
+| Breach-check prefix cache | Memory only, while unlocked | Five-character SHA-1 prefixes of vault passwords and the suffix→count rows returned by Have I Been Pwned, kept in an LRU of at most 256 prefixes for 24 hours. Cleared on lock, sign-out or when breach checks are turned off; never logged and never written to disk. |
 
 Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
 macOS, `$XDG_CONFIG_HOME/vanguard` or `~/.config/vanguard` on Linux, and the
@@ -116,6 +117,24 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   not completed by this app. "Remember this device" asks the server to
   remember the device instead of remembering a code locally; the code and
   the master password are never stored.
+- **Security watchtower and breach monitoring**: weak-password
+  scoring, reused-password grouping and the account's
+  two-step-login status are evaluated on this device from decrypted data
+  and the sync profile; results exist only in memory and are cleared on
+  lock and sign-out. Optional Have I Been Pwned breach checks are **off by
+  default** and require explicit confirmation the first time. When enabled,
+  the app sends `GET https://api.pwnedpasswords.com/range/{prefix}` with
+  `Add-Padding: true` and a generic `vanguard/<version>` User-Agent, where
+  `prefix` is the first five uppercase hexadecimal characters of the
+  password's SHA-1 hash. It never sends the password, its
+  full hash, usernames, e-mail addresses, websites, server addresses,
+  account IDs or device identifiers, does not log requests or responses,
+  and keeps responses only in memory (LRU of 256 prefixes, 24-hour TTL).
+  Turning the switch off cancels requests and clears the cache
+  immediately; the check then shows as unchecked, never passed. A timeout,
+  TLS error, HTTP error or rate limit keeps any earlier result and marks
+  the check unavailable rather than passed; automatic scans do not retry
+  failed prefixes in a loop.
 - **Updates**: a packaged build checks for updates in the background
   (daily, through the MyGo updater plugin) and on demand from the app menu
   (**Check for Updates…**); a development build never checks. The download
@@ -123,8 +142,10 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   `updates.publicKey` before it is installed. See
   [docs/design/auto-update-release.md](design/auto-update-release.md).
 - **No telemetry**: the app makes no network requests except to the server
-  the user entered (API, identity, notifications hub) and, when the user
-  asks, the update channel.
+  the user entered (API, identity, notifications hub), when the user asks,
+  the update channel, and — only after explicit opt-in in Preferences —
+  Have I Been Pwned's range API for breach checks (see above). Weak- and
+  reused-password checks never leave the device.
 - **Logging**: the app logs operational errors only (paths, HTTP status,
   crypto envelope failures). It does not log passwords, keys, tokens or
   decrypted vault content.
@@ -151,6 +172,14 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   `http://` addresses are accepted for local or lab servers, with no
   warning yet — a gap for anything reachable off the local network. The
   access token is sent only to the server's endpoints.
+- Have I Been Pwned (only when breach checks are enabled): receives the
+  five-character SHA-1 prefix of each checked password, a generic
+  User-Agent and the connection metadata (IP address, time). It does not
+  receive the password, full hash, username, email, website, server
+  address, account ID or device identifier, and the app calls it only
+  while the vault is unlocked and the machine-wide switch is on. A prefix
+  can match many passwords; the response only lets the local client tell
+  whether a complete hash it already holds appeared in a public breach.
 - Clipboard-sniffing apps: secrets carry the platform's concealed marks and
   auto-clear after the configured delay.
 
@@ -217,6 +246,9 @@ This section records what is not yet done, so the gaps are explicit:
 - The server connection options (proxy headers, private CA) are stored in
   plain text in `state.json`; a proxy header is a credential and could
   instead live in the OS keychain once signing allows it.
+- Breach checks require network access and an explicit opt-in; they are off
+  by default, use no offline breach corpus, and rely on Have I Been Pwned's
+  availability and accuracy.
 - `vault-cache.json`, `state.json` and `touchid.json` remain in the user
   data directory until sign-out or manual removal; there is no secure
   erase of deleted files.
