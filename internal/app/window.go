@@ -15,7 +15,7 @@ import (
 // appVersion is the version the About tab shows. `mygo build` links the
 // version of mygo.json into the app, which syncAppVersion copies here; the
 // value below is for development builds and tests.
-var appVersion = "0.2.0"
+var appVersion = "0.3.0"
 
 /* the user's menu's actions */
 

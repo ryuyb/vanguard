@@ -4,6 +4,32 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
+## [0.3.0] - 2026-12-23
+
+- Multiple accounts: stay signed in to several accounts side by side, each
+  with its own session, vault, lock state, push notifications and Touch ID /
+  PIN unlock; search across accounts and switch between merged and
+  per-account views.
+- Account management: change the master password, KDF settings or email
+  address, and delete an account, from Preferences › Account › Manage
+  account…. Key changes re-wrap the user key without re-encrypting the vault,
+  and the session renews itself on the same device.
+- Organization management: invite, confirm, edit, revoke, restore and remove
+  members, manage groups and collection access, and edit organization
+  settings (name, restrictions and owner-confirmed deletion).
+- password generator: random passwords and EFF passphrases with
+  entropy-based strength, a Tools page, and generator options in the Create
+  Login and Create Send dialogs; recent generations are kept per account
+  encrypted under the unlocked user key and cleared on lock or sign-out.
+- Security watchtower: weak and reused password checks, account
+  two-step-login status, and optional Have I Been Pwned breach checks (off by
+  default, opt-in with k-anonymous prefix requests); results live only in
+  memory and clear on lock or sign-out, with a Quick Access entry and item
+  hints.
+- The app identifier is now `com.ryuyb.vanguard`.
+- Vaultwarden 1.30.5 and 1.37.5 compatibility fixes and expanded integration
+  coverage for organization management and account changes.
+
 ## [0.2.0] - 2026-12-22
 
 - Attachments: add, download, open and delete file attachments on ciphers.
