@@ -57,7 +57,6 @@ type accountSlot struct {
 	// Independent Touch ID and PIN session state.
 	BioMode       string
 	BioSessionKey sessionKeyVault
-	BioLockGen    uint64
 	BioCanUnlock  *ui.Signal[bool]
 	BioModeSig    *ui.Signal[string]
 

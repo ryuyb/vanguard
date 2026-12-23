@@ -204,6 +204,7 @@ func (a *app) lockSlot(sl *accountSlot) {
 	if sl == nil || a.screen.Peek() != screenVault {
 		return
 	}
+	a.bioAutoPromptArmed = false
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
 	a.closeTransientUIOnLock()
@@ -215,12 +216,10 @@ func (a *app) lockSlot(sl *accountSlot) {
 		sl.Session.DropKeys()
 		sl.Vault.Set(vault.Vault{})
 	}
-	sl.BioLockGen++
 	sl.Locked.Set(true)
 	a.refreshSlotBiometricState(sl)
 	a.refreshSlotPINState(sl)
 	if a.activeSlot() == sl {
-		a.bioLockGen++
 		a.bioErr.Set("")
 		a.pinErr.Set("")
 		a.projectSlot(sl)
@@ -260,13 +259,12 @@ func (a *app) lockAll() {
 			sl.Session.DropKeys()
 			sl.Vault.Set(vault.Vault{})
 		}
-		sl.BioLockGen++
 		sl.Locked.Set(true)
 		a.refreshSlotBiometricState(sl)
 		a.refreshSlotPINState(sl)
 	}
 	a.cancelBiometricPrompt()
-	a.bioLockGen++
+	a.bioAutoPromptArmed = false
 	a.bioErr.Set("")
 	a.pinErr.Set("")
 	if sl := a.activeSlot(); sl != nil {
@@ -332,6 +330,7 @@ func (a *app) unlock(password string) bool {
 			a.syncStatus.Set(cachedStatusLabel(syncedAt))
 		}
 		a.locked.Set(false)
+		a.bioAutoPromptArmed = false
 		a.reloadGeneratorHistory()
 		a.scheduleWatchtowerScan(0, false)
 		a.syncFileMenuState()
@@ -347,6 +346,7 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.reloadGeneratorHistory()
 	a.scheduleWatchtowerScan(0, false)
 	a.refreshLauncherVault()
@@ -370,6 +370,7 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 		return false
 	}
 	sl.Locked.Set(false)
+	a.bioAutoPromptArmed = false
 	if a.activeSlot() == sl {
 		a.reloadGeneratorHistory()
 		a.projectSlot(sl)
@@ -409,6 +410,7 @@ func (a *app) signOut() {
 	a.clearLocalAttachments()
 	a.clearLocalSendFiles()
 	a.locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.twoFactor.Set(nil)
 	a.twoFactorSending.Set(false)
 	a.authErr.Set("")

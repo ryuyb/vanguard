@@ -358,8 +358,7 @@ type app struct {
 	bioStatus          biounlock.Status
 	bioMode            string // "", "hardware", "session"
 	bioSessionKey      sessionKeyVault
-	bioLockGen         uint64
-	bioAutoPromptedGen uint64
+	bioAutoPromptArmed bool
 	bioCancel          context.CancelFunc
 	bioAvailable       *ui.Signal[bool]
 	bioModeSig         *ui.Signal[string]
