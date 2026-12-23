@@ -1,8 +1,16 @@
 package app
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"vanguard/internal/bitwarden"
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -241,5 +249,266 @@ func TestOrgAdminClearsOnLockAndSignOut(t *testing.T) {
 	}
 	if a.orgAdminMemberReq.Peek() != nil || a.orgAdminInviteReq.Peek() != nil || a.orgAdminDeleteReq.Peek() != nil {
 		t.Fatal("locking left an organization management dialog open")
+	}
+}
+
+func unlockedOrgAdminTestSession(t *testing.T, handler http.Handler) *bitwarden.Session {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	userKey, err := crypto.NewUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	encPriv, _, err := crypto.NewAccountKeys(userKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kdf := crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: 1000}
+	mk, err := crypto.DeriveMasterKey("master-pass", "owner@example.com", kdf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stEnc, stMac := crypto.StretchMasterKey(mk)
+	wrapped, err := crypto.EncryptBytes(userKey, stEnc, stMac)
+	if err != nil {
+		t.Fatal(err)
+	}
+	api := bitwarden.NewClient(srv.URL)
+	sess := bitwarden.NewSession(api, "owner@example.com", kdf, wrapped, "tok", "ref", "user-1")
+	sess.EncryptedPrivateKey = encPriv
+	if err := sess.UnlockWith("master-pass"); err != nil {
+		t.Fatal(err)
+	}
+	return sess
+}
+
+func orgAdminMemberList(id, email string) map[string]any {
+	return map[string]any{
+		"data": []map[string]any{{
+			"id": id, "email": email, "name": id, "status": vault.OrgStatusConfirmed, "type": vault.OrgRoleOwner,
+		}},
+	}
+}
+
+func remoteOrgAdminTestVault() vault.Vault {
+	v := seededOrgVault()
+	v.Organizations = append(v.Organizations, vault.Organization{
+		ID: "org-b", Name: "Bravo", Type: vault.OrgRoleOwner, Status: vault.OrgStatusConfirmed, Enabled: true,
+	})
+	return v
+}
+
+func waitOrgAdminPosted(t *testing.T, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		drainPosted()
+		if cond() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("organization management condition did not settle")
+}
+
+func TestOrgAdminStaleLoadDoesNotOverwriteCurrentOrganization(t *testing.T) {
+	startedA := make(chan struct{})
+	releaseA := make(chan struct{})
+	doneA := make(chan struct{})
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/organizations/org-fam/users":
+			select {
+			case <-startedA:
+			default:
+				close(startedA)
+			}
+			<-releaseA
+			defer close(doneA)
+			_ = json.NewEncoder(w).Encode(orgAdminMemberList("ou-a", "a@example.com"))
+		case "/api/organizations/org-b/users":
+			_ = json.NewEncoder(w).Encode(orgAdminMemberList("ou-b", "b@example.com"))
+		case "/api/organizations/org-fam/collections/col-home/details",
+			"/api/organizations/org-fam/collections/col-fin/details",
+			"/api/organizations/org-fam/collections/col-eng/details",
+			"/api/organizations/org-fam/collections/col-prod/details",
+			"/api/organizations/org-b/collections/col-home/details":
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "x", "users": []any{}, "groups": []any{}})
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	sess := unlockedOrgAdminTestSession(t, handler)
+	a := newApp()
+	a.vault.Set(remoteOrgAdminTestVault())
+	a.session = sess
+	a.screen.Set(screenVault)
+	a.toastFn = func(string, string, string) {}
+
+	a.openOrgAdmin("org-fam")
+	<-startedA
+	// Switching to Bravo starts a new generation while Alpha's list is in flight.
+	a.openOrgAdmin("org-b")
+	waitOrgAdminPosted(t, func() bool {
+		d := a.orgAdminData.Peek()
+		return d != nil && len(d.Members) == 1 && d.Members[0].ID == "ou-b"
+	})
+	if a.orgAdminOrgID.Peek() != "org-b" {
+		t.Fatalf("orgAdminOrgID = %q, want org-b", a.orgAdminOrgID.Peek())
+	}
+
+	close(releaseA)
+	<-doneA
+	a.post(func() {}) // keep the posted queue drained after Alpha finishes
+	drainPosted()
+	d := a.orgAdminData.Peek()
+	if d == nil || len(d.Members) != 1 || d.Members[0].ID != "ou-b" {
+		t.Fatalf("stale org-fam response overwrote org-b data: %+v", d)
+	}
+}
+
+func TestOrgAdminLockDiscardsInFlightLoad(t *testing.T) {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan struct{})
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/organizations/org-fam/users" {
+			close(started)
+			<-release
+			defer close(done)
+			_ = json.NewEncoder(w).Encode(orgAdminMemberList("ou-a", "secret@example.com"))
+			return
+		}
+		http.NotFound(w, r)
+	})
+	sess := unlockedOrgAdminTestSession(t, handler)
+	a := newApp()
+	a.vault.Set(remoteOrgAdminTestVault())
+	a.session = sess
+	a.screen.Set(screenVault)
+	a.toastFn = func(string, string, string) {}
+
+	a.openOrgAdmin("org-fam")
+	<-started
+	a.lock()
+	if a.orgAdminOpen.Peek() || a.orgAdminData.Peek() != nil {
+		t.Fatal("lock did not clear the organization management state")
+	}
+	close(release)
+	<-done
+	drainPosted()
+	if a.orgAdminData.Peek() != nil {
+		t.Fatal("in-flight member data revived after lock")
+	}
+	if a.orgAdminOpen.Peek() {
+		t.Fatal("in-flight response reopened organization management after lock")
+	}
+}
+
+func TestOrgAdminCollectionDetailsUnavailableDisablesAccessEditing(t *testing.T) {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/organizations/org-fam/users":
+			_ = json.NewEncoder(w).Encode(orgAdminMemberList("ou-1", "owner@example.com"))
+		case "/api/organizations/org-fam/collections/col-home/details":
+			http.Error(w, `{"message":"Forbidden"}`, http.StatusForbidden)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	sess := unlockedOrgAdminTestSession(t, handler)
+	a := newApp()
+	a.vault.Set(remoteOrgAdminTestVault())
+	a.session = sess
+	a.screen.Set(screenVault)
+	a.toastFn = func(string, string, string) {}
+
+	a.openOrgAdmin("org-fam")
+	waitOrgAdminPosted(t, func() bool {
+		d := a.orgAdminData.Peek()
+		return d != nil && len(d.Collections) == 1
+	})
+	d := a.orgAdminData.Peek()
+	if d.Collections[0].Loaded {
+		t.Fatalf("403 collection details marked loaded: %+v", d.Collections[0])
+	}
+
+	tt := ui.NewTester(a.view, 1280, 860)
+	a.orgAdminPage.Set(orgAdminCollections)
+	tt.Frame()
+	if !tt.HasText(locales.OrgAdminAccessUnavailableShort()) {
+		t.Fatalf("collections page missing unavailable notice: %q", tt.Texts())
+	}
+	if tt.HasText(locales.OrgAdminAccessTitle()) {
+		t.Fatalf("unloadable collection still offers access editing: %q", tt.Texts())
+	}
+	a.openOrgAccessDialog("col-home")
+	tt.Frame()
+	if !tt.HasText(locales.OrgAdminAccessUnavailable()) {
+		t.Fatalf("access dialog missing unavailable message: %q", tt.Texts())
+	}
+	if tt.HasText(locales.CommonSave()) {
+		t.Fatalf("access dialog offered Save despite unloaded details: %q", tt.Texts())
+	}
+	a.closeOrgAdminDialogs()
+}
+
+func TestOrgAdminSettingsSaveSerializesAndReloadsOnFailure(t *testing.T) {
+	putStarted := make(chan struct{})
+	releasePut := make(chan struct{})
+	var putCount, listCount atomic.Int32
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/organizations/org-fam/users":
+			listCount.Add(1)
+			_ = json.NewEncoder(w).Encode(orgAdminMemberList("ou-1", "owner@example.com"))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/details"):
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "x", "users": []any{}, "groups": []any{}})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/organizations/org-fam":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id": "org-fam", "name": "Family", "billingEmail": "billing@example.com",
+			})
+		case r.Method == http.MethodPut && r.URL.Path == "/api/organizations/org-fam":
+			n := putCount.Add(1)
+			if n == 1 {
+				close(putStarted)
+				<-releasePut
+			}
+			http.Error(w, `{"message":"server exploded"}`, http.StatusInternalServerError)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	sess := unlockedOrgAdminTestSession(t, handler)
+	a := newApp()
+	a.vault.Set(remoteOrgAdminTestVault())
+	a.session = sess
+	a.screen.Set(screenVault)
+	var toasts []string
+	a.toastFn = func(title, desc, _ string) { toasts = append(toasts, title+": "+desc) }
+
+	a.openOrgAdmin("org-fam")
+	waitOrgAdminPosted(t, func() bool { return a.orgAdminData.Peek() != nil && !a.orgAdminLoading.Peek() })
+
+	a.commitOrgSettings("org-fam", "Renamed", vault.OrgLimits{LimitItemDeletion: true})
+	if !a.orgAdminSettingsBusy.Peek() {
+		t.Fatal("settings save not marked busy")
+	}
+	// A rapid second save while the first is in flight must be ignored.
+	a.commitOrgSettings("org-fam", "Second", vault.OrgLimits{LimitCollectionDeletion: true})
+	<-putStarted
+	close(releasePut)
+	waitOrgAdminPosted(t, func() bool {
+		return !a.orgAdminSettingsBusy.Peek() && listCount.Load() >= 2 && a.orgAdminData.Peek() != nil && !a.orgAdminLoading.Peek()
+	})
+	if got := putCount.Load(); got != 1 {
+		t.Fatalf("settings PUT count = %d, want 1 while busy", got)
+	}
+	if org, _ := a.orgAdminVaultPeek().OrganizationByID("org-fam"); org.Name != "Family" || org.LimitItemDeletion {
+		t.Fatalf("failed settings save changed local vault org: %+v", org)
+	}
+	if len(toasts) == 0 {
+		t.Fatal("failed settings save showed no error toast")
 	}
 }

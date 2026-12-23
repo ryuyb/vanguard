@@ -266,12 +266,19 @@ func TestOrganizationGroupsCRUDAndUnavailable(t *testing.T) {
 		t.Fatalf("DeleteOrganizationGroup: %v", err)
 	}
 
-	// A server without groups answers 403/404: ErrOrgGroupsUnavailable.
+	// A server with groups disabled refuses with its feature message.
 	s2, _, _ := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
-		http.Error(w, `{"message":"not available"}`, http.StatusForbidden)
+		http.Error(w, `{"message":"Group support is disabled"}`, http.StatusBadRequest)
 	})
 	if _, err := s2.ListOrganizationGroups(ctx, "org-1"); !errors.Is(err, ErrOrgGroupsUnavailable) {
-		t.Fatalf("403 groups err = %v, want ErrOrgGroupsUnavailable", err)
+		t.Fatalf("disabled groups err = %v, want ErrOrgGroupsUnavailable", err)
+	}
+	// A plain permission 403 is not a missing feature and must stay an error.
+	s3, _, _ := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, `{"message":"Forbidden"}`, http.StatusForbidden)
+	})
+	if _, err := s3.ListOrganizationGroups(ctx, "org-1"); err == nil || errors.Is(err, ErrOrgGroupsUnavailable) {
+		t.Fatalf("plain 403 groups err = %v, want a permission error", err)
 	}
 	_ = calls
 }
@@ -299,7 +306,7 @@ func TestCollectionDetailsAndGrantsUpdate(t *testing.T) {
 		}
 	})
 	details, err := s.GetCollectionDetails(ctx, "org-1", "col-1")
-	if err != nil || len(details.Users) != 1 || details.Users[0].ID != "ou-1" || !details.Users[0].Manage {
+	if err != nil || len(details.Users) != 1 || details.Users[0].ID != "ou-1" || !details.Users[0].Manage || !details.Loaded {
 		t.Fatalf("GetCollectionDetails = %+v, %v", details, err)
 	}
 	users := []vault.CollectionGrant{{ID: "ou-1", ReadOnly: true}, {ID: "ou-2", Manage: true}}
@@ -339,7 +346,7 @@ func TestCollectionDetailsAndGrantsUpdate(t *testing.T) {
 		}
 	})
 	details2, err := s2.GetCollectionDetails(ctx, "org-1", "col-1")
-	if err != nil || len(details2.Users) != 1 || details2.Users[0].ID != "ou-1" || !details2.Users[0].ReadOnly {
+	if err != nil || len(details2.Users) != 1 || details2.Users[0].ID != "ou-1" || !details2.Users[0].ReadOnly || !details2.Loaded {
 		t.Fatalf("Pascal GetCollectionDetails = %+v, %v", details2, err)
 	}
 	if err := s2.UpdateCollectionGrants(ctx, "org-1", "col-1", []vault.CollectionGrant{{ID: "ou-1", Manage: true}}, nil); err != nil {
@@ -368,6 +375,11 @@ func TestUpdateOrganizationSettingsAndDelete(t *testing.T) {
 	deleteCalls := 0
 	s, _, _ := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/organizations/org-1":
+			// The billing email deliberately differs from the session email.
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"id": "org-1", "name": "Acme", "billingEmail": "billing@acme.test",
+			})
 		case r.Method == http.MethodPut && r.URL.Path == "/api/organizations/org-1":
 			_ = json.NewDecoder(r.Body).Decode(&gotOrgBody)
 			w.WriteHeader(http.StatusOK)
@@ -388,7 +400,7 @@ func TestUpdateOrganizationSettingsAndDelete(t *testing.T) {
 	if err := s.UpdateOrganizationSettings(ctx, "org-1", "Renamed", limits); err != nil {
 		t.Fatalf("UpdateOrganizationSettings: %v", err)
 	}
-	if gotOrgBody["name"] != "Renamed" ||
+	if gotOrgBody["name"] != "Renamed" || gotOrgBody["billingEmail"] != "billing@acme.test" ||
 		gotOrgBody["limitCollectionCreation"] != true ||
 		gotOrgBody["limitCollectionDeletion"] != true ||
 		gotOrgBody["limitItemDeletion"] != true ||

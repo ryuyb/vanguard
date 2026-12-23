@@ -2,54 +2,6 @@ package vault
 
 import "testing"
 
-func TestEffectiveAccessMergesMemberAndGroupGrants(t *testing.T) {
-	member := OrgMember{
-		ID: "ou-1",
-		Collections: []CollectionAccess{
-			{CollectionID: "col-1", ReadOnly: true},
-			{CollectionID: "col-2", ReadOnly: false, HidePasswords: true},
-		},
-	}
-	groups := []OrgGroup{
-		{
-			ID: "g-1",
-			MemberIDs: []string{
-				"ou-1",
-			},
-			Collections: []CollectionAccess{
-				{CollectionID: "col-1", ReadOnly: false, Manage: true},
-				{CollectionID: "col-3", ReadOnly: true},
-			},
-		},
-		{
-			ID:        "g-2",
-			MemberIDs: []string{"ou-1"},
-			Collections: []CollectionAccess{
-				{CollectionID: "col-2", ReadOnly: false},
-			},
-		},
-	}
-
-	// Manage on the group wins over the member's view-only grant.
-	got, ok := EffectiveAccess(member, groups, "col-1")
-	if !ok || !got.Manage || got.ReadOnly {
-		t.Fatalf("col-1 access = %+v, ok=%v", got, ok)
-	}
-	// hidePasswords takes precedence over edit access and forces read-only.
-	got, ok = EffectiveAccess(member, groups, "col-2")
-	if !ok || !got.HidePasswords || !got.ReadOnly || got.Manage {
-		t.Fatalf("col-2 access = %+v, ok=%v", got, ok)
-	}
-	// Group-only access is visible through the group.
-	got, ok = EffectiveAccess(member, groups, "col-3")
-	if !ok || !got.ReadOnly {
-		t.Fatalf("col-3 access = %+v, ok=%v", got, ok)
-	}
-	if _, ok := EffectiveAccess(member, groups, "col-none"); ok {
-		t.Fatal("unexpected access to unassigned collection")
-	}
-}
-
 func TestVaultOrganizationUpdateAndRemove(t *testing.T) {
 	v := Vault{
 		Organizations: []Organization{

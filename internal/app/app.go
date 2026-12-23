@@ -161,6 +161,12 @@ type app struct {
 	orgAdminGroupReq        *ui.Signal[*orgGroupRequest]
 	orgAdminAccessReq       *ui.Signal[*orgCollectionAccessRequest]
 	orgAdminDeleteReq       *ui.Signal[*orgDeleteRequest]
+	// orgAdminGen invalidates in-flight organization management loads when
+	// the organization changes, the view closes, or the vault locks.
+	orgAdminGen atomic.Uint64
+	// orgAdminSettingsBusy serializes organization settings saves so rapid
+	// edits can't overwrite each other or double-submit.
+	orgAdminSettingsBusy *ui.Signal[bool]
 
 	// selected is the chosen cipher's ID; selectedMany holds multi-selection.
 	selected       *ui.Signal[string]
@@ -440,6 +446,7 @@ func newApp() *app {
 		orgAdminGroupReq:        ui.NewSignal[*orgGroupRequest](nil),
 		orgAdminAccessReq:       ui.NewSignal[*orgCollectionAccessRequest](nil),
 		orgAdminDeleteReq:       ui.NewSignal[*orgDeleteRequest](nil),
+		orgAdminSettingsBusy:    ui.NewSignal(false),
 
 		newOpen:          ui.NewSignal(false),
 		editing:          ui.NewSignal[*vault.Cipher](nil),

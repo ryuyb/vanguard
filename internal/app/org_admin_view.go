@@ -109,7 +109,7 @@ var (
 		uiColorFast,
 	)
 	orgAdminDangerPrimary = s.Of(
-		dlgSave, s.Background(cDanger), s.TextColor(s.Hex("#FFFFFF")),
+		dlgSave, s.Background(cDanger), s.TextColor(cAccentText),
 		s.Hover(s.Background(cDanger.Alpha(0.88))),
 	)
 	orgAdminDangerBtn = s.Of(
@@ -330,15 +330,15 @@ func orgGroupByID(d *orgAdminData, id string) (vault.OrgGroup, bool) {
 	return vault.OrgGroup{}, false
 }
 
-func orgCollectionDetailsByID(d *orgAdminData, colID string) vault.CollectionDetails {
+func orgCollectionDetailsByID(d *orgAdminData, colID string) (vault.CollectionDetails, bool) {
 	if d != nil {
 		for _, det := range d.Collections {
 			if det.CollectionID == colID {
-				return det
+				return det, det.Loaded
 			}
 		}
 	}
-	return vault.CollectionDetails{CollectionID: colID}
+	return vault.CollectionDetails{CollectionID: colID}, false
 }
 
 func (a *app) openOrgInvite() {
@@ -1030,22 +1030,28 @@ func (a *app) orgAdminCollectionsPage() {
 }
 
 func (a *app) orgAdminCollectionRow(orgID string, col vault.Collection) {
-	detail := orgCollectionDetailsByID(a.orgAdminData.Peek(), col.ID)
+	detail, loaded := orgCollectionDetailsByID(a.orgAdminData.Peek(), col.ID)
 	org, _ := a.orgAdminVaultPeek().OrganizationByID(orgID)
 	itemCount := a.orgAdminVaultPeek().Count(vault.Filter{Vault: orgID, Collection: col.ID, Scope: vault.ScopeAll})
+	summary := fmt.Sprintf("%d %s", itemCount, locales.OrgAdminItemsLabel())
+	if loaded {
+		summary = fmt.Sprintf("%d %s · %d %s · %d %s", itemCount, locales.OrgAdminItemsLabel(), len(detail.Users), locales.OrgAdminStatMembers(), len(detail.Groups), locales.OrgAdminStatGroups())
+	}
 	ui.Row().Style(orgAdminRow).Children(func() {
 		ui.Box().Style(orgAdminEmptyTile, s.Width(34), s.Height(34), s.Radius(9)).Children(func() {
 			ui.Icon(collectionSVG).Style(s.Width(16), s.Height(16), s.TextColor(cAccent))
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(col.Name).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
-			ui.Text(fmt.Sprintf("%d %s · %d %s · %d %s", itemCount, locales.OrgAdminItemsLabel(), len(detail.Users), locales.OrgAdminStatMembers(), len(detail.Groups), locales.OrgAdminStatGroups())).
-				Style(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
+			ui.Text(summary).Style(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
 		})
+		if !loaded {
+			orgPill(locales.OrgAdminAccessUnavailableShort(), cWarningSoft, cWarning)
+		}
 		ui.Show(func() bool { return col.HidePasswords }, func() {
 			orgPill(locales.OrgAdminHidePasswords(), cWarningSoft, cWarning)
 		})
-		ui.Show(func() bool { return org.IsAdminOrOwner() || col.Manage }, func() {
+		ui.Show(func() bool { return loaded && (org.IsAdminOrOwner() || col.Manage) }, func() {
 			ui.Row().Style(orgAdminActionBtn).Role(ui.RoleButton).Label(locales.OrgAdminAccessTitle()).Focusable().
 				OnClick(func() { a.openOrgAccessDialog(col.ID) }).Children(func() {
 				ui.Text(locales.OrgAdminAccessTitle())
@@ -1076,6 +1082,31 @@ func (a *app) orgAdminSettingsPage() {
 	}
 	isOwner := org.Type == vault.OrgRoleOwner
 	ui.Text(locales.OrgAdminSettingsSubtitle()).Style(orgAdminMuted)
+
+	// The four restriction switches share one set of signals so a save always
+	// sends the whole current set; saves are serialized through the busy flag
+	// and a failure reloads the server state instead of leaving stale toggles.
+	limits := org.Limits()
+	limitCreate := ui.NewSignal(limits.LimitCollectionCreation)
+	limitDelete := ui.NewSignal(limits.LimitCollectionDeletion)
+	limitItems := ui.NewSignal(limits.LimitItemDeletion)
+	limitAdminAll := ui.NewSignal(limits.AllowAdminAccessToAllCollectionItems)
+	currentLimits := func() vault.OrgLimits {
+		return vault.OrgLimits{
+			LimitCollectionCreation:              limitCreate.Peek(),
+			LimitCollectionDeletion:              limitDelete.Peek(),
+			LimitItemDeletion:                    limitItems.Peek(),
+			AllowAdminAccessToAllCollectionItems: limitAdminAll.Peek(),
+		}
+	}
+	saveLimits := func() {
+		if a.orgAdminSettingsBusy.Peek() {
+			return
+		}
+		if cur, ok := a.orgAdminVaultPeek().OrganizationByID(orgID); ok {
+			a.commitOrgSettings(orgID, cur.Name, currentLimits())
+		}
+	}
 
 	// Name + ID.
 	name := ui.NewSignal(org.Name)
@@ -1108,14 +1139,18 @@ func (a *app) orgAdminSettingsPage() {
 			})
 			ui.Row().Style(s.Direction(s.Horizontal), s.Justify(s.End), s.Width(s.Fill)).Children(func() {
 				ui.Show(func() bool { return isOwner }, func() {
-					ui.Row().Style(dlgSave).Role(ui.RoleButton).Label(locales.CommonSave()).Focusable().OnClick(func() {
+					ui.Row().Style(dlgSave).Role(ui.RoleButton).Label(locales.CommonSave()).Focusable().
+						Disabled(func() bool { return a.orgAdminSettingsBusy.Get() }).OnClick(func() {
+						if a.orgAdminSettingsBusy.Peek() {
+							return
+						}
 						n := strings.TrimSpace(name.Peek())
 						if n == "" {
 							errSig.Set(locales.OrgAdminSettingsOrgNameRequired())
 							return
 						}
 						errSig.Set("")
-						a.commitOrgSettings(orgID, n, org.Limits())
+						a.commitOrgSettings(orgID, n, currentLimits())
 					}).Children(func() { ui.Text(locales.CommonSave()) })
 				})
 			})
@@ -1131,35 +1166,10 @@ func (a *app) orgAdminSettingsPage() {
 			})
 		})
 		ui.Column().Style(orgAdminCardPad).Children(func() {
-			limits := org.Limits()
-			a.orgAdminLimitSwitch(locales.OrgAdminLimitCollectionCreation(), limits.LimitCollectionCreation, isOwner, func(v bool) {
-				if cur, ok := a.orgAdminVaultPeek().OrganizationByID(orgID); ok {
-					l := cur.Limits()
-					l.LimitCollectionCreation = v
-					a.commitOrgSettings(orgID, cur.Name, l)
-				}
-			})
-			a.orgAdminLimitSwitch(locales.OrgAdminLimitCollectionDeletion(), limits.LimitCollectionDeletion, isOwner, func(v bool) {
-				if cur, ok := a.orgAdminVaultPeek().OrganizationByID(orgID); ok {
-					l := cur.Limits()
-					l.LimitCollectionDeletion = v
-					a.commitOrgSettings(orgID, cur.Name, l)
-				}
-			})
-			a.orgAdminLimitSwitch(locales.OrgAdminLimitItemDeletion(), limits.LimitItemDeletion, isOwner, func(v bool) {
-				if cur, ok := a.orgAdminVaultPeek().OrganizationByID(orgID); ok {
-					l := cur.Limits()
-					l.LimitItemDeletion = v
-					a.commitOrgSettings(orgID, cur.Name, l)
-				}
-			})
-			a.orgAdminLimitSwitch(locales.OrgAdminAllowAdminAccess(), limits.AllowAdminAccessToAllCollectionItems, isOwner, func(v bool) {
-				if cur, ok := a.orgAdminVaultPeek().OrganizationByID(orgID); ok {
-					l := cur.Limits()
-					l.AllowAdminAccessToAllCollectionItems = v
-					a.commitOrgSettings(orgID, cur.Name, l)
-				}
-			})
+			a.orgAdminLimitSwitch(locales.OrgAdminLimitCollectionCreation(), limitCreate, isOwner, saveLimits)
+			a.orgAdminLimitSwitch(locales.OrgAdminLimitCollectionDeletion(), limitDelete, isOwner, saveLimits)
+			a.orgAdminLimitSwitch(locales.OrgAdminLimitItemDeletion(), limitItems, isOwner, saveLimits)
+			a.orgAdminLimitSwitch(locales.OrgAdminAllowAdminAccess(), limitAdminAll, isOwner, saveLimits)
 		})
 	})
 
@@ -1200,22 +1210,26 @@ func (a *app) orgAdminSettingsPage() {
 	})
 }
 
-// orgAdminLimitSwitch renders one owner-editable restriction switch that
-// saves immediately when toggled.
-func (a *app) orgAdminLimitSwitch(label string, initial, enabled bool, apply func(bool)) {
-	sw := ui.NewSignal(initial)
+// orgAdminLimitSwitch renders one owner-editable restriction switch bound to
+// the shared signal for that restriction; it saves when toggled and refuses
+// to change while another settings save is in flight.
+func (a *app) orgAdminLimitSwitch(label string, sw *ui.Signal[bool], enabled bool, apply func()) {
 	ui.Watch(sw.Get, func(v, prev bool) {
 		if v == prev || !enabled {
 			return
 		}
-		apply(v)
+		if a.orgAdminSettingsBusy.Peek() {
+			sw.Set(prev)
+			return
+		}
+		apply()
 	})
 	ui.Row().Style(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12),
 		s.Width(s.Fill), s.Padding(4, 0),
 	).Children(func() {
 		ui.Text(label).Style(s.FontSize(12.5), s.TextColor(cTextPrimary), s.Grow(1), s.Basis(0))
-		ui.Switch(sw, "").Label(label).Disabled(!enabled)
+		ui.Switch(sw, "").Label(label).Disabled(func() bool { return !enabled || a.orgAdminSettingsBusy.Get() })
 	})
 }
 
@@ -1711,8 +1725,32 @@ func (a *app) orgCollectionAccessDialog(panel ui.Element, req *orgCollectionAcce
 		})
 		return
 	}
-	detail := orgCollectionDetailsByID(d, colID)
+	detail, loaded := orgCollectionDetailsByID(d, colID)
 	closeDlg := func() { a.orgAdminAccessReq.Set(nil) }
+	if !loaded {
+		panel.Style(dlgBody, s.Width(480))
+		ui.Row().Style(dlgHead).Children(func() {
+			ui.Box().Style(dlgBadge, s.Background(cWarningSoft)).Children(func() {
+				ui.Icon(warnSVG).Style(s.Width(17), s.Height(17), s.TextColor(cWarning))
+			})
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+				ui.Text(locales.OrgAdminAccessTitle()).Style(dlgTitle)
+				ui.Text(col.Name).Style(dlgSub, s.SingleLine(true))
+			})
+			ui.Box().Style(dlgClose).Role(ui.RoleButton).Label(locales.CommonClose()).Tooltip(locales.CommonClose()).Focusable().
+				OnClick(closeDlg).Children(func() {
+				ui.Icon(closeSVG).Style(s.Width(14), s.Height(14))
+			})
+		})
+		ui.Column().Style(dlgSection).Children(func() {
+			ui.Text(locales.OrgAdminAccessUnavailable()).Style(orgAdminError)
+		})
+		ui.Row().Style(dlgFoot).Children(func() {
+			ui.Box()
+			ui.Button(locales.CommonClose()).Style(dlgCancel).OnClick(closeDlg)
+		})
+		return
+	}
 	userGrants := newGrantSignal(cloneGrants(detail.Users))
 	groupGrants := newGrantSignal(cloneGrants(detail.Groups))
 

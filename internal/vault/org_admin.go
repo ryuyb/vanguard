@@ -102,11 +102,14 @@ type CollectionGrant struct {
 func (g CollectionGrant) CanEditItems() bool { return g.Manage || !g.ReadOnly }
 
 // CollectionDetails is the access configuration of one collection: which
-// members and groups can view, edit, or manage it.
+// members and groups can view, edit, or manage it. Loaded is false when the
+// server could not provide the details, so an empty grant list is not
+// mistaken for "nobody has access" and saved back.
 type CollectionDetails struct {
 	CollectionID string
 	Users        []CollectionGrant
 	Groups       []CollectionGrant
+	Loaded       bool
 }
 
 // GrantForUser returns the grant held by organization user id.
@@ -126,42 +129,6 @@ func grantFor(grants []CollectionGrant, id string) (CollectionGrant, bool) {
 		}
 	}
 	return CollectionGrant{}, false
-}
-
-// EffectiveAccess is the merged access a member has to a collection through
-// direct grants and group membership. Bitwarden takes the union of member and
-// group permissions, with hidePasswords taking precedence over edit access.
-func EffectiveAccess(m OrgMember, groups []OrgGroup, collectionID string) (CollectionAccess, bool) {
-	var out CollectionAccess
-	found := false
-	if a, ok := m.AccessFor(collectionID); ok {
-		out = a
-		found = true
-	}
-	for _, g := range groups {
-		if !g.HasMember(m.ID) {
-			continue
-		}
-		a, ok := g.AccessFor(collectionID)
-		if !ok {
-			continue
-		}
-		if !found {
-			out = a
-			found = true
-			continue
-		}
-		out.ReadOnly = out.ReadOnly && a.ReadOnly
-		out.Manage = out.Manage || a.Manage
-		out.HidePasswords = out.HidePasswords || a.HidePasswords
-	}
-	if out.Manage {
-		out.ReadOnly = false
-	}
-	if out.HidePasswords {
-		out.ReadOnly = true
-	}
-	return out, found
 }
 
 // OrgInvite is a batch invitation to an organization.

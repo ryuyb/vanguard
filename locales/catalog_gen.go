@@ -19426,6 +19426,30 @@ func (msgs Messages) OrgAdminAccessSaved() string {
 	return Catalog.Format(msgs.locale, "orgAdminAccessSaved", nil)
 }
 
+// OrgAdminAccessUnavailableShort says "Access unavailable"
+// in the language the app shows.
+func OrgAdminAccessUnavailableShort() string {
+	return Catalog.Say("orgAdminAccessUnavailableShort", nil)
+}
+
+// OrgAdminAccessUnavailableShort says "Access unavailable"
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessUnavailableShort() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessUnavailableShort", nil)
+}
+
+// OrgAdminAccessUnavailable says "Collection access couldn't be loaded, so editing is disabled to avoid clearing existing grants."
+// in the language the app shows.
+func OrgAdminAccessUnavailable() string {
+	return Catalog.Say("orgAdminAccessUnavailable", nil)
+}
+
+// OrgAdminAccessUnavailable says "Collection access couldn't be loaded, so editing is disabled to avoid clearing existing grants."
+// in the language of msgs.
+func (msgs Messages) OrgAdminAccessUnavailable() string {
+	return Catalog.Format(msgs.locale, "orgAdminAccessUnavailable", nil)
+}
+
 // OrgAdminRolesBuiltInTitle says "Built-in roles"
 // in the language the app shows.
 func OrgAdminRolesBuiltInTitle() string {

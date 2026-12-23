@@ -157,11 +157,13 @@ func (a *app) openOrgAdmin(orgID string) {
 // closeOrgAdmin returns to the vault columns, leaving the vault filters and
 // selection as they were.
 func (a *app) closeOrgAdmin() {
+	a.orgAdminGen.Add(1)
 	a.closeOrgAdminDialogs()
 	a.orgAdminOpen.Set(false)
 	a.orgAdminLoading.Set(false)
 	a.orgAdminErr.Set("")
 	a.orgAdminData.Set(nil)
+	a.orgAdminSettingsBusy.Set(false)
 }
 
 func (a *app) closeOrgAdminDialogs() {
@@ -173,8 +175,11 @@ func (a *app) closeOrgAdminDialogs() {
 }
 
 // loadOrgAdmin fetches the management data for orgID, or synthesizes it from
-// the local vault when there is no server session.
+// the local vault when there is no server session. Each call takes a fresh
+// generation so a slow response from a previous organization, account, or
+// locked view is discarded on arrival.
 func (a *app) loadOrgAdmin(orgID string) {
+	gen := a.orgAdminGen.Add(1)
 	v := a.orgAdminVaultPeek()
 	org, ok := v.OrganizationByID(orgID)
 	if !ok {
@@ -205,27 +210,23 @@ func (a *app) loadOrgAdmin(orgID string) {
 	collections := v.CollectionsForOrg(orgID)
 	go func() {
 		ctx := context.Background()
-		if err := sess.EnsureToken(ctx); err != nil {
-			a.post(func() {
+		fail := func(err error, forbidden bool) {
+			a.postOrgAdminLoad(gen, orgID, sess, func() {
 				a.orgAdminLoading.Set(false)
-				if bitwarden.IsAPIStatus(err, 401, 403) {
+				if forbidden {
 					a.orgAdminForbidden.Set(true)
 					return
 				}
 				a.orgAdminErr.Set(bitwarden.ErrorMessage(err))
 			})
+		}
+		if err := sess.EnsureToken(ctx); err != nil {
+			fail(err, bitwarden.IsAPIStatus(err, 401, 403))
 			return
 		}
 		members, err := sess.ListOrganizationMembers(ctx, orgID)
 		if err != nil {
-			a.post(func() {
-				a.orgAdminLoading.Set(false)
-				if bitwarden.IsAPIStatus(err, 401, 403) {
-					a.orgAdminForbidden.Set(true)
-					return
-				}
-				a.orgAdminErr.Set(bitwarden.ErrorMessage(err))
-			})
+			fail(err, bitwarden.IsAPIStatus(err, 401, 403))
 			return
 		}
 		groupsSupported := org.UseGroups
@@ -234,14 +235,15 @@ func (a *app) loadOrgAdmin(orgID string) {
 			var gerr error
 			groups, gerr = sess.ListOrganizationGroups(ctx, orgID)
 			if gerr != nil {
-				if errors.Is(gerr, bitwarden.ErrOrgGroupsUnavailable) {
+				switch {
+				case errors.Is(gerr, bitwarden.ErrOrgGroupsUnavailable):
 					groupsSupported = false
 					groups = nil
-				} else {
-					a.post(func() {
-						a.orgAdminLoading.Set(false)
-						a.orgAdminErr.Set(bitwarden.ErrorMessage(gerr))
-					})
+				case bitwarden.IsAPIStatus(gerr, 401, 403):
+					fail(gerr, true)
+					return
+				default:
+					fail(gerr, false)
 					return
 				}
 			}
@@ -251,18 +253,17 @@ func (a *app) loadOrgAdmin(orgID string) {
 			d, derr := sess.GetCollectionDetails(ctx, orgID, col.ID)
 			if derr != nil {
 				if bitwarden.IsAPIStatus(derr, 403, 404) {
+					// The details route is unavailable; keep the entry
+					// unloaded so the access dialog refuses to replace grants.
 					d = vault.CollectionDetails{CollectionID: col.ID}
 				} else {
-					a.post(func() {
-						a.orgAdminLoading.Set(false)
-						a.orgAdminErr.Set(bitwarden.ErrorMessage(derr))
-					})
+					fail(derr, false)
 					return
 				}
 			}
 			details = append(details, d)
 		}
-		a.post(func() {
+		a.postOrgAdminLoad(gen, orgID, sess, func() {
 			a.orgAdminData.Set(&orgAdminData{
 				Members:         members,
 				Groups:          groups,
@@ -272,6 +273,32 @@ func (a *app) loadOrgAdmin(orgID string) {
 			a.orgAdminLoading.Set(false)
 		})
 	}()
+}
+
+// orgAdminLoadValid reports whether a load started for orgID with sess is
+// still the view's current request and the vault is still unlocked.
+func (a *app) orgAdminLoadValid(gen uint64, orgID string, sess *bitwarden.Session) bool {
+	if a.orgAdminGen.Load() != gen || a.orgAdminOrgID.Peek() != orgID {
+		return false
+	}
+	if a.orgAdminSession() != sess {
+		return false
+	}
+	if sess != nil && sess.Locked() {
+		return false
+	}
+	return a.locked == nil || !a.locked.Peek()
+}
+
+// postOrgAdminLoad posts fn to the window thread only while the load is
+// still current.
+func (a *app) postOrgAdminLoad(gen uint64, orgID string, sess *bitwarden.Session, fn func()) {
+	a.post(func() {
+		if !a.orgAdminLoadValid(gen, orgID, sess) {
+			return
+		}
+		fn()
+	})
 }
 
 // loadOrgAdminLocal builds the local/test vault's organization management
@@ -296,7 +323,7 @@ func (a *app) loadOrgAdminLocal(orgID string, org vault.Organization) {
 	cols := a.orgAdminVaultPeek().CollectionsForOrg(orgID)
 	details := make([]vault.CollectionDetails, 0, len(cols))
 	for _, col := range cols {
-		details = append(details, vault.CollectionDetails{CollectionID: col.ID})
+		details = append(details, vault.CollectionDetails{CollectionID: col.ID, Loaded: true})
 	}
 	a.orgAdminData.Set(&orgAdminData{
 		Members:         []vault.OrgMember{self},
@@ -345,14 +372,29 @@ func (a *app) runOrgAdminWriteError(call func(ctx context.Context, sess *bitward
 	if !a.ensureSessionReady() {
 		return
 	}
+	valid := func() bool {
+		return a.orgAdminSession() == sess && !sess.Locked() && (a.locked == nil || !a.locked.Peek())
+	}
 	go func() {
 		ctx := context.Background()
 		if err := sess.EnsureToken(ctx); err != nil {
-			a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
+			a.post(func() {
+				if !valid() {
+					return
+				}
+				if onErr != nil {
+					onErr(err)
+					return
+				}
+				a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error")
+			})
 			return
 		}
 		if err := call(ctx, sess); err != nil {
 			a.post(func() {
+				if !valid() {
+					return
+				}
 				if onErr != nil {
 					onErr(err)
 					return
@@ -362,6 +404,9 @@ func (a *app) runOrgAdminWriteError(call func(ctx context.Context, sess *bitward
 			return
 		}
 		a.post(func() {
+			if !valid() {
+				return
+			}
 			if onOK != nil {
 				onOK()
 			}
@@ -680,7 +725,7 @@ func (a *app) commitOrgGroupDelete(orgID, groupID string) {
 func (a *app) commitOrgCollectionAccess(orgID, colID string, users, groups []vault.CollectionGrant) {
 	if a.isLocalOrgAdmin() {
 		a.mutateOrgAdminData(func(d *orgAdminData) {
-			detail := vault.CollectionDetails{CollectionID: colID, Users: cloneGrants(users), Groups: cloneGrants(groups)}
+			detail := vault.CollectionDetails{CollectionID: colID, Users: cloneGrants(users), Groups: cloneGrants(groups), Loaded: true}
 			replaced := false
 			for i := range d.Collections {
 				if d.Collections[i].CollectionID == colID {
@@ -708,7 +753,7 @@ func (a *app) commitOrgCollectionAccess(orgID, colID string, users, groups []vau
 
 func (a *app) commitOrgSettings(orgID, name string, limits vault.OrgLimits) {
 	name = strings.TrimSpace(name)
-	if name == "" {
+	if name == "" || a.orgAdminSettingsBusy.Peek() {
 		return
 	}
 	if a.isLocalOrgAdmin() {
@@ -718,14 +763,23 @@ func (a *app) commitOrgSettings(orgID, name string, limits vault.OrgLimits) {
 		a.toast(locales.OrgAdminSettingsSaved(), "", "")
 		return
 	}
-	a.runOrgAdminWrite(func(ctx context.Context, sess *bitwarden.Session) error {
+	if sess := a.orgAdminSession(); sess == nil || sess.Locked() {
+		return
+	}
+	a.orgAdminSettingsBusy.Set(true)
+	a.runOrgAdminWriteError(func(ctx context.Context, sess *bitwarden.Session) error {
 		return sess.UpdateOrganizationSettings(ctx, orgID, name, limits)
 	}, func() {
+		a.orgAdminSettingsBusy.Set(false)
 		a.updateOrgAdminVault(func(v vault.Vault) vault.Vault {
 			return v.UpdateOrganization(orgID, name, limits)
 		})
 		a.toast(locales.OrgAdminSettingsSaved(), "", "")
 		a.beginSyncQuiet()
+	}, func(err error) {
+		a.orgAdminSettingsBusy.Set(false)
+		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
+		a.loadOrgAdmin(orgID)
 	})
 }
 
@@ -811,10 +865,12 @@ func newGrantSignal(initial []vault.CollectionGrant) *ui.Signal[[]vault.Collecti
 // member, group, and collection-access data it fetched, as locking, signing
 // out, or switching accounts must.
 func (a *app) resetOrgAdminUI() {
+	a.orgAdminGen.Add(1)
 	a.closeOrgAdminDialogs()
 	a.orgAdminOpen.Set(false)
 	a.orgAdminOrgID.Set("")
 	a.orgAdminPage.Set(orgAdminOverview)
+	a.orgAdminSettingsBusy.Set(false)
 	a.orgAdminLoading.Set(false)
 	a.orgAdminErr.Set("")
 	a.orgAdminForbidden.Set(false)
@@ -833,4 +889,12 @@ func (a *app) markOrgGroupsUnavailable() {
 		d.GroupsSupported = false
 		d.Groups = nil
 	})
+}
+
+// reloadOrgAdminIfOpen refreshes the management data after the collection
+// tree changed, so a newly created collection gets its loaded details state.
+func (a *app) reloadOrgAdminIfOpen(orgID string) {
+	if a.orgAdminOpen.Peek() && a.orgAdminOrgID.Peek() == orgID {
+		a.loadOrgAdmin(orgID)
+	}
 }

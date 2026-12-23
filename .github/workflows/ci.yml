@@ -107,6 +107,9 @@ jobs:
           # neither version rejects the other name.
           ENABLE_WEBSOCKET: "true"
           WEBSOCKET_ENABLED: "true"
+          # Organization groups are off by default in both versions; the
+          # organization management integration tests exercise their CRUD.
+          ORG_GROUPS_ENABLED: "true"
         ports:
           - 8080:80
         options: >-

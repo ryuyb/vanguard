@@ -11,10 +11,11 @@ import (
 )
 
 // TestRemoteOrganizationAdmin covers the organization management endpoints
-// (members list, groups CRUD, collection access grants, settings update, and
-// invitation) against a real Vaultwarden server. It reuses the account's
-// existing organization when there is one, or creates and deletes a fresh one
-// on an empty server, and removes every object it creates.
+// (members list, invitation, accept -> confirm -> update -> revoke -> restore
+// -> remove, groups CRUD, collection access grants, settings update, and
+// organization deletion) against a real Vaultwarden server. It reuses the
+// account's existing organization when there is one, or creates and deletes a
+// fresh one on an empty server, and removes every object it creates.
 func TestRemoteOrganizationAdmin(t *testing.T) {
 	server := e2eServer(t)
 	ctx := context.Background()
@@ -43,8 +44,12 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 	if createdOrg {
 		org = createOrgForTest(t, ctx, sess, masterPassword)
 		defer func() {
-			if err := deleteOrgForTest(ctx, sess, masterPassword, org.ID); err != nil {
-				t.Logf("cleanup DeleteOrganization %s: %v", org.ID, err)
+			if err := sess.EnsureToken(ctx); err != nil {
+				t.Errorf("cleanup ensure token: %v", err)
+				return
+			}
+			if err := sess.DeleteOrganization(ctx, org.ID, masterPassword); err != nil {
+				t.Errorf("cleanup DeleteOrganization %s: %v", org.ID, err)
 			}
 		}()
 	}
@@ -144,6 +149,9 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 				t.Fatal("SaveOrganizationGroup returned no id")
 			}
 			defer func() {
+				if groupID == "" {
+					return
+				}
 				if err := sess.DeleteOrganizationGroup(ctx, orgID, groupID); err != nil {
 					t.Logf("cleanup DeleteOrganizationGroup %s: %v", groupID, err)
 				}
@@ -165,14 +173,27 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 				if g.ID == groupID && g.Name == "Vanguard E2E Group Renamed" {
 					foundGroup = true
 					if len(g.MemberIDs) != 1 || g.MemberIDs[0] != selfID {
-						t.Logf("group members after update = %v (self %q)", g.MemberIDs, selfID)
+						t.Fatalf("group members after update = %v, want [%s]", g.MemberIDs, selfID)
 					}
 				}
 			}
 			if !foundGroup {
 				t.Fatalf("created group %s not found in list: %+v", groupID, groups)
 			}
-			t.Logf("group CRUD ok: %s", groupID)
+			if err := sess.DeleteOrganizationGroup(ctx, orgID, groupID); err != nil {
+				t.Fatalf("DeleteOrganizationGroup: %v", err)
+			}
+			groups, err = sess.ListOrganizationGroups(ctx, orgID)
+			if err != nil {
+				t.Fatalf("ListOrganizationGroups(after delete): %v", err)
+			}
+			for _, g := range groups {
+				if g.ID == groupID {
+					t.Fatalf("deleted group %s still listed: %+v", groupID, groups)
+				}
+			}
+			groupID = ""
+			t.Logf("group CRUD ok")
 		}
 	}
 
@@ -260,6 +281,14 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 			t.Logf("invitation not listed after invite (server may still deliver by email)")
 		} else {
 			t.Logf("invited member %s added to collection %s", invitedID, col.ID)
+			if err := sess.ReinviteOrganizationMember(ctx, orgID, invitedID); err != nil {
+				if IsAPIStatus(err, 404, 405) {
+					t.Fatalf("ReinviteOrganizationMember route missing: %v", err)
+				}
+				// Vaultwarden 1.30.5 requires SMTP for a reinvite; the
+				// container has none, but the route itself was reached.
+				t.Logf("ReinviteOrganizationMember refused without SMTP: %v", err)
+			}
 			// The invitation's collection grant is visible in details, and
 			// updating it persists the new permission flags.
 			afterInvite, err := sess.GetCollectionDetails(ctx, orgID, col.ID)
@@ -285,4 +314,108 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 			}
 		}
 	}
+
+	// --- Existing account: accept -> confirm -> update -> revoke -> restore -> remove ---
+
+	memberEmail := "vanguard-e2e-member-" + crypto.RandomID() + "@example.com"
+	memberSess, err := RegisterAccount(ctx, server, "Vanguard E2E Member", memberEmail, e2ePassword, "vanguard e2e")
+	if err != nil {
+		t.Fatalf("register member account: %v", err)
+	}
+	defer func() {
+		if err := memberSess.DeleteAccount(ctx, e2ePassword); err != nil {
+			t.Logf("cleanup DeleteAccount %s: %v", memberEmail, err)
+		}
+	}()
+	ensure()
+	if err := sess.InviteOrganizationMembers(ctx, orgID, vault.OrgInvite{
+		Emails:      []string{memberEmail},
+		Type:        vault.OrgRoleUser,
+		AccessAll:   false,
+		Collections: []vault.CollectionAccess{{CollectionID: col.ID, ReadOnly: true}},
+	}); err != nil {
+		t.Fatalf("InviteOrganizationMembers(existing account): %v", err)
+	}
+	findMember := func(t *testing.T, email string) vault.OrgMember {
+		t.Helper()
+		list, err := sess.ListOrganizationMembers(ctx, orgID)
+		if err != nil {
+			t.Fatalf("ListOrganizationMembers(%s): %v", email, err)
+		}
+		for _, m := range list {
+			if strings.EqualFold(m.Email, email) {
+				return m
+			}
+		}
+		t.Fatalf("member %s not found in %+v", email, list)
+		return vault.OrgMember{}
+	}
+	// An existing account with a master password is automatically accepted when mail is disabled.
+	member := findMember(t, memberEmail)
+	if member.Status != vault.OrgStatusAccepted {
+		t.Fatalf("existing account invite status = %d, want accepted (%d)", member.Status, vault.OrgStatusAccepted)
+	}
+	if acc, ok := member.AccessFor(col.ID); !ok || !acc.ReadOnly {
+		t.Fatalf("existing member collection grants = %+v, want view-only on %s", member.Collections, col.ID)
+	}
+	if err := sess.ConfirmOrganizationMember(ctx, orgID, member.ID); err != nil {
+		t.Fatalf("ConfirmOrganizationMember: %v", err)
+	}
+	member = findMember(t, memberEmail)
+	if member.Status != vault.OrgStatusConfirmed {
+		t.Fatalf("confirmed member status = %d, want confirmed", member.Status)
+	}
+
+	// Update role and collection grants through the member edit endpoint.
+	if err := sess.UpdateOrganizationMember(ctx, orgID, member.ID, vault.OrgMemberDraft{
+		Type: vault.OrgRoleAdmin,
+	}); err != nil {
+		t.Fatalf("UpdateOrganizationMember(role): %v", err)
+	}
+	member = findMember(t, memberEmail)
+	if member.Type != vault.OrgRoleAdmin {
+		t.Fatalf("updated member type = %d, want admin (%d)", member.Type, vault.OrgRoleAdmin)
+	}
+	if err := sess.UpdateOrganizationMember(ctx, orgID, member.ID, vault.OrgMemberDraft{
+		Type:        vault.OrgRoleUser,
+		AccessAll:   false,
+		Collections: []vault.CollectionAccess{{CollectionID: col.ID, ReadOnly: false}},
+	}); err != nil {
+		t.Fatalf("UpdateOrganizationMember(grants): %v", err)
+	}
+	member = findMember(t, memberEmail)
+	if member.Type != vault.OrgRoleUser {
+		t.Fatalf("updated member type = %d, want user (%d)", member.Type, vault.OrgRoleUser)
+	}
+	if acc, ok := member.AccessFor(col.ID); !ok || acc.ReadOnly {
+		t.Fatalf("updated member collection grants = %+v, want edit on %s", member.Collections, col.ID)
+	}
+
+	if err := sess.RevokeOrganizationMember(ctx, orgID, member.ID); err != nil {
+		t.Fatalf("RevokeOrganizationMember: %v", err)
+	}
+	member = findMember(t, memberEmail)
+	if member.Status != vault.OrgStatusRevoked {
+		t.Fatalf("revoked member status = %d, want revoked (%d)", member.Status, vault.OrgStatusRevoked)
+	}
+	if err := sess.RestoreOrganizationMember(ctx, orgID, member.ID); err != nil {
+		t.Fatalf("RestoreOrganizationMember: %v", err)
+	}
+	member = findMember(t, memberEmail)
+	if member.Status < vault.OrgStatusAccepted {
+		t.Fatalf("restored member status = %d, want active", member.Status)
+	}
+	if err := sess.RemoveOrganizationMember(ctx, orgID, member.ID); err != nil {
+		t.Fatalf("RemoveOrganizationMember: %v", err)
+	}
+	remaining, err := sess.ListOrganizationMembers(ctx, orgID)
+	if err != nil {
+		t.Fatalf("ListOrganizationMembers(after remove): %v", err)
+	}
+	for _, m := range remaining {
+		if strings.EqualFold(m.Email, memberEmail) {
+			t.Fatalf("removed member %s still listed: %+v", memberEmail, remaining)
+		}
+	}
+	t.Logf("member lifecycle ok for %s", memberEmail)
 }

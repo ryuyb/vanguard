@@ -1260,6 +1260,8 @@
   "orgAdminAccessTitle": "管理集合访问",
   "orgAdminAccessSubtitle": "选择可查看、编辑或管理该集合的成员与用户组。",
   "orgAdminAccessSaved": "集合权限已更新",
+  "orgAdminAccessUnavailableShort": "授权不可用",
+  "orgAdminAccessUnavailable": "无法加载集合授权信息，已禁用编辑以避免清空现有授权。",
   "orgAdminRolesBuiltInTitle": "内置角色",
   "orgAdminRolesMatrixTitle": "权限矩阵",
   "orgAdminRolesCustomTitle": "自定义角色",

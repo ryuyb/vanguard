@@ -23,19 +23,26 @@ import (
 var ErrOrgGroupsUnavailable = errors.New("organization groups are not available on this server")
 
 // groupsUnavailable reports whether err means the server does not offer
-// organization groups: a 403/404/405 route, or Vaultwarden's "Group support is
-// disabled" refusal when the feature is off.
+// organization groups: a missing route, a plan/feature refusal, or
+// Vaultwarden's "Group support is disabled" answer. A plain permission 403 is
+// not swallowed so role changes still surface as authorization failures.
 func groupsUnavailable(err error) bool {
 	if err == nil {
 		return false
 	}
-	if IsAPIStatus(err, http.StatusForbidden, http.StatusNotFound, http.StatusMethodNotAllowed) {
+	if IsAPIStatus(err, http.StatusNotFound, http.StatusMethodNotAllowed) {
 		return true
 	}
 	msg := strings.ToLower(err.Error())
-	return strings.Contains(msg, "group support is disabled") ||
+	if strings.Contains(msg, "group support is disabled") ||
 		strings.Contains(msg, "groups support is disabled") ||
-		strings.Contains(msg, "groups are not enabled")
+		strings.Contains(msg, "groups are not enabled") ||
+		strings.Contains(msg, "groups are not available") ||
+		strings.Contains(msg, "does not support groups") {
+		return true
+	}
+	return IsAPIStatus(err, http.StatusForbidden) &&
+		(strings.Contains(msg, "group") || strings.Contains(msg, "plan") || strings.Contains(msg, "upgrade"))
 }
 
 // IsAPIStatus reports whether err is a server API error with one of statuses.
@@ -654,6 +661,7 @@ func parseCollectionDetails(colID string, m map[string]any) vault.CollectionDeta
 		CollectionID: colID,
 		Users:        parseCollectionGrants(jsonField(m, "users")),
 		Groups:       parseCollectionGrants(jsonField(m, "groups")),
+		Loaded:       true,
 	}
 }
 
@@ -719,11 +727,21 @@ func (s *Session) UpdateCollectionGrants(ctx context.Context, orgID, colID strin
 /* ---------- organization settings ---------- */
 
 // UpdateOrganizationSettings renames the organization and updates its
-// collection/item restrictions. Only an owner may call it.
+// collection/item restrictions. Only an owner may call it. The organization's
+// existing billing email is read back first and sent unchanged, so saving
+// settings never replaces it with the signed-in administrator's email.
 func (s *Session) UpdateOrganizationSettings(ctx context.Context, orgID, name string, limits vault.OrgLimits) error {
+	var current any
+	if err := s.API.do(ctx, http.MethodGet, s.API.ep.API+orgPath(orgID), nil, nil, &current); err != nil {
+		return err
+	}
+	billingEmail := mapString(jsonMap(current), "billingEmail")
+	if billingEmail == "" {
+		return errors.New("organization billing email is not available")
+	}
 	body := map[string]any{
 		"name":                                 name,
-		"billingEmail":                         s.Email,
+		"billingEmail":                         billingEmail,
 		"limitCollectionCreation":              limits.LimitCollectionCreation,
 		"limitCollectionDeletion":              limits.LimitCollectionDeletion,
 		"limitItemDeletion":                    limits.LimitItemDeletion,

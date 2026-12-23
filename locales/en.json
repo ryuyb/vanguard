@@ -4947,6 +4947,8 @@
   "orgAdminAccessTitle": "Manage collection access",
   "orgAdminAccessSubtitle": "Choose which members and groups can view, edit, or manage this collection.",
   "orgAdminAccessSaved": "Collection access updated",
+  "orgAdminAccessUnavailableShort": "Access unavailable",
+  "orgAdminAccessUnavailable": "Collection access couldn't be loaded, so editing is disabled to avoid clearing existing grants.",
   "orgAdminRolesBuiltInTitle": "Built-in roles",
   "orgAdminRolesMatrixTitle": "Permission matrix",
   "orgAdminRolesCustomTitle": "Custom roles",
