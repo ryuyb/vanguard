@@ -135,9 +135,6 @@ var (
 		s.Width(s.Fill), s.MaxHeight(190), s.Padding(5), s.Gap(2),
 		s.Radius(9), s.Background(cDetailBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 	)
-	orgAdminSegment = s.Of(
-		s.Width(s.Fill), s.Gap(12), s.Padding(2, 10, 2, 0),
-	)
 	orgAdminRoleCard = s.Of(
 		s.Grow(1), s.Basis(0), s.Padding(14, 14, 14, 14), s.Gap(6), s.Radius(12),
 		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
@@ -266,10 +263,6 @@ func orgAccessPermKey(a vault.CollectionAccess) string {
 	}
 }
 
-func orgAccessPermLabel(a vault.CollectionAccess) string {
-	return orgPermLabel(orgAccessPermKey(a))
-}
-
 func orgPermLabel(key string) string {
 	switch key {
 	case "manage":
@@ -278,28 +271,6 @@ func orgPermLabel(key string) string {
 		return locales.OrgAdminPermEdit()
 	default:
 		return locales.OrgAdminPermView()
-	}
-}
-
-func orgAccessColors(a vault.CollectionAccess) (s.Color, s.Color) {
-	switch orgAccessPermKey(a) {
-	case "manage":
-		return cOrgSoft, cOrg
-	case "edit":
-		return cAccentSoft, cAccent
-	default:
-		return cHoverBg, cTextSecondary
-	}
-}
-
-func orgGrantColors(g vault.CollectionGrant) (s.Color, s.Color) {
-	switch {
-	case g.Manage:
-		return cOrgSoft, cOrg
-	case !g.ReadOnly:
-		return cAccentSoft, cAccent
-	default:
-		return cHoverBg, cTextSecondary
 	}
 }
 
@@ -368,16 +339,6 @@ func orgCollectionDetailsByID(d *orgAdminData, colID string) vault.CollectionDet
 		}
 	}
 	return vault.CollectionDetails{CollectionID: colID}
-}
-
-func (a *app) openOrgMember(m vault.OrgMember) {
-	orgID := a.orgAdminOrgID.Peek()
-	a.orgAdminMemberReq.Set(&orgMemberRequest{OrgID: orgID, MemberID: m.ID})
-}
-
-func (a *app) openOrgGroup(g vault.OrgGroup) {
-	orgID := a.orgAdminOrgID.Peek()
-	a.orgAdminGroupReq.Set(&orgGroupRequest{OrgID: orgID, GroupID: g.ID})
 }
 
 func (a *app) openOrgInvite() {

@@ -205,6 +205,17 @@ func (a *app) loadOrgAdmin(orgID string) {
 	collections := v.CollectionsForOrg(orgID)
 	go func() {
 		ctx := context.Background()
+		if err := sess.EnsureToken(ctx); err != nil {
+			a.post(func() {
+				a.orgAdminLoading.Set(false)
+				if bitwarden.IsAPIStatus(err, 401, 403) {
+					a.orgAdminForbidden.Set(true)
+					return
+				}
+				a.orgAdminErr.Set(bitwarden.ErrorMessage(err))
+			})
+			return
+		}
 		members, err := sess.ListOrganizationMembers(ctx, orgID)
 		if err != nil {
 			a.post(func() {
@@ -317,6 +328,12 @@ func (a *app) mutateOrgAdminData(fn func(*orgAdminData)) {
 // runOrgAdminWrite performs a server write on a background goroutine and
 // reports failure as a toast. onOK runs on the window thread after success.
 func (a *app) runOrgAdminWrite(call func(ctx context.Context, sess *bitwarden.Session) error, onOK func()) {
+	a.runOrgAdminWriteError(call, onOK, nil)
+}
+
+// runOrgAdminWriteError is runOrgAdminWrite with an optional error handler on
+// the window thread; when onErr is nil a toast reports the failure.
+func (a *app) runOrgAdminWriteError(call func(ctx context.Context, sess *bitwarden.Session) error, onOK func(), onErr func(error)) {
 	sess := a.orgAdminSession()
 	if sess == nil {
 		return
@@ -331,7 +348,13 @@ func (a *app) runOrgAdminWrite(call func(ctx context.Context, sess *bitwarden.Se
 			return
 		}
 		if err := call(ctx, sess); err != nil {
-			a.post(func() { a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error") })
+			a.post(func() {
+				if onErr != nil {
+					onErr(err)
+					return
+				}
+				a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
+			})
 			return
 		}
 		a.post(func() {
@@ -608,12 +631,18 @@ func (a *app) commitOrgGroupSave(orgID string, g vault.OrgGroup) {
 		a.toast(locales.OrgAdminGroupSaved(), "", "")
 		return
 	}
-	a.runOrgAdminWrite(func(ctx context.Context, sess *bitwarden.Session) error {
+	a.runOrgAdminWriteError(func(ctx context.Context, sess *bitwarden.Session) error {
 		_, err := sess.SaveOrganizationGroup(ctx, orgID, g)
 		return err
 	}, func() {
 		a.toast(locales.OrgAdminGroupSaved(), "", "")
 		a.loadOrgAdmin(orgID)
+	}, func(err error) {
+		if errors.Is(err, bitwarden.ErrOrgGroupsUnavailable) {
+			a.markOrgGroupsUnavailable()
+			return
+		}
+		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
 	})
 }
 
@@ -628,11 +657,17 @@ func (a *app) commitOrgGroupDelete(orgID, groupID string) {
 		a.toast(locales.OrgAdminGroupDeleted(), "", "")
 		return
 	}
-	a.runOrgAdminWrite(func(ctx context.Context, sess *bitwarden.Session) error {
+	a.runOrgAdminWriteError(func(ctx context.Context, sess *bitwarden.Session) error {
 		return sess.DeleteOrganizationGroup(ctx, orgID, groupID)
 	}, func() {
 		a.toast(locales.OrgAdminGroupDeleted(), "", "")
 		a.loadOrgAdmin(orgID)
+	}, func(err error) {
+		if errors.Is(err, bitwarden.ErrOrgGroupsUnavailable) {
+			a.markOrgGroupsUnavailable()
+			return
+		}
+		a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
 	})
 }
 
@@ -785,4 +820,13 @@ func (a *app) resetOrgAdminUI() {
 	a.orgAdminMemberRole.Set("")
 	a.orgAdminGroupQuery.Set("")
 	a.orgAdminCollectionQuery.Set("")
+}
+
+// markOrgGroupsUnavailable degrades the organization management data when
+// the server reports that user groups are disabled.
+func (a *app) markOrgGroupsUnavailable() {
+	a.mutateOrgAdminData(func(d *orgAdminData) {
+		d.GroupsSupported = false
+		d.Groups = nil
+	})
 }

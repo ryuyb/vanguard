@@ -18,6 +18,22 @@ import (
 // collections, and settings.
 var ErrOrgGroupsUnavailable = errors.New("organization groups are not available on this server")
 
+// groupsUnavailable reports whether err means the server does not offer
+// organization groups: a 403/404/405 route, or Vaultwarden's "Group support is
+// disabled" refusal when the feature is off.
+func groupsUnavailable(err error) bool {
+	if err == nil {
+		return false
+	}
+	if IsAPIStatus(err, http.StatusForbidden, http.StatusNotFound, http.StatusMethodNotAllowed) {
+		return true
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "group support is disabled") ||
+		strings.Contains(msg, "groups support is disabled") ||
+		strings.Contains(msg, "groups are not enabled")
+}
+
 // IsAPIStatus reports whether err is a server API error with one of statuses.
 func IsAPIStatus(err error, statuses ...int) bool {
 	var ae *APIError
@@ -404,7 +420,7 @@ func (s *Session) ListOrganizationGroups(ctx context.Context, orgID string) ([]v
 	var raw any
 	base := s.API.ep.API + orgPath(orgID) + "/groups"
 	if err := s.API.do(ctx, http.MethodGet, base, nil, nil, &raw); err != nil {
-		if IsAPIStatus(err, http.StatusForbidden, http.StatusNotFound, http.StatusMethodNotAllowed) {
+		if groupsUnavailable(err) {
 			return nil, ErrOrgGroupsUnavailable
 		}
 		return nil, err
@@ -424,7 +440,8 @@ func (s *Session) ListOrganizationGroups(ctx context.Context, orgID string) ([]v
 		if IsAPIStatus(derr, http.StatusNotFound, http.StatusMethodNotAllowed) {
 			derr = s.API.do(ctx, http.MethodGet, base+"/"+g.ID, nil, nil, &details)
 		}
-		if derr == nil {
+		switch {
+		case derr == nil:
 			if dm := jsonMap(details); dm != nil {
 				detailed := parseOrgGroup(orgID, dm, true)
 				if detailed.ID == "" {
@@ -435,7 +452,10 @@ func (s *Session) ListOrganizationGroups(ctx context.Context, orgID string) ([]v
 				}
 				g = detailed
 			}
-		} else if !IsAPIStatus(derr, http.StatusForbidden, http.StatusNotFound) {
+		case groupsUnavailable(derr):
+			// Older or restricted servers may lack the details route; keep the
+			// list entry as it is.
+		default:
 			return nil, derr
 		}
 		out = append(out, g)
@@ -468,6 +488,9 @@ func (s *Session) SaveOrganizationGroup(ctx context.Context, orgID string, g vau
 	}
 	var raw any
 	if err := s.API.do(ctx, method, url, body, nil, &raw); err != nil {
+		if groupsUnavailable(err) {
+			return vault.OrgGroup{}, ErrOrgGroupsUnavailable
+		}
 		return vault.OrgGroup{}, err
 	}
 	saved := vault.OrgGroup{
@@ -499,7 +522,11 @@ func (s *Session) SaveOrganizationGroup(ctx context.Context, orgID string, g vau
 
 // DeleteOrganizationGroup removes one user group from the organization.
 func (s *Session) DeleteOrganizationGroup(ctx context.Context, orgID, groupID string) error {
-	return s.API.do(ctx, http.MethodDelete, s.API.ep.API+orgPath(orgID)+"/groups/"+groupID, nil, nil, nil)
+	err := s.API.do(ctx, http.MethodDelete, s.API.ep.API+orgPath(orgID)+"/groups/"+groupID, nil, nil, nil)
+	if groupsUnavailable(err) {
+		return ErrOrgGroupsUnavailable
+	}
+	return err
 }
 
 /* ---------- collection access ---------- */

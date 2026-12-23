@@ -19,6 +19,13 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 	server := e2eServer(t)
 	ctx := context.Background()
 	sess, masterPassword := e2eAccount(t, server)
+	ensure := func() {
+		t.Helper()
+		if err := sess.EnsureToken(ctx); err != nil {
+			t.Fatalf("ensure token: %v", err)
+		}
+	}
+	ensure()
 
 	v, err := sess.Sync(ctx)
 	if err != nil {
@@ -68,6 +75,7 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 
 	// --- Organization settings round trip (restored at the end) ---
 
+	ensure()
 	originalLimits := org.Limits()
 	newName := "Vanguard E2E Admin " + crypto.RandomID()[:8]
 	newLimits := originalLimits
@@ -76,6 +84,10 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 		t.Fatalf("UpdateOrganizationSettings: %v", err)
 	}
 	t.Cleanup(func() {
+		if err := sess.EnsureToken(ctx); err != nil {
+			t.Logf("restore organization settings: ensure token: %v", err)
+			return
+		}
 		if err := sess.UpdateOrganizationSettings(ctx, orgID, org.Name, originalLimits); err != nil {
 			t.Logf("restore organization settings: %v", err)
 		}
@@ -94,58 +106,71 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 
 	// --- User groups ---
 
+	ensure()
 	var groupID string
-	groups, gerr := sess.ListOrganizationGroups(ctx, orgID)
-	if errors.Is(gerr, ErrOrgGroupsUnavailable) {
+	groupEnabled := false
+	_, gerr := sess.ListOrganizationGroups(ctx, orgID)
+	switch {
+	case errors.Is(gerr, ErrOrgGroupsUnavailable):
 		t.Logf("groups unavailable on this server: %v", gerr)
-	} else if gerr != nil {
+	case gerr != nil:
 		t.Fatalf("ListOrganizationGroups: %v", gerr)
-	} else {
+	default:
+		groupEnabled = true
+	}
+	if groupEnabled {
 		group, err := sess.SaveOrganizationGroup(ctx, orgID, vault.OrgGroup{
 			Name:      "Vanguard E2E Group " + crypto.RandomID()[:8],
 			MemberIDs: nonNilStrings([]string{selfID}),
 		})
-		if err != nil {
+		switch {
+		case errors.Is(err, ErrOrgGroupsUnavailable):
+			t.Logf("groups unavailable on create: %v", err)
+			groupEnabled = false
+		case err != nil:
 			t.Fatalf("SaveOrganizationGroup(create): %v", err)
 		}
-		groupID = group.ID
-		if groupID == "" {
-			t.Fatal("SaveOrganizationGroup returned no id")
-		}
-		defer func() {
-			if err := sess.DeleteOrganizationGroup(ctx, orgID, groupID); err != nil {
-				t.Logf("cleanup DeleteOrganizationGroup %s: %v", groupID, err)
+		if groupEnabled {
+			groupID = group.ID
+			if groupID == "" {
+				t.Fatal("SaveOrganizationGroup returned no id")
 			}
-		}()
-		group.Name = "Vanguard E2E Group Renamed"
-		updatedGroup, err := sess.SaveOrganizationGroup(ctx, orgID, group)
-		if err != nil {
-			t.Fatalf("SaveOrganizationGroup(update): %v", err)
-		}
-		if updatedGroup.ID != groupID {
-			t.Fatalf("updated group id = %q, want %q", updatedGroup.ID, groupID)
-		}
-		groups, err = sess.ListOrganizationGroups(ctx, orgID)
-		if err != nil {
-			t.Fatalf("ListOrganizationGroups(after create): %v", err)
-		}
-		foundGroup := false
-		for _, g := range groups {
-			if g.ID == groupID && g.Name == "Vanguard E2E Group Renamed" {
-				foundGroup = true
-				if len(g.MemberIDs) != 1 || g.MemberIDs[0] != selfID {
-					t.Logf("group members after update = %v (self %q)", g.MemberIDs, selfID)
+			defer func() {
+				if err := sess.DeleteOrganizationGroup(ctx, orgID, groupID); err != nil {
+					t.Logf("cleanup DeleteOrganizationGroup %s: %v", groupID, err)
+				}
+			}()
+			group.Name = "Vanguard E2E Group Renamed"
+			updatedGroup, err := sess.SaveOrganizationGroup(ctx, orgID, group)
+			if err != nil {
+				t.Fatalf("SaveOrganizationGroup(update): %v", err)
+			}
+			if updatedGroup.ID != groupID {
+				t.Fatalf("updated group id = %q, want %q", updatedGroup.ID, groupID)
+			}
+			groups, err := sess.ListOrganizationGroups(ctx, orgID)
+			if err != nil {
+				t.Fatalf("ListOrganizationGroups(after create): %v", err)
+			}
+			foundGroup := false
+			for _, g := range groups {
+				if g.ID == groupID && g.Name == "Vanguard E2E Group Renamed" {
+					foundGroup = true
+					if len(g.MemberIDs) != 1 || g.MemberIDs[0] != selfID {
+						t.Logf("group members after update = %v (self %q)", g.MemberIDs, selfID)
+					}
 				}
 			}
+			if !foundGroup {
+				t.Fatalf("created group %s not found in list: %+v", groupID, groups)
+			}
+			t.Logf("group CRUD ok: %s", groupID)
 		}
-		if !foundGroup {
-			t.Fatalf("created group %s not found in list: %+v", groupID, groups)
-		}
-		t.Logf("group CRUD ok: %s", groupID)
 	}
 
 	// --- Collection access grants ---
 
+	ensure()
 	col, err := sess.CreateCollection(ctx, orgID, "Vanguard E2E Admin/Ops")
 	if err != nil {
 		t.Fatalf("CreateCollection(admin): %v", err)
@@ -192,6 +217,7 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 
 	// --- Invitation (email delivery is disabled in the container) ---
 
+	ensure()
 	inviteEmail := "vanguard-e2e-invite-" + crypto.RandomID() + "@example.com"
 	err = sess.InviteOrganizationMembers(ctx, orgID, vault.OrgInvite{
 		Emails:      []string{inviteEmail},
