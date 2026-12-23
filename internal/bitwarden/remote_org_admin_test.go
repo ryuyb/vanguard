@@ -39,7 +39,8 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 			break
 		}
 	}
-	if !found {
+	createdOrg := !found
+	if createdOrg {
 		org = createOrgForTest(t, ctx, sess, masterPassword)
 		defer func() {
 			if err := deleteOrgForTest(ctx, sess, masterPassword, org.ID); err != nil {
@@ -83,15 +84,17 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 	if err := sess.UpdateOrganizationSettings(ctx, orgID, newName, newLimits); err != nil {
 		t.Fatalf("UpdateOrganizationSettings: %v", err)
 	}
-	t.Cleanup(func() {
-		if err := sess.EnsureToken(ctx); err != nil {
-			t.Logf("restore organization settings: ensure token: %v", err)
-			return
-		}
-		if err := sess.UpdateOrganizationSettings(ctx, orgID, org.Name, originalLimits); err != nil {
-			t.Logf("restore organization settings: %v", err)
-		}
-	})
+	if !createdOrg {
+		t.Cleanup(func() {
+			if err := sess.EnsureToken(ctx); err != nil {
+				t.Logf("restore organization settings: ensure token: %v", err)
+				return
+			}
+			if err := sess.UpdateOrganizationSettings(ctx, orgID, org.Name, originalLimits); err != nil {
+				t.Logf("restore organization settings: %v", err)
+			}
+		})
+	}
 	v, err = sess.Sync(ctx)
 	if err != nil {
 		t.Fatalf("sync after settings update: %v", err)
@@ -100,6 +103,7 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 	if !ok || updatedOrg.Name != newName {
 		t.Fatalf("organization after rename = %+v (ok=%v), want name %q", updatedOrg, ok, newName)
 	}
+	org = updatedOrg
 	if updatedOrg.LimitItemDeletion != newLimits.LimitItemDeletion {
 		t.Logf("LimitItemDeletion = %v, requested %v (server may not apply this restriction)", updatedOrg.LimitItemDeletion, newLimits.LimitItemDeletion)
 	}
@@ -108,15 +112,19 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 
 	ensure()
 	var groupID string
-	groupEnabled := false
-	_, gerr := sess.ListOrganizationGroups(ctx, orgID)
-	switch {
-	case errors.Is(gerr, ErrOrgGroupsUnavailable):
-		t.Logf("groups unavailable on this server: %v", gerr)
-	case gerr != nil:
-		t.Fatalf("ListOrganizationGroups: %v", gerr)
-	default:
-		groupEnabled = true
+	groupEnabled := org.UseGroups
+	if !groupEnabled {
+		t.Logf("groups disabled on this server")
+	}
+	if groupEnabled {
+		_, gerr := sess.ListOrganizationGroups(ctx, orgID)
+		switch {
+		case errors.Is(gerr, ErrOrgGroupsUnavailable):
+			t.Logf("groups unavailable on this server: %v", gerr)
+			groupEnabled = false
+		case gerr != nil:
+			t.Fatalf("ListOrganizationGroups: %v", gerr)
+		}
 	}
 	if groupEnabled {
 		group, err := sess.SaveOrganizationGroup(ctx, orgID, vault.OrgGroup{
@@ -243,19 +251,35 @@ func TestRemoteOrganizationAdmin(t *testing.T) {
 				if m.Status != vault.OrgStatusInvited && m.Status != vault.OrgStatusAccepted {
 					t.Fatalf("invited member status = %d", m.Status)
 				}
+				if acc, ok := m.AccessFor(col.ID); !ok || !acc.ReadOnly {
+					t.Fatalf("invited member collection grants = %+v, want view-only on %s", m.Collections, col.ID)
+				}
 			}
 		}
 		if invitedID == "" {
 			t.Logf("invitation not listed after invite (server may still deliver by email)")
 		} else {
-			t.Logf("invited member %s status=%d", invitedID, func() int {
-				for _, m := range members {
-					if m.ID == invitedID {
-						return m.Status
-					}
-				}
-				return 0
-			}())
+			t.Logf("invited member %s added to collection %s", invitedID, col.ID)
+			// The invitation's collection grant is visible in details, and
+			// updating it persists the new permission flags.
+			afterInvite, err := sess.GetCollectionDetails(ctx, orgID, col.ID)
+			if err != nil {
+				t.Fatalf("GetCollectionDetails(after invite): %v", err)
+			}
+			if g, ok := afterInvite.GrantForUser(invitedID); !ok || !g.ReadOnly || g.HidePasswords || g.Manage {
+				t.Fatalf("invited grant = %+v (ok=%v), want view-only", g, ok)
+			}
+			changed := []vault.CollectionGrant{{ID: invitedID, ReadOnly: false, HidePasswords: true, Manage: false}}
+			if err := sess.UpdateCollectionGrants(ctx, orgID, col.ID, changed, afterInvite.Groups); err != nil {
+				t.Fatalf("UpdateCollectionGrants(invited): %v", err)
+			}
+			afterUpdate, err := sess.GetCollectionDetails(ctx, orgID, col.ID)
+			if err != nil {
+				t.Fatalf("GetCollectionDetails(after update): %v", err)
+			}
+			if g, ok := afterUpdate.GrantForUser(invitedID); !ok || g.ReadOnly || !g.HidePasswords {
+				t.Fatalf("updated grant = %+v (ok=%v), want edit with hidden passwords", g, ok)
+			}
 			if err := sess.RemoveOrganizationMember(ctx, orgID, invitedID); err != nil {
 				t.Logf("cleanup RemoveOrganizationMember %s: %v", invitedID, err)
 			}

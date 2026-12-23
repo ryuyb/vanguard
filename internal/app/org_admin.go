@@ -228,18 +228,22 @@ func (a *app) loadOrgAdmin(orgID string) {
 			})
 			return
 		}
-		groups, gerr := sess.ListOrganizationGroups(ctx, orgID)
-		groupsSupported := true
-		if gerr != nil {
-			if errors.Is(gerr, bitwarden.ErrOrgGroupsUnavailable) {
-				groupsSupported = false
-				groups = nil
-			} else {
-				a.post(func() {
-					a.orgAdminLoading.Set(false)
-					a.orgAdminErr.Set(bitwarden.ErrorMessage(gerr))
-				})
-				return
+		groupsSupported := org.UseGroups
+		var groups []vault.OrgGroup
+		if groupsSupported {
+			var gerr error
+			groups, gerr = sess.ListOrganizationGroups(ctx, orgID)
+			if gerr != nil {
+				if errors.Is(gerr, bitwarden.ErrOrgGroupsUnavailable) {
+					groupsSupported = false
+					groups = nil
+				} else {
+					a.post(func() {
+						a.orgAdminLoading.Set(false)
+						a.orgAdminErr.Set(bitwarden.ErrorMessage(gerr))
+					})
+					return
+				}
 			}
 		}
 		details := make([]vault.CollectionDetails, 0, len(collections))

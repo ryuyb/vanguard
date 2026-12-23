@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"vanguard/internal/crypto"
@@ -103,8 +104,33 @@ func TestOrganizationMembersListAndInvite(t *testing.T) {
 
 func TestOrganizationMemberLifecycleRequests(t *testing.T) {
 	var calls []string
-	s, _, _ := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
+	var confirmKey string
+	s, orgKey, encOrgKey := newOrgTestSession(t, func(w http.ResponseWriter, r *http.Request) {
 		calls = append(calls, r.Method+" "+r.URL.Path)
+		if r.Method == http.MethodPost && r.URL.Path == "/api/organizations/org-1/users/public-keys" {
+			var body struct {
+				IDs []string `json:"ids"`
+			}
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			if len(body.IDs) != 1 || body.IDs[0] != "ou-1" {
+				t.Errorf("public keys ids = %v", body.IDs)
+			}
+			userKey, _ := crypto.NewUserKey()
+			_, pub, err := crypto.NewAccountKeys(userKey)
+			if err != nil {
+				t.Errorf("NewAccountKeys: %v", err)
+			}
+			// Older servers wrap the list under Data with PascalCase fields.
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"Data": []map[string]any{{"Id": "ou-1", "UserId": "u-1", "Key": pub}},
+			})
+			return
+		}
+		if r.Method == http.MethodPost && r.URL.Path == "/api/organizations/org-1/users/ou-1/confirm" {
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			confirmKey, _ = body["key"].(string)
+		}
 		if r.Method == http.MethodPut && r.URL.Path == "/api/organizations/org-1/users/ou-1" {
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
@@ -123,6 +149,10 @@ func TestOrganizationMemberLifecycleRequests(t *testing.T) {
 		}
 		w.WriteHeader(http.StatusOK)
 	})
+	_ = s.decryptOrganizations([]WireOrganization{{
+		ID: "org-1", Name: "Acme", Key: encOrgKey, Status: vault.OrgStatusConfirmed, Enabled: true,
+	}})
+	_ = orgKey
 	ctx := context.Background()
 	draft := vault.OrgMemberDraft{
 		Type:        vault.OrgRoleAdmin,
@@ -150,7 +180,8 @@ func TestOrganizationMemberLifecycleRequests(t *testing.T) {
 	}
 	want := []string{
 		"PUT /api/organizations/org-1/users/ou-1",
-		"PUT /api/organizations/org-1/users/ou-1/confirm",
+		"POST /api/organizations/org-1/users/public-keys",
+		"POST /api/organizations/org-1/users/ou-1/confirm",
 		"PUT /api/organizations/org-1/users/ou-1/revoke",
 		"PUT /api/organizations/org-1/users/ou-1/restore",
 		"POST /api/organizations/org-1/users/ou-1/reinvite",
@@ -163,6 +194,9 @@ func TestOrganizationMemberLifecycleRequests(t *testing.T) {
 		if calls[i] != want[i] {
 			t.Fatalf("calls = %v, want %v", calls, want)
 		}
+	}
+	if confirmKey == "" || (!strings.HasPrefix(confirmKey, "4.") && !strings.HasPrefix(confirmKey, "3.")) {
+		t.Fatalf("confirm key = %q, want an RSA EncString", confirmKey)
 	}
 }
 

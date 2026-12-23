@@ -2,6 +2,10 @@ package bitwarden
 
 import (
 	"context"
+	"crypto/rsa"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"net/http"
@@ -328,10 +332,13 @@ func wireOrgMemberBody(draft vault.OrgMemberDraft) map[string]any {
 
 // ListOrganizationMembers returns the organization's members (organization
 // user records) with their roles, statuses, groups, and direct collection
-// grants.
+// grants. The server omits groups and collections unless asked, so the query
+// enables both; older servers ignore the parameters but still return the
+// members.
 func (s *Session) ListOrganizationMembers(ctx context.Context, orgID string) ([]vault.OrgMember, error) {
 	var raw any
-	if err := s.API.do(ctx, http.MethodGet, s.API.ep.API+orgPath(orgID)+"/users", nil, nil, &raw); err != nil {
+	url := s.API.ep.API + orgPath(orgID) + "/users?includeCollections=true&includeGroups=true"
+	if err := s.API.do(ctx, http.MethodGet, url, nil, nil, &raw); err != nil {
 		return nil, err
 	}
 	items, err := parseJSONList(raw)
@@ -383,10 +390,87 @@ func (s *Session) orgMemberAction(ctx context.Context, orgID, memberID, suffix s
 	return s.API.do(ctx, http.MethodPut, s.API.ep.API+orgPath(orgID)+"/users/"+memberID+"/"+suffix, nil, nil, nil)
 }
 
+// parseOrgPublicKey decodes an organization member's RSA public key: the
+// server stores it as base64 SPKI DER, and some servers send PEM.
+func parseOrgPublicKey(encoded string) (*rsa.PublicKey, error) {
+	encoded = strings.TrimSpace(encoded)
+	if encoded == "" {
+		return nil, errors.New("organization member has no public key")
+	}
+	var der []byte
+	if strings.Contains(encoded, "-----BEGIN ") {
+		block, _ := pem.Decode([]byte(encoded))
+		if block == nil {
+			return nil, errors.New("invalid organization member public key PEM")
+		}
+		der = block.Bytes
+	} else {
+		decoded, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil {
+			return nil, fmt.Errorf("organization member public key is not base64: %w", err)
+		}
+		der = decoded
+	}
+	if pub, err := x509.ParsePKIXPublicKey(der); err == nil {
+		if rsaPub, ok := pub.(*rsa.PublicKey); ok {
+			return rsaPub, nil
+		}
+		return nil, errors.New("organization member public key is not RSA")
+	}
+	if rsaPub, err := x509.ParsePKCS1PublicKey(der); err == nil {
+		return rsaPub, nil
+	}
+	return nil, errors.New("invalid organization member public key")
+}
+
+// organizationMemberPublicKey fetches memberID's public key from the bulk
+// public-keys endpoint.
+func (s *Session) organizationMemberPublicKey(ctx context.Context, orgID, memberID string) (*rsa.PublicKey, error) {
+	var raw any
+	body := map[string]any{"ids": []string{memberID}}
+	url := s.API.ep.API + orgPath(orgID) + "/users/public-keys"
+	if err := s.API.do(ctx, http.MethodPost, url, body, nil, &raw); err != nil {
+		return nil, err
+	}
+	items, err := parseJSONList(raw)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range items {
+		if mapString(m, "id") == memberID {
+			return parseOrgPublicKey(mapString(m, "key"))
+		}
+	}
+	return nil, errors.New("organization member public key was not returned")
+}
+
 // ConfirmOrganizationMember confirms an accepted member so the organization
-// key is delivered to them.
+// key is delivered to them: the 64-byte organization key is wrapped with the
+// member's RSA public key and posted to the confirm endpoint.
 func (s *Session) ConfirmOrganizationMember(ctx context.Context, orgID, memberID string) error {
-	return s.orgMemberAction(ctx, orgID, memberID, "confirm")
+	kp, ok := s.orgKeyPair(orgID)
+	if !ok {
+		return errors.New("organization key is not available")
+	}
+	pub, err := s.organizationMemberPublicKey(ctx, orgID, memberID)
+	if err != nil {
+		return err
+	}
+	orgKey := make([]byte, 64)
+	copy(orgKey[:32], kp.enc)
+	copy(orgKey[32:], kp.mac)
+	defer clear(orgKey)
+	wrapped, err := crypto.EncryptRSA(orgKey, pub, crypto.EncTypeRSA2048OAEP1)
+	if err != nil {
+		return err
+	}
+	body := map[string]any{"key": wrapped}
+	url := s.API.ep.API + orgPath(orgID) + "/users/" + memberID + "/confirm"
+	err = s.API.do(ctx, http.MethodPost, url, body, nil, nil)
+	if IsAPIStatus(err, http.StatusNotFound, http.StatusMethodNotAllowed) {
+		err = s.API.do(ctx, http.MethodPut, url, body, nil, nil)
+	}
+	return err
 }
 
 // RevokeOrganizationMember revokes a member's access, keeping the record so
@@ -455,8 +539,22 @@ func (s *Session) ListOrganizationGroups(ctx context.Context, orgID string) ([]v
 		case groupsUnavailable(derr):
 			// Older or restricted servers may lack the details route; keep the
 			// list entry as it is.
+			out = append(out, g)
+			continue
 		default:
 			return nil, derr
+		}
+		// The details answer carries collection grants but not member IDs;
+		// Vaultwarden lists those on the group's users route.
+		var membersRaw any
+		merr := s.API.do(ctx, http.MethodGet, base+"/"+g.ID+"/users", nil, nil, &membersRaw)
+		switch {
+		case merr == nil:
+			g.MemberIDs = parseUserIDs(membersRaw)
+		case IsAPIStatus(merr, http.StatusNotFound, http.StatusMethodNotAllowed), groupsUnavailable(merr):
+			// A server that lacks the members route leaves the list as-is.
+		default:
+			return nil, merr
 		}
 		out = append(out, g)
 	}

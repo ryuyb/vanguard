@@ -45,6 +45,7 @@ type WireOrganization struct {
 	LimitCollectionDeletion              bool                `json:"limitCollectionDeletion"`
 	LimitItemDeletion                    bool                `json:"limitItemDeletion"`
 	AllowAdminAccessToAllCollectionItems bool                `json:"allowAdminAccessToAllCollectionItems"`
+	UseGroups                            bool                `json:"useGroups"`
 	Permissions                          *WireOrgPermissions `json:"permissions,omitempty"`
 }
 
@@ -348,6 +349,7 @@ func (s *Session) decryptOrganizations(wires []WireOrganization) []vault.Organiz
 			LimitCollectionDeletion:              w.LimitCollectionDeletion,
 			LimitItemDeletion:                    w.LimitItemDeletion,
 			AllowAdminAccessToAllCollectionItems: w.AllowAdminAccessToAllCollectionItems,
+			UseGroups:                            w.UseGroups,
 		}
 		if w.Permissions != nil {
 			org.Permissions = vault.OrgPermissions{
