@@ -181,6 +181,7 @@ type Vault struct {
 	Organizations []Organization
 	Collections   []Collection
 	Sends         []Send
+	Security      AccountSecurity
 }
 
 // Matching returns the ciphers the filter shows, ordered per f.Sort

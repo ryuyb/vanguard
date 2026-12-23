@@ -19,6 +19,16 @@ const (
 	TypeSSHKey   CipherType = 5
 )
 
+// AccountSecurity is the account-level, non-secret security metadata the
+// server's /sync profile reports. It holds no scan results and no secrets.
+// TwoFactorEnabled is nil when the server did not include the field (older
+// servers or an offline snapshot), so the UI can say "unknown" instead of
+// warning.
+type AccountSecurity struct {
+	TwoFactorEnabled *bool
+	SyncedAt         time.Time
+}
+
 // Supported reports whether this app models the type's payload: treats,
 // encrypts and edits it. Newer servers add types (bank account, driver's
 // licence, passport, ...) this version does not know; an item of one is

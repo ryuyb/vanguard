@@ -90,6 +90,7 @@ func (a *app) detailView(c vault.Cipher) {
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
 				ui.Column().Style(contentCol).Children(func() {
+					a.watchtowerHints(c)
 					a.fieldCard(c)
 					a.looseFields(c)
 				})

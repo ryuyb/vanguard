@@ -522,11 +522,13 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 		return vault.Vault{}, err
 	}
 	sends := s.decryptSends(resp.Sends)
+	syncedAt := time.Now().UTC()
 	s.setSnapshot(VaultSnapshot{
 		Version:             2,
 		UserID:              s.UserID,
-		SyncedAt:            time.Now().UTC(),
+		SyncedAt:            syncedAt,
 		EncryptedPrivateKey: s.EncryptedPrivateKey,
+		TwoFactorEnabled:    cloneBoolPtr(resp.Profile.TwoFactorEnabled),
 		Organizations:       resp.Profile.Organizations,
 		Collections:         resp.Collections,
 		Folders:             resp.Folders,
@@ -539,7 +541,21 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 		Organizations: orgs,
 		Collections:   collections,
 		Sends:         sends,
+		Security: vault.AccountSecurity{
+			TwoFactorEnabled: cloneBoolPtr(resp.Profile.TwoFactorEnabled),
+			SyncedAt:         syncedAt,
+		},
 	}, nil
+}
+
+// cloneBoolPtr copies a nullable server flag so snapshots and vaults never
+// alias the same pointer.
+func cloneBoolPtr(p *bool) *bool {
+	if p == nil {
+		return nil
+	}
+	v := *p
+	return &v
 }
 
 func nonNilStrings(in []string) []string {
@@ -991,6 +1007,10 @@ func decodeSync(resp *syncResponse, s *Session) (vault.Vault, error) {
 		Folders:       folders,
 		Organizations: orgs,
 		Collections:   collections,
+		Security: vault.AccountSecurity{
+			TwoFactorEnabled: cloneBoolPtr(resp.Profile.TwoFactorEnabled),
+			SyncedAt:         time.Now().UTC(),
+		},
 	}, nil
 }
 

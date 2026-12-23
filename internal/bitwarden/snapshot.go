@@ -18,6 +18,7 @@ type VaultSnapshot struct {
 	UserID              string             `json:"userId"`
 	SyncedAt            time.Time          `json:"syncedAt"`
 	EncryptedPrivateKey string             `json:"encryptedPrivateKey,omitempty"`
+	TwoFactorEnabled    *bool              `json:"twoFactorEnabled,omitempty"`
 	Organizations       []WireOrganization `json:"organizations,omitempty"`
 	Collections         []WireCollection   `json:"collections,omitempty"`
 	Folders             []WireFolder       `json:"folders"`
@@ -165,6 +166,10 @@ func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 		Organizations: orgs,
 		Collections:   collections,
 		Sends:         sends,
+		Security: vault.AccountSecurity{
+			TwoFactorEnabled: cloneBoolPtr(snap.TwoFactorEnabled),
+			SyncedAt:         snap.SyncedAt,
+		},
 	}, nil
 }
 
@@ -218,6 +223,7 @@ func cloneSnapshot(in VaultSnapshot) VaultSnapshot {
 		UserID:              in.UserID,
 		SyncedAt:            in.SyncedAt,
 		EncryptedPrivateKey: in.EncryptedPrivateKey,
+		TwoFactorEnabled:    cloneBoolPtr(in.TwoFactorEnabled),
 	}
 	if len(in.Organizations) > 0 {
 		out.Organizations = make([]WireOrganization, len(in.Organizations))

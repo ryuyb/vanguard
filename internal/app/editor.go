@@ -445,6 +445,7 @@ func (a *app) deleteForever(c vault.Cipher) {
 			a.selected.Set("")
 			a.selectedAccount.Set("")
 		}
+		a.watchtowerReturnIfNeeded(c.ID)
 	})
 }
 
@@ -539,6 +540,7 @@ func (a *app) TrashCipher(c vault.Cipher, to bool) {
 		a.selected.Set("")
 		a.selectedAccount.Set("")
 	}
+	a.watchtowerReturnIfNeeded(c.ID)
 }
 
 // toggleFavorite flips c's favorite flag, which the list orders by. On a
@@ -593,6 +595,7 @@ func (a *app) editCipher(c vault.Cipher) {
 // showNew clears the filter that would hide a just-made item: the trash,
 // a vault, collection, type or folder it does not match, or a search.
 func (a *app) showNew(c vault.Cipher) {
+	a.leaveWatchtower()
 	if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 		a.scope.Set(vault.ScopeAll)
 	}

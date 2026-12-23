@@ -11,6 +11,7 @@ import (
 	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/crypto"
+	"vanguard/internal/security"
 	"vanguard/internal/vault"
 
 	"vanguard/internal/launcher"
@@ -251,6 +252,18 @@ type app struct {
 	prefClipClear        *ui.Signal[string]
 	prefQuickEnabled     *ui.Signal[bool]
 	prefQuickShortcut    *ui.Signal[string]
+	prefWeakThreshold    *ui.Signal[int]
+
+	// Security watchtower state: whether the middle/right panes show the
+	// report and one check's detail, which account/check is open, the item
+	// an item detail was opened from, the daily recheck tick and the
+	// derived per-account reports (never persisted, cleared with the vault).
+	wtActive       *ui.Signal[bool]
+	wtSelected     *ui.Signal[security.CheckKind]
+	wtAccount      *ui.Signal[string]
+	wtReturnCipher *ui.Signal[string]
+	wtScanTick     *ui.Signal[int]
+	wtReports      *ui.Memo[[]wtAccountReport]
 
 	// Biometric (Touch ID) unlock state: primary hardware-backed Secure Enclave
 	// mode plus automatic in-memory session-only fallback.
@@ -419,6 +432,13 @@ func newApp() *app {
 		prefClipClear:        ui.NewSignal("30 seconds"),
 		prefQuickEnabled:     ui.NewSignal(true),
 		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
+		prefWeakThreshold:    ui.NewSignal(security.DefaultWeakThreshold),
+
+		wtActive:       ui.NewSignal(false),
+		wtSelected:     ui.NewSignal[security.CheckKind](""),
+		wtAccount:      ui.NewSignal(""),
+		wtReturnCipher: ui.NewSignal(""),
+		wtScanTick:     ui.NewSignal(0),
 
 		bioAvailable:   ui.NewSignal(false),
 		bioModeSig:     ui.NewSignal(""),
@@ -501,6 +521,8 @@ func newApp() *app {
 		return a.displayVault().SendByID(a.selectedSend.Get())
 	}, sameSendValue)
 
+	a.wtReports = ui.NewMemoFunc(a.computeWatchtowerReports, sameWTAccountReports)
+
 	return a
 }
 
@@ -544,7 +566,7 @@ func sameVault(x, y vault.Vault) bool {
 			return false
 		}
 	}
-	return true
+	return reflect.DeepEqual(x.Security, y.Security)
 }
 
 func sameSends(x, y []vault.Send) bool {

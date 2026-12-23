@@ -111,6 +111,7 @@ func (a *app) openEditSend(s vault.Send) {
 }
 
 func (a *app) selectSendScope() {
+	a.leaveWatchtower()
 	a.scope.Set(vault.ScopeSend)
 	a.folder.Set("")
 	a.collection.Set("")

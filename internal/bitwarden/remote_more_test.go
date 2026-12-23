@@ -226,6 +226,45 @@ func profileName(t *testing.T, ctx context.Context, sess *Session) string {
 	return out.Name
 }
 
+// TestRemoteSyncProfileTwoFactor runs on the CI matrix's Vaultwarden 1.37.5
+// and 1.30.5 containers. A freshly registered account has two-step login
+// off: newer servers report profile.twoFactorEnabled=false; older servers
+// omit the field, which must stay nil (unknown) and never turn into a
+// warning or a pass. The offline snapshot keeps the same three-state value.
+func TestRemoteSyncProfileTwoFactor(t *testing.T) {
+	server := e2eServer(t)
+	ctx := context.Background()
+	sess, _ := e2eAccount(t, server)
+
+	v, err := sess.Sync(ctx)
+	if err != nil {
+		t.Fatalf("Sync: %v", err)
+	}
+	if v.Security.SyncedAt.IsZero() {
+		t.Fatal("Sync left Security.SyncedAt zero")
+	}
+	switch {
+	case v.Security.TwoFactorEnabled == nil:
+		t.Logf("server %s omitted profile.twoFactorEnabled; recorded as unknown", server)
+	case *v.Security.TwoFactorEnabled:
+		t.Fatal("fresh account without two-step login reported profile.twoFactorEnabled=true")
+	default:
+		t.Logf("server %s reported profile.twoFactorEnabled=false", server)
+	}
+
+	snap := sess.Snapshot()
+	if !sameBoolPtr(snap.TwoFactorEnabled, v.Security.TwoFactorEnabled) {
+		t.Fatalf("snapshot flag = %v, want %v", snap.TwoFactorEnabled, v.Security.TwoFactorEnabled)
+	}
+	v2, err := sess.DecodeSnapshot(snap)
+	if err != nil {
+		t.Fatalf("DecodeSnapshot: %v", err)
+	}
+	if !sameBoolPtr(v2.Security.TwoFactorEnabled, v.Security.TwoFactorEnabled) {
+		t.Fatalf("decoded flag = %v, want %v", v2.Security.TwoFactorEnabled, v.Security.TwoFactorEnabled)
+	}
+}
+
 // TestRemoteImport drives ImportVault against a real server: it creates the
 // missing folders and uploads the ciphers in batches, including one with an
 // attachment. Everything it creates is removed again.
