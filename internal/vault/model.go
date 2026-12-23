@@ -579,7 +579,10 @@ type Organization struct {
 	LimitCollectionDeletion              bool
 	LimitItemDeletion                    bool
 	AllowAdminAccessToAllCollectionItems bool
-	Permissions                          OrgPermissions
+	// UseGroups reports whether the server offers organization user groups
+	// to this organization's plan; false degrades group pages to a notice.
+	UseGroups   bool
+	Permissions OrgPermissions
 }
 
 // Active reports whether the user's membership is confirmed and the

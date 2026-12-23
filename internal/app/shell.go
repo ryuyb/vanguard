@@ -159,6 +159,10 @@ func (a *app) userMenu(panel ui.Element) {
 		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
 		a.menuEntry(locales.MenuImportDataEllipsis(), "", importSVG, a.openImportDialog, false)
 		a.menuEntry(locales.MenuExportVaultEllipsis(), "", exportSVG, a.openExportDialog, false)
+		if id := a.orgAdminLinkOrg(); id != "" {
+			linking := id
+			a.menuEntry(locales.OrgAdminManageEllipsis(), "", orgSVG, func() { a.openOrgAdmin(linking) }, false)
+		}
 		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
 		a.menuEntry(locales.WindowPreferencesEllipsis(), keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
 		a.menuEntry(locales.MenuAboutApp(locales.AppName()), "", infoSVG, a.about, false)

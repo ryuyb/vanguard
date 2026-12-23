@@ -158,6 +158,7 @@ func (a *app) resetVaultView() {
 	a.historyCipher.Set(nil)
 	a.confirmOpen.Set(false)
 	a.closePortabilityDialogs()
+	a.resetOrgAdminUI()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.twoFactor.Set(nil)
 	a.twoFactorSending.Set(false)
@@ -302,6 +303,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
 	a.closeAccountDialogForLock()
+	a.resetOrgAdminUI()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.clearWatchtowerSession()
 	if a.generatorHistoryModal != nil {

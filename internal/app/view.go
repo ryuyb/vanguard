@@ -100,19 +100,25 @@ func (a *app) vaultView() {
 
 	ui.Column().Style(root).Children(func() {
 		a.topBar()
-		ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
-			ui.Split(a.railWidth, a.rail, func() {
-				ui.DynamicOn(func() bool { return a.generatorOpen.Get() && !a.locked.Get() }, func(genOpen bool) {
-					if genOpen {
-						a.generatorPage()
-						return
-					}
-					ui.Split(a.listWidth, a.middlePane, a.rightPane).
-						Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
-						Style(s.Width(s.Fill), s.Height(s.Fill))
-				})
-			}).Limits(ui.SplitLimits{FirstMin: 168, SecondMin: 230 + 1 + 320}).
-				Style(s.Width(s.Fill), s.Height(s.Fill))
+		ui.DynamicOn(a.orgAdminOpen.Get, func(open bool) {
+			if open {
+				a.orgAdminScreen()
+				return
+			}
+			ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
+				ui.Split(a.railWidth, a.rail, func() {
+					ui.DynamicOn(func() bool { return a.generatorOpen.Get() && !a.locked.Get() }, func(genOpen bool) {
+						if genOpen {
+							a.generatorPage()
+							return
+						}
+						ui.Split(a.listWidth, a.middlePane, a.rightPane).
+							Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
+							Style(s.Width(s.Fill), s.Height(s.Fill))
+					})
+				}).Limits(ui.SplitLimits{FirstMin: 168, SecondMin: 230 + 1 + 320}).
+					Style(s.Width(s.Fill), s.Height(s.Fill))
+			})
 		})
 	})
 	a.dialogs()

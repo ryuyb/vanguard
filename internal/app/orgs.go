@@ -490,6 +490,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 				return sess.UpdateCollection(ctx, req.OrgID, req.ID, path)
 			}, func(col vault.Collection) {
 				a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertCollection(col) })
+				a.reloadOrgAdminIfOpen(req.OrgID)
 			})
 			return
 		}
@@ -526,6 +527,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 				}
 			}
 			a.beginSyncQuiet()
+			a.reloadOrgAdminIfOpen(req.OrgID)
 		})
 		return
 	}
@@ -539,6 +541,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 			}
 			return v
 		})
+		a.reloadOrgAdminIfOpen(req.OrgID)
 		return
 	}
 	levels := vault.FolderSegments(path)
@@ -562,4 +565,5 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 			a.expandedCols.Add(p.ID)
 		}
 	}
+	a.reloadOrgAdminIfOpen(req.OrgID)
 }

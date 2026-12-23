@@ -141,6 +141,34 @@ type app struct {
 	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
+	// Organization management backend view: open says whether the vault view
+	// shows the management pages instead of the three columns; orgAdminOrgID
+	// is the managed organization and orgAdminPage the active page. Loading,
+	// error, forbidden, and data are signals so the view stays write-free.
+	orgAdminOpen            *ui.Signal[bool]
+	orgAdminOrgID           *ui.Signal[string]
+	orgAdminPage            *ui.Signal[orgAdminPage]
+	orgAdminLoading         *ui.Signal[bool]
+	orgAdminErr             *ui.Signal[string]
+	orgAdminForbidden       *ui.Signal[bool]
+	orgAdminData            *ui.Signal[*orgAdminData]
+	orgAdminMemberQuery     *ui.Signal[string]
+	orgAdminMemberStatus    *ui.Signal[string]
+	orgAdminMemberRole      *ui.Signal[string]
+	orgAdminGroupQuery      *ui.Signal[string]
+	orgAdminCollectionQuery *ui.Signal[string]
+	orgAdminInviteReq       *ui.Signal[*orgInviteRequest]
+	orgAdminMemberReq       *ui.Signal[*orgMemberRequest]
+	orgAdminGroupReq        *ui.Signal[*orgGroupRequest]
+	orgAdminAccessReq       *ui.Signal[*orgCollectionAccessRequest]
+	orgAdminDeleteReq       *ui.Signal[*orgDeleteRequest]
+	// orgAdminGen invalidates in-flight organization management loads when
+	// the organization changes, the view closes, or the vault locks.
+	orgAdminGen atomic.Uint64
+	// orgAdminSettingsBusy serializes organization settings saves so rapid
+	// edits can't overwrite each other or double-submit.
+	orgAdminSettingsBusy *ui.Signal[bool]
+
 	// selected is the chosen cipher's ID; selectedMany holds multi-selection.
 	selected       *ui.Signal[string]
 	selectedMany   *ui.Set[string]
@@ -424,6 +452,25 @@ func newApp() *app {
 		globalCursor: ui.NewSignal(0),
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
+
+		orgAdminOpen:            ui.NewSignal(false),
+		orgAdminOrgID:           ui.NewSignal(""),
+		orgAdminPage:            ui.NewSignal(orgAdminOverview),
+		orgAdminLoading:         ui.NewSignal(false),
+		orgAdminErr:             ui.NewSignal(""),
+		orgAdminForbidden:       ui.NewSignal(false),
+		orgAdminData:            ui.NewSignal[*orgAdminData](nil),
+		orgAdminMemberQuery:     ui.NewSignal(""),
+		orgAdminMemberStatus:    ui.NewSignal(""),
+		orgAdminMemberRole:      ui.NewSignal(""),
+		orgAdminGroupQuery:      ui.NewSignal(""),
+		orgAdminCollectionQuery: ui.NewSignal(""),
+		orgAdminInviteReq:       ui.NewSignal[*orgInviteRequest](nil),
+		orgAdminMemberReq:       ui.NewSignal[*orgMemberRequest](nil),
+		orgAdminGroupReq:        ui.NewSignal[*orgGroupRequest](nil),
+		orgAdminAccessReq:       ui.NewSignal[*orgCollectionAccessRequest](nil),
+		orgAdminDeleteReq:       ui.NewSignal[*orgDeleteRequest](nil),
+		orgAdminSettingsBusy:    ui.NewSignal(false),
 
 		newOpen:          ui.NewSignal(false),
 		editing:          ui.NewSignal[*vault.Cipher](nil),

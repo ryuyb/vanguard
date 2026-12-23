@@ -107,6 +107,12 @@ jobs:
           # neither version rejects the other name.
           ENABLE_WEBSOCKET: "true"
           WEBSOCKET_ENABLED: "true"
+          # Organization groups are off by default in both versions; the
+          # organization management integration tests exercise their CRUD.
+          ORG_GROUPS_ENABLED: "true"
+          # The e2e suite registers and signs in several accounts per run;
+          # raise the per-IP login burst above the default 10 requests/min.
+          LOGIN_RATELIMIT_MAX_BURST: "100"
         ports:
           - 8080:80
         options: >-
@@ -122,4 +128,5 @@ jobs:
       - name: Integration tests
         env:
           VANGUARD_E2E_SERVER: http://localhost:8080
+          VANGUARD_E2E_EXPECT_GROUPS: "true"
         run: go test -v -count=1 ./internal/bitwarden/ -run 'TestRemote'
