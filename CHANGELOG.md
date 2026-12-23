@@ -4,6 +4,15 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
+## [0.4.0] - 2026-12-23
+
+- New app and tray icons: a refreshed V logo for the application icon, a
+  monochrome template silhouette for the macOS menu bar (blue gradient mark
+  elsewhere), and clearer tray sizing and keyhole legibility.
+- Touch ID no longer prompts automatically when the vault is locked: the
+  prompt is armed only once on a cold start into the locked screen, while
+  the Touch ID button stays available on the unlock screen.
+
 ## [0.3.0] - 2026-12-23
 
 - Multiple accounts: stay signed in to several accounts side by side, each
