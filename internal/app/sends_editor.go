@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"vanguard/internal/crypto"
 	"vanguard/internal/theme"
 	"vanguard/internal/vault"
 	"vanguard/locales"
@@ -45,6 +46,7 @@ func (a *app) sendDialogs() {
 func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 	orig := req.Send
 	editing := req.Editing
+	gen := newGeneratorState(16)
 
 	kind := ui.NewSignal(orig.Type)
 	name := ui.NewSignal(orig.Name)
@@ -86,6 +88,10 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 
 	password := ui.NewSignal("")
 	showPassword := ui.NewSignal(false)
+	if !editing && req.InitialPassword != "" {
+		password = ui.NewSignal(req.InitialPassword)
+		showPassword = ui.NewSignal(true)
+	}
 	notes := ui.NewSignal(orig.Notes)
 	hideEmail := ui.NewSignal(orig.HideEmail)
 	disabled := ui.NewSignal(orig.Disabled)
@@ -99,6 +105,7 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 		if busy.Peek() {
 			return
 		}
+		a.closeGeneratorHistoryModal()
 		a.sendEditorReq.Set(nil)
 	}
 
@@ -408,8 +415,7 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 											ui.Row().Style(s.Position(s.Absolute), s.Right(4), s.Top(0), s.Bottom(0), s.Align(s.Center), s.Gap(3)).Children(func() {
 												ui.Row().Style(dlgGenBtn).Role(ui.RoleButton).Label(locales.EditorGeneratePassword()).Focusable().
 													OnClick(func() {
-														password.Set(generateStrongPassword(16))
-														showPassword.Set(true)
+														a.generateIntoEditor(gen, password, showPassword)
 													}).Children(func() {
 													ui.Text(locales.EditorGenerate())
 												})
@@ -435,6 +441,19 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 									})
 								})
 							})
+							a.strengthMeter(password)
+							a.generatorEditorFooterRow(gen)
+							a.generatorHistoryLauncher(func() {
+								a.openGeneratorHistoryModal(func(e generatorHistoryEntry) {
+									password.Set(e.Value)
+									showPassword.Set(true)
+									gen.current.Set(crypto.GeneratedPassword{Value: e.Value, Algorithm: e.Algorithm, Bits: e.Bits, Config: e.Config})
+									gen.currentID.Set(e.ID)
+									gen.draftID.Set("")
+									gen.revealed.Set(true)
+								})
+							}, true)
+							a.generatorOptions(gen, true, false)
 							a.textField(locales.SendEditorNotesLabel(), notes, locales.SendEditorNotesPlaceholder(), false)
 							ui.Checkbox(hideEmail, locales.SendEditorHideEmail()).Style(s.FontSize(12), s.TextColor(cTextSecondary))
 							if editing {

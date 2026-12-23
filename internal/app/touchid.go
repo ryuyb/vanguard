@@ -149,7 +149,11 @@ func touchIDBinding(sess *bitwarden.Session) (userID, server, encHash string) {
 	if uid == "" {
 		uid = strings.ToLower(strings.TrimSpace(sess.Email))
 	}
-	return uid, sess.Server(), encUserKeyHash(sess.EncryptedUserKey)
+	binding := sess.KeyBindingHash
+	if binding == "" {
+		binding = encUserKeyHash(sess.EncryptedUserKey)
+	}
+	return uid, sess.Server(), binding
 }
 
 // initBiometrics initializes the native biounlock module if supported on this

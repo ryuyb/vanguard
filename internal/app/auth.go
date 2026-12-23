@@ -111,6 +111,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 		a.resetVaultView()
 		a.projectSlot(sl)
 	}
+	a.reloadGeneratorHistory()
 	a.syncFileMenuState()
 }
 
@@ -118,6 +119,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 // visit to the vault starts.
 func (a *app) resetVaultView() {
 	a.resetWatchtower()
+	a.closeGeneratorPage()
 	a.vaultFilter.Set("")
 	a.vaultMenuOpen.Set(false)
 	a.scope.Set(vault.ScopeAll)
@@ -179,6 +181,7 @@ func (a *app) lock() {
 	a.stopPush()
 	a.syncPending.Store(false)
 	a.closeTransientUIOnLock()
+	a.clearGeneratorHistoryOnLock()
 	if a.session != nil {
 		a.sealSessionKeyForLock()
 		a.session.DropKeys()
@@ -199,6 +202,9 @@ func (a *app) lockSlot(sl *accountSlot) {
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
 	a.closeTransientUIOnLock()
+	if a.activeSlot() == sl {
+		a.clearGeneratorHistoryOnLock()
+	}
 	if sl.Session != nil {
 		a.sealSlotSessionKeyForLock(sl)
 		sl.Session.DropKeys()
@@ -237,6 +243,7 @@ func (a *app) lockAll() {
 		return
 	}
 	a.closeTransientUIOnLock()
+	a.clearGeneratorHistoryOnLock()
 	for _, sl := range a.slots {
 		a.stopSlotPush(sl)
 		sl.SyncPending.Store(false)
@@ -287,8 +294,18 @@ func (a *app) closeTransientUIOnLock() {
 	a.clearMultiSelection()
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
+	a.closeAccountDialogForLock()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.resetWatchtower()
+	if a.generatorHistoryModal != nil {
+		a.generatorHistoryModal.Set(nil)
+	}
+	if a.generatorHistoryOpen != nil {
+		a.generatorHistoryOpen.Set(false)
+	}
+	if a.generatorRevealed != nil {
+		a.generatorRevealed.Clear()
+	}
 }
 
 // unlock opens the active account again when password matches.
@@ -306,6 +323,7 @@ func (a *app) unlock(password string) bool {
 			a.syncStatus.Set(cachedStatusLabel(syncedAt))
 		}
 		a.locked.Set(false)
+		a.reloadGeneratorHistory()
 		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
@@ -319,6 +337,7 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.reloadGeneratorHistory()
 	a.refreshLauncherVault()
 	a.syncFileMenuState()
 	return true
@@ -341,6 +360,7 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 	}
 	sl.Locked.Set(false)
 	if a.activeSlot() == sl {
+		a.reloadGeneratorHistory()
 		a.projectSlot(sl)
 	} else {
 		if a.isMergedViewPeek() {
@@ -372,6 +392,7 @@ func (a *app) signOut() {
 	}
 	a.syncStatus.Set("")
 	a.lastSyncedAt = time.Time{}
+	a.clearGeneratorHistoryOnLock()
 	a.clearPersistedSession()
 	a.clearLocalAttachments()
 	a.clearLocalSendFiles()
@@ -392,61 +413,7 @@ func (a *app) signOutSlot(sl *accountSlot) {
 		a.signOut()
 		return
 	}
-	isLast := len(a.slots) <= 1
-	a.stopSlotPush(sl)
-	sl.SyncPending.Store(false)
-	a.clearSlotBiometricsOnSignOut(sl, isLast)
-	a.clearSlotPINOnSignOut(sl, isLast)
-	a.unlocking.Set(false)
-	if sl.Session != nil {
-		sl.Session.DropKeys()
-		sl.Session = nil
-		sl.Vault.Set(vault.Vault{})
-	}
-	// Remove sl from slots slice.
-	filtered := a.slots[:0]
-	for _, s := range a.slots {
-		if s.ID != sl.ID {
-			filtered = append(filtered, s)
-		}
-	}
-	a.slots = filtered
-	if a.globalAccountFilter != nil {
-		a.globalAccountFilter.Delete(sl.ID)
-	}
-	a.clearPersistedSlot(sl)
-
-	if len(a.slots) == 0 {
-		a.clearLocalAttachments()
-		a.clearLocalSendFiles()
-		a.mergedAccounts.Set(false)
-		a.addAccountOpen.Set(false)
-		a.projectSlot(nil)
-		a.twoFactor.Set(nil)
-		a.twoFactorSending.Set(false)
-		a.authErr.Set("")
-		a.screen.Set(screenLogin)
-		a.resetVaultView()
-		a.syncFileMenuState()
-		return
-	}
-
-	if len(a.slots) == 1 {
-		a.mergedAccounts.Set(false)
-	}
-	next := a.slots[0]
-	for _, cand := range a.slots {
-		if !cand.Locked.Peek() {
-			next = cand
-			break
-		}
-	}
-	a.resetVaultView()
-	a.projectSlot(next)
-	a.refreshSlotBiometricState(next)
-	a.refreshSlotPINState(next)
-	a.projectSlot(next)
-	a.syncFileMenuState()
+	a.removeSlot(sl, slotRemoval{})
 }
 
 // serverAddr is the server address the forms start with: the one the
@@ -888,6 +855,19 @@ func (a *app) loginView() {
 				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 			})
 		} else {
+			ui.Show(func() bool { return len(a.slots) > 0 }, func() {
+				ui.Row().Style(authAlt).Children(func() {
+					ui.Link(locales.AccountBackToVault(), "").OnClick(func() {
+						if len(a.slots) > 1 {
+							a.selectAllAccounts()
+						} else if len(a.slots) == 1 {
+							a.projectSlot(a.slots[0])
+						}
+						a.screen.Set(screenVault)
+						a.syncFileMenuState()
+					}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+				})
+			})
 			ui.Row().Style(authAlt).Children(func() {
 				ui.Text(locales.AuthNewToApp(locales.AppName())).Style(authMuted)
 				ui.Link(locales.AuthCreateAccountLink(), "").OnClick(func() { a.screen.Set(screenRegister) }).

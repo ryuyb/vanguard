@@ -362,6 +362,7 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 		a.syncStatus.Set(cachedStatusLabel(syncedAt))
 	}
 	a.locked.Set(false)
+	a.reloadGeneratorHistory()
 	a.syncFileMenuState()
 	a.refreshBiometricState()
 	a.hydrateSessionPIN(sess)
@@ -393,6 +394,7 @@ func (a *app) finishRemoteUnlockSlot(sl *accountSlot, sess *bitwarden.Session, c
 	}
 	if a.activeSlot() == sl {
 		a.projectSlot(sl)
+		a.reloadGeneratorHistory()
 	} else {
 		if a.isMergedViewPeek() {
 			a.locked.Set(!a.hasAnyUnlockedAccountPeek())
@@ -797,6 +799,7 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.refreshSlotBiometricState(sl)
 	a.refreshSlotPINState(sl)
 	a.projectSlot(sl)
+	a.reloadGeneratorHistory()
 	a.applySyncedVaultToSlot(sl, v)
 	a.startSlotPush(sl)
 	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))

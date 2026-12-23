@@ -16489,3 +16489,3077 @@ func PrefsWeakThresholdNote(threshold int) string {
 func (msgs Messages) PrefsWeakThresholdNote(threshold int) string {
 	return Catalog.Format(msgs.locale, "prefsWeakThresholdNote", map[string]any{"threshold": threshold})
 }
+
+// AccountManageEllipsis says "Manage account…"
+// in the language the app shows.
+//
+// Menu and button label to open an account's management detail page.
+func AccountManageEllipsis() string {
+	return Catalog.Say("accountManageEllipsis", nil)
+}
+
+// AccountManageEllipsis says "Manage account…"
+// in the language of msgs.
+//
+// Menu and button label to open an account's management detail page.
+func (msgs Messages) AccountManageEllipsis() string {
+	return Catalog.Format(msgs.locale, "accountManageEllipsis", nil)
+}
+
+// AccountBackToList says "Back to accounts"
+// in the language the app shows.
+//
+// Button that leaves an account's detail page for the account list.
+func AccountBackToList() string {
+	return Catalog.Say("accountBackToList", nil)
+}
+
+// AccountBackToList says "Back to accounts"
+// in the language of msgs.
+//
+// Button that leaves an account's detail page for the account list.
+func (msgs Messages) AccountBackToList() string {
+	return Catalog.Format(msgs.locale, "accountBackToList", nil)
+}
+
+// AccountDetailHead says "Account details"
+// in the language the app shows.
+//
+// Heading of the Preferences pane while an account's detail page is open.
+func AccountDetailHead() string {
+	return Catalog.Say("accountDetailHead", nil)
+}
+
+// AccountDetailHead says "Account details"
+// in the language of msgs.
+//
+// Heading of the Preferences pane while an account's detail page is open.
+func (msgs Messages) AccountDetailHead() string {
+	return Catalog.Format(msgs.locale, "accountDetailHead", nil)
+}
+
+// AccountOnlyThisAccount says "Changes here affect only this account."
+// in the language the app shows.
+//
+// Note under the target account card in preferences and management dialogs.
+func AccountOnlyThisAccount() string {
+	return Catalog.Say("accountOnlyThisAccount", nil)
+}
+
+// AccountOnlyThisAccount says "Changes here affect only this account."
+// in the language of msgs.
+//
+// Note under the target account card in preferences and management dialogs.
+func (msgs Messages) AccountOnlyThisAccount() string {
+	return Catalog.Format(msgs.locale, "accountOnlyThisAccount", nil)
+}
+
+// AccountUnavailableLocal says "This account is not connected to a server, so it cannot be managed here."
+// in the language the app shows.
+//
+// Notice shown when account management is opened for a local-only vault.
+func AccountUnavailableLocal() string {
+	return Catalog.Say("accountUnavailableLocal", nil)
+}
+
+// AccountUnavailableLocal says "This account is not connected to a server, so it cannot be managed here."
+// in the language of msgs.
+//
+// Notice shown when account management is opened for a local-only vault.
+func (msgs Messages) AccountUnavailableLocal() string {
+	return Catalog.Format(msgs.locale, "accountUnavailableLocal", nil)
+}
+
+// AccountLockedHint says "This account is locked. Unlock it before changing its master password, KDF, email, or deleting it."
+// in the language the app shows.
+//
+// Notice shown when management actions are unavailable until the account is
+// unlocked.
+func AccountLockedHint() string {
+	return Catalog.Say("accountLockedHint", nil)
+}
+
+// AccountLockedHint says "This account is locked. Unlock it before changing its master password, KDF, email, or deleting it."
+// in the language of msgs.
+//
+// Notice shown when management actions are unavailable until the account is
+// unlocked.
+func (msgs Messages) AccountLockedHint() string {
+	return Catalog.Format(msgs.locale, "accountLockedHint", nil)
+}
+
+// AccountSectionAccountInfo says "Account info"
+// in the language the app shows.
+//
+// Section heading in the account detail page for read-only account
+// information.
+func AccountSectionAccountInfo() string {
+	return Catalog.Say("accountSectionAccountInfo", nil)
+}
+
+// AccountSectionAccountInfo says "Account info"
+// in the language of msgs.
+//
+// Section heading in the account detail page for read-only account
+// information.
+func (msgs Messages) AccountSectionAccountInfo() string {
+	return Catalog.Format(msgs.locale, "accountSectionAccountInfo", nil)
+}
+
+// AccountSectionSecurity says "Security"
+// in the language the app shows.
+//
+// Section heading in the account detail page for security actions.
+func AccountSectionSecurity() string {
+	return Catalog.Say("accountSectionSecurity", nil)
+}
+
+// AccountSectionSecurity says "Security"
+// in the language of msgs.
+//
+// Section heading in the account detail page for security actions.
+func (msgs Messages) AccountSectionSecurity() string {
+	return Catalog.Format(msgs.locale, "accountSectionSecurity", nil)
+}
+
+// AccountSectionDanger says "Danger zone"
+// in the language the app shows.
+//
+// Section heading for irreversible account actions.
+func AccountSectionDanger() string {
+	return Catalog.Say("accountSectionDanger", nil)
+}
+
+// AccountSectionDanger says "Danger zone"
+// in the language of msgs.
+//
+// Section heading for irreversible account actions.
+func (msgs Messages) AccountSectionDanger() string {
+	return Catalog.Format(msgs.locale, "accountSectionDanger", nil)
+}
+
+// AccountRowEmailTitle says "Email"
+// in the language the app shows.
+//
+// Row title for the account's sign-in email.
+func AccountRowEmailTitle() string {
+	return Catalog.Say("accountRowEmailTitle", nil)
+}
+
+// AccountRowEmailTitle says "Email"
+// in the language of msgs.
+//
+// Row title for the account's sign-in email.
+func (msgs Messages) AccountRowEmailTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowEmailTitle", nil)
+}
+
+// AccountRowEmailReadOnlyDesc says "Sign-in address and salt for your master key."
+// in the language the app shows.
+//
+// Description for the read-only email row in the account detail page.
+func AccountRowEmailReadOnlyDesc() string {
+	return Catalog.Say("accountRowEmailReadOnlyDesc", nil)
+}
+
+// AccountRowEmailReadOnlyDesc says "Sign-in address and salt for your master key."
+// in the language of msgs.
+//
+// Description for the read-only email row in the account detail page.
+func (msgs Messages) AccountRowEmailReadOnlyDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowEmailReadOnlyDesc", nil)
+}
+
+// AccountRowServerTitle says "Server"
+// in the language the app shows.
+//
+// Row title for the account's server address.
+func AccountRowServerTitle() string {
+	return Catalog.Say("accountRowServerTitle", nil)
+}
+
+// AccountRowServerTitle says "Server"
+// in the language of msgs.
+//
+// Row title for the account's server address.
+func (msgs Messages) AccountRowServerTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowServerTitle", nil)
+}
+
+// AccountRowServerDesc says "The Vaultwarden or Bitwarden server this account belongs to."
+// in the language the app shows.
+//
+// Description for the server row in the account detail page.
+func AccountRowServerDesc() string {
+	return Catalog.Say("accountRowServerDesc", nil)
+}
+
+// AccountRowServerDesc says "The Vaultwarden or Bitwarden server this account belongs to."
+// in the language of msgs.
+//
+// Description for the server row in the account detail page.
+func (msgs Messages) AccountRowServerDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowServerDesc", nil)
+}
+
+// AccountSignOutDesc says "Remove this account's local session tokens and encrypted cache from this device. The account stays on the server."
+// in the language the app shows.
+//
+// Description for signing out of one account from its detail page.
+func AccountSignOutDesc() string {
+	return Catalog.Say("accountSignOutDesc", nil)
+}
+
+// AccountSignOutDesc says "Remove this account's local session tokens and encrypted cache from this device. The account stays on the server."
+// in the language of msgs.
+//
+// Description for signing out of one account from its detail page.
+func (msgs Messages) AccountSignOutDesc() string {
+	return Catalog.Format(msgs.locale, "accountSignOutDesc", nil)
+}
+
+// AccountRowPasswordTitle says "Master password"
+// in the language the app shows.
+//
+// Row title for changing the account's master password.
+func AccountRowPasswordTitle() string {
+	return Catalog.Say("accountRowPasswordTitle", nil)
+}
+
+// AccountRowPasswordTitle says "Master password"
+// in the language of msgs.
+//
+// Row title for changing the account's master password.
+func (msgs Messages) AccountRowPasswordTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowPasswordTitle", nil)
+}
+
+// AccountRowPasswordDesc says "Change the password that unlocks this account. Your vault is not re-encrypted."
+// in the language the app shows.
+//
+// Description for changing the master password.
+func AccountRowPasswordDesc() string {
+	return Catalog.Say("accountRowPasswordDesc", nil)
+}
+
+// AccountRowPasswordDesc says "Change the password that unlocks this account. Your vault is not re-encrypted."
+// in the language of msgs.
+//
+// Description for changing the master password.
+func (msgs Messages) AccountRowPasswordDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowPasswordDesc", nil)
+}
+
+// AccountChangePasswordButton says "Change master password…"
+// in the language the app shows.
+//
+// Button label that opens the change-master-password dialog.
+func AccountChangePasswordButton() string {
+	return Catalog.Say("accountChangePasswordButton", nil)
+}
+
+// AccountChangePasswordButton says "Change master password…"
+// in the language of msgs.
+//
+// Button label that opens the change-master-password dialog.
+func (msgs Messages) AccountChangePasswordButton() string {
+	return Catalog.Format(msgs.locale, "accountChangePasswordButton", nil)
+}
+
+// AccountRowKDFTitle says "Key derivation (KDF)"
+// in the language the app shows.
+//
+// Row title for the account's KDF settings.
+func AccountRowKDFTitle() string {
+	return Catalog.Say("accountRowKDFTitle", nil)
+}
+
+// AccountRowKDFTitle says "Key derivation (KDF)"
+// in the language of msgs.
+//
+// Row title for the account's KDF settings.
+func (msgs Messages) AccountRowKDFTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowKDFTitle", nil)
+}
+
+// AccountRowKDFDesc says "How the master key is derived. Currently: {summary}."
+// in the language the app shows.
+//
+// Description showing the account's current KDF parameters.
+func AccountRowKDFDesc(summary string) string {
+	return Catalog.Say("accountRowKDFDesc", map[string]any{"summary": summary})
+}
+
+// AccountRowKDFDesc says "How the master key is derived. Currently: {summary}."
+// in the language of msgs.
+//
+// Description showing the account's current KDF parameters.
+func (msgs Messages) AccountRowKDFDesc(summary string) string {
+	return Catalog.Format(msgs.locale, "accountRowKDFDesc", map[string]any{"summary": summary})
+}
+
+// AccountRowKDFDescWeak says "Currently: {summary}. Weak — below 600,000 iterations; consider upgrading."
+// in the language the app shows.
+//
+// Description showing a weak PBKDF2 setting and recommending an upgrade.
+func AccountRowKDFDescWeak(summary string) string {
+	return Catalog.Say("accountRowKDFDescWeak", map[string]any{"summary": summary})
+}
+
+// AccountRowKDFDescWeak says "Currently: {summary}. Weak — below 600,000 iterations; consider upgrading."
+// in the language of msgs.
+//
+// Description showing a weak PBKDF2 setting and recommending an upgrade.
+func (msgs Messages) AccountRowKDFDescWeak(summary string) string {
+	return Catalog.Format(msgs.locale, "accountRowKDFDescWeak", map[string]any{"summary": summary})
+}
+
+// AccountChangeKDFButton says "Change KDF…"
+// in the language the app shows.
+//
+// Button label that opens the change-KDF dialog.
+func AccountChangeKDFButton() string {
+	return Catalog.Say("accountChangeKDFButton", nil)
+}
+
+// AccountChangeKDFButton says "Change KDF…"
+// in the language of msgs.
+//
+// Button label that opens the change-KDF dialog.
+func (msgs Messages) AccountChangeKDFButton() string {
+	return Catalog.Format(msgs.locale, "accountChangeKDFButton", nil)
+}
+
+// AccountRowEmailChangeTitle says "Change email"
+// in the language the app shows.
+//
+// Row title for changing the account email.
+func AccountRowEmailChangeTitle() string {
+	return Catalog.Say("accountRowEmailChangeTitle", nil)
+}
+
+// AccountRowEmailChangeTitle says "Change email"
+// in the language of msgs.
+//
+// Row title for changing the account email.
+func (msgs Messages) AccountRowEmailChangeTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowEmailChangeTitle", nil)
+}
+
+// AccountRowEmailChangeDesc says "Email is also the salt for your master key. Changing it re-wraps the key and signs this account out."
+// in the language the app shows.
+//
+// Description for changing the account email.
+func AccountRowEmailChangeDesc() string {
+	return Catalog.Say("accountRowEmailChangeDesc", nil)
+}
+
+// AccountRowEmailChangeDesc says "Email is also the salt for your master key. Changing it re-wraps the key and signs this account out."
+// in the language of msgs.
+//
+// Description for changing the account email.
+func (msgs Messages) AccountRowEmailChangeDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowEmailChangeDesc", nil)
+}
+
+// AccountChangeEmailButton says "Change email…"
+// in the language the app shows.
+//
+// Button label that opens the change-email dialog.
+func AccountChangeEmailButton() string {
+	return Catalog.Say("accountChangeEmailButton", nil)
+}
+
+// AccountChangeEmailButton says "Change email…"
+// in the language of msgs.
+//
+// Button label that opens the change-email dialog.
+func (msgs Messages) AccountChangeEmailButton() string {
+	return Catalog.Format(msgs.locale, "accountChangeEmailButton", nil)
+}
+
+// AccountRowDeleteTitle says "Delete account"
+// in the language the app shows.
+//
+// Row title for permanently deleting the account.
+func AccountRowDeleteTitle() string {
+	return Catalog.Say("accountRowDeleteTitle", nil)
+}
+
+// AccountRowDeleteTitle says "Delete account"
+// in the language of msgs.
+//
+// Row title for permanently deleting the account.
+func (msgs Messages) AccountRowDeleteTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowDeleteTitle", nil)
+}
+
+// AccountRowDeleteDesc says "Permanently delete this account and everything in its vault from the server. This cannot be undone."
+// in the language the app shows.
+//
+// Description for deleting the account.
+func AccountRowDeleteDesc() string {
+	return Catalog.Say("accountRowDeleteDesc", nil)
+}
+
+// AccountRowDeleteDesc says "Permanently delete this account and everything in its vault from the server. This cannot be undone."
+// in the language of msgs.
+//
+// Description for deleting the account.
+func (msgs Messages) AccountRowDeleteDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowDeleteDesc", nil)
+}
+
+// AccountDeleteButton says "Delete account…"
+// in the language the app shows.
+//
+// Danger button label that opens the delete-account dialog.
+func AccountDeleteButton() string {
+	return Catalog.Say("accountDeleteButton", nil)
+}
+
+// AccountDeleteButton says "Delete account…"
+// in the language of msgs.
+//
+// Danger button label that opens the delete-account dialog.
+func (msgs Messages) AccountDeleteButton() string {
+	return Catalog.Format(msgs.locale, "accountDeleteButton", nil)
+}
+
+// AccountKDFSummaryPBKDF2 says "PBKDF2 · {iterations} iterations"
+// in the language the app shows.
+//
+// Summary of a PBKDF2 KDF setting.
+func AccountKDFSummaryPBKDF2(iterations int) string {
+	return Catalog.Say("accountKDFSummaryPBKDF2", map[string]any{"iterations": iterations})
+}
+
+// AccountKDFSummaryPBKDF2 says "PBKDF2 · {iterations} iterations"
+// in the language of msgs.
+//
+// Summary of a PBKDF2 KDF setting.
+func (msgs Messages) AccountKDFSummaryPBKDF2(iterations int) string {
+	return Catalog.Format(msgs.locale, "accountKDFSummaryPBKDF2", map[string]any{"iterations": iterations})
+}
+
+// AccountKDFSummaryArgon2 says "Argon2id · {memory} MiB · {iterations} iterations · {parallelism} threads"
+// in the language the app shows.
+//
+// Summary of an Argon2id KDF setting.
+func AccountKDFSummaryArgon2(memory int, iterations int, parallelism int) string {
+	return Catalog.Say("accountKDFSummaryArgon2", map[string]any{"memory": memory, "iterations": iterations, "parallelism": parallelism})
+}
+
+// AccountKDFSummaryArgon2 says "Argon2id · {memory} MiB · {iterations} iterations · {parallelism} threads"
+// in the language of msgs.
+//
+// Summary of an Argon2id KDF setting.
+func (msgs Messages) AccountKDFSummaryArgon2(memory int, iterations int, parallelism int) string {
+	return Catalog.Format(msgs.locale, "accountKDFSummaryArgon2", map[string]any{"memory": memory, "iterations": iterations, "parallelism": parallelism})
+}
+
+// AccountKDFSummaryUnknown says "KDF type {type}"
+// in the language the app shows.
+//
+// Fallback summary for an unknown KDF type.
+func AccountKDFSummaryUnknown(type_ int) string {
+	return Catalog.Say("accountKDFSummaryUnknown", map[string]any{"type": type_})
+}
+
+// AccountKDFSummaryUnknown says "KDF type {type}"
+// in the language of msgs.
+//
+// Fallback summary for an unknown KDF type.
+func (msgs Messages) AccountKDFSummaryUnknown(type_ int) string {
+	return Catalog.Format(msgs.locale, "accountKDFSummaryUnknown", map[string]any{"type": type_})
+}
+
+// AccountKDFWeakWarning says "PBKDF2 uses only {iterations} iterations; strength is low. Consider upgrading to at least 600,000."
+// in the language the app shows.
+//
+// Warning for a weak PBKDF2 setting.
+func AccountKDFWeakWarning(iterations int) string {
+	return Catalog.Say("accountKDFWeakWarning", map[string]any{"iterations": iterations})
+}
+
+// AccountKDFWeakWarning says "PBKDF2 uses only {iterations} iterations; strength is low. Consider upgrading to at least 600,000."
+// in the language of msgs.
+//
+// Warning for a weak PBKDF2 setting.
+func (msgs Messages) AccountKDFWeakWarning(iterations int) string {
+	return Catalog.Format(msgs.locale, "accountKDFWeakWarning", map[string]any{"iterations": iterations})
+}
+
+// AccountNoticePasswordChanged says "Master password updated."
+// in the language the app shows.
+//
+// Inline success notice after changing the master password.
+func AccountNoticePasswordChanged() string {
+	return Catalog.Say("accountNoticePasswordChanged", nil)
+}
+
+// AccountNoticePasswordChanged says "Master password updated."
+// in the language of msgs.
+//
+// Inline success notice after changing the master password.
+func (msgs Messages) AccountNoticePasswordChanged() string {
+	return Catalog.Format(msgs.locale, "accountNoticePasswordChanged", nil)
+}
+
+// AccountNoticeKDFChanged says "Key derivation updated."
+// in the language the app shows.
+//
+// Inline success notice after changing the KDF.
+func AccountNoticeKDFChanged() string {
+	return Catalog.Say("accountNoticeKDFChanged", nil)
+}
+
+// AccountNoticeKDFChanged says "Key derivation updated."
+// in the language of msgs.
+//
+// Inline success notice after changing the KDF.
+func (msgs Messages) AccountNoticeKDFChanged() string {
+	return Catalog.Format(msgs.locale, "accountNoticeKDFChanged", nil)
+}
+
+// AccountToastDeletedTitle says "Account deleted"
+// in the language the app shows.
+//
+// Toast title after an account is permanently deleted.
+func AccountToastDeletedTitle() string {
+	return Catalog.Say("accountToastDeletedTitle", nil)
+}
+
+// AccountToastDeletedTitle says "Account deleted"
+// in the language of msgs.
+//
+// Toast title after an account is permanently deleted.
+func (msgs Messages) AccountToastDeletedTitle() string {
+	return Catalog.Format(msgs.locale, "accountToastDeletedTitle", nil)
+}
+
+// AccountToastDeletedBody says "Deleted “{name}” permanently."
+// in the language the app shows.
+//
+// Toast body after an account is permanently deleted.
+func AccountToastDeletedBody(name string) string {
+	return Catalog.Say("accountToastDeletedBody", map[string]any{"name": name})
+}
+
+// AccountToastDeletedBody says "Deleted “{name}” permanently."
+// in the language of msgs.
+//
+// Toast body after an account is permanently deleted.
+func (msgs Messages) AccountToastDeletedBody(name string) string {
+	return Catalog.Format(msgs.locale, "accountToastDeletedBody", map[string]any{"name": name})
+}
+
+// AccountErrWrongPassword says "The current master password is incorrect."
+// in the language the app shows.
+//
+// Error when the current master password fails verification.
+func AccountErrWrongPassword() string {
+	return Catalog.Say("accountErrWrongPassword", nil)
+}
+
+// AccountErrWrongPassword says "The current master password is incorrect."
+// in the language of msgs.
+//
+// Error when the current master password fails verification.
+func (msgs Messages) AccountErrWrongPassword() string {
+	return Catalog.Format(msgs.locale, "accountErrWrongPassword", nil)
+}
+
+// AccountErrPasswordRequired says "Enter your current master password."
+// in the language the app shows.
+//
+// Validation error for a missing current master password.
+func AccountErrPasswordRequired() string {
+	return Catalog.Say("accountErrPasswordRequired", nil)
+}
+
+// AccountErrPasswordRequired says "Enter your current master password."
+// in the language of msgs.
+//
+// Validation error for a missing current master password.
+func (msgs Messages) AccountErrPasswordRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrPasswordRequired", nil)
+}
+
+// AccountErrNewPasswordRequired says "Enter a new master password."
+// in the language the app shows.
+//
+// Validation error for a missing new master password.
+func AccountErrNewPasswordRequired() string {
+	return Catalog.Say("accountErrNewPasswordRequired", nil)
+}
+
+// AccountErrNewPasswordRequired says "Enter a new master password."
+// in the language of msgs.
+//
+// Validation error for a missing new master password.
+func (msgs Messages) AccountErrNewPasswordRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrNewPasswordRequired", nil)
+}
+
+// AccountErrPasswordTooShort says "The new master password must be at least 12 characters."
+// in the language the app shows.
+//
+// Validation error for a short new master password.
+func AccountErrPasswordTooShort() string {
+	return Catalog.Say("accountErrPasswordTooShort", nil)
+}
+
+// AccountErrPasswordTooShort says "The new master password must be at least 12 characters."
+// in the language of msgs.
+//
+// Validation error for a short new master password.
+func (msgs Messages) AccountErrPasswordTooShort() string {
+	return Catalog.Format(msgs.locale, "accountErrPasswordTooShort", nil)
+}
+
+// AccountErrPasswordUnchanged says "The new master password must be different from the current one."
+// in the language the app shows.
+//
+// Validation error when the new master password equals the old one.
+func AccountErrPasswordUnchanged() string {
+	return Catalog.Say("accountErrPasswordUnchanged", nil)
+}
+
+// AccountErrPasswordUnchanged says "The new master password must be different from the current one."
+// in the language of msgs.
+//
+// Validation error when the new master password equals the old one.
+func (msgs Messages) AccountErrPasswordUnchanged() string {
+	return Catalog.Format(msgs.locale, "accountErrPasswordUnchanged", nil)
+}
+
+// AccountErrConfirmRequired says "Confirm the new master password."
+// in the language the app shows.
+//
+// Validation error for a missing new master password confirmation.
+func AccountErrConfirmRequired() string {
+	return Catalog.Say("accountErrConfirmRequired", nil)
+}
+
+// AccountErrConfirmRequired says "Confirm the new master password."
+// in the language of msgs.
+//
+// Validation error for a missing new master password confirmation.
+func (msgs Messages) AccountErrConfirmRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrConfirmRequired", nil)
+}
+
+// AccountErrConfirmMismatch says "The new master password and confirmation do not match."
+// in the language the app shows.
+//
+// Validation error when the new master password confirmation differs.
+func AccountErrConfirmMismatch() string {
+	return Catalog.Say("accountErrConfirmMismatch", nil)
+}
+
+// AccountErrConfirmMismatch says "The new master password and confirmation do not match."
+// in the language of msgs.
+//
+// Validation error when the new master password confirmation differs.
+func (msgs Messages) AccountErrConfirmMismatch() string {
+	return Catalog.Format(msgs.locale, "accountErrConfirmMismatch", nil)
+}
+
+// AccountErrInvalidKDF says "The KDF settings are invalid."
+// in the language the app shows.
+//
+// Validation error for invalid KDF settings.
+func AccountErrInvalidKDF() string {
+	return Catalog.Say("accountErrInvalidKDF", nil)
+}
+
+// AccountErrInvalidKDF says "The KDF settings are invalid."
+// in the language of msgs.
+//
+// Validation error for invalid KDF settings.
+func (msgs Messages) AccountErrInvalidKDF() string {
+	return Catalog.Format(msgs.locale, "accountErrInvalidKDF", nil)
+}
+
+// AccountErrKDFPBKDF2Iterations says "PBKDF2 iterations must be at least 600,000."
+// in the language the app shows.
+//
+// Validation error for PBKDF2 iterations below the minimum.
+func AccountErrKDFPBKDF2Iterations() string {
+	return Catalog.Say("accountErrKDFPBKDF2Iterations", nil)
+}
+
+// AccountErrKDFPBKDF2Iterations says "PBKDF2 iterations must be at least 600,000."
+// in the language of msgs.
+//
+// Validation error for PBKDF2 iterations below the minimum.
+func (msgs Messages) AccountErrKDFPBKDF2Iterations() string {
+	return Catalog.Format(msgs.locale, "accountErrKDFPBKDF2Iterations", nil)
+}
+
+// AccountErrArgonMemory says "Argon2id memory must be between 15 and 1024 MiB."
+// in the language the app shows.
+//
+// Validation error for Argon2id memory out of range.
+func AccountErrArgonMemory() string {
+	return Catalog.Say("accountErrArgonMemory", nil)
+}
+
+// AccountErrArgonMemory says "Argon2id memory must be between 15 and 1024 MiB."
+// in the language of msgs.
+//
+// Validation error for Argon2id memory out of range.
+func (msgs Messages) AccountErrArgonMemory() string {
+	return Catalog.Format(msgs.locale, "accountErrArgonMemory", nil)
+}
+
+// AccountErrArgonIterations says "Argon2id iterations must be at least 1."
+// in the language the app shows.
+//
+// Validation error for Argon2id iterations out of range.
+func AccountErrArgonIterations() string {
+	return Catalog.Say("accountErrArgonIterations", nil)
+}
+
+// AccountErrArgonIterations says "Argon2id iterations must be at least 1."
+// in the language of msgs.
+//
+// Validation error for Argon2id iterations out of range.
+func (msgs Messages) AccountErrArgonIterations() string {
+	return Catalog.Format(msgs.locale, "accountErrArgonIterations", nil)
+}
+
+// AccountErrArgonParallelism says "Argon2id parallelism must be between 1 and 16."
+// in the language the app shows.
+//
+// Validation error for Argon2id parallelism out of range.
+func AccountErrArgonParallelism() string {
+	return Catalog.Say("accountErrArgonParallelism", nil)
+}
+
+// AccountErrArgonParallelism says "Argon2id parallelism must be between 1 and 16."
+// in the language of msgs.
+//
+// Validation error for Argon2id parallelism out of range.
+func (msgs Messages) AccountErrArgonParallelism() string {
+	return Catalog.Format(msgs.locale, "accountErrArgonParallelism", nil)
+}
+
+// AccountErrEmailRequired says "Enter a new email address."
+// in the language the app shows.
+//
+// Validation error for a missing new email.
+func AccountErrEmailRequired() string {
+	return Catalog.Say("accountErrEmailRequired", nil)
+}
+
+// AccountErrEmailRequired says "Enter a new email address."
+// in the language of msgs.
+//
+// Validation error for a missing new email.
+func (msgs Messages) AccountErrEmailRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrEmailRequired", nil)
+}
+
+// AccountErrEmailInvalid says "Enter a valid email address."
+// in the language the app shows.
+//
+// Validation error for an invalid new email.
+func AccountErrEmailInvalid() string {
+	return Catalog.Say("accountErrEmailInvalid", nil)
+}
+
+// AccountErrEmailInvalid says "Enter a valid email address."
+// in the language of msgs.
+//
+// Validation error for an invalid new email.
+func (msgs Messages) AccountErrEmailInvalid() string {
+	return Catalog.Format(msgs.locale, "accountErrEmailInvalid", nil)
+}
+
+// AccountErrEmailUnchanged says "The new email must be different from the current email."
+// in the language the app shows.
+//
+// Validation error when the new email equals the current one.
+func AccountErrEmailUnchanged() string {
+	return Catalog.Say("accountErrEmailUnchanged", nil)
+}
+
+// AccountErrEmailUnchanged says "The new email must be different from the current email."
+// in the language of msgs.
+//
+// Validation error when the new email equals the current one.
+func (msgs Messages) AccountErrEmailUnchanged() string {
+	return Catalog.Format(msgs.locale, "accountErrEmailUnchanged", nil)
+}
+
+// AccountErrConfirmEmailRequired says "Confirm the new email address."
+// in the language the app shows.
+//
+// Validation error for a missing new email confirmation.
+func AccountErrConfirmEmailRequired() string {
+	return Catalog.Say("accountErrConfirmEmailRequired", nil)
+}
+
+// AccountErrConfirmEmailRequired says "Confirm the new email address."
+// in the language of msgs.
+//
+// Validation error for a missing new email confirmation.
+func (msgs Messages) AccountErrConfirmEmailRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrConfirmEmailRequired", nil)
+}
+
+// AccountErrEmailMismatch says "The new email and confirmation do not match."
+// in the language the app shows.
+//
+// Validation error when the new email confirmation differs.
+func AccountErrEmailMismatch() string {
+	return Catalog.Say("accountErrEmailMismatch", nil)
+}
+
+// AccountErrEmailMismatch says "The new email and confirmation do not match."
+// in the language of msgs.
+//
+// Validation error when the new email confirmation differs.
+func (msgs Messages) AccountErrEmailMismatch() string {
+	return Catalog.Format(msgs.locale, "accountErrEmailMismatch", nil)
+}
+
+// AccountErrCodeRequired says "Enter the verification code from the email."
+// in the language the app shows.
+//
+// Validation error for a missing email verification code.
+func AccountErrCodeRequired() string {
+	return Catalog.Say("accountErrCodeRequired", nil)
+}
+
+// AccountErrCodeRequired says "Enter the verification code from the email."
+// in the language of msgs.
+//
+// Validation error for a missing email verification code.
+func (msgs Messages) AccountErrCodeRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrCodeRequired", nil)
+}
+
+// AccountErrDeleteEmailRequired says "Enter the account email to confirm deletion."
+// in the language the app shows.
+//
+// Validation error for a missing delete confirmation email.
+func AccountErrDeleteEmailRequired() string {
+	return Catalog.Say("accountErrDeleteEmailRequired", nil)
+}
+
+// AccountErrDeleteEmailRequired says "Enter the account email to confirm deletion."
+// in the language of msgs.
+//
+// Validation error for a missing delete confirmation email.
+func (msgs Messages) AccountErrDeleteEmailRequired() string {
+	return Catalog.Format(msgs.locale, "accountErrDeleteEmailRequired", nil)
+}
+
+// AccountErrDeleteEmailMismatch says "The email does not match the target account."
+// in the language the app shows.
+//
+// Validation error when the delete confirmation email does not match.
+func AccountErrDeleteEmailMismatch() string {
+	return Catalog.Say("accountErrDeleteEmailMismatch", nil)
+}
+
+// AccountErrDeleteEmailMismatch says "The email does not match the target account."
+// in the language of msgs.
+//
+// Validation error when the delete confirmation email does not match.
+func (msgs Messages) AccountErrDeleteEmailMismatch() string {
+	return Catalog.Format(msgs.locale, "accountErrDeleteEmailMismatch", nil)
+}
+
+// AccountErrLocked says "This account is locked. Unlock it first."
+// in the language the app shows.
+//
+// Error when an account management action runs on a locked account.
+func AccountErrLocked() string {
+	return Catalog.Say("accountErrLocked", nil)
+}
+
+// AccountErrLocked says "This account is locked. Unlock it first."
+// in the language of msgs.
+//
+// Error when an account management action runs on a locked account.
+func (msgs Messages) AccountErrLocked() string {
+	return Catalog.Format(msgs.locale, "accountErrLocked", nil)
+}
+
+// AccountErrSessionGone says "The target account is no longer available."
+// in the language the app shows.
+//
+// Error when the dialog's target account was removed.
+func AccountErrSessionGone() string {
+	return Catalog.Say("accountErrSessionGone", nil)
+}
+
+// AccountErrSessionGone says "The target account is no longer available."
+// in the language of msgs.
+//
+// Error when the dialog's target account was removed.
+func (msgs Messages) AccountErrSessionGone() string {
+	return Catalog.Format(msgs.locale, "accountErrSessionGone", nil)
+}
+
+// AccountErrPersistFailed says "The server accepted the change, but saving it on this device failed. Sign in again to continue."
+// in the language the app shows.
+//
+// Error shown when a server-side key change could not be saved locally.
+func AccountErrPersistFailed() string {
+	return Catalog.Say("accountErrPersistFailed", nil)
+}
+
+// AccountErrPersistFailed says "The server accepted the change, but saving it on this device failed. Sign in again to continue."
+// in the language of msgs.
+//
+// Error shown when a server-side key change could not be saved locally.
+func (msgs Messages) AccountErrPersistFailed() string {
+	return Catalog.Format(msgs.locale, "accountErrPersistFailed", nil)
+}
+
+// AccountDeleteNetworkHint says "If the account may have been deleted, sign in again to confirm."
+// in the language the app shows.
+//
+// Hint appended to a network error during account deletion.
+func AccountDeleteNetworkHint() string {
+	return Catalog.Say("accountDeleteNetworkHint", nil)
+}
+
+// AccountDeleteNetworkHint says "If the account may have been deleted, sign in again to confirm."
+// in the language of msgs.
+//
+// Hint appended to a network error during account deletion.
+func (msgs Messages) AccountDeleteNetworkHint() string {
+	return Catalog.Format(msgs.locale, "accountDeleteNetworkHint", nil)
+}
+
+// AccountDlgPasswordTitle says "Change master password"
+// in the language the app shows.
+//
+// Title of the change-master-password dialog.
+func AccountDlgPasswordTitle() string {
+	return Catalog.Say("accountDlgPasswordTitle", nil)
+}
+
+// AccountDlgPasswordTitle says "Change master password"
+// in the language of msgs.
+//
+// Title of the change-master-password dialog.
+func (msgs Messages) AccountDlgPasswordTitle() string {
+	return Catalog.Format(msgs.locale, "accountDlgPasswordTitle", nil)
+}
+
+// AccountDlgPasswordSub says "Re-wraps your encryption key without re-encrypting the vault."
+// in the language the app shows.
+//
+// Subtitle of the change-master-password dialog.
+func AccountDlgPasswordSub() string {
+	return Catalog.Say("accountDlgPasswordSub", nil)
+}
+
+// AccountDlgPasswordSub says "Re-wraps your encryption key without re-encrypting the vault."
+// in the language of msgs.
+//
+// Subtitle of the change-master-password dialog.
+func (msgs Messages) AccountDlgPasswordSub() string {
+	return Catalog.Format(msgs.locale, "accountDlgPasswordSub", nil)
+}
+
+// AccountDlgCurrentPassword says "Current master password"
+// in the language the app shows.
+//
+// Label for the current master password field.
+func AccountDlgCurrentPassword() string {
+	return Catalog.Say("accountDlgCurrentPassword", nil)
+}
+
+// AccountDlgCurrentPassword says "Current master password"
+// in the language of msgs.
+//
+// Label for the current master password field.
+func (msgs Messages) AccountDlgCurrentPassword() string {
+	return Catalog.Format(msgs.locale, "accountDlgCurrentPassword", nil)
+}
+
+// AccountDlgNewPassword says "New master password"
+// in the language the app shows.
+//
+// Label for the new master password field.
+func AccountDlgNewPassword() string {
+	return Catalog.Say("accountDlgNewPassword", nil)
+}
+
+// AccountDlgNewPassword says "New master password"
+// in the language of msgs.
+//
+// Label for the new master password field.
+func (msgs Messages) AccountDlgNewPassword() string {
+	return Catalog.Format(msgs.locale, "accountDlgNewPassword", nil)
+}
+
+// AccountDlgConfirmPassword says "Confirm new master password"
+// in the language the app shows.
+//
+// Label for the new master password confirmation field.
+func AccountDlgConfirmPassword() string {
+	return Catalog.Say("accountDlgConfirmPassword", nil)
+}
+
+// AccountDlgConfirmPassword says "Confirm new master password"
+// in the language of msgs.
+//
+// Label for the new master password confirmation field.
+func (msgs Messages) AccountDlgConfirmPassword() string {
+	return Catalog.Format(msgs.locale, "accountDlgConfirmPassword", nil)
+}
+
+// AccountDlgPasswordHint says "Other devices signed in to this account are signed out; other clients may stay active until their token expires. This…"
+// in the language the app shows.
+//
+// Hint about session behavior after changing the master password.
+func AccountDlgPasswordHint() string {
+	return Catalog.Say("accountDlgPasswordHint", nil)
+}
+
+// AccountDlgPasswordHint says "Other devices signed in to this account are signed out; other clients may stay active until their token expires. This…"
+// in the language of msgs.
+//
+// Hint about session behavior after changing the master password.
+func (msgs Messages) AccountDlgPasswordHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgPasswordHint", nil)
+}
+
+// AccountDlgPasswordSubmit says "Update master password"
+// in the language the app shows.
+//
+// Submit button of the change-master-password dialog.
+func AccountDlgPasswordSubmit() string {
+	return Catalog.Say("accountDlgPasswordSubmit", nil)
+}
+
+// AccountDlgPasswordSubmit says "Update master password"
+// in the language of msgs.
+//
+// Submit button of the change-master-password dialog.
+func (msgs Messages) AccountDlgPasswordSubmit() string {
+	return Catalog.Format(msgs.locale, "accountDlgPasswordSubmit", nil)
+}
+
+// AccountDlgPasswordSaving says "Changing…"
+// in the language the app shows.
+//
+// Busy label while changing the master password.
+func AccountDlgPasswordSaving() string {
+	return Catalog.Say("accountDlgPasswordSaving", nil)
+}
+
+// AccountDlgPasswordSaving says "Changing…"
+// in the language of msgs.
+//
+// Busy label while changing the master password.
+func (msgs Messages) AccountDlgPasswordSaving() string {
+	return Catalog.Format(msgs.locale, "accountDlgPasswordSaving", nil)
+}
+
+// AccountDlgKDFTitle says "Change key derivation (KDF)"
+// in the language the app shows.
+//
+// Title of the change-KDF dialog.
+func AccountDlgKDFTitle() string {
+	return Catalog.Say("accountDlgKDFTitle", nil)
+}
+
+// AccountDlgKDFTitle says "Change key derivation (KDF)"
+// in the language of msgs.
+//
+// Title of the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFTitle() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFTitle", nil)
+}
+
+// AccountDlgKDFSub says "Re-wraps your encryption key with new KDF settings. Your master password and vault stay unchanged."
+// in the language the app shows.
+//
+// Subtitle of the change-KDF dialog.
+func AccountDlgKDFSub() string {
+	return Catalog.Say("accountDlgKDFSub", nil)
+}
+
+// AccountDlgKDFSub says "Re-wraps your encryption key with new KDF settings. Your master password and vault stay unchanged."
+// in the language of msgs.
+//
+// Subtitle of the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFSub() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFSub", nil)
+}
+
+// AccountDlgKDFCurrent says "Current: {summary}"
+// in the language the app shows.
+//
+// Shows the current KDF settings in the change-KDF dialog.
+func AccountDlgKDFCurrent(summary string) string {
+	return Catalog.Say("accountDlgKDFCurrent", map[string]any{"summary": summary})
+}
+
+// AccountDlgKDFCurrent says "Current: {summary}"
+// in the language of msgs.
+//
+// Shows the current KDF settings in the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFCurrent(summary string) string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFCurrent", map[string]any{"summary": summary})
+}
+
+// AccountDlgKDFTypeLabel says "KDF algorithm"
+// in the language the app shows.
+//
+// Label for the KDF algorithm picker.
+func AccountDlgKDFTypeLabel() string {
+	return Catalog.Say("accountDlgKDFTypeLabel", nil)
+}
+
+// AccountDlgKDFTypeLabel says "KDF algorithm"
+// in the language of msgs.
+//
+// Label for the KDF algorithm picker.
+func (msgs Messages) AccountDlgKDFTypeLabel() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFTypeLabel", nil)
+}
+
+// AccountDlgKDFPBKDF2 says "PBKDF2"
+// in the language the app shows.
+//
+// Label of the PBKDF2 KDF option.
+func AccountDlgKDFPBKDF2() string {
+	return Catalog.Say("accountDlgKDFPBKDF2", nil)
+}
+
+// AccountDlgKDFPBKDF2 says "PBKDF2"
+// in the language of msgs.
+//
+// Label of the PBKDF2 KDF option.
+func (msgs Messages) AccountDlgKDFPBKDF2() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFPBKDF2", nil)
+}
+
+// AccountDlgKDFArgon2 says "Argon2id"
+// in the language the app shows.
+//
+// Label of the Argon2id KDF option.
+func AccountDlgKDFArgon2() string {
+	return Catalog.Say("accountDlgKDFArgon2", nil)
+}
+
+// AccountDlgKDFArgon2 says "Argon2id"
+// in the language of msgs.
+//
+// Label of the Argon2id KDF option.
+func (msgs Messages) AccountDlgKDFArgon2() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFArgon2", nil)
+}
+
+// AccountDlgKDFIterationsPBKDF2 says "Iterations"
+// in the language the app shows.
+//
+// Label for PBKDF2 iterations.
+func AccountDlgKDFIterationsPBKDF2() string {
+	return Catalog.Say("accountDlgKDFIterationsPBKDF2", nil)
+}
+
+// AccountDlgKDFIterationsPBKDF2 says "Iterations"
+// in the language of msgs.
+//
+// Label for PBKDF2 iterations.
+func (msgs Messages) AccountDlgKDFIterationsPBKDF2() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFIterationsPBKDF2", nil)
+}
+
+// AccountDlgKDFMemory says "Memory (MiB)"
+// in the language the app shows.
+//
+// Label for Argon2id memory in MiB.
+func AccountDlgKDFMemory() string {
+	return Catalog.Say("accountDlgKDFMemory", nil)
+}
+
+// AccountDlgKDFMemory says "Memory (MiB)"
+// in the language of msgs.
+//
+// Label for Argon2id memory in MiB.
+func (msgs Messages) AccountDlgKDFMemory() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFMemory", nil)
+}
+
+// AccountDlgKDFIterationsArgon says "Iterations"
+// in the language the app shows.
+//
+// Label for Argon2id iterations.
+func AccountDlgKDFIterationsArgon() string {
+	return Catalog.Say("accountDlgKDFIterationsArgon", nil)
+}
+
+// AccountDlgKDFIterationsArgon says "Iterations"
+// in the language of msgs.
+//
+// Label for Argon2id iterations.
+func (msgs Messages) AccountDlgKDFIterationsArgon() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFIterationsArgon", nil)
+}
+
+// AccountDlgKDFParallelism says "Parallelism"
+// in the language the app shows.
+//
+// Label for Argon2id parallelism.
+func AccountDlgKDFParallelism() string {
+	return Catalog.Say("accountDlgKDFParallelism", nil)
+}
+
+// AccountDlgKDFParallelism says "Parallelism"
+// in the language of msgs.
+//
+// Label for Argon2id parallelism.
+func (msgs Messages) AccountDlgKDFParallelism() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFParallelism", nil)
+}
+
+// AccountDlgKDFPBKDF2Hint says "600,000–2,000,000 iterations."
+// in the language the app shows.
+//
+// Allowed PBKDF2 iterations when changing KDF.
+func AccountDlgKDFPBKDF2Hint() string {
+	return Catalog.Say("accountDlgKDFPBKDF2Hint", nil)
+}
+
+// AccountDlgKDFPBKDF2Hint says "600,000–2,000,000 iterations."
+// in the language of msgs.
+//
+// Allowed PBKDF2 iterations when changing KDF.
+func (msgs Messages) AccountDlgKDFPBKDF2Hint() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFPBKDF2Hint", nil)
+}
+
+// AccountDlgKDFArgonMemoryHint says "15–1024 MiB · default 32"
+// in the language the app shows.
+//
+// Hint for Argon2id memory in the change-KDF dialog.
+func AccountDlgKDFArgonMemoryHint() string {
+	return Catalog.Say("accountDlgKDFArgonMemoryHint", nil)
+}
+
+// AccountDlgKDFArgonMemoryHint says "15–1024 MiB · default 32"
+// in the language of msgs.
+//
+// Hint for Argon2id memory in the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFArgonMemoryHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFArgonMemoryHint", nil)
+}
+
+// AccountDlgKDFArgonIterationsHint says "1–100 · default 6"
+// in the language the app shows.
+//
+// Allowed Argon2id iterations when changing KDF.
+func AccountDlgKDFArgonIterationsHint() string {
+	return Catalog.Say("accountDlgKDFArgonIterationsHint", nil)
+}
+
+// AccountDlgKDFArgonIterationsHint says "1–100 · default 6"
+// in the language of msgs.
+//
+// Allowed Argon2id iterations when changing KDF.
+func (msgs Messages) AccountDlgKDFArgonIterationsHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFArgonIterationsHint", nil)
+}
+
+// AccountDlgKDFArgonParallelismHint says "1–16 threads · default 4"
+// in the language the app shows.
+//
+// Hint for Argon2id parallelism in the change-KDF dialog.
+func AccountDlgKDFArgonParallelismHint() string {
+	return Catalog.Say("accountDlgKDFArgonParallelismHint", nil)
+}
+
+// AccountDlgKDFArgonParallelismHint says "1–16 threads · default 4"
+// in the language of msgs.
+//
+// Hint for Argon2id parallelism in the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFArgonParallelismHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFArgonParallelismHint", nil)
+}
+
+// AccountDlgKDFHighMemoryHint says "Using {memory} MiB or more takes noticeably more RAM and time. Derivation runs in the background."
+// in the language the app shows.
+//
+// Warning shown for high-memory Argon2id settings.
+func AccountDlgKDFHighMemoryHint(memory int) string {
+	return Catalog.Say("accountDlgKDFHighMemoryHint", map[string]any{"memory": memory})
+}
+
+// AccountDlgKDFHighMemoryHint says "Using {memory} MiB or more takes noticeably more RAM and time. Derivation runs in the background."
+// in the language of msgs.
+//
+// Warning shown for high-memory Argon2id settings.
+func (msgs Messages) AccountDlgKDFHighMemoryHint(memory int) string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFHighMemoryHint", map[string]any{"memory": memory})
+}
+
+// AccountDlgKDFBackgroundHint says "Key derivation runs in the background so the window stays responsive."
+// in the language the app shows.
+//
+// Note that KDF derivation runs in the background.
+func AccountDlgKDFBackgroundHint() string {
+	return Catalog.Say("accountDlgKDFBackgroundHint", nil)
+}
+
+// AccountDlgKDFBackgroundHint says "Key derivation runs in the background so the window stays responsive."
+// in the language of msgs.
+//
+// Note that KDF derivation runs in the background.
+func (msgs Messages) AccountDlgKDFBackgroundHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFBackgroundHint", nil)
+}
+
+// AccountDlgKDFSubmit says "Update KDF"
+// in the language the app shows.
+//
+// Submit button of the change-KDF dialog.
+func AccountDlgKDFSubmit() string {
+	return Catalog.Say("accountDlgKDFSubmit", nil)
+}
+
+// AccountDlgKDFSubmit says "Update KDF"
+// in the language of msgs.
+//
+// Submit button of the change-KDF dialog.
+func (msgs Messages) AccountDlgKDFSubmit() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFSubmit", nil)
+}
+
+// AccountDlgKDFSaving says "Updating…"
+// in the language the app shows.
+//
+// Busy label while changing the KDF.
+func AccountDlgKDFSaving() string {
+	return Catalog.Say("accountDlgKDFSaving", nil)
+}
+
+// AccountDlgKDFSaving says "Updating…"
+// in the language of msgs.
+//
+// Busy label while changing the KDF.
+func (msgs Messages) AccountDlgKDFSaving() string {
+	return Catalog.Format(msgs.locale, "accountDlgKDFSaving", nil)
+}
+
+// AccountDlgEmailTitle says "Change email"
+// in the language the app shows.
+//
+// Title of the change-email dialog.
+func AccountDlgEmailTitle() string {
+	return Catalog.Say("accountDlgEmailTitle", nil)
+}
+
+// AccountDlgEmailTitle says "Change email"
+// in the language of msgs.
+//
+// Title of the change-email dialog.
+func (msgs Messages) AccountDlgEmailTitle() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailTitle", nil)
+}
+
+// AccountDlgEmailSub says "We'll email a verification code to the new address."
+// in the language the app shows.
+//
+// Subtitle of the change-email dialog.
+func AccountDlgEmailSub() string {
+	return Catalog.Say("accountDlgEmailSub", nil)
+}
+
+// AccountDlgEmailSub says "We'll email a verification code to the new address."
+// in the language of msgs.
+//
+// Subtitle of the change-email dialog.
+func (msgs Messages) AccountDlgEmailSub() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSub", nil)
+}
+
+// AccountDlgEmailCurrent says "Current email"
+// in the language the app shows.
+//
+// Label for the current email in the change-email dialog.
+func AccountDlgEmailCurrent() string {
+	return Catalog.Say("accountDlgEmailCurrent", nil)
+}
+
+// AccountDlgEmailCurrent says "Current email"
+// in the language of msgs.
+//
+// Label for the current email in the change-email dialog.
+func (msgs Messages) AccountDlgEmailCurrent() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailCurrent", nil)
+}
+
+// AccountDlgEmailNew says "New email"
+// in the language the app shows.
+//
+// Label for the new email field.
+func AccountDlgEmailNew() string {
+	return Catalog.Say("accountDlgEmailNew", nil)
+}
+
+// AccountDlgEmailNew says "New email"
+// in the language of msgs.
+//
+// Label for the new email field.
+func (msgs Messages) AccountDlgEmailNew() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailNew", nil)
+}
+
+// AccountDlgEmailConfirm says "Confirm new email"
+// in the language the app shows.
+//
+// Label for the new email confirmation field.
+func AccountDlgEmailConfirm() string {
+	return Catalog.Say("accountDlgEmailConfirm", nil)
+}
+
+// AccountDlgEmailConfirm says "Confirm new email"
+// in the language of msgs.
+//
+// Label for the new email confirmation field.
+func (msgs Messages) AccountDlgEmailConfirm() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailConfirm", nil)
+}
+
+// AccountDlgEmailSendCode says "Send verification code"
+// in the language the app shows.
+//
+// Button that requests the email verification code.
+func AccountDlgEmailSendCode() string {
+	return Catalog.Say("accountDlgEmailSendCode", nil)
+}
+
+// AccountDlgEmailSendCode says "Send verification code"
+// in the language of msgs.
+//
+// Button that requests the email verification code.
+func (msgs Messages) AccountDlgEmailSendCode() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSendCode", nil)
+}
+
+// AccountDlgEmailSending says "Sending…"
+// in the language the app shows.
+//
+// Busy label while sending the verification code.
+func AccountDlgEmailSending() string {
+	return Catalog.Say("accountDlgEmailSending", nil)
+}
+
+// AccountDlgEmailSending says "Sending…"
+// in the language of msgs.
+//
+// Busy label while sending the verification code.
+func (msgs Messages) AccountDlgEmailSending() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSending", nil)
+}
+
+// AccountDlgEmailSentTo says "We sent a 6-digit code to {email}."
+// in the language the app shows.
+//
+// Confirmation of where the verification code was sent.
+func AccountDlgEmailSentTo(email string) string {
+	return Catalog.Say("accountDlgEmailSentTo", map[string]any{"email": email})
+}
+
+// AccountDlgEmailSentTo says "We sent a 6-digit code to {email}."
+// in the language of msgs.
+//
+// Confirmation of where the verification code was sent.
+func (msgs Messages) AccountDlgEmailSentTo(email string) string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSentTo", map[string]any{"email": email})
+}
+
+// AccountDlgEmailCode says "Verification code"
+// in the language the app shows.
+//
+// Label for the email verification code field.
+func AccountDlgEmailCode() string {
+	return Catalog.Say("accountDlgEmailCode", nil)
+}
+
+// AccountDlgEmailCode says "Verification code"
+// in the language of msgs.
+//
+// Label for the email verification code field.
+func (msgs Messages) AccountDlgEmailCode() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailCode", nil)
+}
+
+// AccountDlgEmailSMTPHint says "If the email doesn't arrive, check that this server has SMTP configured, then resend the code. An empty code cannot b…"
+// in the language the app shows.
+//
+// Hint shown in step two of the email change.
+func AccountDlgEmailSMTPHint() string {
+	return Catalog.Say("accountDlgEmailSMTPHint", nil)
+}
+
+// AccountDlgEmailSMTPHint says "If the email doesn't arrive, check that this server has SMTP configured, then resend the code. An empty code cannot b…"
+// in the language of msgs.
+//
+// Hint shown in step two of the email change.
+func (msgs Messages) AccountDlgEmailSMTPHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSMTPHint", nil)
+}
+
+// AccountDlgEmailResend says "Resend code"
+// in the language the app shows.
+//
+// Button that sends the verification code again.
+func AccountDlgEmailResend() string {
+	return Catalog.Say("accountDlgEmailResend", nil)
+}
+
+// AccountDlgEmailResend says "Resend code"
+// in the language of msgs.
+//
+// Button that sends the verification code again.
+func (msgs Messages) AccountDlgEmailResend() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailResend", nil)
+}
+
+// AccountDlgEmailBack says "Use a different email"
+// in the language the app shows.
+//
+// Link to return to the new-email step.
+func AccountDlgEmailBack() string {
+	return Catalog.Say("accountDlgEmailBack", nil)
+}
+
+// AccountDlgEmailBack says "Use a different email"
+// in the language of msgs.
+//
+// Link to return to the new-email step.
+func (msgs Messages) AccountDlgEmailBack() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailBack", nil)
+}
+
+// AccountDlgEmailVerify says "Change email"
+// in the language the app shows.
+//
+// Button that submits the verification code and changes the email.
+func AccountDlgEmailVerify() string {
+	return Catalog.Say("accountDlgEmailVerify", nil)
+}
+
+// AccountDlgEmailVerify says "Change email"
+// in the language of msgs.
+//
+// Button that submits the verification code and changes the email.
+func (msgs Messages) AccountDlgEmailVerify() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailVerify", nil)
+}
+
+// AccountDlgEmailVerifying says "Changing…"
+// in the language the app shows.
+//
+// Busy label while changing the email.
+func AccountDlgEmailVerifying() string {
+	return Catalog.Say("accountDlgEmailVerifying", nil)
+}
+
+// AccountDlgEmailVerifying says "Changing…"
+// in the language of msgs.
+//
+// Busy label while changing the email.
+func (msgs Messages) AccountDlgEmailVerifying() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailVerifying", nil)
+}
+
+// AccountDlgEmailSignOutNote says "After the change this account signs out here and you'll sign in again with the new email. Other accounts stay signed in."
+// in the language the app shows.
+//
+// Note that the account signs out after changing its email.
+func AccountDlgEmailSignOutNote() string {
+	return Catalog.Say("accountDlgEmailSignOutNote", nil)
+}
+
+// AccountDlgEmailSignOutNote says "After the change this account signs out here and you'll sign in again with the new email. Other accounts stay signed in."
+// in the language of msgs.
+//
+// Note that the account signs out after changing its email.
+func (msgs Messages) AccountDlgEmailSignOutNote() string {
+	return Catalog.Format(msgs.locale, "accountDlgEmailSignOutNote", nil)
+}
+
+// AccountDlgDeleteTitle says "Delete account"
+// in the language the app shows.
+//
+// Title of the delete-account dialog.
+func AccountDlgDeleteTitle() string {
+	return Catalog.Say("accountDlgDeleteTitle", nil)
+}
+
+// AccountDlgDeleteTitle says "Delete account"
+// in the language of msgs.
+//
+// Title of the delete-account dialog.
+func (msgs Messages) AccountDlgDeleteTitle() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteTitle", nil)
+}
+
+// AccountDlgDeleteSub says "This permanently deletes the account on the server."
+// in the language the app shows.
+//
+// Subtitle of the delete-account dialog.
+func AccountDlgDeleteSub() string {
+	return Catalog.Say("accountDlgDeleteSub", nil)
+}
+
+// AccountDlgDeleteSub says "This permanently deletes the account on the server."
+// in the language of msgs.
+//
+// Subtitle of the delete-account dialog.
+func (msgs Messages) AccountDlgDeleteSub() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteSub", nil)
+}
+
+// AccountDlgDeleteHeading says "This cannot be undone"
+// in the language the app shows.
+//
+// Heading of the irreversible consequences card in the delete-account
+// dialog.
+func AccountDlgDeleteHeading() string {
+	return Catalog.Say("accountDlgDeleteHeading", nil)
+}
+
+// AccountDlgDeleteHeading says "This cannot be undone"
+// in the language of msgs.
+//
+// Heading of the irreversible consequences card in the delete-account
+// dialog.
+func (msgs Messages) AccountDlgDeleteHeading() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteHeading", nil)
+}
+
+// AccountDlgDeleteBulletVault says "All vault items, folders, attachments, and Sends are deleted."
+// in the language the app shows.
+//
+// Delete consequence: vault data is deleted.
+func AccountDlgDeleteBulletVault() string {
+	return Catalog.Say("accountDlgDeleteBulletVault", nil)
+}
+
+// AccountDlgDeleteBulletVault says "All vault items, folders, attachments, and Sends are deleted."
+// in the language of msgs.
+//
+// Delete consequence: vault data is deleted.
+func (msgs Messages) AccountDlgDeleteBulletVault() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteBulletVault", nil)
+}
+
+// AccountDlgDeleteBulletOrg says "Organization memberships and data shared through them are affected."
+// in the language the app shows.
+//
+// Delete consequence: organization memberships are affected.
+func AccountDlgDeleteBulletOrg() string {
+	return Catalog.Say("accountDlgDeleteBulletOrg", nil)
+}
+
+// AccountDlgDeleteBulletOrg says "Organization memberships and data shared through them are affected."
+// in the language of msgs.
+//
+// Delete consequence: organization memberships are affected.
+func (msgs Messages) AccountDlgDeleteBulletOrg() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteBulletOrg", nil)
+}
+
+// AccountDlgDeleteBulletDevice says "You'll be signed out on all devices."
+// in the language the app shows.
+//
+// Delete consequence: all devices are signed out.
+func AccountDlgDeleteBulletDevice() string {
+	return Catalog.Say("accountDlgDeleteBulletDevice", nil)
+}
+
+// AccountDlgDeleteBulletDevice says "You'll be signed out on all devices."
+// in the language of msgs.
+//
+// Delete consequence: all devices are signed out.
+func (msgs Messages) AccountDlgDeleteBulletDevice() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteBulletDevice", nil)
+}
+
+// AccountDlgDeleteExport says "Export this account first"
+// in the language the app shows.
+//
+// Button to export the account before deleting it.
+func AccountDlgDeleteExport() string {
+	return Catalog.Say("accountDlgDeleteExport", nil)
+}
+
+// AccountDlgDeleteExport says "Export this account first"
+// in the language of msgs.
+//
+// Button to export the account before deleting it.
+func (msgs Messages) AccountDlgDeleteExport() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteExport", nil)
+}
+
+// AccountDlgDeleteExportHint says "Export a vault backup before deleting the account."
+// in the language the app shows.
+//
+// Hint above the export-first button.
+func AccountDlgDeleteExportHint() string {
+	return Catalog.Say("accountDlgDeleteExportHint", nil)
+}
+
+// AccountDlgDeleteExportHint says "Export a vault backup before deleting the account."
+// in the language of msgs.
+//
+// Hint above the export-first button.
+func (msgs Messages) AccountDlgDeleteExportHint() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteExportHint", nil)
+}
+
+// AccountDlgDeleteContinue says "Continue"
+// in the language the app shows.
+//
+// Button that advances the delete dialog to confirmation.
+func AccountDlgDeleteContinue() string {
+	return Catalog.Say("accountDlgDeleteContinue", nil)
+}
+
+// AccountDlgDeleteContinue says "Continue"
+// in the language of msgs.
+//
+// Button that advances the delete dialog to confirmation.
+func (msgs Messages) AccountDlgDeleteContinue() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteContinue", nil)
+}
+
+// AccountDlgDeleteConfirmSub says "Enter your master password and the account's email to confirm."
+// in the language the app shows.
+//
+// Instructions on the delete confirmation step.
+func AccountDlgDeleteConfirmSub() string {
+	return Catalog.Say("accountDlgDeleteConfirmSub", nil)
+}
+
+// AccountDlgDeleteConfirmSub says "Enter your master password and the account's email to confirm."
+// in the language of msgs.
+//
+// Instructions on the delete confirmation step.
+func (msgs Messages) AccountDlgDeleteConfirmSub() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteConfirmSub", nil)
+}
+
+// AccountDlgDeleteEmailLabel says "Type the account email to confirm"
+// in the language the app shows.
+//
+// Label for the delete confirmation email field.
+func AccountDlgDeleteEmailLabel() string {
+	return Catalog.Say("accountDlgDeleteEmailLabel", nil)
+}
+
+// AccountDlgDeleteEmailLabel says "Type the account email to confirm"
+// in the language of msgs.
+//
+// Label for the delete confirmation email field.
+func (msgs Messages) AccountDlgDeleteEmailLabel() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteEmailLabel", nil)
+}
+
+// AccountDlgDeleteConfirmButton says "Delete account permanently"
+// in the language the app shows.
+//
+// Danger button that permanently deletes the account.
+func AccountDlgDeleteConfirmButton() string {
+	return Catalog.Say("accountDlgDeleteConfirmButton", nil)
+}
+
+// AccountDlgDeleteConfirmButton says "Delete account permanently"
+// in the language of msgs.
+//
+// Danger button that permanently deletes the account.
+func (msgs Messages) AccountDlgDeleteConfirmButton() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteConfirmButton", nil)
+}
+
+// AccountDlgDeleteDeleting says "Deleting…"
+// in the language the app shows.
+//
+// Busy label while deleting the account.
+func AccountDlgDeleteDeleting() string {
+	return Catalog.Say("accountDlgDeleteDeleting", nil)
+}
+
+// AccountDlgDeleteDeleting says "Deleting…"
+// in the language of msgs.
+//
+// Busy label while deleting the account.
+func (msgs Messages) AccountDlgDeleteDeleting() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteDeleting", nil)
+}
+
+// AccountDlgDeleteBack says "Back"
+// in the language the app shows.
+//
+// Button that returns to the delete warning step.
+func AccountDlgDeleteBack() string {
+	return Catalog.Say("accountDlgDeleteBack", nil)
+}
+
+// AccountDlgDeleteBack says "Back"
+// in the language of msgs.
+//
+// Button that returns to the delete warning step.
+func (msgs Messages) AccountDlgDeleteBack() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteBack", nil)
+}
+
+// AccountDlgDeleteNetworkNote says "If the network drops and the outcome is unclear, local data is not deleted automatically; sign in again to confirm th…"
+// in the language the app shows.
+//
+// Note about ambiguous network results when deleting an account.
+func AccountDlgDeleteNetworkNote() string {
+	return Catalog.Say("accountDlgDeleteNetworkNote", nil)
+}
+
+// AccountDlgDeleteNetworkNote says "If the network drops and the outcome is unclear, local data is not deleted automatically; sign in again to confirm th…"
+// in the language of msgs.
+//
+// Note about ambiguous network results when deleting an account.
+func (msgs Messages) AccountDlgDeleteNetworkNote() string {
+	return Catalog.Format(msgs.locale, "accountDlgDeleteNetworkNote", nil)
+}
+
+// AccountNoticePasswordChangedReauth says "Master password updated. Sign in again to resume server sync."
+// in the language the app shows.
+//
+// Inline notice after changing the master password when fresh tokens could
+// not be obtained automatically.
+func AccountNoticePasswordChangedReauth() string {
+	return Catalog.Say("accountNoticePasswordChangedReauth", nil)
+}
+
+// AccountNoticePasswordChangedReauth says "Master password updated. Sign in again to resume server sync."
+// in the language of msgs.
+//
+// Inline notice after changing the master password when fresh tokens could
+// not be obtained automatically.
+func (msgs Messages) AccountNoticePasswordChangedReauth() string {
+	return Catalog.Format(msgs.locale, "accountNoticePasswordChangedReauth", nil)
+}
+
+// AccountNoticeKDFChangedReauth says "Key derivation updated. Sign in again to resume server sync."
+// in the language the app shows.
+//
+// Inline notice after changing KDF when fresh tokens could not be obtained
+// automatically.
+func AccountNoticeKDFChangedReauth() string {
+	return Catalog.Say("accountNoticeKDFChangedReauth", nil)
+}
+
+// AccountNoticeKDFChangedReauth says "Key derivation updated. Sign in again to resume server sync."
+// in the language of msgs.
+//
+// Inline notice after changing KDF when fresh tokens could not be obtained
+// automatically.
+func (msgs Messages) AccountNoticeKDFChangedReauth() string {
+	return Catalog.Format(msgs.locale, "accountNoticeKDFChangedReauth", nil)
+}
+
+// AccountErrKDFPBKDF2IterationsMax says "PBKDF2 iterations must be at most 2,000,000."
+// in the language the app shows.
+//
+// Validation error for excessively large PBKDF2 iterations.
+func AccountErrKDFPBKDF2IterationsMax() string {
+	return Catalog.Say("accountErrKDFPBKDF2IterationsMax", nil)
+}
+
+// AccountErrKDFPBKDF2IterationsMax says "PBKDF2 iterations must be at most 2,000,000."
+// in the language of msgs.
+//
+// Validation error for excessively large PBKDF2 iterations.
+func (msgs Messages) AccountErrKDFPBKDF2IterationsMax() string {
+	return Catalog.Format(msgs.locale, "accountErrKDFPBKDF2IterationsMax", nil)
+}
+
+// AccountErrArgonIterationsMax says "Argon2id iterations must be at most 100."
+// in the language the app shows.
+//
+// Validation error for excessively large Argon2id iterations.
+func AccountErrArgonIterationsMax() string {
+	return Catalog.Say("accountErrArgonIterationsMax", nil)
+}
+
+// AccountErrArgonIterationsMax says "Argon2id iterations must be at most 100."
+// in the language of msgs.
+//
+// Validation error for excessively large Argon2id iterations.
+func (msgs Messages) AccountErrArgonIterationsMax() string {
+	return Catalog.Format(msgs.locale, "accountErrArgonIterationsMax", nil)
+}
+
+// GeneratorTitle says "Password generator"
+// in the language the app shows.
+//
+// Title of the standalone password generator page and sidebar entry.
+func GeneratorTitle() string {
+	return Catalog.Say("generatorTitle", nil)
+}
+
+// GeneratorTitle says "Password generator"
+// in the language of msgs.
+//
+// Title of the standalone password generator page and sidebar entry.
+func (msgs Messages) GeneratorTitle() string {
+	return Catalog.Format(msgs.locale, "generatorTitle", nil)
+}
+
+// GeneratorSubtitle says "Standalone tool · history encrypted on this device"
+// in the language the app shows.
+//
+// Subtitle of the standalone password generator page.
+func GeneratorSubtitle() string {
+	return Catalog.Say("generatorSubtitle", nil)
+}
+
+// GeneratorSubtitle says "Standalone tool · history encrypted on this device"
+// in the language of msgs.
+//
+// Subtitle of the standalone password generator page.
+func (msgs Messages) GeneratorSubtitle() string {
+	return Catalog.Format(msgs.locale, "generatorSubtitle", nil)
+}
+
+// GeneratorResultLabel says "Generated password"
+// in the language the app shows.
+//
+// Label above the generator result card's password.
+func GeneratorResultLabel() string {
+	return Catalog.Say("generatorResultLabel", nil)
+}
+
+// GeneratorResultLabel says "Generated password"
+// in the language of msgs.
+//
+// Label above the generator result card's password.
+func (msgs Messages) GeneratorResultLabel() string {
+	return Catalog.Format(msgs.locale, "generatorResultLabel", nil)
+}
+
+// GeneratorCopy says "Copy password"
+// in the language the app shows.
+//
+// Button copying the currently generated password.
+func GeneratorCopy() string {
+	return Catalog.Say("generatorCopy", nil)
+}
+
+// GeneratorCopy says "Copy password"
+// in the language of msgs.
+//
+// Button copying the currently generated password.
+func (msgs Messages) GeneratorCopy() string {
+	return Catalog.Format(msgs.locale, "generatorCopy", nil)
+}
+
+// GeneratorCopied says "Copied"
+// in the language the app shows.
+//
+// Short confirmation replacing Copy password in the generator UI.
+func GeneratorCopied() string {
+	return Catalog.Say("generatorCopied", nil)
+}
+
+// GeneratorCopied says "Copied"
+// in the language of msgs.
+//
+// Short confirmation replacing Copy password in the generator UI.
+func (msgs Messages) GeneratorCopied() string {
+	return Catalog.Format(msgs.locale, "generatorCopied", nil)
+}
+
+// GeneratorRegenerate says "Regenerate"
+// in the language the app shows.
+//
+// Button generating a fresh password.
+func GeneratorRegenerate() string {
+	return Catalog.Say("generatorRegenerate", nil)
+}
+
+// GeneratorRegenerate says "Regenerate"
+// in the language of msgs.
+//
+// Button generating a fresh password.
+func (msgs Messages) GeneratorRegenerate() string {
+	return Catalog.Format(msgs.locale, "generatorRegenerate", nil)
+}
+
+// GeneratorGenerate says "Generate"
+// in the language the app shows.
+//
+// Short label for generating a password.
+func GeneratorGenerate() string {
+	return Catalog.Say("generatorGenerate", nil)
+}
+
+// GeneratorGenerate says "Generate"
+// in the language of msgs.
+//
+// Short label for generating a password.
+func (msgs Messages) GeneratorGenerate() string {
+	return Catalog.Format(msgs.locale, "generatorGenerate", nil)
+}
+
+// GeneratorNewLogin says "New Login"
+// in the language the app shows.
+//
+// Button opening Create Login prefilled with the generated password.
+func GeneratorNewLogin() string {
+	return Catalog.Say("generatorNewLogin", nil)
+}
+
+// GeneratorNewLogin says "New Login"
+// in the language of msgs.
+//
+// Button opening Create Login prefilled with the generated password.
+func (msgs Messages) GeneratorNewLogin() string {
+	return Catalog.Format(msgs.locale, "generatorNewLogin", nil)
+}
+
+// GeneratorNewSend says "New Send"
+// in the language the app shows.
+//
+// Button opening Create Send prefilled with the generated password.
+func GeneratorNewSend() string {
+	return Catalog.Say("generatorNewSend", nil)
+}
+
+// GeneratorNewSend says "New Send"
+// in the language of msgs.
+//
+// Button opening Create Send prefilled with the generated password.
+func (msgs Messages) GeneratorNewSend() string {
+	return Catalog.Format(msgs.locale, "generatorNewSend", nil)
+}
+
+// GeneratorUseWith says "Use this password to create:"
+// in the language the app shows.
+//
+// Label before the generated password handoff buttons.
+func GeneratorUseWith() string {
+	return Catalog.Say("generatorUseWith", nil)
+}
+
+// GeneratorUseWith says "Use this password to create:"
+// in the language of msgs.
+//
+// Label before the generated password handoff buttons.
+func (msgs Messages) GeneratorUseWith() string {
+	return Catalog.Format(msgs.locale, "generatorUseWith", nil)
+}
+
+// GeneratorOptions says "Generator options"
+// in the language the app shows.
+//
+// Header of the generator options section.
+func GeneratorOptions() string {
+	return Catalog.Say("generatorOptions", nil)
+}
+
+// GeneratorOptions says "Generator options"
+// in the language of msgs.
+//
+// Header of the generator options section.
+func (msgs Messages) GeneratorOptions() string {
+	return Catalog.Format(msgs.locale, "generatorOptions", nil)
+}
+
+// GeneratorHideOptions says "Hide options"
+// in the language the app shows.
+//
+// Button collapsing the generator options section.
+func GeneratorHideOptions() string {
+	return Catalog.Say("generatorHideOptions", nil)
+}
+
+// GeneratorHideOptions says "Hide options"
+// in the language of msgs.
+//
+// Button collapsing the generator options section.
+func (msgs Messages) GeneratorHideOptions() string {
+	return Catalog.Format(msgs.locale, "generatorHideOptions", nil)
+}
+
+// GeneratorShowOptions says "Show options"
+// in the language the app shows.
+//
+// Button expanding the generator options section.
+func GeneratorShowOptions() string {
+	return Catalog.Say("generatorShowOptions", nil)
+}
+
+// GeneratorShowOptions says "Show options"
+// in the language of msgs.
+//
+// Button expanding the generator options section.
+func (msgs Messages) GeneratorShowOptions() string {
+	return Catalog.Format(msgs.locale, "generatorShowOptions", nil)
+}
+
+// GeneratorResetDefaults says "Reset defaults"
+// in the language the app shows.
+//
+// Button restoring the generator's default options.
+func GeneratorResetDefaults() string {
+	return Catalog.Say("generatorResetDefaults", nil)
+}
+
+// GeneratorResetDefaults says "Reset defaults"
+// in the language of msgs.
+//
+// Button restoring the generator's default options.
+func (msgs Messages) GeneratorResetDefaults() string {
+	return Catalog.Format(msgs.locale, "generatorResetDefaults", nil)
+}
+
+// GeneratorAlgorithm says "Method"
+// in the language the app shows.
+//
+// Label for choosing the password generation method.
+func GeneratorAlgorithm() string {
+	return Catalog.Say("generatorAlgorithm", nil)
+}
+
+// GeneratorAlgorithm says "Method"
+// in the language of msgs.
+//
+// Label for choosing the password generation method.
+func (msgs Messages) GeneratorAlgorithm() string {
+	return Catalog.Format(msgs.locale, "generatorAlgorithm", nil)
+}
+
+// GeneratorRandom says "Random password"
+// in the language the app shows.
+//
+// Generator method producing a random character password.
+func GeneratorRandom() string {
+	return Catalog.Say("generatorRandom", nil)
+}
+
+// GeneratorRandom says "Random password"
+// in the language of msgs.
+//
+// Generator method producing a random character password.
+func (msgs Messages) GeneratorRandom() string {
+	return Catalog.Format(msgs.locale, "generatorRandom", nil)
+}
+
+// GeneratorPassphrase says "Memorable passphrase"
+// in the language the app shows.
+//
+// Generator method producing a multi-word passphrase.
+func GeneratorPassphrase() string {
+	return Catalog.Say("generatorPassphrase", nil)
+}
+
+// GeneratorPassphrase says "Memorable passphrase"
+// in the language of msgs.
+//
+// Generator method producing a multi-word passphrase.
+func (msgs Messages) GeneratorPassphrase() string {
+	return Catalog.Format(msgs.locale, "generatorPassphrase", nil)
+}
+
+// GeneratorLength says "Length"
+// in the language the app shows.
+//
+// Label of the generated password length slider.
+func GeneratorLength() string {
+	return Catalog.Say("generatorLength", nil)
+}
+
+// GeneratorLength says "Length"
+// in the language of msgs.
+//
+// Label of the generated password length slider.
+func (msgs Messages) GeneratorLength() string {
+	return Catalog.Format(msgs.locale, "generatorLength", nil)
+}
+
+// GeneratorLengthDesc says "8–64 characters; default 20 (16 for Send)"
+// in the language the app shows.
+//
+// Hint describing the generator length range and defaults.
+func GeneratorLengthDesc() string {
+	return Catalog.Say("generatorLengthDesc", nil)
+}
+
+// GeneratorLengthDesc says "8–64 characters; default 20 (16 for Send)"
+// in the language of msgs.
+//
+// Hint describing the generator length range and defaults.
+func (msgs Messages) GeneratorLengthDesc() string {
+	return Catalog.Format(msgs.locale, "generatorLengthDesc", nil)
+}
+
+// GeneratorWords says "Words"
+// in the language the app shows.
+//
+// Label of the passphrase word-count slider.
+func GeneratorWords() string {
+	return Catalog.Say("generatorWords", nil)
+}
+
+// GeneratorWords says "Words"
+// in the language of msgs.
+//
+// Label of the passphrase word-count slider.
+func (msgs Messages) GeneratorWords() string {
+	return Catalog.Format(msgs.locale, "generatorWords", nil)
+}
+
+// GeneratorWordsDesc says "4–8 words; default 6"
+// in the language the app shows.
+//
+// Hint describing the passphrase word-count range and default.
+func GeneratorWordsDesc() string {
+	return Catalog.Say("generatorWordsDesc", nil)
+}
+
+// GeneratorWordsDesc says "4–8 words; default 6"
+// in the language of msgs.
+//
+// Hint describing the passphrase word-count range and default.
+func (msgs Messages) GeneratorWordsDesc() string {
+	return Catalog.Format(msgs.locale, "generatorWordsDesc", nil)
+}
+
+// GeneratorCharsets says "Character sets (keep at least one)"
+// in the language the app shows.
+//
+// Label above the generator character set checkboxes.
+func GeneratorCharsets() string {
+	return Catalog.Say("generatorCharsets", nil)
+}
+
+// GeneratorCharsets says "Character sets (keep at least one)"
+// in the language of msgs.
+//
+// Label above the generator character set checkboxes.
+func (msgs Messages) GeneratorCharsets() string {
+	return Catalog.Format(msgs.locale, "generatorCharsets", nil)
+}
+
+// GeneratorCharsetLower says "Lowercase"
+// in the language the app shows.
+//
+// Checkbox label for lowercase letters in generated passwords.
+func GeneratorCharsetLower() string {
+	return Catalog.Say("generatorCharsetLower", nil)
+}
+
+// GeneratorCharsetLower says "Lowercase"
+// in the language of msgs.
+//
+// Checkbox label for lowercase letters in generated passwords.
+func (msgs Messages) GeneratorCharsetLower() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetLower", nil)
+}
+
+// GeneratorCharsetUpper says "Uppercase"
+// in the language the app shows.
+//
+// Checkbox label for uppercase letters in generated passwords.
+func GeneratorCharsetUpper() string {
+	return Catalog.Say("generatorCharsetUpper", nil)
+}
+
+// GeneratorCharsetUpper says "Uppercase"
+// in the language of msgs.
+//
+// Checkbox label for uppercase letters in generated passwords.
+func (msgs Messages) GeneratorCharsetUpper() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetUpper", nil)
+}
+
+// GeneratorCharsetDigits says "Digits"
+// in the language the app shows.
+//
+// Checkbox label for digits in generated passwords.
+func GeneratorCharsetDigits() string {
+	return Catalog.Say("generatorCharsetDigits", nil)
+}
+
+// GeneratorCharsetDigits says "Digits"
+// in the language of msgs.
+//
+// Checkbox label for digits in generated passwords.
+func (msgs Messages) GeneratorCharsetDigits() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetDigits", nil)
+}
+
+// GeneratorCharsetSymbols says "Symbols"
+// in the language the app shows.
+//
+// Checkbox label for symbols in generated passwords.
+func GeneratorCharsetSymbols() string {
+	return Catalog.Say("generatorCharsetSymbols", nil)
+}
+
+// GeneratorCharsetSymbols says "Symbols"
+// in the language of msgs.
+//
+// Checkbox label for symbols in generated passwords.
+func (msgs Messages) GeneratorCharsetSymbols() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetSymbols", nil)
+}
+
+// GeneratorAvoidAmbiguous says "Avoid ambiguous characters"
+// in the language the app shows.
+//
+// Switch label excluding 0/O/1/l/I from generated passwords.
+func GeneratorAvoidAmbiguous() string {
+	return Catalog.Say("generatorAvoidAmbiguous", nil)
+}
+
+// GeneratorAvoidAmbiguous says "Avoid ambiguous characters"
+// in the language of msgs.
+//
+// Switch label excluding 0/O/1/l/I from generated passwords.
+func (msgs Messages) GeneratorAvoidAmbiguous() string {
+	return Catalog.Format(msgs.locale, "generatorAvoidAmbiguous", nil)
+}
+
+// GeneratorAvoidAmbiguousDesc says "Excludes 0 / O / 1 / l / I"
+// in the language the app shows.
+//
+// Hint under the avoid ambiguous characters switch.
+func GeneratorAvoidAmbiguousDesc() string {
+	return Catalog.Say("generatorAvoidAmbiguousDesc", nil)
+}
+
+// GeneratorAvoidAmbiguousDesc says "Excludes 0 / O / 1 / l / I"
+// in the language of msgs.
+//
+// Hint under the avoid ambiguous characters switch.
+func (msgs Messages) GeneratorAvoidAmbiguousDesc() string {
+	return Catalog.Format(msgs.locale, "generatorAvoidAmbiguousDesc", nil)
+}
+
+// GeneratorGuaranteeNote says "Every selected character type appears at least once, then the result is shuffled with a cryptographic random source."
+// in the language the app shows.
+//
+// Note explaining the character class guarantee in random passwords.
+func GeneratorGuaranteeNote() string {
+	return Catalog.Say("generatorGuaranteeNote", nil)
+}
+
+// GeneratorGuaranteeNote says "Every selected character type appears at least once, then the result is shuffled with a cryptographic random source."
+// in the language of msgs.
+//
+// Note explaining the character class guarantee in random passwords.
+func (msgs Messages) GeneratorGuaranteeNote() string {
+	return Catalog.Format(msgs.locale, "generatorGuaranteeNote", nil)
+}
+
+// GeneratorSeparator says "Separator"
+// in the language the app shows.
+//
+// Label for choosing the passphrase word separator.
+func GeneratorSeparator() string {
+	return Catalog.Say("generatorSeparator", nil)
+}
+
+// GeneratorSeparator says "Separator"
+// in the language of msgs.
+//
+// Label for choosing the passphrase word separator.
+func (msgs Messages) GeneratorSeparator() string {
+	return Catalog.Format(msgs.locale, "generatorSeparator", nil)
+}
+
+// GeneratorSeparatorSpace says "Space"
+// in the language the app shows.
+//
+// Label for the space word separator option.
+func GeneratorSeparatorSpace() string {
+	return Catalog.Say("generatorSeparatorSpace", nil)
+}
+
+// GeneratorSeparatorSpace says "Space"
+// in the language of msgs.
+//
+// Label for the space word separator option.
+func (msgs Messages) GeneratorSeparatorSpace() string {
+	return Catalog.Format(msgs.locale, "generatorSeparatorSpace", nil)
+}
+
+// GeneratorCapitalize says "Capitalize"
+// in the language the app shows.
+//
+// Switch label capitalizing passphrase words.
+func GeneratorCapitalize() string {
+	return Catalog.Say("generatorCapitalize", nil)
+}
+
+// GeneratorCapitalize says "Capitalize"
+// in the language of msgs.
+//
+// Switch label capitalizing passphrase words.
+func (msgs Messages) GeneratorCapitalize() string {
+	return Catalog.Format(msgs.locale, "generatorCapitalize", nil)
+}
+
+// GeneratorCapitalizeDesc says "Capitalize the first letter of every word"
+// in the language the app shows.
+//
+// Hint under the capitalize passphrase switch.
+func GeneratorCapitalizeDesc() string {
+	return Catalog.Say("generatorCapitalizeDesc", nil)
+}
+
+// GeneratorCapitalizeDesc says "Capitalize the first letter of every word"
+// in the language of msgs.
+//
+// Hint under the capitalize passphrase switch.
+func (msgs Messages) GeneratorCapitalizeDesc() string {
+	return Catalog.Format(msgs.locale, "generatorCapitalizeDesc", nil)
+}
+
+// GeneratorIncludeNumber says "Include number"
+// in the language the app shows.
+//
+// Switch label appending a random digit to a passphrase word.
+func GeneratorIncludeNumber() string {
+	return Catalog.Say("generatorIncludeNumber", nil)
+}
+
+// GeneratorIncludeNumber says "Include number"
+// in the language of msgs.
+//
+// Switch label appending a random digit to a passphrase word.
+func (msgs Messages) GeneratorIncludeNumber() string {
+	return Catalog.Format(msgs.locale, "generatorIncludeNumber", nil)
+}
+
+// GeneratorIncludeNumberDesc says "Append one random digit to a word"
+// in the language the app shows.
+//
+// Hint under the include number switch.
+func GeneratorIncludeNumberDesc() string {
+	return Catalog.Say("generatorIncludeNumberDesc", nil)
+}
+
+// GeneratorIncludeNumberDesc says "Append one random digit to a word"
+// in the language of msgs.
+//
+// Hint under the include number switch.
+func (msgs Messages) GeneratorIncludeNumberDesc() string {
+	return Catalog.Format(msgs.locale, "generatorIncludeNumberDesc", nil)
+}
+
+// GeneratorRandomNote says "Uses crypto/rand with unbiased sampling; never falls back to a weaker source."
+// in the language the app shows.
+//
+// Note about the random password source.
+func GeneratorRandomNote() string {
+	return Catalog.Say("generatorRandomNote", nil)
+}
+
+// GeneratorRandomNote says "Uses crypto/rand with unbiased sampling; never falls back to a weaker source."
+// in the language of msgs.
+//
+// Note about the random password source.
+func (msgs Messages) GeneratorRandomNote() string {
+	return Catalog.Format(msgs.locale, "generatorRandomNote", nil)
+}
+
+// GeneratorPassphraseNote says "Uses the EFF 7,776-word English list; 6 words is about 78 bits."
+// in the language the app shows.
+//
+// Note about the passphrase word list and entropy.
+func GeneratorPassphraseNote() string {
+	return Catalog.Say("generatorPassphraseNote", nil)
+}
+
+// GeneratorPassphraseNote says "Uses the EFF 7,776-word English list; 6 words is about 78 bits."
+// in the language of msgs.
+//
+// Note about the passphrase word list and entropy.
+func (msgs Messages) GeneratorPassphraseNote() string {
+	return Catalog.Format(msgs.locale, "generatorPassphraseNote", nil)
+}
+
+// GeneratorUnitChars says "chars"
+// in the language the app shows.
+//
+// Unit shown beside the generator length value.
+func GeneratorUnitChars() string {
+	return Catalog.Say("generatorUnitChars", nil)
+}
+
+// GeneratorUnitChars says "chars"
+// in the language of msgs.
+//
+// Unit shown beside the generator length value.
+func (msgs Messages) GeneratorUnitChars() string {
+	return Catalog.Format(msgs.locale, "generatorUnitChars", nil)
+}
+
+// GeneratorUnitWords says "words"
+// in the language the app shows.
+//
+// Unit shown beside the passphrase word count.
+func GeneratorUnitWords() string {
+	return Catalog.Say("generatorUnitWords", nil)
+}
+
+// GeneratorUnitWords says "words"
+// in the language of msgs.
+//
+// Unit shown beside the passphrase word count.
+func (msgs Messages) GeneratorUnitWords() string {
+	return Catalog.Format(msgs.locale, "generatorUnitWords", nil)
+}
+
+// GeneratorSummaryRandom says "{length} chars · {classes} character classes · random"
+// in the language the app shows.
+//
+// Summary of a random generated password.
+func GeneratorSummaryRandom(length int, classes int) string {
+	return Catalog.Say("generatorSummaryRandom", map[string]any{"length": length, "classes": classes})
+}
+
+// GeneratorSummaryRandom says "{length} chars · {classes} character classes · random"
+// in the language of msgs.
+//
+// Summary of a random generated password.
+func (msgs Messages) GeneratorSummaryRandom(length int, classes int) string {
+	return Catalog.Format(msgs.locale, "generatorSummaryRandom", map[string]any{"length": length, "classes": classes})
+}
+
+// GeneratorSummaryPassphrase says "{words} words · memorable phrase"
+// in the language the app shows.
+//
+// Summary of a generated passphrase.
+func GeneratorSummaryPassphrase(words int) string {
+	return Catalog.Say("generatorSummaryPassphrase", map[string]any{"words": words})
+}
+
+// GeneratorSummaryPassphrase says "{words} words · memorable phrase"
+// in the language of msgs.
+//
+// Summary of a generated passphrase.
+func (msgs Messages) GeneratorSummaryPassphrase(words int) string {
+	return Catalog.Format(msgs.locale, "generatorSummaryPassphrase", map[string]any{"words": words})
+}
+
+// GeneratorHistoryTitle says "Recent generations"
+// in the language the app shows.
+//
+// Title of the recent generated password history.
+func GeneratorHistoryTitle() string {
+	return Catalog.Say("generatorHistoryTitle", nil)
+}
+
+// GeneratorHistoryTitle says "Recent generations"
+// in the language of msgs.
+//
+// Title of the recent generated password history.
+func (msgs Messages) GeneratorHistoryTitle() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryTitle", nil)
+}
+
+// GeneratorHistoryClear says "Clear"
+// in the language the app shows.
+//
+// Button deleting all recent generated password history.
+func GeneratorHistoryClear() string {
+	return Catalog.Say("generatorHistoryClear", nil)
+}
+
+// GeneratorHistoryClear says "Clear"
+// in the language of msgs.
+//
+// Button deleting all recent generated password history.
+func (msgs Messages) GeneratorHistoryClear() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClear", nil)
+}
+
+// GeneratorHistoryCollapsedNote says "Encrypted on this device · sign-out clears"
+// in the language the app shows.
+//
+// Short security note in the collapsed history launcher.
+func GeneratorHistoryCollapsedNote() string {
+	return Catalog.Say("generatorHistoryCollapsedNote", nil)
+}
+
+// GeneratorHistoryCollapsedNote says "Encrypted on this device · sign-out clears"
+// in the language of msgs.
+//
+// Short security note in the collapsed history launcher.
+func (msgs Messages) GeneratorHistoryCollapsedNote() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCollapsedNote", nil)
+}
+
+// GeneratorHistoryEmpty says "No generation records yet"
+// in the language the app shows.
+//
+// Empty state title of generator history.
+func GeneratorHistoryEmpty() string {
+	return Catalog.Say("generatorHistoryEmpty", nil)
+}
+
+// GeneratorHistoryEmpty says "No generation records yet"
+// in the language of msgs.
+//
+// Empty state title of generator history.
+func (msgs Messages) GeneratorHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryEmpty", nil)
+}
+
+// GeneratorHistoryEmptyHint says "Click Regenerate to see entries here"
+// in the language the app shows.
+//
+// Empty state hint of generator history.
+func GeneratorHistoryEmptyHint() string {
+	return Catalog.Say("generatorHistoryEmptyHint", nil)
+}
+
+// GeneratorHistoryEmptyHint says "Click Regenerate to see entries here"
+// in the language of msgs.
+//
+// Empty state hint of generator history.
+func (msgs Messages) GeneratorHistoryEmptyHint() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryEmptyHint", nil)
+}
+
+// GeneratorHistoryCount says "{count} / 20"
+// in the language the app shows.
+//
+// Count of entries in generator history against its cap.
+func GeneratorHistoryCount(count int) string {
+	return Catalog.Say("generatorHistoryCount", map[string]any{"count": count})
+}
+
+// GeneratorHistoryCount says "{count} / 20"
+// in the language of msgs.
+//
+// Count of entries in generator history against its cap.
+func (msgs Messages) GeneratorHistoryCount(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCount", map[string]any{"count": count})
+}
+
+// GeneratorHistoryLimit says "Limit of 20 reached"
+// in the language the app shows.
+//
+// Note shown when generator history is at its 20-entry cap.
+func GeneratorHistoryLimit() string {
+	return Catalog.Say("generatorHistoryLimit", nil)
+}
+
+// GeneratorHistoryLimit says "Limit of 20 reached"
+// in the language of msgs.
+//
+// Note shown when generator history is at its 20-entry cap.
+func (msgs Messages) GeneratorHistoryLimit() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryLimit", nil)
+}
+
+// GeneratorHistoryCurrent says "Current"
+// in the language the app shows.
+//
+// Badge marking the currently displayed generated password.
+func GeneratorHistoryCurrent() string {
+	return Catalog.Say("generatorHistoryCurrent", nil)
+}
+
+// GeneratorHistoryCurrent says "Current"
+// in the language of msgs.
+//
+// Badge marking the currently displayed generated password.
+func (msgs Messages) GeneratorHistoryCurrent() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCurrent", nil)
+}
+
+// GeneratorHistoryUse says "Use"
+// in the language the app shows.
+//
+// Button filling the editor's password field from history.
+func GeneratorHistoryUse() string {
+	return Catalog.Say("generatorHistoryUse", nil)
+}
+
+// GeneratorHistoryUse says "Use"
+// in the language of msgs.
+//
+// Button filling the editor's password field from history.
+func (msgs Messages) GeneratorHistoryUse() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryUse", nil)
+}
+
+// GeneratorHistoryShow says "Show password"
+// in the language the app shows.
+//
+// Button revealing one masked history password.
+func GeneratorHistoryShow() string {
+	return Catalog.Say("generatorHistoryShow", nil)
+}
+
+// GeneratorHistoryShow says "Show password"
+// in the language of msgs.
+//
+// Button revealing one masked history password.
+func (msgs Messages) GeneratorHistoryShow() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryShow", nil)
+}
+
+// GeneratorHistoryHide says "Hide password"
+// in the language the app shows.
+//
+// Button re-masking one history password.
+func GeneratorHistoryHide() string {
+	return Catalog.Say("generatorHistoryHide", nil)
+}
+
+// GeneratorHistoryHide says "Hide password"
+// in the language of msgs.
+//
+// Button re-masking one history password.
+func (msgs Messages) GeneratorHistoryHide() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryHide", nil)
+}
+
+// GeneratorHistoryCopy says "Copy this password"
+// in the language the app shows.
+//
+// Button copying one history password.
+func GeneratorHistoryCopy() string {
+	return Catalog.Say("generatorHistoryCopy", nil)
+}
+
+// GeneratorHistoryCopy says "Copy this password"
+// in the language of msgs.
+//
+// Button copying one history password.
+func (msgs Messages) GeneratorHistoryCopy() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCopy", nil)
+}
+
+// GeneratorHistoryDelete says "Delete this entry"
+// in the language the app shows.
+//
+// Button deleting one history entry.
+func GeneratorHistoryDelete() string {
+	return Catalog.Say("generatorHistoryDelete", nil)
+}
+
+// GeneratorHistoryDelete says "Delete this entry"
+// in the language of msgs.
+//
+// Button deleting one history entry.
+func (msgs Messages) GeneratorHistoryDelete() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryDelete", nil)
+}
+
+// GeneratorHistoryNote says "History is saved in an encrypted file on this device, decryptable only by the current account, up to 20 entries. Lock…"
+// in the language the app shows.
+//
+// Security note explaining encrypted generator history storage and
+// lifecycle.
+func GeneratorHistoryNote() string {
+	return Catalog.Say("generatorHistoryNote", nil)
+}
+
+// GeneratorHistoryNote says "History is saved in an encrypted file on this device, decryptable only by the current account, up to 20 entries. Lock…"
+// in the language of msgs.
+//
+// Security note explaining encrypted generator history storage and
+// lifecycle.
+func (msgs Messages) GeneratorHistoryNote() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryNote", nil)
+}
+
+// GeneratorHistoryOpenHint says "Show recent generations ({count} entries, encrypted on this device, press H)"
+// in the language the app shows.
+//
+// Accessible label and tooltip of the collapsed history launcher on the
+// main page.
+func GeneratorHistoryOpenHint(count int) string {
+	return Catalog.Say("generatorHistoryOpenHint", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHint says "Show recent generations ({count} entries, encrypted on this device, press H)"
+// in the language of msgs.
+//
+// Accessible label and tooltip of the collapsed history launcher on the
+// main page.
+func (msgs Messages) GeneratorHistoryOpenHint(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryOpenHint", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHintModal says "Open recent generations dialog ({count} entries, encrypted on this device, press H)"
+// in the language the app shows.
+//
+// Accessible label and tooltip of the collapsed history launcher in editor
+// dialogs.
+func GeneratorHistoryOpenHintModal(count int) string {
+	return Catalog.Say("generatorHistoryOpenHintModal", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHintModal says "Open recent generations dialog ({count} entries, encrypted on this device, press H)"
+// in the language of msgs.
+//
+// Accessible label and tooltip of the collapsed history launcher in editor
+// dialogs.
+func (msgs Messages) GeneratorHistoryOpenHintModal(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryOpenHintModal", map[string]any{"count": count})
+}
+
+// GeneratorHistoryClose says "Close recent generations"
+// in the language the app shows.
+//
+// Close button label of the recent generations dialog.
+func GeneratorHistoryClose() string {
+	return Catalog.Say("generatorHistoryClose", nil)
+}
+
+// GeneratorHistoryClose says "Close recent generations"
+// in the language of msgs.
+//
+// Close button label of the recent generations dialog.
+func (msgs Messages) GeneratorHistoryClose() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClose", nil)
+}
+
+// GeneratorHistoryCollapse says "Collapse history"
+// in the language the app shows.
+//
+// Button label collapsing the inline history panel.
+func GeneratorHistoryCollapse() string {
+	return Catalog.Say("generatorHistoryCollapse", nil)
+}
+
+// GeneratorHistoryCollapse says "Collapse history"
+// in the language of msgs.
+//
+// Button label collapsing the inline history panel.
+func (msgs Messages) GeneratorHistoryCollapse() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCollapse", nil)
+}
+
+// GeneratorHistoryExpand says "Expand"
+// in the language the app shows.
+//
+// Open affordance on the collapsed history launcher.
+func GeneratorHistoryExpand() string {
+	return Catalog.Say("generatorHistoryExpand", nil)
+}
+
+// GeneratorHistoryExpand says "Expand"
+// in the language of msgs.
+//
+// Open affordance on the collapsed history launcher.
+func (msgs Messages) GeneratorHistoryExpand() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryExpand", nil)
+}
+
+// GeneratorHistoryRegeneratedToast says "Password regenerated"
+// in the language the app shows.
+//
+// Toast after regenerating a password.
+func GeneratorHistoryRegeneratedToast() string {
+	return Catalog.Say("generatorHistoryRegeneratedToast", nil)
+}
+
+// GeneratorHistoryRegeneratedToast says "Password regenerated"
+// in the language of msgs.
+//
+// Toast after regenerating a password.
+func (msgs Messages) GeneratorHistoryRegeneratedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryRegeneratedToast", nil)
+}
+
+// GeneratorHistoryDeletedToast says "Entry deleted"
+// in the language the app shows.
+//
+// Toast after deleting one generator history entry.
+func GeneratorHistoryDeletedToast() string {
+	return Catalog.Say("generatorHistoryDeletedToast", nil)
+}
+
+// GeneratorHistoryDeletedToast says "Entry deleted"
+// in the language of msgs.
+//
+// Toast after deleting one generator history entry.
+func (msgs Messages) GeneratorHistoryDeletedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryDeletedToast", nil)
+}
+
+// GeneratorHistoryClearedToast says "History cleared"
+// in the language the app shows.
+//
+// Toast after clearing generator history.
+func GeneratorHistoryClearedToast() string {
+	return Catalog.Say("generatorHistoryClearedToast", nil)
+}
+
+// GeneratorHistoryClearedToast says "History cleared"
+// in the language of msgs.
+//
+// Toast after clearing generator history.
+func (msgs Messages) GeneratorHistoryClearedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClearedToast", nil)
+}
+
+// GeneratorNeedCharsetToast says "Keep at least one character type"
+// in the language the app shows.
+//
+// Toast shown when generating with no character sets selected.
+func GeneratorNeedCharsetToast() string {
+	return Catalog.Say("generatorNeedCharsetToast", nil)
+}
+
+// GeneratorNeedCharsetToast says "Keep at least one character type"
+// in the language of msgs.
+//
+// Toast shown when generating with no character sets selected.
+func (msgs Messages) GeneratorNeedCharsetToast() string {
+	return Catalog.Format(msgs.locale, "generatorNeedCharsetToast", nil)
+}
+
+// GeneratorGenerateFailedToast says "Could not generate a password"
+// in the language the app shows.
+//
+// Toast shown when the generator random source fails.
+func GeneratorGenerateFailedToast() string {
+	return Catalog.Say("generatorGenerateFailedToast", nil)
+}
+
+// GeneratorGenerateFailedToast says "Could not generate a password"
+// in the language of msgs.
+//
+// Toast shown when the generator random source fails.
+func (msgs Messages) GeneratorGenerateFailedToast() string {
+	return Catalog.Format(msgs.locale, "generatorGenerateFailedToast", nil)
+}
+
+// GeneratorHistorySaveFailedTitle says "Could not save history"
+// in the language the app shows.
+//
+// Toast title when writing the encrypted generator history fails.
+func GeneratorHistorySaveFailedTitle() string {
+	return Catalog.Say("generatorHistorySaveFailedTitle", nil)
+}
+
+// GeneratorHistorySaveFailedTitle says "Could not save history"
+// in the language of msgs.
+//
+// Toast title when writing the encrypted generator history fails.
+func (msgs Messages) GeneratorHistorySaveFailedTitle() string {
+	return Catalog.Format(msgs.locale, "generatorHistorySaveFailedTitle", nil)
+}
+
+// GeneratorHistorySaveFailedBody says "The encrypted history file could not be written; recent generations remain available in memory for this session."
+// in the language the app shows.
+//
+// Toast body when writing the encrypted generator history fails.
+func GeneratorHistorySaveFailedBody() string {
+	return Catalog.Say("generatorHistorySaveFailedBody", nil)
+}
+
+// GeneratorHistorySaveFailedBody says "The encrypted history file could not be written; recent generations remain available in memory for this session."
+// in the language of msgs.
+//
+// Toast body when writing the encrypted generator history fails.
+func (msgs Messages) GeneratorHistorySaveFailedBody() string {
+	return Catalog.Format(msgs.locale, "generatorHistorySaveFailedBody", nil)
+}
+
+// GeneratorCopiedToast says "Copied to clipboard; it will clear automatically"
+// in the language the app shows.
+//
+// Toast after copying a generated password.
+func GeneratorCopiedToast() string {
+	return Catalog.Say("generatorCopiedToast", nil)
+}
+
+// GeneratorCopiedToast says "Copied to clipboard; it will clear automatically"
+// in the language of msgs.
+//
+// Toast after copying a generated password.
+func (msgs Messages) GeneratorCopiedToast() string {
+	return Catalog.Format(msgs.locale, "generatorCopiedToast", nil)
+}
+
+// GeneratorHintHistory says "Recent generations"
+// in the language the app shows.
+//
+// Keyboard hint for toggling generator history.
+func GeneratorHintHistory() string {
+	return Catalog.Say("generatorHintHistory", nil)
+}
+
+// GeneratorHintHistory says "Recent generations"
+// in the language of msgs.
+//
+// Keyboard hint for toggling generator history.
+func (msgs Messages) GeneratorHintHistory() string {
+	return Catalog.Format(msgs.locale, "generatorHintHistory", nil)
+}
+
+// GeneratorHintRegenerate says "Regenerate"
+// in the language the app shows.
+//
+// Keyboard hint for regenerating a password.
+func GeneratorHintRegenerate() string {
+	return Catalog.Say("generatorHintRegenerate", nil)
+}
+
+// GeneratorHintRegenerate says "Regenerate"
+// in the language of msgs.
+//
+// Keyboard hint for regenerating a password.
+func (msgs Messages) GeneratorHintRegenerate() string {
+	return Catalog.Format(msgs.locale, "generatorHintRegenerate", nil)
+}
+
+// GeneratorHintEscape says "Collapse history / back"
+// in the language the app shows.
+//
+// Keyboard hint for Esc on the generator page.
+func GeneratorHintEscape() string {
+	return Catalog.Say("generatorHintEscape", nil)
+}
+
+// GeneratorHintEscape says "Collapse history / back"
+// in the language of msgs.
+//
+// Keyboard hint for Esc on the generator page.
+func (msgs Messages) GeneratorHintEscape() string {
+	return Catalog.Format(msgs.locale, "generatorHintEscape", nil)
+}
+
+// GeneratorRailTools says "Tools"
+// in the language the app shows.
+//
+// Section heading over the sidebar Tools group containing the generator,
+// Send, and Trash.
+func GeneratorRailTools() string {
+	return Catalog.Say("generatorRailTools", nil)
+}
+
+// GeneratorRailTools says "Tools"
+// in the language of msgs.
+//
+// Section heading over the sidebar Tools group containing the generator,
+// Send, and Trash.
+func (msgs Messages) GeneratorRailTools() string {
+	return Catalog.Format(msgs.locale, "generatorRailTools", nil)
+}

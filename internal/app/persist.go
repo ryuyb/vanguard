@@ -90,6 +90,7 @@ type persistedAccount struct {
 	Hint                string              `json:"hint,omitempty"`
 	KDF                 crypto.KDFParams    `json:"kdf"`
 	EncryptedUserKey    string              `json:"encryptedUserKey"`
+	KeyBindingHash      string              `json:"keyBindingHash,omitempty"`
 	EncryptedPrivateKey string              `json:"encryptedPrivateKey,omitempty"`
 	EncryptedTokens     string              `json:"encryptedTokens,omitempty"`
 	SyncedAt            time.Time           `json:"syncedAt,omitzero"`
@@ -124,6 +125,10 @@ func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "re
 func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
 func (p *persistStore) pinPath() string        { return filepath.Join(p.dir, "pin.json") }
 
+func (p *persistStore) generatorHistoryPath() string {
+	return filepath.Join(p.dir, "generator-history.json")
+}
+
 func (p *persistStore) accountDir(accountID string) string {
 	return filepath.Join(p.dir, "accounts", accountID)
 }
@@ -147,6 +152,53 @@ func (p *persistStore) pinPathFor(accountID string, legacyRoot bool) string {
 		return p.pinPath()
 	}
 	return filepath.Join(p.accountDir(accountID), "pin.json")
+}
+
+// generatorHistoryPathFor is the per-account encrypted generator history
+// file: accounts/<accountId>/generator-history.json, or the legacy root file
+// for the first/root account.
+func (p *persistStore) generatorHistoryPathFor(accountID string, legacyRoot bool) string {
+	if accountID == "" || legacyRoot {
+		return p.generatorHistoryPath()
+	}
+	return filepath.Join(p.accountDir(accountID), "generator-history.json")
+}
+
+// readGeneratorHistoryFor reads a raw generator-history envelope, rejecting
+// files over the expected maximum size before parsing.
+func (p *persistStore) readGeneratorHistoryFor(accountID string, legacyRoot bool) ([]byte, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := os.ReadFile(p.generatorHistoryPathFor(accountID, legacyRoot))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > crypto.GeneratorHistoryMaxSize {
+		clear(data)
+		return nil, errors.New("generator history file too large")
+	}
+	return data, nil
+}
+
+// writeGeneratorHistoryFor atomically replaces the account's encrypted
+// generator-history file with 0600 permissions.
+func (p *persistStore) writeGeneratorHistoryFor(accountID string, legacyRoot bool, data []byte) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return writeFileAtomic(p.generatorHistoryPathFor(accountID, legacyRoot), data, 0o600)
+}
+
+func (p *persistStore) removeGeneratorHistoryFor(accountID string, legacyRoot bool) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.generatorHistoryPathFor(accountID, legacyRoot)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) removeGeneratorHistory() error {
+	return p.removeGeneratorHistoryFor("", true)
 }
 
 func (p *persistStore) loadState() (persistedState, error) {
@@ -243,7 +295,7 @@ func (p *persistStore) removeAccountFiles(accountID string, legacyRoot bool) err
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if accountID == "" || legacyRoot {
-		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath()} {
+		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath(), p.generatorHistoryPath()} {
 			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
@@ -418,6 +470,15 @@ func updatePersistedAccountFromSession(acc *persistedAccount, sess *bitwarden.Se
 	if sess.EncryptedPrivateKey != "" {
 		acc.EncryptedPrivateKey = sess.EncryptedPrivateKey
 	}
+	if sess.EncryptedUserKey != "" {
+		acc.EncryptedUserKey = sess.EncryptedUserKey
+	}
+	if sess.KDF.Iterations > 0 {
+		acc.KDF = sess.KDF
+	}
+	if sess.KeyBindingHash != "" {
+		acc.KeyBindingHash = sess.KeyBindingHash
+	}
 }
 
 func (a *app) slotForSession(sess *bitwarden.Session) *accountSlot {
@@ -482,7 +543,7 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 	sealed := ""
 	var endpoints bitwarden.Endpoints
 	var kdf crypto.KDFParams
-	var userID, encUserKey, encPrivateKey string
+	var userID, encUserKey, encPrivateKey, bindingHash string
 	server := sl.Account.Server
 	email := sl.Account.Email
 	syncedAt := sl.LastSyncedAt
@@ -494,6 +555,10 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		kdf = sess.KDF
 		encUserKey = sess.EncryptedUserKey
 		encPrivateKey = sess.EncryptedPrivateKey
+		if sess.KeyBindingHash == "" && encUserKey != "" {
+			sess.KeyBindingHash = encUserKeyHash(encUserKey)
+		}
+		bindingHash = sess.KeyBindingHash
 		sealed = sess.SealedTokens()
 		if sealed == "" && !sess.Locked() {
 			if enc, err := sess.SealTokens(); err == nil {
@@ -521,6 +586,7 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		Hint:                sl.Account.Hint,
 		KDF:                 kdf,
 		EncryptedUserKey:    encUserKey,
+		KeyBindingHash:      bindingHash,
 		EncryptedPrivateKey: encPrivateKey,
 		EncryptedTokens:     sealed,
 		SyncedAt:            syncedAt,
@@ -530,8 +596,17 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 // persistAllAccounts writes all signed-in remote accounts, active selection,
 // and form state to state.json.
 func (a *app) persistAllAccounts() {
+	if err := a.persistAllAccountsErr(); err != nil {
+		log.Printf("saving session state: %v", err)
+	}
+}
+
+// persistAllAccountsErr is persistAllAccounts with the write error returned,
+// for operations that must react to a failed local save (such as a changed
+// master password or KDF that cannot be kept locally).
+func (a *app) persistAllAccountsErr() error {
 	if a.store == nil {
-		return
+		return nil
 	}
 	var list []persistedAccount
 	var activeAcc *persistedAccount
@@ -559,7 +634,7 @@ func (a *app) persistAllAccounts() {
 		activeID = cp.ID
 	}
 	merged := a.isMergedViewPeek() && len(list) > 1
-	if err := a.store.updateState(func(st *persistedState) {
+	return a.store.updateState(func(st *persistedState) {
 		st.Version = persistVersion
 		st.DeviceID = a.deviceID
 		st.Server = a.server
@@ -569,9 +644,7 @@ func (a *app) persistAllAccounts() {
 		st.Account = activeAcc
 		st.ActiveAccountID = activeID
 		st.MergedAccounts = merged
-	}); err != nil {
-		log.Printf("saving session state: %v", err)
-	}
+	})
 }
 
 // persistAccountSelection updates the active account and merged-view flag in
@@ -608,6 +681,17 @@ func (a *app) persistSlotSession(sl *accountSlot) {
 			log.Printf("saving vault cache: %v", err)
 		}
 	}
+}
+
+// persistSlotKeyChange saves metadata after a master-password or KDF change
+// and returns a write error instead of only logging it, because a failure
+// must sign the affected account out locally rather than keep a stale wrapped
+// key on disk.
+func (a *app) persistSlotKeyChange(sl *accountSlot) error {
+	if a.store == nil || sl == nil || sl.Session == nil {
+		return nil
+	}
+	return a.persistAllAccountsErr()
 }
 
 // persistActiveSession writes the active account metadata, sealed tokens,
@@ -648,6 +732,7 @@ func (a *app) persistActiveSession(sess *bitwarden.Session) {
 		Hint:                a.account.Hint,
 		KDF:                 sess.KDF,
 		EncryptedUserKey:    sess.EncryptedUserKey,
+		KeyBindingHash:      sess.KeyBindingHash,
 		EncryptedPrivateKey: sess.EncryptedPrivateKey,
 		EncryptedTokens:     sealed,
 		SyncedAt:            syncedAt,
@@ -707,6 +792,9 @@ func (a *app) clearPersistedSession() {
 	}
 	if err := a.store.removePIN(); err != nil {
 		log.Printf("removing pin enrollment: %v", err)
+	}
+	if err := a.store.removeGeneratorHistory(); err != nil {
+		log.Printf("removing generator history: %v", err)
 	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
@@ -826,10 +914,14 @@ func (a *app) restorePersisted() bool {
 			Hint:                acc.Hint,
 			KDF:                 acc.KDF,
 			EncryptedUserKey:    acc.EncryptedUserKey,
+			KeyBindingHash:      acc.KeyBindingHash,
 			EncryptedPrivateKey: acc.EncryptedPrivateKey,
 			EncryptedTokens:     acc.EncryptedTokens,
 			Transport:           tr,
 		})
+		if sess.KeyBindingHash == "" && acc.EncryptedUserKey != "" {
+			sess.KeyBindingHash = encUserKeyHash(acc.EncryptedUserKey)
+		}
 		name := acc.Name
 		if name == "" {
 			name = displayName(acc.Email)

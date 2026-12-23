@@ -24,7 +24,18 @@ func (a *app) about()       { a.openPreferencesTab(prefsAbout) }
 func (a *app) preferences() { a.openPreferencesWindow() }
 
 // openPreferencesTab switches the Preferences window to tab and shows it.
+// Opening the Account tab from the menu always lands on the account list,
+// not a previously opened detail page.
 func (a *app) openPreferencesTab(tab prefsTab) {
+	if tab == prefsAccount {
+		a.closeAccountDialog()
+		if a.accountDetailID != nil {
+			a.accountDetailID.Set("")
+		}
+		if a.accountNotice != nil {
+			a.accountNotice.Set("")
+		}
+	}
 	a.prefsTab.Set(tab)
 	a.openPreferencesWindow()
 }
@@ -77,6 +88,16 @@ func (a *app) closePreferences() {
 		}
 	}
 	a.closePINDialog()
+	if a.accountBusy != nil && a.accountBusy.Peek() {
+		return
+	}
+	a.closeAccountDialog()
+	if a.accountDetailID != nil {
+		a.accountDetailID.Set("")
+	}
+	if a.accountNotice != nil {
+		a.accountNotice.Set("")
+	}
 	if a.prefsWin != nil {
 		a.prefsWin.Hide()
 	}
@@ -318,6 +339,7 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.bioSessionKey.clear()
 		a.bumpPINGen()
 		a.pinSessionKey.clear()
+		a.closeAccountDialogForLock()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})

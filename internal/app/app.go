@@ -77,6 +77,43 @@ type app struct {
 	targetAccountID     *ui.Signal[string]
 	launcherVault       *ui.Signal[vault.Vault]
 
+	// Account management (Preferences > Account > account detail and its
+	// centered dialogs). Sensitive inputs live here, not in view-local
+	// closures, so lock, dialog close and quit clear them reliably.
+	accountDetailID     *ui.Signal[string]
+	accountNotice       *ui.Signal[string]
+	accountDialogOpen   *ui.Signal[bool]
+	accountDialogKind   *ui.Signal[string]
+	accountDialogSlot   *ui.Signal[string]
+	accountBusy         *ui.Signal[bool]
+	accountErr          *ui.Signal[string]
+	accountDeleteStep   *ui.Signal[int]
+	accountEmailStep    *ui.Signal[int]
+	accountEmailSent    *ui.Signal[string]
+	acctCurrentPw       *ui.Signal[string]
+	acctNewPw           *ui.Signal[string]
+	acctConfirmPw       *ui.Signal[string]
+	acctShowCurrent     *ui.Signal[bool]
+	acctShowNew         *ui.Signal[bool]
+	acctShowConfirm     *ui.Signal[bool]
+	acctCurrentPwErr    *ui.Signal[string]
+	acctNewPwErr        *ui.Signal[string]
+	acctConfirmPwErr    *ui.Signal[string]
+	acctNewEmail        *ui.Signal[string]
+	acctConfirmEmail    *ui.Signal[string]
+	acctNewEmailErr     *ui.Signal[string]
+	acctConfirmEmailErr *ui.Signal[string]
+	acctEmailCode       *ui.Signal[string]
+	acctEmailCodeErr    *ui.Signal[string]
+	acctDeleteEmail     *ui.Signal[string]
+	acctDeleteEmailErr  *ui.Signal[string]
+	acctKDFType         *ui.Signal[int]
+	acctKDFIterations   *ui.Signal[string]
+	acctArgonMemory     *ui.Signal[string]
+	acctArgonIters      *ui.Signal[string]
+	acctArgonParallel   *ui.Signal[string]
+	acctKDFErr          *ui.Signal[string]
+
 	// vaultFilter, scope, folder, collection and kind are the filter: the
 	// vault switcher (all, personal, or an organization), the rail scope,
 	// personal folder, shared collection, and item type.
@@ -167,6 +204,17 @@ type app struct {
 	confirmTitle   *ui.Signal[string]
 	confirmMessage *ui.Signal[string]
 	confirmDo      func()
+
+	// Password generator: the main-window standalone page, the editor
+	// history modal, and the shared per-account encrypted history.
+	generatorOpen            *ui.Signal[bool]
+	generatorHistoryOpen     *ui.Signal[bool]
+	generatorHistoryModal    *ui.Signal[*generatorHistoryModalRequest]
+	generatorMain            *generatorState
+	generatorHistory         []generatorHistoryEntry
+	generatorHistoryRev      *ui.Signal[int]
+	generatorHistoryReadOnly bool
+	generatorRevealed        *ui.Set[string]
 
 	// Import / Export dialogs and background task state.
 	importOpen        *ui.Signal[bool]
@@ -378,6 +426,13 @@ func newApp() *app {
 		confirmTitle:     ui.NewSignal(""),
 		confirmMessage:   ui.NewSignal(""),
 
+		generatorOpen:         ui.NewSignal(false),
+		generatorHistoryOpen:  ui.NewSignal(false),
+		generatorHistoryModal: ui.NewSignal[*generatorHistoryModalRequest](nil),
+		generatorMain:         newGeneratorState(20),
+		generatorHistoryRev:   ui.NewSignal(0),
+		generatorRevealed:     ui.NewSet[string](),
+
 		importOpen:       ui.NewSignal(false),
 		exportOpen:       ui.NewSignal(false),
 		transportOpen:    ui.NewSignal(false),
@@ -399,6 +454,40 @@ func newApp() *app {
 		selectedAccount:     ui.NewSignal(""),
 		targetAccountID:     ui.NewSignal(""),
 		launcherVault:       ui.NewSignalFunc(vault.SeededVault(), sameVault),
+
+		accountDetailID:     ui.NewSignal(""),
+		accountNotice:       ui.NewSignal(""),
+		accountDialogOpen:   ui.NewSignal(false),
+		accountDialogKind:   ui.NewSignal(""),
+		accountDialogSlot:   ui.NewSignal(""),
+		accountBusy:         ui.NewSignal(false),
+		accountErr:          ui.NewSignal(""),
+		accountDeleteStep:   ui.NewSignal(0),
+		accountEmailStep:    ui.NewSignal(0),
+		accountEmailSent:    ui.NewSignal(""),
+		acctCurrentPw:       ui.NewSignal(""),
+		acctNewPw:           ui.NewSignal(""),
+		acctConfirmPw:       ui.NewSignal(""),
+		acctShowCurrent:     ui.NewSignal(false),
+		acctShowNew:         ui.NewSignal(false),
+		acctShowConfirm:     ui.NewSignal(false),
+		acctCurrentPwErr:    ui.NewSignal(""),
+		acctNewPwErr:        ui.NewSignal(""),
+		acctConfirmPwErr:    ui.NewSignal(""),
+		acctNewEmail:        ui.NewSignal(""),
+		acctConfirmEmail:    ui.NewSignal(""),
+		acctNewEmailErr:     ui.NewSignal(""),
+		acctConfirmEmailErr: ui.NewSignal(""),
+		acctEmailCode:       ui.NewSignal(""),
+		acctEmailCodeErr:    ui.NewSignal(""),
+		acctDeleteEmail:     ui.NewSignal(""),
+		acctDeleteEmailErr:  ui.NewSignal(""),
+		acctKDFType:         ui.NewSignal(0),
+		acctKDFIterations:   ui.NewSignal(""),
+		acctArgonMemory:     ui.NewSignal(""),
+		acctArgonIters:      ui.NewSignal(""),
+		acctArgonParallel:   ui.NewSignal(""),
+		acctKDFErr:          ui.NewSignal(""),
 
 		revealed:      map[string]*ui.Signal[bool]{},
 		expanded:      ui.NewSet[string](),

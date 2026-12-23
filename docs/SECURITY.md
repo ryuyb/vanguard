@@ -23,6 +23,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | User key for Touch ID | `touchid.json` (0600, under `PathUserData`) | AES-256-GCM under a key from ECDH with a **Secure Enclave** P-256 key whose access control is `.privateKeyUsage` + `.biometryCurrentSet`. Enrolling a new finger or removing Touch ID invalidates the key, and the master password is then required. Where the Secure Enclave is unavailable, the app falls back to an in-memory-only envelope that never touches disk (session mode; a restart asks for the master password). |
 | User key for PIN | `pin.json` (0600) | Argon2id (64 MiB, 3 iterations, 4 lanes) + AES-256-GCM envelope of the user key. In the default *session* mode the PIN is only an in-memory envelope and `pin.json` holds the user-key-encrypted PIN for silent re-hydration after a restart; in *persistent* mode the Argon2id envelope is stored for cold-start PIN unlock. Five consecutive wrong attempts destroy the PIN credentials. |
 | Vault cache | `vault-cache.json` (0600) | The server's sync payload exactly as it arrived: every name, username, password, site, note and custom field is still an EncString encrypted under the user key. Item IDs, types, dates and folder IDs are visible. |
+| Generator history | `generator-history.json` (0600; per account under `accounts/<accountId>/`, or at the root for the legacy first account) | Up to 20 recent generated secrets, encrypted with AES-256-GCM under an HKDF-SHA256 key derived from the unlocked user key; the header (version, account, user, server, nonce) is bound into the AAD and holds no secrets. Locking clears it from memory; sign-out, account removal, or Clear deletes the file. |
 | Account state | `state.json` (0600) | Server address, e-mail, KDF parameters, the wrapped user key, the user-key-sealed OAuth tokens (`encryptedTokens`), preferences, and optional server connection options (see below). Never holds the master password, master key, user key, or plaintext tokens. |
 | Refresh token / access token | Memory while unlocked; on disk only inside `encryptedTokens` in `state.json` | Encrypted with the user key (AES-256-CBC + HMAC-SHA256). Dropped from memory when locking (`Session.DropKeys`) and cleared from the HTTP client. |
 | Server connection options (extra request headers, private CA certificate) | `state.json` | Plain text in the user's private data directory. The headers are a reverse-proxy credential (for example a Cloudflare Access token), not vault material; see "Server connection options" below for what the app does and does not protect. |
@@ -69,6 +70,20 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   gate copying and revealing of their secrets, in the main window and in
   Quick Access, behind a master-password verification against the wrapped
   user key (offline; works after Touch ID or PIN unlock).
+- **Account management** (**Preferences › Account › Manage account…**):
+  changing the master password, KDF or email re-wraps the same user
+  key locally and on the server without re-encrypting the vault. After a
+  master-password or KDF change the client renews its own session tokens
+  on the same device using the new master password hash, so the current
+  session keeps syncing while the vault stays unlocked; if two-step sign-in
+  prevents that automatic renewal it stays locally unlocked and asks for a
+  fresh sign-in before server sync. The new master password, verification codes and confirmation inputs live only in
+  memory, are cleared when the dialog closes, the account locks or the app
+  quits, and are never logged. Changing email requires a server-sent code,
+  then signs out only that account and clears its local tokens, cache, PIN
+  and Touch ID enrollment; deleting an account requires the current master
+  password and the account email, and local state is removed only after
+  the server confirms deletion.
 - **Server connection options** (**Preferences › Account › Server
   connection**): extra request headers for a reverse proxy in front of the
   server, and a private CA certificate. The headers are sent only to the
@@ -164,10 +179,16 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   ciphertext`); legacy type 0 is read.
 - **Touch ID envelope**: Secure Enclave P-256 ECDH → HKDF-SHA256 (salt 32
   bytes, info bound to account/user/server) → AES-256-GCM with AAD bound to
-  account, server and the wrapped user key's hash.
+  account, server and the key binding hash (initially the wrapped user key's
+  hash; kept stable across master-password/KDF re-wraps because the user
+  key itself is unchanged).
 - **PIN envelope**: Argon2id (64 MiB, 3 passes, 4 lanes, 32-byte salt) →
-  AES-256-GCM with AAD bound to account, server and the wrapped user key's
-  hash.
+  AES-256-GCM with AAD bound to account, server and the key binding hash.
+- **Generator history envelope**: HKDF-SHA256(userKey, info
+  `vanguard/generator-history/v1`) → AES-256-GCM with a fresh 96-bit nonce per
+  write and AAD bound to version, account ID, server and user ID; unknown
+  newer versions are never overwritten, and unreadable files fall back to an
+  empty history.
 - **TOTP**: SHA-1, SHA-256 or SHA-512, 5–10 digits (6 by default, Steam's 5),
   30-second period by default, custom `otpauth://` parameters supported.
 - **RSA account keys**: RSA-2048 generated at sign-up; the private key is

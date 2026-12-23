@@ -4566,5 +4566,685 @@
     "placeholders": {
       "threshold": { "type": "int", "example": "2" }
     }
+  },
+  "accountManageEllipsis": "Manage account…",
+  "@accountManageEllipsis": {
+    "description": "Menu and button label to open an account's management detail page."
+  },
+  "accountBackToList": "Back to accounts",
+  "@accountBackToList": {
+    "description": "Button that leaves an account's detail page for the account list."
+  },
+  "accountDetailHead": "Account details",
+  "@accountDetailHead": {
+    "description": "Heading of the Preferences pane while an account's detail page is open."
+  },
+  "accountOnlyThisAccount": "Changes here affect only this account.",
+  "@accountOnlyThisAccount": {
+    "description": "Note under the target account card in preferences and management dialogs."
+  },
+  "accountUnavailableLocal": "This account is not connected to a server, so it cannot be managed here.",
+  "@accountUnavailableLocal": {
+    "description": "Notice shown when account management is opened for a local-only vault."
+  },
+  "accountLockedHint": "This account is locked. Unlock it before changing its master password, KDF, email, or deleting it.",
+  "@accountLockedHint": {
+    "description": "Notice shown when management actions are unavailable until the account is unlocked."
+  },
+  "accountSectionAccountInfo": "Account info",
+  "@accountSectionAccountInfo": {
+    "description": "Section heading in the account detail page for read-only account information."
+  },
+  "accountSectionSecurity": "Security",
+  "@accountSectionSecurity": {
+    "description": "Section heading in the account detail page for security actions."
+  },
+  "accountSectionDanger": "Danger zone",
+  "@accountSectionDanger": {
+    "description": "Section heading for irreversible account actions."
+  },
+  "accountRowEmailTitle": "Email",
+  "@accountRowEmailTitle": {
+    "description": "Row title for the account's sign-in email."
+  },
+  "accountRowEmailReadOnlyDesc": "Sign-in address and salt for your master key.",
+  "@accountRowEmailReadOnlyDesc": {
+    "description": "Description for the read-only email row in the account detail page."
+  },
+  "accountRowServerTitle": "Server",
+  "@accountRowServerTitle": {
+    "description": "Row title for the account's server address."
+  },
+  "accountRowServerDesc": "The Vaultwarden or Bitwarden server this account belongs to.",
+  "@accountRowServerDesc": {
+    "description": "Description for the server row in the account detail page."
+  },
+  "accountSignOutDesc": "Remove this account's local session tokens and encrypted cache from this device. The account stays on the server.",
+  "@accountSignOutDesc": {
+    "description": "Description for signing out of one account from its detail page."
+  },
+  "accountRowPasswordTitle": "Master password",
+  "@accountRowPasswordTitle": {
+    "description": "Row title for changing the account's master password."
+  },
+  "accountRowPasswordDesc": "Change the password that unlocks this account. Your vault is not re-encrypted.",
+  "@accountRowPasswordDesc": {
+    "description": "Description for changing the master password."
+  },
+  "accountChangePasswordButton": "Change master password…",
+  "@accountChangePasswordButton": {
+    "description": "Button label that opens the change-master-password dialog."
+  },
+  "accountRowKDFTitle": "Key derivation (KDF)",
+  "@accountRowKDFTitle": {
+    "description": "Row title for the account's KDF settings."
+  },
+  "accountRowKDFDesc": "How the master key is derived. Currently: {summary}.",
+  "@accountRowKDFDesc": {
+    "description": "Description showing the account's current KDF parameters.",
+    "placeholders": {
+      "summary": { "type": "String", "example": "PBKDF2 · 600,000 iterations" }
+    }
+  },
+  "accountRowKDFDescWeak": "Currently: {summary}. Weak — below 600,000 iterations; consider upgrading.",
+  "@accountRowKDFDescWeak": {
+    "description": "Description showing a weak PBKDF2 setting and recommending an upgrade.",
+    "placeholders": {
+      "summary": { "type": "String", "example": "PBKDF2 · 100,000 iterations" }
+    }
+  },
+  "accountChangeKDFButton": "Change KDF…",
+  "@accountChangeKDFButton": {
+    "description": "Button label that opens the change-KDF dialog."
+  },
+  "accountRowEmailChangeTitle": "Change email",
+  "@accountRowEmailChangeTitle": {
+    "description": "Row title for changing the account email."
+  },
+  "accountRowEmailChangeDesc": "Email is also the salt for your master key. Changing it re-wraps the key and signs this account out.",
+  "@accountRowEmailChangeDesc": {
+    "description": "Description for changing the account email."
+  },
+  "accountChangeEmailButton": "Change email…",
+  "@accountChangeEmailButton": {
+    "description": "Button label that opens the change-email dialog."
+  },
+  "accountRowDeleteTitle": "Delete account",
+  "@accountRowDeleteTitle": {
+    "description": "Row title for permanently deleting the account."
+  },
+  "accountRowDeleteDesc": "Permanently delete this account and everything in its vault from the server. This cannot be undone.",
+  "@accountRowDeleteDesc": {
+    "description": "Description for deleting the account."
+  },
+  "accountDeleteButton": "Delete account…",
+  "@accountDeleteButton": {
+    "description": "Danger button label that opens the delete-account dialog."
+  },
+  "accountKDFSummaryPBKDF2": "PBKDF2 · {iterations} iterations",
+  "@accountKDFSummaryPBKDF2": {
+    "description": "Summary of a PBKDF2 KDF setting.",
+    "placeholders": {
+      "iterations": { "type": "int", "example": "600000" }
+    }
+  },
+  "accountKDFSummaryArgon2": "Argon2id · {memory} MiB · {iterations} iterations · {parallelism} threads",
+  "@accountKDFSummaryArgon2": {
+    "description": "Summary of an Argon2id KDF setting.",
+    "placeholders": {
+      "memory": { "type": "int", "example": "32" },
+      "iterations": { "type": "int", "example": "6" },
+      "parallelism": { "type": "int", "example": "4" }
+    }
+  },
+  "accountKDFSummaryUnknown": "KDF type {type}",
+  "@accountKDFSummaryUnknown": {
+    "description": "Fallback summary for an unknown KDF type.",
+    "placeholders": {
+      "type": { "type": "int", "example": "9" }
+    }
+  },
+  "accountKDFWeakWarning": "PBKDF2 uses only {iterations} iterations; strength is low. Consider upgrading to at least 600,000.",
+  "@accountKDFWeakWarning": {
+    "description": "Warning for a weak PBKDF2 setting.",
+    "placeholders": {
+      "iterations": { "type": "int", "example": "100000" }
+    }
+  },
+  "accountNoticePasswordChanged": "Master password updated.",
+  "@accountNoticePasswordChanged": {
+    "description": "Inline success notice after changing the master password."
+  },
+  "accountNoticeKDFChanged": "Key derivation updated.",
+  "@accountNoticeKDFChanged": {
+    "description": "Inline success notice after changing the KDF."
+  },
+  "accountToastDeletedTitle": "Account deleted",
+  "@accountToastDeletedTitle": {
+    "description": "Toast title after an account is permanently deleted."
+  },
+  "accountToastDeletedBody": "Deleted “{name}” permanently.",
+  "@accountToastDeletedBody": {
+    "description": "Toast body after an account is permanently deleted.",
+    "placeholders": {
+      "name": { "type": "String", "example": "Personal" }
+    }
+  },
+  "accountErrWrongPassword": "The current master password is incorrect.",
+  "@accountErrWrongPassword": {
+    "description": "Error when the current master password fails verification."
+  },
+  "accountErrPasswordRequired": "Enter your current master password.",
+  "@accountErrPasswordRequired": {
+    "description": "Validation error for a missing current master password."
+  },
+  "accountErrNewPasswordRequired": "Enter a new master password.",
+  "@accountErrNewPasswordRequired": {
+    "description": "Validation error for a missing new master password."
+  },
+  "accountErrPasswordTooShort": "The new master password must be at least 12 characters.",
+  "@accountErrPasswordTooShort": {
+    "description": "Validation error for a short new master password."
+  },
+  "accountErrPasswordUnchanged": "The new master password must be different from the current one.",
+  "@accountErrPasswordUnchanged": {
+    "description": "Validation error when the new master password equals the old one."
+  },
+  "accountErrConfirmRequired": "Confirm the new master password.",
+  "@accountErrConfirmRequired": {
+    "description": "Validation error for a missing new master password confirmation."
+  },
+  "accountErrConfirmMismatch": "The new master password and confirmation do not match.",
+  "@accountErrConfirmMismatch": {
+    "description": "Validation error when the new master password confirmation differs."
+  },
+  "accountErrInvalidKDF": "The KDF settings are invalid.",
+  "@accountErrInvalidKDF": {
+    "description": "Validation error for invalid KDF settings."
+  },
+  "accountErrKDFPBKDF2Iterations": "PBKDF2 iterations must be at least 600,000.",
+  "@accountErrKDFPBKDF2Iterations": {
+    "description": "Validation error for PBKDF2 iterations below the minimum."
+  },
+  "accountErrArgonMemory": "Argon2id memory must be between 15 and 1024 MiB.",
+  "@accountErrArgonMemory": {
+    "description": "Validation error for Argon2id memory out of range."
+  },
+  "accountErrArgonIterations": "Argon2id iterations must be at least 1.",
+  "@accountErrArgonIterations": {
+    "description": "Validation error for Argon2id iterations out of range."
+  },
+  "accountErrArgonParallelism": "Argon2id parallelism must be between 1 and 16.",
+  "@accountErrArgonParallelism": {
+    "description": "Validation error for Argon2id parallelism out of range."
+  },
+  "accountErrEmailRequired": "Enter a new email address.",
+  "@accountErrEmailRequired": {
+    "description": "Validation error for a missing new email."
+  },
+  "accountErrEmailInvalid": "Enter a valid email address.",
+  "@accountErrEmailInvalid": {
+    "description": "Validation error for an invalid new email."
+  },
+  "accountErrEmailUnchanged": "The new email must be different from the current email.",
+  "@accountErrEmailUnchanged": {
+    "description": "Validation error when the new email equals the current one."
+  },
+  "accountErrConfirmEmailRequired": "Confirm the new email address.",
+  "@accountErrConfirmEmailRequired": {
+    "description": "Validation error for a missing new email confirmation."
+  },
+  "accountErrEmailMismatch": "The new email and confirmation do not match.",
+  "@accountErrEmailMismatch": {
+    "description": "Validation error when the new email confirmation differs."
+  },
+  "accountErrCodeRequired": "Enter the verification code from the email.",
+  "@accountErrCodeRequired": {
+    "description": "Validation error for a missing email verification code."
+  },
+  "accountErrDeleteEmailRequired": "Enter the account email to confirm deletion.",
+  "@accountErrDeleteEmailRequired": {
+    "description": "Validation error for a missing delete confirmation email."
+  },
+  "accountErrDeleteEmailMismatch": "The email does not match the target account.",
+  "@accountErrDeleteEmailMismatch": {
+    "description": "Validation error when the delete confirmation email does not match."
+  },
+  "accountErrLocked": "This account is locked. Unlock it first.",
+  "@accountErrLocked": {
+    "description": "Error when an account management action runs on a locked account."
+  },
+  "accountErrSessionGone": "The target account is no longer available.",
+  "@accountErrSessionGone": {
+    "description": "Error when the dialog's target account was removed."
+  },
+  "accountErrPersistFailed": "The server accepted the change, but saving it on this device failed. Sign in again to continue.",
+  "@accountErrPersistFailed": {
+    "description": "Error shown when a server-side key change could not be saved locally."
+  },
+  "accountDeleteNetworkHint": "If the account may have been deleted, sign in again to confirm.",
+  "@accountDeleteNetworkHint": {
+    "description": "Hint appended to a network error during account deletion."
+  },
+  "accountDlgPasswordTitle": "Change master password",
+  "@accountDlgPasswordTitle": {
+    "description": "Title of the change-master-password dialog."
+  },
+  "accountDlgPasswordSub": "Re-wraps your encryption key without re-encrypting the vault.",
+  "@accountDlgPasswordSub": {
+    "description": "Subtitle of the change-master-password dialog."
+  },
+  "accountDlgCurrentPassword": "Current master password",
+  "@accountDlgCurrentPassword": {
+    "description": "Label for the current master password field."
+  },
+  "accountDlgNewPassword": "New master password",
+  "@accountDlgNewPassword": {
+    "description": "Label for the new master password field."
+  },
+  "accountDlgConfirmPassword": "Confirm new master password",
+  "@accountDlgConfirmPassword": {
+    "description": "Label for the new master password confirmation field."
+  },
+  "accountDlgPasswordHint": "Other devices signed in to this account are signed out; other clients may stay active until their token expires. This device stays unlocked; if two-step verification is enabled, sign in again to resume syncing.",
+  "@accountDlgPasswordHint": {
+    "description": "Hint about session behavior after changing the master password."
+  },
+  "accountDlgPasswordSubmit": "Update master password",
+  "@accountDlgPasswordSubmit": {
+    "description": "Submit button of the change-master-password dialog."
+  },
+  "accountDlgPasswordSaving": "Changing…",
+  "@accountDlgPasswordSaving": {
+    "description": "Busy label while changing the master password."
+  },
+  "accountDlgKDFTitle": "Change key derivation (KDF)",
+  "@accountDlgKDFTitle": {
+    "description": "Title of the change-KDF dialog."
+  },
+  "accountDlgKDFSub": "Re-wraps your encryption key with new KDF settings. Your master password and vault stay unchanged.",
+  "@accountDlgKDFSub": {
+    "description": "Subtitle of the change-KDF dialog."
+  },
+  "accountDlgKDFCurrent": "Current: {summary}",
+  "@accountDlgKDFCurrent": {
+    "description": "Shows the current KDF settings in the change-KDF dialog.",
+    "placeholders": {
+      "summary": { "type": "String", "example": "PBKDF2 · 600,000 iterations" }
+    }
+  },
+  "accountDlgKDFTypeLabel": "KDF algorithm",
+  "@accountDlgKDFTypeLabel": {
+    "description": "Label for the KDF algorithm picker."
+  },
+  "accountDlgKDFPBKDF2": "PBKDF2",
+  "@accountDlgKDFPBKDF2": {
+    "description": "Label of the PBKDF2 KDF option."
+  },
+  "accountDlgKDFArgon2": "Argon2id",
+  "@accountDlgKDFArgon2": {
+    "description": "Label of the Argon2id KDF option."
+  },
+  "accountDlgKDFIterationsPBKDF2": "Iterations",
+  "@accountDlgKDFIterationsPBKDF2": {
+    "description": "Label for PBKDF2 iterations."
+  },
+  "accountDlgKDFMemory": "Memory (MiB)",
+  "@accountDlgKDFMemory": {
+    "description": "Label for Argon2id memory in MiB."
+  },
+  "accountDlgKDFIterationsArgon": "Iterations",
+  "@accountDlgKDFIterationsArgon": {
+    "description": "Label for Argon2id iterations."
+  },
+  "accountDlgKDFParallelism": "Parallelism",
+  "@accountDlgKDFParallelism": {
+    "description": "Label for Argon2id parallelism."
+  },
+  "accountDlgKDFPBKDF2Hint": "600,000–2,000,000 iterations.",
+  "@accountDlgKDFPBKDF2Hint": {
+    "description": "Allowed PBKDF2 iterations when changing KDF."
+  },
+  "accountDlgKDFArgonMemoryHint": "15–1024 MiB · default 32",
+  "@accountDlgKDFArgonMemoryHint": {
+    "description": "Hint for Argon2id memory in the change-KDF dialog."
+  },
+  "accountDlgKDFArgonIterationsHint": "1–100 · default 6",
+  "@accountDlgKDFArgonIterationsHint": {
+    "description": "Allowed Argon2id iterations when changing KDF."
+  },
+  "accountDlgKDFArgonParallelismHint": "1–16 threads · default 4",
+  "@accountDlgKDFArgonParallelismHint": {
+    "description": "Hint for Argon2id parallelism in the change-KDF dialog."
+  },
+  "accountDlgKDFHighMemoryHint": "Using {memory} MiB or more takes noticeably more RAM and time. Derivation runs in the background.",
+  "@accountDlgKDFHighMemoryHint": {
+    "description": "Warning shown for high-memory Argon2id settings.",
+    "placeholders": {
+      "memory": { "type": "int", "example": "256" }
+    }
+  },
+  "accountDlgKDFBackgroundHint": "Key derivation runs in the background so the window stays responsive.",
+  "@accountDlgKDFBackgroundHint": {
+    "description": "Note that KDF derivation runs in the background."
+  },
+  "accountDlgKDFSubmit": "Update KDF",
+  "@accountDlgKDFSubmit": {
+    "description": "Submit button of the change-KDF dialog."
+  },
+  "accountDlgKDFSaving": "Updating…",
+  "@accountDlgKDFSaving": {
+    "description": "Busy label while changing the KDF."
+  },
+  "accountDlgEmailTitle": "Change email",
+  "@accountDlgEmailTitle": {
+    "description": "Title of the change-email dialog."
+  },
+  "accountDlgEmailSub": "We'll email a verification code to the new address.",
+  "@accountDlgEmailSub": {
+    "description": "Subtitle of the change-email dialog."
+  },
+  "accountDlgEmailCurrent": "Current email",
+  "@accountDlgEmailCurrent": {
+    "description": "Label for the current email in the change-email dialog."
+  },
+  "accountDlgEmailNew": "New email",
+  "@accountDlgEmailNew": {
+    "description": "Label for the new email field."
+  },
+  "accountDlgEmailConfirm": "Confirm new email",
+  "@accountDlgEmailConfirm": {
+    "description": "Label for the new email confirmation field."
+  },
+  "accountDlgEmailSendCode": "Send verification code",
+  "@accountDlgEmailSendCode": {
+    "description": "Button that requests the email verification code."
+  },
+  "accountDlgEmailSending": "Sending…",
+  "@accountDlgEmailSending": {
+    "description": "Busy label while sending the verification code."
+  },
+  "accountDlgEmailSentTo": "We sent a 6-digit code to {email}.",
+  "@accountDlgEmailSentTo": {
+    "description": "Confirmation of where the verification code was sent.",
+    "placeholders": {
+      "email": { "type": "String", "example": "new@example.com" }
+    }
+  },
+  "accountDlgEmailCode": "Verification code",
+  "@accountDlgEmailCode": {
+    "description": "Label for the email verification code field."
+  },
+  "accountDlgEmailSMTPHint": "If the email doesn't arrive, check that this server has SMTP configured, then resend the code. An empty code cannot be submitted.",
+  "@accountDlgEmailSMTPHint": {
+    "description": "Hint shown in step two of the email change."
+  },
+  "accountDlgEmailResend": "Resend code",
+  "@accountDlgEmailResend": {
+    "description": "Button that sends the verification code again."
+  },
+  "accountDlgEmailBack": "Use a different email",
+  "@accountDlgEmailBack": {
+    "description": "Link to return to the new-email step."
+  },
+  "accountDlgEmailVerify": "Change email",
+  "@accountDlgEmailVerify": {
+    "description": "Button that submits the verification code and changes the email."
+  },
+  "accountDlgEmailVerifying": "Changing…",
+  "@accountDlgEmailVerifying": {
+    "description": "Busy label while changing the email."
+  },
+  "accountDlgEmailSignOutNote": "After the change this account signs out here and you'll sign in again with the new email. Other accounts stay signed in.",
+  "@accountDlgEmailSignOutNote": {
+    "description": "Note that the account signs out after changing its email."
+  },
+  "accountDlgDeleteTitle": "Delete account",
+  "@accountDlgDeleteTitle": {
+    "description": "Title of the delete-account dialog."
+  },
+  "accountDlgDeleteSub": "This permanently deletes the account on the server.",
+  "@accountDlgDeleteSub": {
+    "description": "Subtitle of the delete-account dialog."
+  },
+  "accountDlgDeleteHeading": "This cannot be undone",
+  "@accountDlgDeleteHeading": {
+    "description": "Heading of the irreversible consequences card in the delete-account dialog."
+  },
+  "accountDlgDeleteBulletVault": "All vault items, folders, attachments, and Sends are deleted.",
+  "@accountDlgDeleteBulletVault": {
+    "description": "Delete consequence: vault data is deleted."
+  },
+  "accountDlgDeleteBulletOrg": "Organization memberships and data shared through them are affected.",
+  "@accountDlgDeleteBulletOrg": {
+    "description": "Delete consequence: organization memberships are affected."
+  },
+  "accountDlgDeleteBulletDevice": "You'll be signed out on all devices.",
+  "@accountDlgDeleteBulletDevice": {
+    "description": "Delete consequence: all devices are signed out."
+  },
+  "accountDlgDeleteExport": "Export this account first",
+  "@accountDlgDeleteExport": {
+    "description": "Button to export the account before deleting it."
+  },
+  "accountDlgDeleteExportHint": "Export a vault backup before deleting the account.",
+  "@accountDlgDeleteExportHint": {
+    "description": "Hint above the export-first button."
+  },
+  "accountDlgDeleteContinue": "Continue",
+  "@accountDlgDeleteContinue": {
+    "description": "Button that advances the delete dialog to confirmation."
+  },
+  "accountDlgDeleteConfirmSub": "Enter your master password and the account's email to confirm.",
+  "@accountDlgDeleteConfirmSub": {
+    "description": "Instructions on the delete confirmation step."
+  },
+  "accountDlgDeleteEmailLabel": "Type the account email to confirm",
+  "@accountDlgDeleteEmailLabel": {
+    "description": "Label for the delete confirmation email field."
+  },
+  "accountDlgDeleteConfirmButton": "Delete account permanently",
+  "@accountDlgDeleteConfirmButton": {
+    "description": "Danger button that permanently deletes the account."
+  },
+  "accountDlgDeleteDeleting": "Deleting…",
+  "@accountDlgDeleteDeleting": {
+    "description": "Busy label while deleting the account."
+  },
+  "accountDlgDeleteBack": "Back",
+  "@accountDlgDeleteBack": {
+    "description": "Button that returns to the delete warning step."
+  },
+  "accountDlgDeleteNetworkNote": "If the network drops and the outcome is unclear, local data is not deleted automatically; sign in again to confirm the account's state.",
+  "@accountDlgDeleteNetworkNote": {
+    "description": "Note about ambiguous network results when deleting an account."
+  },
+  "accountNoticePasswordChangedReauth": "Master password updated. Sign in again to resume server sync.",
+  "@accountNoticePasswordChangedReauth": {
+    "description": "Inline notice after changing the master password when fresh tokens could not be obtained automatically."
+  },
+  "accountNoticeKDFChangedReauth": "Key derivation updated. Sign in again to resume server sync.",
+  "@accountNoticeKDFChangedReauth": {
+    "description": "Inline notice after changing KDF when fresh tokens could not be obtained automatically."
+  },
+  "accountErrKDFPBKDF2IterationsMax": "PBKDF2 iterations must be at most 2,000,000.",
+  "@accountErrKDFPBKDF2IterationsMax": {
+    "description": "Validation error for excessively large PBKDF2 iterations."
+  },
+  "accountErrArgonIterationsMax": "Argon2id iterations must be at most 100.",
+  "@accountErrArgonIterationsMax": {
+    "description": "Validation error for excessively large Argon2id iterations."
   }
+,
+  "generatorTitle": "Password generator",
+  "@generatorTitle": { "description": "Title of the standalone password generator page and sidebar entry." },
+  "generatorSubtitle": "Standalone tool · history encrypted on this device",
+  "@generatorSubtitle": { "description": "Subtitle of the standalone password generator page." },
+  "generatorResultLabel": "Generated password",
+  "@generatorResultLabel": { "description": "Label above the generator result card's password." },
+  "generatorCopy": "Copy password",
+  "@generatorCopy": { "description": "Button copying the currently generated password." },
+  "generatorCopied": "Copied",
+  "@generatorCopied": { "description": "Short confirmation replacing Copy password in the generator UI." },
+  "generatorRegenerate": "Regenerate",
+  "@generatorRegenerate": { "description": "Button generating a fresh password." },
+  "generatorGenerate": "Generate",
+  "@generatorGenerate": { "description": "Short label for generating a password." },
+  "generatorNewLogin": "New Login",
+  "@generatorNewLogin": { "description": "Button opening Create Login prefilled with the generated password." },
+  "generatorNewSend": "New Send",
+  "@generatorNewSend": { "description": "Button opening Create Send prefilled with the generated password." },
+  "generatorUseWith": "Use this password to create:",
+  "@generatorUseWith": { "description": "Label before the generated password handoff buttons." },
+  "generatorOptions": "Generator options",
+  "@generatorOptions": { "description": "Header of the generator options section." },
+  "generatorHideOptions": "Hide options",
+  "@generatorHideOptions": { "description": "Button collapsing the generator options section." },
+  "generatorShowOptions": "Show options",
+  "@generatorShowOptions": { "description": "Button expanding the generator options section." },
+  "generatorResetDefaults": "Reset defaults",
+  "@generatorResetDefaults": { "description": "Button restoring the generator's default options." },
+  "generatorAlgorithm": "Method",
+  "@generatorAlgorithm": { "description": "Label for choosing the password generation method." },
+  "generatorRandom": "Random password",
+  "@generatorRandom": { "description": "Generator method producing a random character password." },
+  "generatorPassphrase": "Memorable passphrase",
+  "@generatorPassphrase": { "description": "Generator method producing a multi-word passphrase." },
+  "generatorLength": "Length",
+  "@generatorLength": { "description": "Label of the generated password length slider." },
+  "generatorLengthDesc": "8–64 characters; default 20 (16 for Send)",
+  "@generatorLengthDesc": { "description": "Hint describing the generator length range and defaults." },
+  "generatorWords": "Words",
+  "@generatorWords": { "description": "Label of the passphrase word-count slider." },
+  "generatorWordsDesc": "4–8 words; default 6",
+  "@generatorWordsDesc": { "description": "Hint describing the passphrase word-count range and default." },
+  "generatorCharsets": "Character sets (keep at least one)",
+  "@generatorCharsets": { "description": "Label above the generator character set checkboxes." },
+  "generatorCharsetLower": "Lowercase",
+  "@generatorCharsetLower": { "description": "Checkbox label for lowercase letters in generated passwords." },
+  "generatorCharsetUpper": "Uppercase",
+  "@generatorCharsetUpper": { "description": "Checkbox label for uppercase letters in generated passwords." },
+  "generatorCharsetDigits": "Digits",
+  "@generatorCharsetDigits": { "description": "Checkbox label for digits in generated passwords." },
+  "generatorCharsetSymbols": "Symbols",
+  "@generatorCharsetSymbols": { "description": "Checkbox label for symbols in generated passwords." },
+  "generatorAvoidAmbiguous": "Avoid ambiguous characters",
+  "@generatorAvoidAmbiguous": { "description": "Switch label excluding 0/O/1/l/I from generated passwords." },
+  "generatorAvoidAmbiguousDesc": "Excludes 0 / O / 1 / l / I",
+  "@generatorAvoidAmbiguousDesc": { "description": "Hint under the avoid ambiguous characters switch." },
+  "generatorGuaranteeNote": "Every selected character type appears at least once, then the result is shuffled with a cryptographic random source.",
+  "@generatorGuaranteeNote": { "description": "Note explaining the character class guarantee in random passwords." },
+  "generatorSeparator": "Separator",
+  "@generatorSeparator": { "description": "Label for choosing the passphrase word separator." },
+  "generatorSeparatorSpace": "Space",
+  "@generatorSeparatorSpace": { "description": "Label for the space word separator option." },
+  "generatorCapitalize": "Capitalize",
+  "@generatorCapitalize": { "description": "Switch label capitalizing passphrase words." },
+  "generatorCapitalizeDesc": "Capitalize the first letter of every word",
+  "@generatorCapitalizeDesc": { "description": "Hint under the capitalize passphrase switch." },
+  "generatorIncludeNumber": "Include number",
+  "@generatorIncludeNumber": { "description": "Switch label appending a random digit to a passphrase word." },
+  "generatorIncludeNumberDesc": "Append one random digit to a word",
+  "@generatorIncludeNumberDesc": { "description": "Hint under the include number switch." },
+  "generatorRandomNote": "Uses crypto/rand with unbiased sampling; never falls back to a weaker source.",
+  "@generatorRandomNote": { "description": "Note about the random password source." },
+  "generatorPassphraseNote": "Uses the EFF 7,776-word English list; 6 words is about 78 bits.",
+  "@generatorPassphraseNote": { "description": "Note about the passphrase word list and entropy." },
+  "generatorUnitChars": "chars",
+  "@generatorUnitChars": { "description": "Unit shown beside the generator length value." },
+  "generatorUnitWords": "words",
+  "@generatorUnitWords": { "description": "Unit shown beside the passphrase word count." },
+  "generatorSummaryRandom": "{length} chars · {classes} character classes · random",
+  "@generatorSummaryRandom": {
+    "description": "Summary of a random generated password.",
+    "placeholders": {
+      "length": { "type": "int", "example": "20" },
+      "classes": { "type": "int", "example": "4" }
+    }
+  },
+  "generatorSummaryPassphrase": "{words} words · memorable phrase",
+  "@generatorSummaryPassphrase": {
+    "description": "Summary of a generated passphrase.",
+    "placeholders": {
+      "words": { "type": "int", "example": "6" }
+    }
+  },
+  "generatorHistoryTitle": "Recent generations",
+  "@generatorHistoryTitle": { "description": "Title of the recent generated password history." },
+  "generatorHistoryClear": "Clear",
+  "@generatorHistoryClear": { "description": "Button deleting all recent generated password history." },
+  "generatorHistoryCollapsedNote": "Encrypted on this device · sign-out clears",
+  "@generatorHistoryCollapsedNote": { "description": "Short security note in the collapsed history launcher." },
+  "generatorHistoryEmpty": "No generation records yet",
+  "@generatorHistoryEmpty": { "description": "Empty state title of generator history." },
+  "generatorHistoryEmptyHint": "Click Regenerate to see entries here",
+  "@generatorHistoryEmptyHint": { "description": "Empty state hint of generator history." },
+  "generatorHistoryCount": "{count} / 20",
+  "@generatorHistoryCount": {
+    "description": "Count of entries in generator history against its cap.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "generatorHistoryLimit": "Limit of 20 reached",
+  "@generatorHistoryLimit": { "description": "Note shown when generator history is at its 20-entry cap." },
+  "generatorHistoryCurrent": "Current",
+  "@generatorHistoryCurrent": { "description": "Badge marking the currently displayed generated password." },
+  "generatorHistoryUse": "Use",
+  "@generatorHistoryUse": { "description": "Button filling the editor's password field from history." },
+  "generatorHistoryShow": "Show password",
+  "@generatorHistoryShow": { "description": "Button revealing one masked history password." },
+  "generatorHistoryHide": "Hide password",
+  "@generatorHistoryHide": { "description": "Button re-masking one history password." },
+  "generatorHistoryCopy": "Copy this password",
+  "@generatorHistoryCopy": { "description": "Button copying one history password." },
+  "generatorHistoryDelete": "Delete this entry",
+  "@generatorHistoryDelete": { "description": "Button deleting one history entry." },
+  "generatorHistoryNote": "History is saved in an encrypted file on this device, decryptable only by the current account, up to 20 entries. Locking clears it from memory and unlocking reloads it; signing out or Clear deletes the file.",
+  "@generatorHistoryNote": { "description": "Security note explaining encrypted generator history storage and lifecycle." },
+  "generatorHistoryOpenHint": "Show recent generations ({count} entries, encrypted on this device, press H)",
+  "@generatorHistoryOpenHint": {
+    "description": "Accessible label and tooltip of the collapsed history launcher on the main page.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "generatorHistoryOpenHintModal": "Open recent generations dialog ({count} entries, encrypted on this device, press H)",
+  "@generatorHistoryOpenHintModal": {
+    "description": "Accessible label and tooltip of the collapsed history launcher in editor dialogs.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "generatorHistoryClose": "Close recent generations",
+  "@generatorHistoryClose": { "description": "Close button label of the recent generations dialog." },
+  "generatorHistoryCollapse": "Collapse history",
+  "@generatorHistoryCollapse": { "description": "Button label collapsing the inline history panel." },
+  "generatorHistoryExpand": "Expand",
+  "@generatorHistoryExpand": { "description": "Open affordance on the collapsed history launcher." },
+  "generatorHistoryRegeneratedToast": "Password regenerated",
+  "@generatorHistoryRegeneratedToast": { "description": "Toast after regenerating a password." },
+  "generatorHistoryDeletedToast": "Entry deleted",
+  "@generatorHistoryDeletedToast": { "description": "Toast after deleting one generator history entry." },
+  "generatorHistoryClearedToast": "History cleared",
+  "@generatorHistoryClearedToast": { "description": "Toast after clearing generator history." },
+  "generatorNeedCharsetToast": "Keep at least one character type",
+  "@generatorNeedCharsetToast": { "description": "Toast shown when generating with no character sets selected." },
+  "generatorGenerateFailedToast": "Could not generate a password",
+  "@generatorGenerateFailedToast": { "description": "Toast shown when the generator random source fails." },
+  "generatorHistorySaveFailedTitle": "Could not save history",
+  "@generatorHistorySaveFailedTitle": { "description": "Toast title when writing the encrypted generator history fails." },
+  "generatorHistorySaveFailedBody": "The encrypted history file could not be written; recent generations remain available in memory for this session.",
+  "@generatorHistorySaveFailedBody": { "description": "Toast body when writing the encrypted generator history fails." },
+  "generatorCopiedToast": "Copied to clipboard; it will clear automatically",
+  "@generatorCopiedToast": { "description": "Toast after copying a generated password." },
+  "generatorHintHistory": "Recent generations",
+  "@generatorHintHistory": { "description": "Keyboard hint for toggling generator history." },
+  "generatorHintRegenerate": "Regenerate",
+  "@generatorHintRegenerate": { "description": "Keyboard hint for regenerating a password." },
+  "generatorHintEscape": "Collapse history / back",
+  "@generatorHintEscape": { "description": "Keyboard hint for Esc on the generator page." },
+  "generatorRailTools": "Tools"
+  ,
+  "@generatorRailTools": { "description": "Section heading over the sidebar Tools group containing the generator, Send, and Trash." }
 }
