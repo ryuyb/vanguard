@@ -88,6 +88,80 @@ func (s *Session) applyKeyChange(email string, kdf crypto.KDFParams, wrappedKey 
 	s.masterKey, s.stretchEnc, s.stretchMac = masterKey, enc, mac
 }
 
+// ReauthNeeded reports that the last master-password/KDF change was accepted
+// by the server but fresh tokens could not be obtained automatically (for
+// example when two-step sign-in is enabled). The vault stays locally unlocked,
+// but server requests need a fresh sign-in.
+func (s *Session) ReauthNeeded() bool {
+	return s != nil && s.reauthNeeded.Load()
+}
+
+// reauthenticateAfterKeyChange trades the new master password hash for fresh
+// tokens on the same device. Vaultwarden rotates refresh tokens and the
+// security stamp on a master-password/KDF change; without this the
+// current session would stay locally unlocked but every server request
+// would fail until the user signed in again. A two-step sign-in challenge or
+// a transient failure leaves the local session unlocked and sets
+// ReauthNeeded so the UI can say a fresh sign-in is required.
+func (s *Session) reauthenticateAfterKeyChange(ctx context.Context, email, passwordHash string) {
+	if s.API == nil {
+		s.reauthNeeded.Store(true)
+		return
+	}
+	tok, err := s.API.login(ctx, email, passwordHash)
+	if err != nil || tok == nil || !s.adoptFreshTokens(tok) {
+		s.reauthNeeded.Store(true)
+		return
+	}
+	s.reauthNeeded.Store(false)
+}
+
+// adoptFreshTokens stores the tokens from a same-device sign-in and re-seals
+// them under the user key for persistence. It reports whether the session
+// was still unlocked when the answer arrived.
+func (s *Session) adoptFreshTokens(tok *tokenResponse) bool {
+	if tok == nil {
+		return false
+	}
+	s.mu.Lock()
+	if s.locked() {
+		s.AccessToken = ""
+		s.RefreshToken = ""
+		s.EncryptedTokens = ""
+		s.tokenExpiry = time.Time{}
+		api := s.API
+		s.mu.Unlock()
+		if api != nil {
+			api.ClearTokens()
+		}
+		return false
+	}
+	if tok.AccessToken != "" {
+		s.AccessToken = tok.AccessToken
+	}
+	if tok.RefreshToken != "" {
+		s.RefreshToken = tok.RefreshToken
+	}
+	if tok.ExpiresIn > 0 {
+		s.tokenExpiry = time.Now().Add(time.Duration(tok.ExpiresIn) * time.Second)
+	}
+	s.tokenExpired.Store(false)
+	sealed, err := s.sealTokensLocked()
+	if err == nil {
+		s.EncryptedTokens = sealed
+	}
+	api := s.API
+	cb := s.OnTokens
+	s.mu.Unlock()
+	if api != nil {
+		api.SetTokens(tok.AccessToken, tok.RefreshToken)
+	}
+	if sealed != "" && cb != nil {
+		cb(sealed)
+	}
+	return true
+}
+
 // ForgetSecrets clears every key and token the session holds in memory. Used
 // after the server has signed the account out (email change, deletion) so no
 // local path can keep using the old credentials even if file cleanup fails.
@@ -112,6 +186,7 @@ func (s *Session) ForgetSecrets() {
 	s.EncryptedTokens = ""
 	s.tokenExpiry = time.Time{}
 	s.tokenExpired.Store(false)
+	s.reauthNeeded.Store(false)
 	api := s.API
 	s.mu.Unlock()
 	if api != nil {
@@ -122,8 +197,11 @@ func (s *Session) ForgetSecrets() {
 // ChangeMasterPassword re-wraps the account's existing user key under a new
 // master password (same email and KDF), then tells the server. The vault
 // is not re-encrypted and the user key does not change. On success the
-// session stays unlocked with the new master key; the caller must persist the
-// new EncryptedUserKey.
+// session stays unlocked with the new master key, and fresh same-device tokens
+// are obtained with the new master password hash so the current session keeps
+// syncing (ReauthNeeded reports when that step could not finish, for example
+// with two-step sign-in). The caller must persist the new EncryptedUserKey and
+// sealed tokens.
 func (s *Session) ChangeMasterPassword(ctx context.Context, currentPassword, newPassword string) error {
 	if s == nil || s.Locked() {
 		return ErrAccountLocked
@@ -176,13 +254,16 @@ func (s *Session) ChangeMasterPassword(ctx context.Context, currentPassword, new
 		return err
 	}
 	s.applyKeyChange(email, kdf, newWrapped, newMK)
+	s.reauthenticateAfterKeyChange(ctx, email, newHash)
 	return nil
 }
 
 // ChangeKDF re-wraps the account's existing user key under new KDF settings
 // with the same master password and email. The vault is not re-encrypted.
-// On success the session stays unlocked; the caller must persist the new KDF
-// and EncryptedUserKey.
+// On success the session stays unlocked with fresh same-device tokens
+// obtained using the new KDF's master password hash (ReauthNeeded reports
+// when that cannot finish automatically); the caller must persist the new KDF,
+// EncryptedUserKey and sealed tokens.
 func (s *Session) ChangeKDF(ctx context.Context, currentPassword string, newKDF crypto.KDFParams) error {
 	if s == nil || s.Locked() {
 		return ErrAccountLocked
@@ -248,6 +329,7 @@ func (s *Session) ChangeKDF(ctx context.Context, currentPassword string, newKDF 
 		return err
 	}
 	s.applyKeyChange(email, newKDF, newWrapped, newMK)
+	s.reauthenticateAfterKeyChange(ctx, email, newHash)
 	return nil
 }
 

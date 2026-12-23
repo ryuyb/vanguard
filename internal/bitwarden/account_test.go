@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -22,11 +23,12 @@ type accountAPIRequest struct {
 }
 
 type accountAPIServer struct {
-	t        *testing.T
-	srv      *httptest.Server
-	mu       sync.Mutex
-	requests []accountAPIRequest
-	fail     *APIError
+	t              *testing.T
+	srv            *httptest.Server
+	mu             sync.Mutex
+	requests       []accountAPIRequest
+	fail           *APIError
+	tokenChallenge bool
 }
 
 func newAccountAPIServer(t *testing.T) *accountAPIServer {
@@ -39,7 +41,18 @@ func newAccountAPIServer(t *testing.T) *accountAPIServer {
 		s.mu.Lock()
 		s.requests = append(s.requests, accountAPIRequest{Method: r.Method, Path: r.URL.Path, Body: body})
 		fail := s.fail
+		challenge := s.tokenChallenge
 		s.mu.Unlock()
+		if r.URL.Path == "/identity/connect/token" {
+			if challenge {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error":"invalid_grant","TwoFactorProviders":["0"]}`)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"access_token":"fresh-access","expires_in":3600,"token_type":"Bearer","refresh_token":"fresh-refresh"}`)
+			return
+		}
 		if fail != nil {
 			w.WriteHeader(fail.Status)
 			fmt.Fprintf(w, `{"message":%q}`, fail.Message)
@@ -58,6 +71,18 @@ func (s *accountAPIServer) lastRequest() accountAPIRequest {
 		s.t.Fatal("no request recorded")
 	}
 	return s.requests[len(s.requests)-1]
+}
+
+func (s *accountAPIServer) lastRequestFor(path string) accountAPIRequest {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, req := range slices.Backward(s.requests) {
+		if req.Path == path {
+			return req
+		}
+	}
+	s.t.Fatalf("no %s request recorded", path)
+	return accountAPIRequest{}
 }
 
 func (s *accountAPIServer) count() int {
@@ -121,7 +146,7 @@ func TestAccountKeyChangeRequestShapesByServerVersion(t *testing.T) {
 			if err := sess.ChangeMasterPassword(ctx, "correct-horse-pass", "another-strong-pass"); err != nil {
 				t.Fatalf("ChangeMasterPassword: %v", err)
 			}
-			req := srv.lastRequest()
+			req := srv.lastRequestFor("/api/accounts/password")
 			if req.Method != http.MethodPost || req.Path != "/api/accounts/password" {
 				t.Fatalf("change password request = %s %s", req.Method, req.Path)
 			}
@@ -152,6 +177,16 @@ func TestAccountKeyChangeRequestShapesByServerVersion(t *testing.T) {
 			if sess.KeyBindingHash != "binding-hash-original" {
 				t.Fatalf("binding hash changed to %q", sess.KeyBindingHash)
 			}
+			if sess.ReauthNeeded() || sess.Token() != "fresh-access" || sess.RefreshToken != "fresh-refresh" {
+				t.Fatalf("session tokens after change: reauth=%v access=%q refresh=%q", sess.ReauthNeeded(), sess.Token(), sess.RefreshToken)
+			}
+			if sess.SealedTokens() == "" {
+				t.Fatal("renewed tokens were not sealed for persistence")
+			}
+			tokenReq := srv.lastRequestFor("/identity/connect/token")
+			if tokenReq.Method != http.MethodPost {
+				t.Fatalf("renewal request = %s %s", tokenReq.Method, tokenReq.Path)
+			}
 			if err := sess.VerifyMasterPassword("another-strong-pass"); err != nil {
 				t.Fatalf("new password does not unwrap the user key: %v", err)
 			}
@@ -163,7 +198,7 @@ func TestAccountKeyChangeRequestShapesByServerVersion(t *testing.T) {
 			if err := sess.ChangeKDF(ctx, "another-strong-pass", newKDF); err != nil {
 				t.Fatalf("ChangeKDF: %v", err)
 			}
-			req = srv.lastRequest()
+			req = srv.lastRequestFor("/api/accounts/kdf")
 			if req.Path != "/api/accounts/kdf" {
 				t.Fatalf("change KDF path = %q", req.Path)
 			}
@@ -183,7 +218,40 @@ func TestAccountKeyChangeRequestShapesByServerVersion(t *testing.T) {
 			if sess.KDF != newKDF {
 				t.Fatalf("session KDF = %+v, want %+v", sess.KDF, newKDF)
 			}
+			if sess.ReauthNeeded() || sess.Token() != "fresh-access" {
+				t.Fatalf("session tokens after KDF change: reauth=%v access=%q", sess.ReauthNeeded(), sess.Token())
+			}
 		})
+	}
+}
+
+func TestAccountKeyChangeReauthChallengeKeepsLocalUnlocked(t *testing.T) {
+	ctx := context.Background()
+	srv := newAccountAPIServer(t)
+	srv.tokenChallenge = true
+	sess := newAccountTestSession(t, srv.srv.URL, "2026.6.0", "avery@example.com", "correct-horse-pass")
+
+	if err := sess.ChangeMasterPassword(ctx, "correct-horse-pass", "another-strong-pass"); err != nil {
+		t.Fatalf("ChangeMasterPassword: %v", err)
+	}
+	if sess.Locked() {
+		t.Fatal("two-step challenge on token renewal locked the local session")
+	}
+	if !sess.ReauthNeeded() {
+		t.Fatal("ReauthNeeded = false after a two-step challenge on token renewal")
+	}
+	if err := sess.VerifyMasterPassword("another-strong-pass"); err != nil {
+		t.Fatalf("new password does not unlock locally after fallback: %v", err)
+	}
+	if sess.Token() == "fresh-access" {
+		t.Fatal("tokens were adopted despite the two-step challenge")
+	}
+
+	if err := sess.ChangeKDF(ctx, "another-strong-pass", crypto.KDFParams{Type: crypto.KDFArgon2id, Iterations: 2, Memory: 32, Parallelism: 2}); err != nil {
+		t.Fatalf("ChangeKDF: %v", err)
+	}
+	if sess.Locked() || !sess.ReauthNeeded() {
+		t.Fatalf("after KDF change: locked=%v reauth=%v", sess.Locked(), sess.ReauthNeeded())
 	}
 }
 

@@ -65,6 +65,11 @@ type Session struct {
 	// tokenExpired is set when a request was answered 401 or the token's
 	// expiry passed, so ensureToken refreshes it before the next call.
 	tokenExpired atomic.Bool
+	// reauthNeeded is set when a key change was accepted by the server but
+	// fresh tokens could not be obtained automatically (for example when
+	// two-step sign-in is enabled). The vault stays locally unlocked while
+	// server requests need a fresh sign-in.
+	reauthNeeded atomic.Bool
 	// tokenExpiry is when the access token stops being valid, taken from
 	// the expires_in the server answered.
 	tokenExpiry time.Time

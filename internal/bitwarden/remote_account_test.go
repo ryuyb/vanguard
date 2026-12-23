@@ -38,24 +38,29 @@ func TestRemoteAccountManagement(t *testing.T) {
 		t.Fatalf("createCipher: %v", err)
 	}
 
-	// 1. Change the master password. The current session stays unlocked; the
-	// old password no longer unwraps the key and the new one does.
+	// 1. Change the master password. The current session stays unlocked and
+	// usable: its tokens are renewed with the new master password hash on the
+	// same device, the old password no longer unwraps the key and the new one
+	// does.
 	if err := sess.ChangeMasterPassword(ctx, oldPassword, newPassword); err != nil {
 		t.Fatalf("changeMasterPassword: %v", err)
 	}
 	if sess.Locked() {
 		t.Fatal("session locked after changing master password")
 	}
+	if sess.ReauthNeeded() || !sess.HasTokens() {
+		t.Fatalf("session tokens not renewed after master password change: reauth=%v tokens=%v", sess.ReauthNeeded(), sess.HasTokens())
+	}
+	if v, err := sess.Sync(ctx); err != nil {
+		t.Fatalf("same-session sync after master password change: %v", err)
+	} else if got := v.ByID(item.ID); got.Name != item.Name || got.Login == nil || got.Login.Password != item.Login.Password {
+		t.Fatalf("item after master password change = %+v", got)
+	}
 	if err := sess.VerifyMasterPassword(oldPassword); err == nil {
 		t.Fatal("old master password still unlocks the wrapped key")
 	}
 	if err := sess.VerifyMasterPassword(newPassword); err != nil {
 		t.Fatalf("new master password does not unlock the wrapped key: %v", err)
-	}
-	// The server now accepts the new master password for a fresh session.
-	sess, err = OpenSession(ctx, server, email, newPassword)
-	if err != nil {
-		t.Fatalf("login with new master password: %v", err)
 	}
 
 	// 2. Switch KDF to the other algorithm. The vault needs no re-encryption
@@ -77,6 +82,14 @@ func TestRemoteAccountManagement(t *testing.T) {
 	if sess.Locked() {
 		t.Fatal("session locked after changing KDF")
 	}
+	if sess.ReauthNeeded() || !sess.HasTokens() {
+		t.Fatalf("session tokens not renewed after KDF change: reauth=%v tokens=%v", sess.ReauthNeeded(), sess.HasTokens())
+	}
+	if v, err := sess.Sync(ctx); err != nil {
+		t.Fatalf("same-session sync after KDF change: %v", err)
+	} else if got := v.ByID(item.ID); got.Name != item.Name {
+		t.Fatalf("item after KDF change = %+v", got)
+	}
 	restored := RestoreSession(RestoreParams{
 		Server: server, DeviceID: sess.DeviceID(), Endpoints: sess.Endpoints(),
 		Email: email, UserID: userID, KDF: sess.KDF,
@@ -88,17 +101,6 @@ func TestRemoteAccountManagement(t *testing.T) {
 	}
 	if err := restored.UnlockWith(oldPassword); err == nil {
 		t.Fatal("old master password unlocked a session using the new KDF")
-	}
-	// Vaultwarden rotates refresh tokens and the security stamp on a KDF
-	// change, so the old session stays unlocked locally while further server
-	// calls need a fresh sign-in.
-	sess, err = OpenSession(ctx, server, email, newPassword)
-	if err != nil {
-		t.Fatalf("login after KDF change: %v", err)
-	}
-	if sess.KDF.Type != nextKDF.Type || sess.KDF.Memory != nextKDF.Memory ||
-		sess.KDF.Iterations != nextKDF.Iterations || sess.KDF.Parallelism != nextKDF.Parallelism {
-		t.Fatalf("server KDF = %+v, want %+v", sess.KDF, nextKDF)
 	}
 
 	// 3. Change the email: request the code, send it with the re-wrapped key,
@@ -128,6 +130,10 @@ func TestRemoteAccountManagement(t *testing.T) {
 	}
 	if sess.UserID != userID {
 		t.Fatalf("new email user ID = %q, want %q", sess.UserID, userID)
+	}
+	if sess.KDF.Type != nextKDF.Type || sess.KDF.Memory != nextKDF.Memory ||
+		sess.KDF.Iterations != nextKDF.Iterations || sess.KDF.Parallelism != nextKDF.Parallelism {
+		t.Fatalf("server KDF for new email = %+v, want %+v", sess.KDF, nextKDF)
 	}
 	v, err := sess.Sync(ctx)
 	if err != nil {

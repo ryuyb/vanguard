@@ -15,12 +15,16 @@ const (
 	// MinimumAccountPBKDF2Iterations is the PBKDF2 floor for changing an
 	// account's KDF. Existing accounts below the floor can still unlock.
 	MinimumAccountPBKDF2Iterations = 600000
-	MinArgon2MemoryMiB             = 15
-	MaxArgon2MemoryMiB             = 1024
-	DefaultArgon2MemoryMiB         = 32
-	DefaultArgon2Iterations        = 6
-	MaxArgon2Parallelism           = 16
-	DefaultArgon2Parallelism       = 4
+	// MaxAccountPBKDF2Iterations caps PBKDF2 derivation time when changing KDF.
+	MaxAccountPBKDF2Iterations = 2000000
+	MinArgon2MemoryMiB         = 15
+	MaxArgon2MemoryMiB         = 1024
+	DefaultArgon2MemoryMiB     = 32
+	DefaultArgon2Iterations    = 6
+	// MaxArgon2Iterations caps Argon2id derivation time when changing KDF.
+	MaxArgon2Iterations      = 100
+	MaxArgon2Parallelism     = 16
+	DefaultArgon2Parallelism = 4
 )
 
 // Errors returned when validating chosen account credentials and KDF settings.
@@ -45,10 +49,16 @@ func ValidateAccountKDF(k KDFParams) error {
 		if k.Iterations < MinimumAccountPBKDF2Iterations {
 			return fmt.Errorf("%w: PBKDF2 iterations must be at least %d", ErrInvalidAccountKDF, MinimumAccountPBKDF2Iterations)
 		}
+		if k.Iterations > MaxAccountPBKDF2Iterations {
+			return fmt.Errorf("%w: PBKDF2 iterations must be at most %d", ErrInvalidAccountKDF, MaxAccountPBKDF2Iterations)
+		}
 		return nil
 	case KDFArgon2id:
 		if k.Iterations < 1 {
 			return fmt.Errorf("%w: Argon2 iterations must be at least 1", ErrInvalidAccountKDF)
+		}
+		if k.Iterations > MaxArgon2Iterations {
+			return fmt.Errorf("%w: Argon2 iterations must be at most %d", ErrInvalidAccountKDF, MaxArgon2Iterations)
 		}
 		if k.Memory < MinArgon2MemoryMiB || k.Memory > MaxArgon2MemoryMiB {
 			return fmt.Errorf("%w: Argon2 memory must be between %d and %d MiB", ErrInvalidAccountKDF, MinArgon2MemoryMiB, MaxArgon2MemoryMiB)

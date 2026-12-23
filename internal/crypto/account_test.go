@@ -50,9 +50,10 @@ func TestWrapAndUnwrapUserKey(t *testing.T) {
 func TestValidateAccountKDF(t *testing.T) {
 	valid := []KDFParams{
 		{Type: KDFPBKDF2, Iterations: MinimumAccountPBKDF2Iterations},
+		{Type: KDFPBKDF2, Iterations: MaxAccountPBKDF2Iterations},
 		{Type: KDFArgon2id, Iterations: 1, Memory: MinArgon2MemoryMiB, Parallelism: 1},
 		{Type: KDFArgon2id, Iterations: 6, Memory: DefaultArgon2MemoryMiB, Parallelism: DefaultArgon2Parallelism},
-		{Type: KDFArgon2id, Iterations: 10, Memory: MaxArgon2MemoryMiB, Parallelism: MaxArgon2Parallelism},
+		{Type: KDFArgon2id, Iterations: MaxArgon2Iterations, Memory: MaxArgon2MemoryMiB, Parallelism: MaxArgon2Parallelism},
 	}
 	for _, k := range valid {
 		if err := ValidateAccountKDF(k); err != nil {
@@ -61,7 +62,9 @@ func TestValidateAccountKDF(t *testing.T) {
 	}
 	invalid := []KDFParams{
 		{Type: KDFPBKDF2, Iterations: MinimumAccountPBKDF2Iterations - 1},
+		{Type: KDFPBKDF2, Iterations: MaxAccountPBKDF2Iterations + 1},
 		{Type: KDFArgon2id, Iterations: 0, Memory: 32, Parallelism: 4},
+		{Type: KDFArgon2id, Iterations: MaxArgon2Iterations + 1, Memory: 32, Parallelism: 4},
 		{Type: KDFArgon2id, Iterations: 6, Memory: MinArgon2MemoryMiB - 1, Parallelism: 4},
 		{Type: KDFArgon2id, Iterations: 6, Memory: MaxArgon2MemoryMiB + 1, Parallelism: 4},
 		{Type: KDFArgon2id, Iterations: 6, Memory: 32, Parallelism: 0},
