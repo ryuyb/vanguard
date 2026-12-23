@@ -246,6 +246,33 @@ func TestAccountKeyChangeReauthChallengeKeepsLocalUnlocked(t *testing.T) {
 	if sess.Token() == "fresh-access" {
 		t.Fatal("tokens were adopted despite the two-step challenge")
 	}
+	// Locking and unlocking reset the transient reauth hint.
+	userKey, err := sess.ExportUserKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess.DropKeys()
+	if sess.ReauthNeeded() {
+		t.Fatal("DropKeys did not reset ReauthNeeded")
+	}
+	if err := sess.UnlockWith("another-strong-pass"); err != nil {
+		t.Fatal(err)
+	}
+	sess.reauthNeeded.Store(true)
+	if err := sess.UnlockWithUserKey(userKey); err != nil {
+		t.Fatal(err)
+	}
+	clear(userKey)
+	if sess.ReauthNeeded() {
+		t.Fatal("UnlockWithUserKey did not reset ReauthNeeded")
+	}
+	sess.reauthNeeded.Store(true)
+	if err := sess.UnlockWith("another-strong-pass"); err != nil {
+		t.Fatal(err)
+	}
+	if sess.ReauthNeeded() {
+		t.Fatal("UnlockWith did not reset ReauthNeeded")
+	}
 
 	if err := sess.ChangeKDF(ctx, "another-strong-pass", crypto.KDFParams{Type: crypto.KDFArgon2id, Iterations: 2, Memory: 32, Parallelism: 2}); err != nil {
 		t.Fatalf("ChangeKDF: %v", err)

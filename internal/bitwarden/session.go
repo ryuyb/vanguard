@@ -271,6 +271,7 @@ func (s *Session) DropKeys() {
 	s.rsaPriv = nil
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
+	s.reauthNeeded.Store(false)
 	if s.EncryptedTokens != "" {
 		s.AccessToken = ""
 		s.RefreshToken = ""
@@ -311,6 +312,7 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey = cp
 	s.encKey, s.macKey = cp[:32], cp[32:]
+	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		_ = s.unsealTokensLocked(sealed)
@@ -336,6 +338,7 @@ func (s *Session) UnlockWith(password string) error {
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
 	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		// Unsealing failures do not block offline unlock of cached items;
