@@ -33,6 +33,10 @@ type Session struct {
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
+	// KeyBindingHash identifies the user key for Touch ID and PIN envelopes.
+	// It stays stable when EncryptedUserKey is re-wrapped by a master
+	// password, KDF or email change, since the user key itself does not change.
+	KeyBindingHash string
 
 	// masterKey is the 32-byte key from the master password; stretchEnc
 	// and stretchMac are its HKDF stretch, which wraps the user key.
