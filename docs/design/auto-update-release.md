@@ -94,7 +94,7 @@ git tag v0.1.0 && git push origin v0.1.0
 ```json
 {
   "name": "vanguard",
-  "identifier": "com.example.vanguard",
+  "identifier": "com.ryuyb.vanguard",
   "version": "0.1.0",
   "out": "build",
   "i18n": { "dir": "locales", "source": "en" },

@@ -626,6 +626,7 @@ func (a *app) switchAccount(id string) {
 	a.userMenuOpen.Set(false)
 	a.resetVaultFiltersForSwitch()
 	a.projectSlot(sl)
+	a.reloadGeneratorHistory()
 	a.scheduleWatchtowerScan(0, false)
 	a.persistAccountSelection()
 	a.syncFileMenuState()
@@ -644,6 +645,7 @@ func (a *app) selectAllAccounts() {
 	a.userMenuOpen.Set(false)
 	a.resetVaultFiltersForSwitch()
 	a.locked.Set(!a.hasAnyUnlockedAccountPeek())
+	a.reloadGeneratorHistory()
 	a.persistAccountSelection()
 	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
@@ -654,6 +656,7 @@ func (a *app) selectAllAccounts() {
 // filters when switching account scope so stale IDs never hide items.
 func (a *app) resetVaultFiltersForSwitch() {
 	a.resetWatchtower()
+	a.closeGeneratorPage()
 	a.vaultFilter.Set("")
 	a.scope.Set(vault.ScopeAll)
 	a.folder.Set("")

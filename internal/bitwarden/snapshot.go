@@ -39,6 +39,7 @@ type RestoreParams struct {
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
+	KeyBindingHash      string
 	EncryptedTokens     string
 	Transport           TransportOptions
 }
@@ -57,6 +58,7 @@ func RestoreSession(p RestoreParams) *Session {
 		KDF:                 p.KDF,
 		EncryptedUserKey:    p.EncryptedUserKey,
 		EncryptedPrivateKey: p.EncryptedPrivateKey,
+		KeyBindingHash:      p.KeyBindingHash,
 		EncryptedTokens:     p.EncryptedTokens,
 	}
 	s.WireClient()

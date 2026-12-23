@@ -19,8 +19,9 @@ import (
 )
 
 type sendEditorRequest struct {
-	Editing bool
-	Send    vault.Send
+	Editing         bool
+	Send            vault.Send
+	InitialPassword string
 }
 
 type sendDownloadPrompt struct {
@@ -112,6 +113,7 @@ func (a *app) openEditSend(s vault.Send) {
 
 func (a *app) selectSendScope() {
 	a.leaveWatchtower()
+	a.closeGeneratorPage()
 	a.scope.Set(vault.ScopeSend)
 	a.folder.Set("")
 	a.collection.Set("")

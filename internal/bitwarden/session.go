@@ -33,6 +33,10 @@ type Session struct {
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
+	// KeyBindingHash identifies the user key for Touch ID and PIN envelopes.
+	// It stays stable when EncryptedUserKey is re-wrapped by a master
+	// password, KDF or email change, since the user key itself does not change.
+	KeyBindingHash string
 
 	// masterKey is the 32-byte key from the master password; stretchEnc
 	// and stretchMac are its HKDF stretch, which wraps the user key.
@@ -61,6 +65,11 @@ type Session struct {
 	// tokenExpired is set when a request was answered 401 or the token's
 	// expiry passed, so ensureToken refreshes it before the next call.
 	tokenExpired atomic.Bool
+	// reauthNeeded is set when a key change was accepted by the server but
+	// fresh tokens could not be obtained automatically (for example when
+	// two-step sign-in is enabled). The vault stays locally unlocked while
+	// server requests need a fresh sign-in.
+	reauthNeeded atomic.Bool
 	// tokenExpiry is when the access token stops being valid, taken from
 	// the expires_in the server answered.
 	tokenExpiry time.Time
@@ -262,6 +271,7 @@ func (s *Session) DropKeys() {
 	s.rsaPriv = nil
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
+	s.reauthNeeded.Store(false)
 	if s.EncryptedTokens != "" {
 		s.AccessToken = ""
 		s.RefreshToken = ""
@@ -302,6 +312,7 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey = cp
 	s.encKey, s.macKey = cp[:32], cp[32:]
+	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		_ = s.unsealTokensLocked(sealed)
@@ -327,6 +338,7 @@ func (s *Session) UnlockWith(password string) error {
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
 	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
 		// Unsealing failures do not block offline unlock of cached items;

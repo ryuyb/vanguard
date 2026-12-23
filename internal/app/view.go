@@ -64,14 +64,53 @@ func (a *app) vaultView() {
 		n := i
 		ui.Shortcut(ui.Cmd, ui.Key0+ui.Key(n), func() { a.switchAccountByIndex(n) })
 	}
+	// Standalone generator page keyboard controls, active only while that
+	// page is showing and no modal dialog is over it.
+	generatorOnPage := func() bool {
+		if !a.generatorOpen.Peek() || a.locked.Peek() || a.globalOpen.Peek() || a.vaultMenuOpen.Peek() || a.userMenuOpen.Peek() {
+			return false
+		}
+		if a.editing.Peek() != nil || a.newOpen.Peek() || a.sendEditorReq.Peek() != nil || a.generatorHistoryModal.Peek() != nil {
+			return false
+		}
+		return a.folderDialog.Peek() == nil && a.assignDialog.Peek() == nil && a.shareDialog.Peek() == nil &&
+			a.collectionDialog.Peek() == nil && a.repromptReq.Peek() == nil && !a.confirmOpen.Peek() &&
+			!a.importOpen.Peek() && !a.exportOpen.Peek() && !a.transportOpen.Peek()
+	}
+	ui.Shortcut(0, ui.KeyR, func() {
+		if generatorOnPage() {
+			a.regenerateGenerator(a.generatorMain)
+		}
+	})
+	ui.Shortcut(0, ui.KeyH, func() {
+		if generatorOnPage() {
+			a.toggleMainGeneratorHistory()
+		}
+	})
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		if !generatorOnPage() {
+			return
+		}
+		if a.generatorHistoryOpen.Peek() {
+			a.toggleMainGeneratorHistory()
+			return
+		}
+		a.closeGeneratorPage()
+	})
 
 	ui.Column().Style(root).Children(func() {
 		a.topBar()
 		ui.Row().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Split(a.railWidth, a.rail, func() {
-				ui.Split(a.listWidth, a.middlePane, a.rightPane).
-					Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
-					Style(s.Width(s.Fill), s.Height(s.Fill))
+				ui.DynamicOn(func() bool { return a.generatorOpen.Get() && !a.locked.Get() }, func(genOpen bool) {
+					if genOpen {
+						a.generatorPage()
+						return
+					}
+					ui.Split(a.listWidth, a.middlePane, a.rightPane).
+						Limits(ui.SplitLimits{FirstMin: 230, SecondMin: 320}).
+						Style(s.Width(s.Fill), s.Height(s.Fill))
+				})
 			}).Limits(ui.SplitLimits{FirstMin: 168, SecondMin: 230 + 1 + 320}).
 				Style(s.Width(s.Fill), s.Height(s.Fill))
 		})

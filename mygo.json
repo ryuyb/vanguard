@@ -1,6 +1,6 @@
 {
   "name": "vanguard",
-  "identifier": "com.example.vanguard",
+  "identifier": "com.ryuyb.vanguard",
   "version": "0.2.0",
   "out": "build",
   "i18n": { "dir": "locales", "source": "en" },

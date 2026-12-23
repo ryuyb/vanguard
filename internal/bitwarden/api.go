@@ -277,6 +277,45 @@ func (c *Client) supportsImportFolderIDs() bool {
 	return parts[0] > 2024 || (parts[0] == 2024 && (parts[1] > 2 || (parts[1] == 2 && parts[2] >= 0)))
 }
 
+// ensureAPIVersion reads the server's API version from /api/config when it is
+// not known yet (for example after restoring a locked session offline), so
+// version-dependent request shapes are chosen correctly.
+func (c *Client) ensureAPIVersion(ctx context.Context) {
+	if c.serverVersion != "" {
+		return
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.server+"/api/config", nil)
+	if err != nil {
+		return
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return
+	}
+	var cfg struct {
+		Version string `json:"version"`
+	}
+	if json.NewDecoder(resp.Body).Decode(&cfg) == nil && cfg.Version != "" {
+		c.serverVersion = cfg.Version
+	}
+}
+
+// supportsAccountKeyWrapping reports whether the server accepts the
+// authenticationData/unlockData shape for account key changes. Vaultwarden
+// 1.35.0 (API 2025.12.0) added it; older servers (1.30.5, API 2023.9.1)
+// want flat fields. A server that did not name a version is assumed current.
+func (c *Client) supportsAccountKeyWrapping() bool {
+	parts, ok := parseAPIVersion(c.serverVersion)
+	if !ok {
+		return true
+	}
+	return parts[0] > 2025 || (parts[0] == 2025 && parts[1] >= 12)
+}
+
 // parseAPIVersion splits a Bitwarden API version string ("2026.6.0") into
 // major, minor and patch numbers.
 func parseAPIVersion(v string) ([3]int, bool) {
