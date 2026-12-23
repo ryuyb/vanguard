@@ -4394,7 +4394,7 @@
   "@accountDlgConfirmPassword": {
     "description": "Label for the new master password confirmation field."
   },
-  "accountDlgPasswordHint": "Other devices signed in to this account are signed out; other clients may stay active until their token expires. This device stays unlocked.",
+  "accountDlgPasswordHint": "Other devices signed in to this account are signed out; other clients may stay active until their token expires. This device stays unlocked; if two-step verification is enabled, sign in again to resume syncing.",
   "@accountDlgPasswordHint": {
     "description": "Hint about session behavior after changing the master password."
   },
@@ -4449,17 +4449,17 @@
   "@accountDlgKDFParallelism": {
     "description": "Label for Argon2id parallelism."
   },
-  "accountDlgKDFPBKDF2Hint": "Minimum 600,000 iterations.",
+  "accountDlgKDFPBKDF2Hint": "600,000–2,000,000 iterations.",
   "@accountDlgKDFPBKDF2Hint": {
-    "description": "Hint for PBKDF2 iterations in the change-KDF dialog."
+    "description": "Allowed PBKDF2 iterations when changing KDF."
   },
   "accountDlgKDFArgonMemoryHint": "15–1024 MiB · default 32",
   "@accountDlgKDFArgonMemoryHint": {
     "description": "Hint for Argon2id memory in the change-KDF dialog."
   },
-  "accountDlgKDFArgonIterationsHint": "At least 1 · default 6",
+  "accountDlgKDFArgonIterationsHint": "1–100 · default 6",
   "@accountDlgKDFArgonIterationsHint": {
-    "description": "Hint for Argon2id iterations in the change-KDF dialog."
+    "description": "Allowed Argon2id iterations when changing KDF."
   },
   "accountDlgKDFArgonParallelismHint": "1–16 threads · default 4",
   "@accountDlgKDFArgonParallelismHint": {
@@ -4606,5 +4606,21 @@
   "accountDlgDeleteNetworkNote": "If the network drops and the outcome is unclear, local data is not deleted automatically; sign in again to confirm the account's state.",
   "@accountDlgDeleteNetworkNote": {
     "description": "Note about ambiguous network results when deleting an account."
+  },
+  "accountNoticePasswordChangedReauth": "Master password updated. Sign in again to resume server sync.",
+  "@accountNoticePasswordChangedReauth": {
+    "description": "Inline notice after changing the master password when fresh tokens could not be obtained automatically."
+  },
+  "accountNoticeKDFChangedReauth": "Key derivation updated. Sign in again to resume server sync.",
+  "@accountNoticeKDFChangedReauth": {
+    "description": "Inline notice after changing KDF when fresh tokens could not be obtained automatically."
+  },
+  "accountErrKDFPBKDF2IterationsMax": "PBKDF2 iterations must be at most 2,000,000.",
+  "@accountErrKDFPBKDF2IterationsMax": {
+    "description": "Validation error for excessively large PBKDF2 iterations."
+  },
+  "accountErrArgonIterationsMax": "Argon2id iterations must be at most 100.",
+  "@accountErrArgonIterationsMax": {
+    "description": "Validation error for excessively large Argon2id iterations."
   }
 }

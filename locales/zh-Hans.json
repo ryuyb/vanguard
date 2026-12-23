@@ -1016,7 +1016,7 @@
   "accountDlgCurrentPassword": "当前主密码",
   "accountDlgNewPassword": "新主密码",
   "accountDlgConfirmPassword": "确认新主密码",
-  "accountDlgPasswordHint": "此账户登录的其他设备会退出登录；其他客户端可能保持活跃直到令牌过期。当前设备保持解锁。",
+  "accountDlgPasswordHint": "此账户登录的其他设备会退出登录；其他客户端可能保持活跃直到令牌过期。当前设备保持解锁；若启用了两步验证，需要重新登录后继续同步。",
   "accountDlgPasswordSubmit": "更新主密码",
   "accountDlgPasswordSaving": "修改中…",
   "accountDlgKDFTitle": "更改密钥派生（KDF）",
@@ -1029,9 +1029,9 @@
   "accountDlgKDFMemory": "内存（MiB）",
   "accountDlgKDFIterationsArgon": "迭代次数",
   "accountDlgKDFParallelism": "并行度",
-  "accountDlgKDFPBKDF2Hint": "至少 600,000 次迭代。",
+  "accountDlgKDFPBKDF2Hint": "600,000–2,000,000 次迭代。",
   "accountDlgKDFArgonMemoryHint": "15–1024 MiB · 默认 32",
-  "accountDlgKDFArgonIterationsHint": "至少 1 · 默认 6",
+  "accountDlgKDFArgonIterationsHint": "1–100 · 默认 6",
   "accountDlgKDFArgonParallelismHint": "1–16 个线程 · 默认 4",
   "accountDlgKDFHighMemoryHint": "使用 {memory} MiB 或更高会明显增加内存占用和耗时。派生在后台执行。",
   "accountDlgKDFBackgroundHint": "密钥派生在后台执行，窗口不会卡住。",
@@ -1066,5 +1066,9 @@
   "accountDlgDeleteConfirmButton": "永久删除账户",
   "accountDlgDeleteDeleting": "删除中…",
   "accountDlgDeleteBack": "返回",
-  "accountDlgDeleteNetworkNote": "如果网络中断导致结果不明确，本地数据不会被自动删除；请重新登录确认账户状态。"
+  "accountDlgDeleteNetworkNote": "如果网络中断导致结果不明确，本地数据不会被自动删除；请重新登录确认账户状态。",
+  "accountNoticePasswordChangedReauth": "主密码已更新。请重新登录以恢复服务器同步。",
+  "accountNoticeKDFChangedReauth": "KDF 已更新。请重新登录以恢复服务器同步。",
+  "accountErrKDFPBKDF2IterationsMax": "PBKDF2 迭代次数不能超过 2,000,000。",
+  "accountErrArgonIterationsMax": "Argon2id 迭代次数不能超过 100。"
 }

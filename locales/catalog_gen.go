@@ -16180,18 +16180,18 @@ func (msgs Messages) AccountDlgKDFParallelism() string {
 	return Catalog.Format(msgs.locale, "accountDlgKDFParallelism", nil)
 }
 
-// AccountDlgKDFPBKDF2Hint says "Minimum 600,000 iterations."
+// AccountDlgKDFPBKDF2Hint says "600,000–2,000,000 iterations."
 // in the language the app shows.
 //
-// Hint for PBKDF2 iterations in the change-KDF dialog.
+// Allowed PBKDF2 iterations when changing KDF.
 func AccountDlgKDFPBKDF2Hint() string {
 	return Catalog.Say("accountDlgKDFPBKDF2Hint", nil)
 }
 
-// AccountDlgKDFPBKDF2Hint says "Minimum 600,000 iterations."
+// AccountDlgKDFPBKDF2Hint says "600,000–2,000,000 iterations."
 // in the language of msgs.
 //
-// Hint for PBKDF2 iterations in the change-KDF dialog.
+// Allowed PBKDF2 iterations when changing KDF.
 func (msgs Messages) AccountDlgKDFPBKDF2Hint() string {
 	return Catalog.Format(msgs.locale, "accountDlgKDFPBKDF2Hint", nil)
 }
@@ -16212,18 +16212,18 @@ func (msgs Messages) AccountDlgKDFArgonMemoryHint() string {
 	return Catalog.Format(msgs.locale, "accountDlgKDFArgonMemoryHint", nil)
 }
 
-// AccountDlgKDFArgonIterationsHint says "At least 1 · default 6"
+// AccountDlgKDFArgonIterationsHint says "1–100 · default 6"
 // in the language the app shows.
 //
-// Hint for Argon2id iterations in the change-KDF dialog.
+// Allowed Argon2id iterations when changing KDF.
 func AccountDlgKDFArgonIterationsHint() string {
 	return Catalog.Say("accountDlgKDFArgonIterationsHint", nil)
 }
 
-// AccountDlgKDFArgonIterationsHint says "At least 1 · default 6"
+// AccountDlgKDFArgonIterationsHint says "1–100 · default 6"
 // in the language of msgs.
 //
-// Hint for Argon2id iterations in the change-KDF dialog.
+// Allowed Argon2id iterations when changing KDF.
 func (msgs Messages) AccountDlgKDFArgonIterationsHint() string {
 	return Catalog.Format(msgs.locale, "accountDlgKDFArgonIterationsHint", nil)
 }
@@ -16788,4 +16788,72 @@ func AccountDlgDeleteNetworkNote() string {
 // Note about ambiguous network results when deleting an account.
 func (msgs Messages) AccountDlgDeleteNetworkNote() string {
 	return Catalog.Format(msgs.locale, "accountDlgDeleteNetworkNote", nil)
+}
+
+// AccountNoticePasswordChangedReauth says "Master password updated. Sign in again to resume server sync."
+// in the language the app shows.
+//
+// Inline notice after changing the master password when fresh tokens could
+// not be obtained automatically.
+func AccountNoticePasswordChangedReauth() string {
+	return Catalog.Say("accountNoticePasswordChangedReauth", nil)
+}
+
+// AccountNoticePasswordChangedReauth says "Master password updated. Sign in again to resume server sync."
+// in the language of msgs.
+//
+// Inline notice after changing the master password when fresh tokens could
+// not be obtained automatically.
+func (msgs Messages) AccountNoticePasswordChangedReauth() string {
+	return Catalog.Format(msgs.locale, "accountNoticePasswordChangedReauth", nil)
+}
+
+// AccountNoticeKDFChangedReauth says "Key derivation updated. Sign in again to resume server sync."
+// in the language the app shows.
+//
+// Inline notice after changing KDF when fresh tokens could not be obtained
+// automatically.
+func AccountNoticeKDFChangedReauth() string {
+	return Catalog.Say("accountNoticeKDFChangedReauth", nil)
+}
+
+// AccountNoticeKDFChangedReauth says "Key derivation updated. Sign in again to resume server sync."
+// in the language of msgs.
+//
+// Inline notice after changing KDF when fresh tokens could not be obtained
+// automatically.
+func (msgs Messages) AccountNoticeKDFChangedReauth() string {
+	return Catalog.Format(msgs.locale, "accountNoticeKDFChangedReauth", nil)
+}
+
+// AccountErrKDFPBKDF2IterationsMax says "PBKDF2 iterations must be at most 2,000,000."
+// in the language the app shows.
+//
+// Validation error for excessively large PBKDF2 iterations.
+func AccountErrKDFPBKDF2IterationsMax() string {
+	return Catalog.Say("accountErrKDFPBKDF2IterationsMax", nil)
+}
+
+// AccountErrKDFPBKDF2IterationsMax says "PBKDF2 iterations must be at most 2,000,000."
+// in the language of msgs.
+//
+// Validation error for excessively large PBKDF2 iterations.
+func (msgs Messages) AccountErrKDFPBKDF2IterationsMax() string {
+	return Catalog.Format(msgs.locale, "accountErrKDFPBKDF2IterationsMax", nil)
+}
+
+// AccountErrArgonIterationsMax says "Argon2id iterations must be at most 100."
+// in the language the app shows.
+//
+// Validation error for excessively large Argon2id iterations.
+func AccountErrArgonIterationsMax() string {
+	return Catalog.Say("accountErrArgonIterationsMax", nil)
+}
+
+// AccountErrArgonIterationsMax says "Argon2id iterations must be at most 100."
+// in the language of msgs.
+//
+// Validation error for excessively large Argon2id iterations.
+func (msgs Messages) AccountErrArgonIterationsMax() string {
+	return Catalog.Format(msgs.locale, "accountErrArgonIterationsMax", nil)
 }

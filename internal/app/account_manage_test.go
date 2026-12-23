@@ -30,10 +30,13 @@ type appAccountServer struct {
 	srv *httptest.Server
 	mu  sync.Mutex
 
-	requests      []appAccountRequest
-	emailTokenErr *bitwarden.APIError
-	emailErr      *bitwarden.APIError
-	deleteErr     *bitwarden.APIError
+	requests       []appAccountRequest
+	emailTokenErr  *bitwarden.APIError
+	emailErr       *bitwarden.APIError
+	deleteErr      *bitwarden.APIError
+	deleteGate     <-chan struct{}
+	hijackDelete   bool
+	tokenChallenge bool
 }
 
 func newAppAccountServer(t *testing.T) *appAccountServer {
@@ -47,6 +50,18 @@ func newAppAccountServer(t *testing.T) *appAccountServer {
 	mux.HandleFunc("/api/sync", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, `{"profile":{"id":"user-sync","name":"Test","email":"test@example.com","organizations":[]},"folders":[],"collections":[],"ciphers":[],"sends":[]}`)
+	})
+	mux.HandleFunc("/identity/connect/token", func(w http.ResponseWriter, r *http.Request) {
+		s.mu.Lock()
+		challenge := s.tokenChallenge
+		s.mu.Unlock()
+		if challenge {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error":"invalid_grant","TwoFactorProviders":["0"]}`)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"access_token":"fresh-access","expires_in":3600,"token_type":"Bearer","refresh_token":"fresh-refresh"}`)
 	})
 	handle := func(fail func() *bitwarden.APIError) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -76,9 +91,32 @@ func newAppAccountServer(t *testing.T) *appAccountServer {
 	mux.HandleFunc("/api/accounts/email", handle(func() *bitwarden.APIError {
 		return s.emailErr
 	}))
-	mux.HandleFunc("/api/accounts", handle(func() *bitwarden.APIError {
-		return s.deleteErr
-	}))
+	mux.HandleFunc("/api/accounts", func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		var body map[string]any
+		_ = json.Unmarshal(raw, &body)
+		s.mu.Lock()
+		s.requests = append(s.requests, appAccountRequest{Method: r.Method, Path: r.URL.Path, Body: body})
+		gate, hijack, errBody := s.deleteGate, s.hijackDelete, s.deleteErr
+		s.mu.Unlock()
+		if gate != nil {
+			<-gate
+		}
+		if hijack {
+			if hj, ok := w.(http.Hijacker); ok {
+				if conn, _, err := hj.Hijack(); err == nil {
+					_ = conn.Close()
+				}
+				return
+			}
+		}
+		if errBody != nil {
+			w.WriteHeader(errBody.Status)
+			fmt.Fprintf(w, `{"message":%q}`, errBody.Message)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
 	s.srv = httptest.NewServer(mux)
 	t.Cleanup(s.srv.Close)
 	return s
@@ -116,6 +154,13 @@ func (s *appAccountServer) setDeleteErr(code int, msg string) {
 		return
 	}
 	s.deleteErr = &bitwarden.APIError{Status: code, Message: msg}
+}
+
+func (s *appAccountServer) setDeleteGate(gate <-chan struct{}, hijack bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.deleteGate = gate
+	s.hijackDelete = hijack
 }
 
 func accountTestSession(t *testing.T, serverURL, email, password, userID string) *bitwarden.Session {
@@ -336,6 +381,9 @@ func TestAccountManagementChangePasswordAndKDFUI(t *testing.T) {
 	if len(pwReqs) != 1 || pwReqs[0].Body["authenticationData"] == nil || pwReqs[0].Body["unlockData"] == nil {
 		t.Fatalf("master password request = %+v", pwReqs)
 	}
+	if sl.Session.Token() != "fresh-access" {
+		t.Fatalf("session token after master password change = %q, want renewed token", sl.Session.Token())
+	}
 	for _, path := range []string{pinPath, touchPath} {
 		raw, err := os.ReadFile(path)
 		if err != nil || string(raw) != pinBytes {
@@ -370,6 +418,20 @@ func TestAccountManagementChangePasswordAndKDFUI(t *testing.T) {
 	if len(srv.requestsFor("/api/accounts/kdf")) != 0 {
 		t.Fatal("server called for invalid KDF")
 	}
+	a.acctArgonMemory.Set("32")
+	a.acctArgonIters.Set("101")
+	pt.Frame()
+	if err := pt.Click("Update KDF"); err != nil {
+		t.Fatal(err)
+	}
+	pt.Frame()
+	if !pt.HasText("Argon2id iterations must be at most 100.") {
+		t.Fatalf("argon iterations max error missing: %q", pt.Texts())
+	}
+	if len(srv.requestsFor("/api/accounts/kdf")) != 0 {
+		t.Fatal("server called for excessive KDF iterations")
+	}
+	a.acctArgonIters.Set("2")
 	a.acctArgonMemory.Set("256")
 	pt.Frame()
 	if !pt.HasText("Using 256 MiB or more") {
@@ -938,5 +1000,104 @@ func TestAccountEmailChangeCleanupFailureStillSignsOut(t *testing.T) {
 	}
 	if a.accountDialogOpen.Peek() {
 		t.Fatal("dialog left open after email change with cleanup failure")
+	}
+}
+
+func TestAccountDeleteNetworkHintSurvivesDialogClosedInFlight(t *testing.T) {
+	srv := newAppAccountServer(t)
+	dir := t.TempDir()
+	const (
+		email = "inflight@example.com"
+		pw    = "inflight-master-pass-1"
+	)
+	a := newApp()
+	a.online = true
+	a.store = newPersistStore(dir)
+	sess := accountTestSession(t, srv.url(), email, pw, "user-inflight")
+	sl := a.registerSlot(account{Name: "Inflight", Email: email, Server: srv.url()}, sess, vault.Vault{}, false)
+	a.screen.Set(screenVault)
+	a.locked.Set(false)
+	a.persistSlotSession(sl)
+
+	a.openAccountDetail(sl.ID)
+	pt := ui.NewTester(a.prefsView, 720, 1100)
+	pt.Frame()
+	if err := pt.Click("Delete account…"); err != nil {
+		t.Fatal(err)
+	}
+	pt.Frame()
+	if err := pt.Click("Continue"); err != nil {
+		t.Fatal(err)
+	}
+	pt.Frame()
+	a.acctCurrentPw.Set(pw)
+	a.acctDeleteEmail.Set(email)
+	pt.Frame()
+
+	gate := make(chan struct{})
+	srv.setDeleteGate(gate, true)
+	if err := pt.Click("Delete account permanently"); err != nil {
+		t.Fatal(err)
+	}
+	waitUntil(t, func() bool { return len(srv.requestsFor("/api/accounts")) == 1 && a.accountBusy.Peek() })
+	// Closing the dialog while the request is in flight clears sensitive
+	// input; the result still lands as a notice, including the network hint.
+	a.closeAccountDialog()
+	if a.accountDialogOpen.Peek() || a.acctCurrentPw.Peek() != "" || a.acctDeleteEmail.Peek() != "" {
+		t.Fatalf("in-flight close did not clear dialog state: open=%v pw=%q email=%q", a.accountDialogOpen.Peek(), a.acctCurrentPw.Peek(), a.acctDeleteEmail.Peek())
+	}
+	close(gate)
+	waitUntil(t, func() bool {
+		return !a.accountBusy.Peek() &&
+			strings.Contains(a.accountNotice.Peek(), "If the account may have been deleted, sign in again to confirm.")
+	})
+	if a.slotByID(sl.ID) == nil || sl.Session == nil || sl.Session.Locked() {
+		t.Fatal("ambiguous network delete after dialog close removed or locked local state")
+	}
+}
+
+func TestAccountKeyChangeReauthFallbackNotice(t *testing.T) {
+	srv := newAppAccountServer(t)
+	srv.tokenChallenge = true
+	dir := t.TempDir()
+	const (
+		email = "reauth@example.com"
+		oldPw = "reauth-old-master-1"
+		newPw = "reauth-new-master-2"
+	)
+	seedPersistedOffline(t, dir, srv.url(), email, oldPw, "hint", true)
+	a := newTestPINApp(dir)
+	a.online = true
+	if !a.restorePersisted() {
+		t.Fatal("restorePersisted failed")
+	}
+	sl := a.slots[0]
+	if !a.unlockSlot(sl, oldPw) {
+		t.Fatal("unlockSlot failed")
+	}
+	a.openAccountDetail(sl.ID)
+	pt := ui.NewTester(a.prefsView, 720, 1100)
+	pt.Frame()
+	if err := pt.Click("Change master password…"); err != nil {
+		t.Fatal(err)
+	}
+	pt.Frame()
+	a.acctCurrentPw.Set(oldPw)
+	a.acctNewPw.Set(newPw)
+	a.acctConfirmPw.Set(newPw)
+	pt.Frame()
+	if err := pt.Click("Update master password"); err != nil {
+		t.Fatal(err)
+	}
+	waitFrame(t, pt, func() bool { return !a.accountBusy.Peek() && !a.accountDialogOpen.Peek() })
+	if !sl.Session.ReauthNeeded() || sl.Session.Locked() {
+		t.Fatalf("reauth fallback: needed=%v locked=%v", sl.Session.ReauthNeeded(), sl.Session.Locked())
+	}
+	if !pt.HasText("Sign in again to resume server sync.") {
+		t.Fatalf("reauth fallback notice missing: %q", pt.Texts())
+	}
+	acc, ok := readPersistedAccount(t, dir, sl.ID)
+	if !ok || acc.EncryptedUserKey != sl.Session.EncryptedUserKey {
+		t.Fatalf("persisted account after reauth fallback = %+v (ok=%v)", acc, ok)
 	}
 }

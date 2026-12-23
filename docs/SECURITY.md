@@ -71,8 +71,12 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   user key (offline; works after Touch ID or PIN unlock).
 - **Account management** (**Preferences › Account › Manage account…**):
   changing the master password, KDF or email re-wraps the same user
-  key locally and on the server without re-encrypting the vault. The new
-  master password, verification codes and confirmation inputs live only in
+  key locally and on the server without re-encrypting the vault. After a
+  master-password or KDF change the client renews its own session tokens
+  on the same device using the new master password hash, so the current
+  session keeps syncing while the vault stays unlocked; if two-step sign-in
+  prevents that automatic renewal it stays locally unlocked and asks for a
+  fresh sign-in before server sync. The new master password, verification codes and confirmation inputs live only in
   memory, are cleared when the dialog closes, the account locks or the app
   quits, and are never logged. Changing email requires a server-sent code,
   then signs out only that account and clears its local tokens, cache, PIN

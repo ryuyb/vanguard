@@ -310,7 +310,7 @@ func (a *app) finishAccountPasswordChange(slotID string, sess *bitwarden.Session
 		a.forceSignOutAfterAccountChange(sl, locales.AccountErrPersistFailed())
 		return
 	}
-	a.afterAccountKeyChange(sl, locales.AccountNoticePasswordChanged())
+	a.afterAccountKeyChange(sl, locales.AccountNoticePasswordChanged(), locales.AccountNoticePasswordChangedReauth())
 }
 
 // submitAccountKDF validates the change-KDF form and starts the background
@@ -336,10 +336,14 @@ func (a *app) submitAccountKDF() {
 	switch a.acctKDFType.Peek() {
 	case crypto.KDFPBKDF2:
 		n, err := strconv.Atoi(strings.TrimSpace(a.acctKDFIterations.Peek()))
-		if err != nil || n < crypto.MinimumAccountPBKDF2Iterations {
+		switch {
+		case err != nil || n < crypto.MinimumAccountPBKDF2Iterations:
 			a.acctKDFErr.Set(locales.AccountErrKDFPBKDF2Iterations())
 			ok = false
-		} else {
+		case n > crypto.MaxAccountPBKDF2Iterations:
+			a.acctKDFErr.Set(locales.AccountErrKDFPBKDF2IterationsMax())
+			ok = false
+		default:
 			a.acctKDFErr.Set("")
 		}
 		kdf = crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: n}
@@ -353,6 +357,9 @@ func (a *app) submitAccountKDF() {
 			ok = false
 		case ierr != nil || iters < 1:
 			a.acctKDFErr.Set(locales.AccountErrArgonIterations())
+			ok = false
+		case iters > crypto.MaxArgon2Iterations:
+			a.acctKDFErr.Set(locales.AccountErrArgonIterationsMax())
 			ok = false
 		case perr != nil || par < 1 || par > crypto.MaxArgon2Parallelism:
 			a.acctKDFErr.Set(locales.AccountErrArgonParallelism())
@@ -404,18 +411,23 @@ func (a *app) finishAccountKDFChange(slotID string, sess *bitwarden.Session, err
 		a.forceSignOutAfterAccountChange(sl, locales.AccountErrPersistFailed())
 		return
 	}
-	a.afterAccountKeyChange(sl, locales.AccountNoticeKDFChanged())
+	a.afterAccountKeyChange(sl, locales.AccountNoticeKDFChanged(), locales.AccountNoticeKDFChangedReauth())
 }
 
 // afterAccountKeyChange updates the slot and UI after a successful
 // master-password or KDF change. The user key did not change, so Touch ID and
-// PIN envelopes stay valid; only their state signals are refreshed.
-func (a *app) afterAccountKeyChange(sl *accountSlot, notice string) {
+// PIN envelopes stay valid; only their state signals are refreshed. When
+// fresh tokens could not be obtained automatically (for example two-step
+// sign-in), the notice tells the user to sign in again to resume sync.
+func (a *app) afterAccountKeyChange(sl *accountSlot, notice, reauthNotice string) {
 	sess := sl.Session
 	if sess != nil {
 		if sess.Email != "" {
 			sl.Account.Email = sess.Email
 			sl.User.Email = sess.Email
+		}
+		if sess.ReauthNeeded() {
+			notice = reauthNotice
 		}
 	}
 	if a.activeSlot() == sl {
@@ -684,14 +696,14 @@ func (a *app) finishAccountDelete(slotID string, sess *bitwarden.Session, err er
 		return
 	}
 	if err != nil {
+		msg := a.accountErrText(err)
+		if bitwarden.IsNetworkError(err) {
+			msg = strings.TrimSpace(msg + " " + locales.AccountDeleteNetworkHint())
+		}
 		if a.accountDialogOpen.Peek() && a.accountDialogSlot.Peek() == slotID {
-			msg := a.accountErrText(err)
-			if bitwarden.IsNetworkError(err) {
-				msg = strings.TrimSpace(msg + " " + locales.AccountDeleteNetworkHint())
-			}
 			a.accountErr.Set(msg)
 		} else {
-			a.accountNotice.Set(a.accountErrText(err))
+			a.accountNotice.Set(msg)
 		}
 		return
 	}
