@@ -398,6 +398,9 @@ type app struct {
 	setThemeFn        func(mygo.ThemeSource)
 	setOpenAtLoginFn  func(bool) error
 	setShortcutFn     func(bool, string) error
+	// checkUpdatesFn overrides the updater check in tests; nil calls the
+	// updater plugin.
+	checkUpdatesFn func()
 
 	tray     *mygo.Tray
 	win      *mygo.Window

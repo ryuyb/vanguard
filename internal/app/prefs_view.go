@@ -1114,6 +1114,8 @@ func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
 				ui.Show(aboutCopied.Get, func() {
 					ui.Text(locales.CommonCopied()).Style(prefsInlineOk)
 				})
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCheckUpdates()).Focusable().
+					OnClick(a.checkForUpdates).Children(func() { ui.Text(locales.PrefsCheckUpdates()) })
 				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCopyInfo()).Focusable().
 					OnClick(func() {
 						ui.Current().WriteClipboard(versionSummary)

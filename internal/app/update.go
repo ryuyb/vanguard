@@ -112,6 +112,18 @@ func (a *app) relabelUpdateItem() {
 	}
 }
 
+// checkForUpdates checks for updates as the user asked, from the About tab's
+// button: the updater's window shows a newer version, says the app is up to
+// date, or explains why this build cannot update itself. The plugin's
+// "Check for Updates…" menu item does the same.
+func (a *app) checkForUpdates() {
+	if a.checkUpdatesFn != nil {
+		a.checkUpdatesFn()
+		return
+	}
+	updater.CheckForUpdates()
+}
+
 // syncAppVersion makes the version the About tab shows the one the app was
 // built with, which `mygo build` sets from mygo.json. Development builds and
 // tests keep the fallback.

@@ -5272,6 +5272,22 @@ func (msgs Messages) PrefsSignOutDesc() string {
 	return Catalog.Format(msgs.locale, "prefsSignOutDesc", nil)
 }
 
+// PrefsCheckUpdates says "Check for updates"
+// in the language the app shows.
+//
+// The button in the About tab that checks for a newer version of the app.
+func PrefsCheckUpdates() string {
+	return Catalog.Say("prefsCheckUpdates", nil)
+}
+
+// PrefsCheckUpdates says "Check for updates"
+// in the language of msgs.
+//
+// The button in the About tab that checks for a newer version of the app.
+func (msgs Messages) PrefsCheckUpdates() string {
+	return Catalog.Format(msgs.locale, "prefsCheckUpdates", nil)
+}
+
 // PrefsCopyInfo says "Copy version info"
 // in the language the app shows.
 //
