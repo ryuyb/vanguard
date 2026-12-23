@@ -174,6 +174,7 @@ func (a *app) analyzeWatchtowerVault(v vault.Vault, threshold int, breachEnabled
 // openWatchtower switches the middle and right panes to the security
 // report and one check's detail.
 func (a *app) openWatchtower() {
+	a.closeGeneratorPage()
 	a.clearMultiSelection()
 	a.selected.Set("")
 	a.wtReturnCipher.Set("")
@@ -226,6 +227,7 @@ func (a *app) rescanWatchtower() {
 // openWatchtowerCipher opens one login item from a check's list and leaves a
 // way back to the check it came from.
 func (a *app) openWatchtowerCipher(slotID, cipherID string) {
+	a.closeGeneratorPage()
 	a.wtActive.Set(false)
 	a.wtReturnCipher.Set(cipherID)
 	a.wtAccount.Set(slotID)

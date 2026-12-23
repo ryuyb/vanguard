@@ -564,7 +564,10 @@ func (a *app) orgGroupForVault(o vault.Organization, getVault func() vault.Vault
 func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool) {
 	col := n.Collection
 	depth := strings.Count(col.Name, "/")
-	chosen := func() bool { return a.collection.Get() == col.ID }
+	chosen := func() bool {
+		onList := a.railListChosen()
+		return onList && a.collection.Get() == col.ID
+	}
 	hasChildren := len(n.Children) > 0
 
 	ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -699,11 +702,21 @@ func (a *app) railButton(label string, icon *ui.SVG, do func()) {
 	})
 }
 
+// railListChosen reports whether the vault list rows (scopes, folders,
+// collections and no-folder) may show as selected. The standalone generator
+// and Security watchtower pages own the content panes, so while one is open
+// its own rail entry is the only highlight.
+func (a *app) railListChosen() bool {
+	return !a.generatorOpen.Get() && !a.wtActive.Get()
+}
+
 // railEntry is one section of the rail: its icon, its name, and how many
 // ciphers it holds with the vault and type filters' choices.
 func (a *app) railEntry(sc vault.Scope, label string) {
 	chosen := func() bool {
-		return a.scope.Get() == sc && a.folder.Get() == "" && a.collection.Get() == ""
+		onList := a.railListChosen()
+		matches := a.scope.Get() == sc && a.folder.Get() == "" && a.collection.Get() == ""
+		return onList && matches
 	}
 	dropKey := "scope:" + string(sc)
 	row := ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -805,7 +818,8 @@ func (a *app) railWatchtowerEntry() {
 // unassign dragged items from their current folder.
 func (a *app) noFolderEntry() {
 	chosen := func() bool {
-		return a.folder.Get() == vault.FolderNone
+		onList := a.railListChosen()
+		return onList && a.folder.Get() == vault.FolderNone
 	}
 	count := func() int {
 		sc := a.scope.Get()
@@ -877,7 +891,8 @@ func (a *app) noFolderEntry() {
 func (a *app) folderBranch(n vault.FolderNode) {
 	depth := strings.Count(n.Folder.Name, "/")
 	chosen := func() bool {
-		return a.folder.Get() == n.Folder.ID
+		onList := a.railListChosen()
+		return onList && a.folder.Get() == n.Folder.ID
 	}
 	hasChildren := len(n.Children) > 0
 

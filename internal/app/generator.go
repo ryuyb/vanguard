@@ -191,6 +191,7 @@ func (a *app) openGeneratorPage() {
 	if a.locked.Peek() {
 		return
 	}
+	a.leaveWatchtower()
 	a.generatorOpen.Set(true)
 	a.generatorHistoryOpen.Set(false)
 	a.generatorRevealed.Clear()

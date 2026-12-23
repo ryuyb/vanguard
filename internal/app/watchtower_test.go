@@ -8,6 +8,7 @@ import (
 	"vanguard/internal/security"
 	"vanguard/internal/vault"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -495,5 +496,105 @@ func TestWatchtowerThresholdPreferencesUI(t *testing.T) {
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads in preferences: %v", u)
+	}
+}
+
+// railRowBG samples the rail row background of a label just inside the row's
+// right padding, where no icon, text or badge paints.
+func railRowBG(t *testing.T, tt *ui.Tester, label string) (uint8, uint8, uint8) {
+	t.Helper()
+	r, ok := tt.Find(label)
+	if !ok {
+		t.Fatalf("rail label %q not found: %q", label, tt.Texts())
+	}
+	c := tt.Image().RGBAAt(184, int(r.Y+r.H/2))
+	return c.R, c.G, c.B
+}
+
+func assertRailBG(t *testing.T, tt *ui.Tester, label string, want s.Color) {
+	t.Helper()
+	r, g, b := railRowBG(t, tt, label)
+	if r != want.R || g != want.G || b != want.B {
+		t.Errorf("%q row background = %02x%02x%02x, want %02x%02x%02x",
+			label, r, g, b, want.R, want.G, want.B)
+	}
+}
+
+// The standalone generator and Security watchtower pages are exclusive: the
+// page opened last shows, and only its rail entry reads selected. Opening the
+// watchtower from a folder also drops the folder's highlight.
+func TestWatchtowerAndGeneratorNavigationExclusive(t *testing.T) {
+	a := openVault()
+	a.vault.Set(watchtowerFixture())
+	tt := ui.NewTester(a.view, 1080, 700)
+	tt.Frame()
+	// Let the rail's colour transitions finish before sampling pixels.
+	settle := func() {
+		tt.Advance(250 * time.Millisecond)
+		tt.Frame()
+	}
+
+	railBg, _, ok := cRailBg.Pair()
+	if !ok {
+		t.Fatal("rail background token is not adaptive")
+	}
+	railActiveBg, _, ok := cRailActiveBg.Pair()
+	if !ok {
+		t.Fatal("active rail background token is not adaptive")
+	}
+
+	// Choosing a folder highlights it alone, then the watchtower replaces it.
+	if err := tt.Click("Work"); err != nil {
+		t.Fatalf("click Work: %v", err)
+	}
+	settle()
+	assertRailBG(t, tt, "Work", railActiveBg)
+	assertRailBG(t, tt, "All items", railBg)
+	assertRailBG(t, tt, "Security watchtower", railBg)
+
+	// From a folder, opening the watchtower leaves only its entry highlighted.
+	if err := tt.Click("Security watchtower"); err != nil {
+		t.Fatalf("click Security watchtower: %v", err)
+	}
+	settle()
+	if !a.wtActive.Peek() || a.folder.Peek() != "work" {
+		t.Fatalf("watchtower state: active=%v folder=%q", a.wtActive.Peek(), a.folder.Peek())
+	}
+	assertRailBG(t, tt, "Security watchtower", railActiveBg)
+	assertRailBG(t, tt, "Work", railBg)
+	assertRailBG(t, tt, "All items", railBg)
+
+	// From the generator page, clicking the watchtower leaves the generator.
+	if err := tt.Click("Password generator"); err != nil {
+		t.Fatalf("click Password generator: %v", err)
+	}
+	settle()
+	if !a.generatorOpen.Peek() || a.wtActive.Peek() {
+		t.Fatalf("generator state: generator=%v watchtower=%v", a.generatorOpen.Peek(), a.wtActive.Peek())
+	}
+	assertRailBG(t, tt, "Password generator", railActiveBg)
+	assertRailBG(t, tt, "Security watchtower", railBg)
+	assertRailBG(t, tt, "Work", railBg)
+
+	if err := tt.Click("Security watchtower"); err != nil {
+		t.Fatalf("click Security watchtower from generator: %v", err)
+	}
+	settle()
+	if a.generatorOpen.Peek() || !a.wtActive.Peek() {
+		t.Fatalf("after watchtower from generator: generator=%v watchtower=%v",
+			a.generatorOpen.Peek(), a.wtActive.Peek())
+	}
+	if tt.HasText("Generator options") {
+		t.Errorf("generator page still showing after opening watchtower: %q", tt.Texts())
+	}
+	if !tt.HasText("Weak passwords") || !tt.HasText("3 items need attention") {
+		t.Errorf("watchtower report not showing: %q", tt.Texts())
+	}
+	assertRailBG(t, tt, "Security watchtower", railActiveBg)
+	assertRailBG(t, tt, "Password generator", railBg)
+	assertRailBG(t, tt, "Work", railBg)
+
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads while switching pages: %v", u)
 	}
 }
