@@ -92,6 +92,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 	}
 	sl := a.registerSlot(acc, nil, initialVault, false)
 	a.locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.screen.Set(screenVault)
 
 	if addingMore || keepAdding {

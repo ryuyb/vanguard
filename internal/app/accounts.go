@@ -475,6 +475,7 @@ func (a *app) projectSlot(sl *accountSlot) {
 		a.user = user{}
 		a.vault.Set(vault.Vault{})
 		a.locked.Set(false)
+		a.bioAutoPromptArmed = false
 		a.syncingSig.Set(false)
 		a.syncStatus.Set("")
 		a.pushConnected.Set(false)
