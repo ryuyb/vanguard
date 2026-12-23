@@ -137,6 +137,7 @@ func (a *app) analyzeWatchtowerVault(v vault.Vault, threshold int, breachEnabled
 	if breachEnabled && a.hibp != nil {
 		counts := make(map[string]int)
 		var unavailable, failed bool
+		var unchecked int
 		var checkedAt time.Time
 		for _, c := range v.Ciphers {
 			if !watchtowerLoginEligible(c) {
@@ -153,6 +154,7 @@ func (a *app) analyzeWatchtowerVault(v vault.Vault, threshold int, breachEnabled
 			}
 			if !lk.Ready() {
 				unavailable = true
+				unchecked++
 			}
 			if lk.Failed {
 				failed = true
@@ -163,6 +165,7 @@ func (a *app) analyzeWatchtowerVault(v vault.Vault, threshold int, breachEnabled
 		}
 		opts.BreachUnavailable = unavailable
 		opts.BreachFailed = failed
+		opts.BreachUnchecked = unchecked
 		opts.BreachCheckedAt = checkedAt
 	}
 	return security.Analyze(opts)
@@ -684,11 +687,12 @@ func (a *app) wtDetailKey() string {
 		return "none"
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s|%s|%d|%d|%d|%d|%d|%d|%v|%v|%v|%d|%v|%s",
+	fmt.Fprintf(&b, "%s|%s|%d|%d|%d|%d|%d|%d|%v|%v|%v|%d|%d|%v|%s",
 		rep.SlotID, string(a.wtSelected.Get()), rep.Report.CheckedAt.UnixNano(),
 		rep.Report.WeakThreshold, rep.Report.ItemCount, rep.Report.PendingCount(),
 		rep.Report.ReuseGroupCount(), rep.Report.TwoFactor, rep.Report.BreachEnabled,
 		rep.Report.BreachUnavailable, rep.Report.BreachFailed,
+		rep.Report.BreachUnchecked,
 		rep.Report.BreachCheckedAt.UnixNano(), a.wtScanning.Get(),
 		wtBreachCountsKey(rep.Report))
 	return b.String()
@@ -700,11 +704,12 @@ func (a *app) wtReportsKey() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "scan:%v;", a.wtScanning.Get())
 	for _, r := range a.wtReports.Get() {
-		fmt.Fprintf(&b, "%s|%d|%d|%d|%d|%d|%d|%d|%v|%v|%v|%d|%s;",
+		fmt.Fprintf(&b, "%s|%d|%d|%d|%d|%d|%d|%d|%v|%v|%v|%d|%d|%s;",
 			r.SlotID, r.Report.CheckedAt.UnixNano(), r.Report.WeakThreshold,
 			r.Report.ItemCount, r.Report.WeakCount(), r.Report.ReuseGroupCount(),
 			r.Report.TwoFactor, r.Report.BreachCount(), r.Report.BreachEnabled,
 			r.Report.BreachUnavailable, r.Report.BreachFailed,
+			r.Report.BreachUnchecked,
 			r.Report.BreachCheckedAt.UnixNano(), wtBreachCountsKey(r.Report))
 	}
 	return b.String()

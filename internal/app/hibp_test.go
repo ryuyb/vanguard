@@ -458,6 +458,13 @@ func TestWatchtowerHIBPFailureKeepsPriorAndNeverPasses(t *testing.T) {
 	if !rep.BreachUnavailable || rep.BreachCheckedAt.IsZero() {
 		t.Fatalf("failed refresh: unavailable=%v checkedAt=%v", rep.BreachUnavailable, rep.BreachCheckedAt)
 	}
+	if rep.BreachUnchecked != 1 {
+		t.Fatalf("failed refresh unchecked logins = %d, want 1", rep.BreachUnchecked)
+	}
+	if headline, subline, tone := wtSummary(rep); headline != "1 item needs attention" ||
+		subline != "3/4 passed · 1 login unchecked" || tone != "warning" {
+		t.Fatalf("failed refresh summary = %q / %q / %q", headline, subline, tone)
+	}
 
 	// Automatic scans do not retry a prefix whose last refresh failed.
 	before := b.requestsFor(wtStrongPassword)

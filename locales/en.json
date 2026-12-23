@@ -4181,6 +4181,14 @@
       "unchecked": { "type": "int", "example": "1" }
     }
   },
+  "watchtowerSublinePassedUncheckedItems": "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}",
+  "@watchtowerSublinePassedUncheckedItems": {
+    "description": "Passed checks and the number of logins without a fresh breach result.",
+    "placeholders": {
+      "passed": { "type": "int", "example": "3" },
+      "count": { "type": "int", "example": "2" }
+    }
+  },
   "watchtowerCheckWeak": "Weak passwords",
   "@watchtowerCheckWeak": {
     "description": "The weak-password check's title."

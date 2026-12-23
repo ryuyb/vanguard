@@ -156,7 +156,10 @@ type Options struct {
 	BreachUnavailable bool
 	// BreachFailed marks that the last attempt for a needed prefix failed;
 	// the UI offers a retry instead of presenting the check as passed.
-	BreachFailed    bool
+	BreachFailed bool
+	// BreachUnchecked counts logins whose prefix has no fresh successful
+	// response, including when earlier counts are retained.
+	BreachUnchecked int
 	BreachCheckedAt time.Time
 	// BreachCounts maps cipher IDs to how many times their password appeared
 	// in the breach corpus. Only read when BreachEnabled is true.
@@ -203,6 +206,7 @@ type Report struct {
 	BreachEnabled      bool
 	BreachUnavailable  bool
 	BreachFailed       bool
+	BreachUnchecked    int
 	BreachCheckedAt    time.Time
 	Breach             []BreachFinding
 	TwoFactor          TwoFactorStatus
@@ -225,6 +229,7 @@ func Analyze(opts Options) Report {
 		BreachEnabled:      opts.BreachEnabled,
 		BreachUnavailable:  opts.BreachUnavailable,
 		BreachFailed:       opts.BreachFailed,
+		BreachUnchecked:    opts.BreachUnchecked,
 		BreachCheckedAt:    opts.BreachCheckedAt,
 		TwoFactor:          opts.TwoFactor,
 		TwoFactorCheckedAt: opts.TwoFactorCheckedAt,

@@ -966,6 +966,7 @@
   "watchtowerSublineAllPassed": "四项检查均未发现风险。",
   "watchtowerSublinePassed": "{passed}/4 项已通过",
   "watchtowerSublinePassedUnchecked": "{passed}/4 项已通过 · {unchecked} 项未检查",
+  "watchtowerSublinePassedUncheckedItems": "{passed}/4 项已通过 · {count} 个登录项未检查",
   "watchtowerCheckWeak": "弱密码",
   "watchtowerCheckReuse": "重复密码",
   "watchtowerCheckBreach": "HIBP 泄露",

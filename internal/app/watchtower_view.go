@@ -281,6 +281,8 @@ func wtSummary(r security.Report) (headline, subline, tone string) {
 		sub := locales.WatchtowerSublinePassed(r.PassedCount())
 		if u := r.UncheckedCount(); u > 0 {
 			sub = locales.WatchtowerSublinePassedUnchecked(r.PassedCount(), u)
+		} else if r.BreachUnavailable && r.BreachUnchecked > 0 {
+			sub = locales.WatchtowerSublinePassedUncheckedItems(r.PassedCount(), r.BreachUnchecked)
 		}
 		return locales.WatchtowerHeadlinePending(pending), sub, tone
 	}

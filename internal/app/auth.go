@@ -358,7 +358,6 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 		a.refreshLauncherVault()
 		a.bumpAccountsRev()
 	}
-	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 	return true
 }

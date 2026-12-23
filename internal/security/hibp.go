@@ -256,8 +256,8 @@ func (c *HIBPClient) needsAutoRefresh(prefix string) bool {
 }
 
 // NeedsRefresh reports whether prefix needs an automatic request: it is
-// missing, stale, or its last refresh failed. A failed prefix is left for a
-// manual force refresh so automatic scans do not retry in a storm.
+// missing or stale and its last attempt did not fail. A failed prefix is left
+// for a manual force refresh so automatic scans do not retry in a storm.
 func (c *HIBPClient) NeedsRefresh(prefix string) bool {
 	prefix = strings.ToUpper(strings.TrimSpace(prefix))
 	if len(prefix) != 5 || !isHex(prefix) {

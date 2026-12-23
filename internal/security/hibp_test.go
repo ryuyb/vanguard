@@ -3,6 +3,7 @@ package security
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -119,6 +120,78 @@ func TestHIBPRefreshFailureKeepsPriorResult(t *testing.T) {
 	}
 	if lk := c.Lookup(pw); lk.Count != 42 || !lk.Ready() || lk.Failed {
 		t.Fatalf("lookup after retry = %+v", lk)
+	}
+}
+
+func TestHIBPDefaultClientRejectsRedirect(t *testing.T) {
+	pw := hibpFixture("d2", "r4", "e6", "i8", "t0")
+	prefix, _ := HIBPParts(pw)
+	var redirected atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/redirected") {
+			redirected.Add(1)
+			fmt.Fprintf(w, "%s:99\r\n", strings.Repeat("A", 35))
+			return
+		}
+		http.Redirect(w, r, "/redirected/"+prefix, http.StatusFound)
+	}))
+	defer srv.Close()
+
+	c := NewHIBPClient(HIBPOptions{
+		BaseURL:   srv.URL,
+		UserAgent: "vanguard/test",
+	})
+	err := c.RefreshPrefixes(context.Background(), []string{prefix}, false)
+	if err == nil || !strings.Contains(err.Error(), "302") {
+		t.Fatalf("redirect error = %v, want status 302", err)
+	}
+	if got := redirected.Load(); got != 0 {
+		t.Fatalf("default client followed redirect %d times", got)
+	}
+	lk := c.Lookup(pw)
+	if lk.Ready() || lk.HasResult || lk.Count != 0 || !lk.Failed || !lk.Missing {
+		t.Fatalf("lookup after redirect = %+v, want failed without a result", lk)
+	}
+	if c.NeedsRefresh(prefix) {
+		t.Fatal("failed prefix is still scheduled for automatic refresh")
+	}
+}
+
+type zeroTestReader struct{}
+
+func (zeroTestReader) Read(p []byte) (int, error) {
+	clear(p)
+	return len(p), nil
+}
+
+func TestHIBPResponseSizeLimit(t *testing.T) {
+	pw := hibpFixture("b3", "g5", "k7", "m9", "q2")
+	prefix, _ := HIBPParts(pw)
+	var requests atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		w.Header().Set("Content-Length", fmt.Sprint(hibpMaxBodyBytes+1))
+		_, _ = io.CopyN(w, zeroTestReader{}, hibpMaxBodyBytes+1)
+	}))
+	defer srv.Close()
+
+	c := NewHIBPClient(HIBPOptions{
+		BaseURL:   srv.URL,
+		UserAgent: "vanguard/test",
+	})
+	err := c.RefreshPrefixes(context.Background(), []string{prefix}, false)
+	if err == nil || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("oversized response error = %v, want too large", err)
+	}
+	if got := requests.Load(); got != 1 {
+		t.Fatalf("oversized response requests = %d, want 1", got)
+	}
+	lk := c.Lookup(pw)
+	if lk.Ready() || lk.HasResult || lk.Count != 0 || !lk.Failed || !lk.Missing {
+		t.Fatalf("lookup after oversized response = %+v, want failed without a result", lk)
+	}
+	if c.NeedsRefresh(prefix) {
+		t.Fatal("oversized failed prefix is still scheduled for automatic refresh")
 	}
 }
 

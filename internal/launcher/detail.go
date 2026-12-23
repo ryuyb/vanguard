@@ -392,6 +392,24 @@ func (l *Launcher) watchDetail() {
 	}, func(a, b string) bool { return a == b })
 }
 
+// watchDetailSecurity asks for the detail page's height again when a finding
+// appears or clears, since the safety strip adds or removes a row.
+func (l *Launcher) watchDetailSecurity() {
+	if l.SecurityRev == nil {
+		return
+	}
+	ui.WatchFunc(func() int {
+		return l.SecurityRev.Get()
+	}, func(_, _ int) {
+		if l.detailID.Peek() == "" || l.size == nil {
+			return
+		}
+		if c := l.detail.Peek(); c.ID != "" {
+			l.size.Want(l.detailHeightFor(c))
+		}
+	}, func(a, b int) bool { return a == b })
+}
+
 // enterDetail opens the chosen item's details, requesting the master password
 // first when the item has Reprompt enabled.
 func (l *Launcher) enterDetail() {

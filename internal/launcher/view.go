@@ -96,6 +96,7 @@ func (l *Launcher) view() {
 
 	l.watchResults()
 	l.watchDetail()
+	l.watchDetailSecurity()
 	l.bindKeys()
 	// A light frosted scrim over the vibrancy material softens busy wallpapers
 	// while keeping the glass translucent.

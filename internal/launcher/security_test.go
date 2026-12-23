@@ -142,6 +142,12 @@ func TestQuickAccessDetailSecurityStrip(t *testing.T) {
 	if !tt.HasText(hint) || !tt.HasText("View security watchtower") {
 		t.Fatalf("detail strip missing: %q", tt.Texts())
 	}
+	if l.size == nil {
+		t.Fatal("launcher sizer missing after detail opened")
+	}
+	if got, want := l.size.want, l.detailHeightFor(note); got != want {
+		t.Fatalf("detail height with strip = %d, want %d", got, want)
+	}
 	if err := tt.Click("View security watchtower"); err != nil {
 		t.Fatalf("click security strip: %v", err)
 	}
@@ -157,14 +163,17 @@ func TestQuickAccessDetailSecurityStrip(t *testing.T) {
 	if tt.HasText(hint) {
 		t.Errorf("strip stayed after the finding cleared: %q", tt.Texts())
 	}
-	if got := l.detailHeightFor(note); got != DetailHeightFor(note) {
-		t.Fatalf("height without strip = %d, want %d", got, DetailHeightFor(note))
+	if got, want := l.size.want, l.detailHeightFor(note); got != want || got != DetailHeightFor(note) {
+		t.Fatalf("height without strip = %d, want %d (%d)", got, want, DetailHeightFor(note))
 	}
 	show = true
 	rev.Update(func(n int) int { return n + 100 })
 	tt.Frame()
 	if !tt.HasText(hint) {
 		t.Errorf("strip did not return with the finding: %q", tt.Texts())
+	}
+	if got, want := l.size.want, l.detailHeightFor(note); got != want || got != DetailHeightFor(note)+detailSecurityH {
+		t.Fatalf("height with strip back = %d, want %d (%d)", got, want, DetailHeightFor(note)+detailSecurityH)
 	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads: %v", u)

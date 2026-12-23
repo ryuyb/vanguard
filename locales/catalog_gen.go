@@ -15154,6 +15154,22 @@ func (msgs Messages) WatchtowerSublinePassedUnchecked(passed int, unchecked int)
 	return Catalog.Format(msgs.locale, "watchtowerSublinePassedUnchecked", map[string]any{"passed": passed, "unchecked": unchecked})
 }
 
+// WatchtowerSublinePassedUncheckedItems says "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}"
+// in the language the app shows.
+//
+// Passed checks and the number of logins without a fresh breach result.
+func WatchtowerSublinePassedUncheckedItems(passed int, count int) string {
+	return Catalog.Say("watchtowerSublinePassedUncheckedItems", map[string]any{"passed": passed, "count": count})
+}
+
+// WatchtowerSublinePassedUncheckedItems says "{passed}/4 passed · {count, plural, one{1 login unchecked} other{{count} logins unchecked}}"
+// in the language of msgs.
+//
+// Passed checks and the number of logins without a fresh breach result.
+func (msgs Messages) WatchtowerSublinePassedUncheckedItems(passed int, count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerSublinePassedUncheckedItems", map[string]any{"passed": passed, "count": count})
+}
+
 // WatchtowerCheckWeak says "Weak passwords"
 // in the language the app shows.
 //
