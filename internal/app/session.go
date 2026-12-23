@@ -88,6 +88,10 @@ func (a *app) beginSync()      { a.beginSyncWith(false) }
 func (a *app) beginSyncQuiet() { a.beginSyncWith(true) }
 
 func (a *app) beginSyncWith(quiet bool) {
+	if sl := a.activeSlot(); sl != nil {
+		a.beginSlotSyncWith(sl, quiet)
+		return
+	}
 	sess := a.session
 	if sess == nil || sess.Locked() {
 		return
@@ -133,6 +137,97 @@ func (a *app) beginSyncWith(quiet bool) {
 	}()
 }
 
+// beginSlotSyncWith syncs a specific account slot in the background without
+// interfering with other signed-in accounts.
+func (a *app) beginSlotSyncWith(sl *accountSlot, quiet bool) {
+	if sl == nil || sl.Session == nil || sl.Session.Locked() {
+		return
+	}
+	sess := sl.Session
+	if !sl.Syncing.CompareAndSwap(false, true) {
+		sl.SyncPending.Store(true)
+		return
+	}
+	sl.SyncPending.Store(false)
+	sl.SyncingSig.Set(true)
+	sl.SyncStatus.Set(locales.SyncSyncing())
+	if a.activeSlot() == sl {
+		a.syncingSig.Set(true)
+		a.syncStatus.Set(locales.SyncSyncing())
+	}
+	ctx := context.Background()
+	go func() {
+		if err := sess.EnsureToken(ctx); err != nil {
+			sl.SyncPending.Store(false)
+			sl.Syncing.Store(false)
+			a.post(func() { a.handleSlotSyncError(sl, err, quiet) })
+			return
+		}
+		v, err := sess.Sync(ctx)
+		if err != nil {
+			sl.SyncPending.Store(false)
+			sl.Syncing.Store(false)
+			a.post(func() { a.handleSlotSyncError(sl, err, quiet) })
+			return
+		}
+		now := time.Now()
+		resync := sl.SyncPending.Swap(false)
+		sl.Syncing.Store(false)
+		a.post(func() {
+			if sl.Session != sess || sl.Locked.Peek() {
+				sl.SyncingSig.Set(false)
+				if a.activeSlot() == sl {
+					a.syncingSig.Set(false)
+				}
+				return
+			}
+			sl.LastSyncedAt = now
+			a.applySyncedVaultToSlot(sl, v)
+			sl.SyncingSig.Set(false)
+			status := locales.SyncSynced(clock(now))
+			sl.SyncStatus.Set(status)
+			if a.activeSlot() == sl {
+				a.lastSyncedAt = now
+				a.syncingSig.Set(false)
+				a.syncStatus.Set(status)
+			}
+			if resync {
+				a.beginSlotSyncWith(sl, true)
+			}
+		})
+	}()
+}
+
+func (a *app) handleSlotSyncError(sl *accountSlot, err error, quiet bool) {
+	if sl == nil {
+		a.handleSyncError(err, quiet)
+		return
+	}
+	sl.SyncingSig.Set(false)
+	var status string
+	switch {
+	case bitwarden.IsAuthRejected(err):
+		a.stopSlotPush(sl)
+		status = locales.SyncSessionExpired()
+		a.toast(locales.SyncSessionExpired(), locales.ToastSessionExpiredBody(), "error")
+	case bitwarden.IsNetworkError(err):
+		status = offlineStatusLabel(sl.LastSyncedAt)
+		if !quiet {
+			a.toast(locales.ToastCouldNotSync(), bitwarden.ErrorMessage(err), "error")
+		}
+	default:
+		status = locales.SyncNotSynced()
+		if !quiet {
+			a.toast(locales.ToastCouldNotSync(), bitwarden.ErrorMessage(err), "error")
+		}
+	}
+	sl.SyncStatus.Set(status)
+	if a.activeSlot() == sl {
+		a.syncingSig.Set(false)
+		a.syncStatus.Set(status)
+	}
+}
+
 func (a *app) handleSyncError(err error, quiet bool) {
 	a.syncingSig.Set(false)
 	switch {
@@ -170,12 +265,22 @@ func offlineStatusLabel(syncedAt time.Time) string {
 // loadCachedVault decrypts the session's encrypted snapshot (from memory or
 // disk) so unlocking works completely offline.
 func (a *app) loadCachedVault(sess *bitwarden.Session) (vault.Vault, time.Time, bool) {
+	return a.loadCachedVaultForSlot(a.slotForSession(sess), sess)
+}
+
+func (a *app) loadCachedVaultForSlot(sl *accountSlot, sess *bitwarden.Session) (vault.Vault, time.Time, bool) {
 	if sess == nil || sess.Locked() {
 		return vault.Vault{}, time.Time{}, false
 	}
 	snap := sess.Snapshot()
 	if snap.Version == 0 && a.store != nil {
-		loaded, err := a.store.loadVaultCache()
+		var loaded bitwarden.VaultSnapshot
+		var err error
+		if sl != nil {
+			loaded, err = a.store.loadVaultCacheFor(sl.ID, sl.LegacyRoot)
+		} else {
+			loaded, err = a.store.loadVaultCache()
+		}
 		if err == nil {
 			snap = loaded
 		}
@@ -198,7 +303,14 @@ func (a *app) loadCachedVault(sess *bitwarden.Session) (vault.Vault, time.Time, 
 // the UI thread so PBKDF2/Argon2id does not stall the window. Once unlocked
 // locally, a quiet background sync refreshes from the server when reachable.
 func (a *app) remoteUnlock(password string, onErr func(string)) {
+	a.remoteUnlockSlot(a.activeSlot(), password, onErr)
+}
+
+func (a *app) remoteUnlockSlot(sl *accountSlot, password string, onErr func(string)) {
 	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
 	if sess == nil || a.unlocking.Peek() {
 		return
 	}
@@ -216,9 +328,18 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 			})
 			return
 		}
-		cached, syncedAt, hasCache := a.loadCachedVault(sess)
+		cached, syncedAt, hasCache := a.loadCachedVaultForSlot(sl, sess)
 		a.post(func() {
 			a.unlocking.Set(false)
+			if sl != nil {
+				if sl.Session != sess {
+					return
+				}
+				sl.BioSessionKey.clear()
+				a.bioSessionKey.clear()
+				a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, hasCache)
+				return
+			}
 			if a.session != sess {
 				return
 			}
@@ -231,6 +352,10 @@ func (a *app) remoteUnlock(password string, onErr func(string)) {
 // finishRemoteUnlock transitions the UI out of the locked state once a server
 // session has been unlocked by either master password or Touch ID.
 func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, syncedAt time.Time, hasCache bool) {
+	if sl := a.slotForSession(sess); sl != nil {
+		a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, hasCache)
+		return
+	}
 	if hasCache {
 		a.applySyncedVault(cached)
 		a.lastSyncedAt = syncedAt
@@ -248,13 +373,76 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 	}
 }
 
+func (a *app) finishRemoteUnlockSlot(sl *accountSlot, sess *bitwarden.Session, cached vault.Vault, syncedAt time.Time, hasCache bool) {
+	if sl == nil {
+		return
+	}
+	if hasCache {
+		a.applySyncedVaultToSlot(sl, cached)
+		sl.LastSyncedAt = syncedAt
+		sl.SyncStatus.Set(cachedStatusLabel(syncedAt))
+	}
+	sl.Locked.Set(false)
+	a.refreshSlotBiometricState(sl)
+	a.hydrateSessionPINForSlot(sl, sess)
+	if sess.HasTokens() {
+		a.startSlotPush(sl)
+		a.beginSlotSyncWith(sl, true)
+	} else {
+		sl.SyncStatus.Set(locales.SyncSessionExpired())
+	}
+	if a.activeSlot() == sl {
+		a.projectSlot(sl)
+	} else {
+		if a.isMergedViewPeek() {
+			a.locked.Set(!a.hasAnyUnlockedAccountPeek())
+		}
+		a.refreshLauncherVault()
+		a.bumpAccountsRev()
+	}
+	a.syncFileMenuState()
+}
+
 // applySyncedVault replaces the vault with a fresh sync, keeping the choice
 // when the chosen cipher still exists. A cipher chosen is refreshed from
 // the new vault: an edit dialog holds its own copy.
 func (a *app) applySyncedVault(v vault.Vault) {
+	if sl := a.activeSlot(); sl != nil {
+		a.applySyncedVaultToSlot(sl, v)
+		return
+	}
 	a.vault.Set(v)
+	a.refreshLauncherVault()
+	a.pruneStaleSelection(v)
+}
+
+func (a *app) applySyncedVaultToSlot(sl *accountSlot, v vault.Vault) {
+	if sl == nil {
+		a.applySyncedVault(v)
+		return
+	}
+	a.setSlotVault(sl, v)
+	visible := a.displayVaultPeek()
+	a.pruneStaleSelection(visible)
+}
+
+func (a *app) displayVaultPeek() vault.Vault {
+	if len(a.slots) == 0 {
+		return a.vault.Peek()
+	}
+	if a.isMergedViewPeek() {
+		return a.mergedUnlockedVaultPeek()
+	}
+	if sl := a.activeSlot(); sl != nil {
+		return sl.Vault.Peek()
+	}
+	return a.vault.Peek()
+}
+
+func (a *app) pruneStaleSelection(v vault.Vault) {
 	if id := a.selected.Peek(); id != "" && v.ByID(id).ID == "" {
 		a.selected.Set("")
+		a.selectedAccount.Set("")
 	}
 	if a.selectedMany != nil && a.selectedMany.PeekLen() > 0 {
 		for _, id := range a.selectedMany.PeekKeys() {
@@ -301,6 +489,10 @@ func (a *app) applySyncedVault(v vault.Vault) {
 // changed the vault, and syncs on every notice, coalesced while one sync is
 // already running.
 func (a *app) startPush() {
+	if sl := a.activeSlot(); sl != nil {
+		a.startSlotPush(sl)
+		return
+	}
 	sess := a.session
 	if sess == nil {
 		return
@@ -328,8 +520,45 @@ func (a *app) startPush() {
 		})
 }
 
-// stopPush closes the WebSocket and forgets it.
+func (a *app) startSlotPush(sl *accountSlot) {
+	if sl == nil || sl.Session == nil {
+		return
+	}
+	a.stopSlotPush(sl)
+	sess := sl.Session
+	ctx, cancel := context.WithCancel(context.Background())
+	sl.PushCancel = cancel
+	var hc *http.Client
+	if sess.API != nil {
+		hc = sess.API.HTTPClient()
+	}
+	sl.Notifier = bitwarden.StartNotifierWithTransport(ctx, sess.NotificationsURL(), sess.Token, hc,
+		func(ev bitwarden.PushEvent) {
+			if ev.Type == bitwarden.UpdateLogOut {
+				a.post(func() { a.signOutSlot(sl) })
+				return
+			}
+			if !ev.NeedsSync() {
+				return
+			}
+			a.post(func() { a.scheduleSlotSync(sl) })
+		},
+		func(up bool) {
+			a.post(func() {
+				sl.PushConnected.Set(up)
+				if a.activeSlot() == sl {
+					a.pushConnected.Set(up)
+				}
+			})
+		})
+}
+
+// stopPush closes the active WebSocket (and all slot sockets when locking all
+// or shutting down).
 func (a *app) stopPush() {
+	if sl := a.activeSlot(); sl != nil {
+		a.stopSlotPush(sl)
+	}
 	if a.pushCancel != nil {
 		a.pushCancel()
 		a.pushCancel = nil
@@ -341,9 +570,48 @@ func (a *app) stopPush() {
 	a.pushConnected.Set(false)
 }
 
+func (a *app) stopSlotPush(sl *accountSlot) {
+	if sl == nil {
+		return
+	}
+	if sl.SyncTimer != nil {
+		sl.SyncTimer()
+		sl.SyncTimer = nil
+	}
+	if sl.PushCancel != nil {
+		sl.PushCancel()
+		sl.PushCancel = nil
+	}
+	if sl.Notifier != nil {
+		sl.Notifier.Stop()
+		sl.Notifier = nil
+	}
+	sl.PushConnected.Set(false)
+	if a.activeSlot() == sl {
+		a.pushConnected.Set(false)
+	}
+}
+
+func (a *app) scheduleSlotSync(sl *accountSlot) {
+	if sl == nil || sl.Session == nil || sl.Session.Locked() {
+		return
+	}
+	if sl.SyncTimer != nil {
+		sl.SyncTimer()
+	}
+	sl.SyncTimer = a.after(300*time.Millisecond, func() {
+		sl.SyncTimer = nil
+		a.beginSlotSyncWith(sl, true)
+	})
+}
+
 // scheduleSync asks for a sync from a push notice, debounced: a burst of
 // pushes (an import, a bulk move) becomes one sync shortly after.
 func (a *app) scheduleSync() {
+	if sl := a.activeSlot(); sl != nil {
+		a.scheduleSlotSync(sl)
+		return
+	}
 	if a.session == nil || a.session.Locked() {
 		return
 	}
@@ -367,8 +635,30 @@ func (a *app) after(d time.Duration, fn func()) func() {
 	return ctx.After(d, fn)
 }
 
-// syncNow is the menu's Sync now: a fresh sync, reporting its outcome.
+// syncNow is the menu's Sync now: a fresh sync for the active account, or all
+// unlocked remote accounts when viewing the merged vault.
 func (a *app) syncNow() {
+	if a.isMergedViewPeek() {
+		synced := false
+		for _, sl := range a.unlockedSlotsPeek() {
+			if sl.Session != nil {
+				a.beginSlotSyncWith(sl, false)
+				synced = true
+			}
+		}
+		if !synced {
+			a.toast(locales.ToastNotConnected(), locales.ToastNotConnectedBody(), "")
+		}
+		return
+	}
+	if sl := a.activeSlot(); sl != nil {
+		if sl.Session == nil {
+			a.toast(locales.ToastNotConnected(), locales.ToastNotConnectedBody(), "")
+			return
+		}
+		a.beginSlotSyncWith(sl, false)
+		return
+	}
 	if a.session == nil {
 		a.toast(locales.ToastNotConnected(), locales.ToastNotConnectedBody(), "")
 		return
@@ -381,7 +671,14 @@ func (a *app) syncNow() {
 // ensureSessionReady refreshes the token before a write when it is close
 // to expiring, and reports a locked or missing session.
 func (a *app) ensureSessionReady() bool {
+	return a.ensureSlotSessionReady(a.activeSlot())
+}
+
+func (a *app) ensureSlotSessionReady(sl *accountSlot) bool {
 	s := a.session
+	if sl != nil {
+		s = sl.Session
+	}
 	if s == nil {
 		return false
 	}
@@ -396,9 +693,16 @@ func (a *app) ensureSessionReady() bool {
 // the window's thread with the answer; on failure an error toast shows and
 // failed runs too.
 func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply func(T)) {
+	runRemoteForSlot(a, a.activeSlot(), call, apply)
+}
+
+func runRemoteForSlot[T any](a *app, sl *accountSlot, call func(ctx context.Context) (T, error), apply func(T)) {
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
 	go func() {
 		ctx := context.Background()
-		sess := a.session
 		if sess == nil {
 			return
 		}
@@ -408,7 +712,7 @@ func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply f
 		}
 		out, err := call(ctx)
 		if err != nil {
-			a.post(func() { a.reportWriteError(err) })
+			a.post(func() { a.reportWriteErrorForSlot(sl, err) })
 			return
 		}
 		a.post(func() { apply(out) })
@@ -417,9 +721,16 @@ func runRemote[T any](a *app, call func(ctx context.Context) (T, error), apply f
 
 // runRemoteVoid is runRemote for calls that answer nothing.
 func runRemoteVoid(a *app, call func(ctx context.Context) error) {
+	runRemoteVoidForSlot(a, a.activeSlot(), call)
+}
+
+func runRemoteVoidForSlot(a *app, sl *accountSlot, call func(ctx context.Context) error) {
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
 	go func() {
 		ctx := context.Background()
-		sess := a.session
 		if sess == nil {
 			return
 		}
@@ -428,22 +739,22 @@ func runRemoteVoid(a *app, call func(ctx context.Context) error) {
 			return
 		}
 		if err := call(ctx); err != nil {
-			a.post(func() { a.reportWriteError(err) })
+			a.post(func() { a.reportWriteErrorForSlot(sl, err) })
 		}
 	}()
 }
 
-// reportWriteError shows why a write to the server failed. A stale edit —
-// the item changed elsewhere since this copy synced, which the server
-// refuses rather than overwrite — is named, the editor closed and the
-// vault refreshed, so the user reopens the fresh copy and tries again.
-// Anything else is the server's message.
-func (a *app) reportWriteError(err error) {
+// reportWriteErrorForSlot shows why a write to the server failed.
+func (a *app) reportWriteErrorForSlot(sl *accountSlot, err error) {
 	if bitwarden.IsStaleEdit(err) {
 		a.toast(locales.ToastStaleEditTitle(), locales.ToastStaleEditBody(), "error")
 		a.editing.Set(nil)
 		a.newOpen.Set(false)
-		a.beginSyncQuiet()
+		if sl != nil {
+			a.beginSlotSyncWith(sl, true)
+		} else {
+			a.beginSyncQuiet()
+		}
 		return
 	}
 	a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
@@ -452,24 +763,42 @@ func (a *app) reportWriteError(err error) {
 // openRemoteSession opens the vault view for a server session that has
 // just logged in and synced: the account details come from the session.
 func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
-	a.session = sess
-	a.account = account{Name: sess.Name, Email: sess.Email, Hint: sess.Hint, Server: sess.Server()}
-	if a.account.Name == "" {
-		a.account.Name = displayName(sess.Email)
+	acc := account{Name: sess.Name, Email: sess.Email, Hint: sess.Hint, Server: sess.Server()}
+	if acc.Name == "" {
+		acc.Name = displayName(sess.Email)
 	}
-	a.user = user{Name: a.account.Name, Email: sess.Email}
-	a.wireSessionPersistence(sess)
-	a.persistActiveSession(sess)
+	addingMore := a.addAccountOpen != nil && a.addAccountOpen.Peek()
+	keepAdding := addingMore && a.addAccountContinue != nil && a.addAccountContinue.Peek()
+
+	sl := a.registerSlot(acc, sess, v, false)
+	sl.LastSyncedAt = time.Now().UTC()
+	sl.SyncStatus.Set(locales.SyncSynced(clock(time.Now())))
+	a.persistSlotSession(sl)
 	a.bioSessionKey.clear()
 	a.pinSessionKey.clear()
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
-	a.resetVaultView()
+	if addingMore {
+		added := append(append([]string(nil), a.addAccountAdded.Peek()...), sl.displayLabel()+" ("+sl.host()+")")
+		a.addAccountAdded.Set(added)
+		if !keepAdding {
+			a.addAccountOpen.Set(false)
+			a.addAccountAdded.Set(nil)
+		}
+		a.mergedAccounts.Set(false)
+		a.resetVaultFiltersForSwitch()
+		a.projectSlot(sl)
+	} else {
+		a.mergedAccounts.Set(false)
+		a.resetVaultView()
+		a.projectSlot(sl)
+	}
 	a.syncFileMenuState()
-	a.refreshBiometricState()
-	a.refreshPINState()
-	a.applySyncedVault(v)
-	a.startPush()
+	a.refreshSlotBiometricState(sl)
+	a.refreshSlotPINState(sl)
+	a.projectSlot(sl)
+	a.applySyncedVaultToSlot(sl, v)
+	a.startSlotPush(sl)
 	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))
 }
 
@@ -484,7 +813,7 @@ func (a *app) remoteSignIn(email, password, server string) {
 	a.loggingIn.Set(true)
 	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
-	tr := a.transportOptions()
+	tr := a.transportForServer(server)
 	go func() {
 		sess, err := bitwarden.OpenSessionWithTransport(ctx, server, email, password, deviceID, tr)
 		if err != nil {
@@ -528,7 +857,7 @@ func (a *app) remoteRegister(name, email, password, hint, server string) {
 	a.loggingIn.Set(true)
 	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
-	tr := a.transportOptions()
+	tr := a.transportForServer(server)
 	go func() {
 		sess, err := bitwarden.RegisterAccountWithTransport(ctx, server, name, email, password, hint, deviceID, tr)
 		if err != nil {

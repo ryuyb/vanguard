@@ -38,7 +38,7 @@ func (a *app) detailPane() {
 		})
 		ui.Show(func() bool { return !multiSelected() && a.chosenCipher.Get().ID == "" }, func() {
 			isVaultEmpty := func() bool {
-				return a.vault.Get().Count(vault.Filter{Scope: vault.ScopeAll}) == 0
+				return a.displayVault().Count(vault.Filter{Scope: vault.ScopeAll}) == 0
 			}
 			ui.Column().Style(emptyState).Children(func() {
 				ui.Box().Style(emptyTile).Children(func() {
@@ -152,15 +152,21 @@ func (a *app) hero(c vault.Cipher) {
 					).Children(func() {
 						ui.Icon(orgSVG).Style(s.Width(11), s.Height(11), s.TextColor(cOrg), s.NoShrink(true))
 						ui.Text(func() string {
-							return a.vault.Get().OrganizationName(c.OrganizationID)
+							return a.displayVault().OrganizationName(c.OrganizationID)
 						}).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(cOrg), s.SingleLine(true))
 					})
 				}
 			})
 			ui.Text(func() string {
-				base := describeCipher(c, a.vault.Get())
+				v := a.displayVault()
+				base := describeCipher(c, v)
 				if host := primaryHost(c); host != "" {
-					return base + " · " + host
+					base += " · " + host
+				}
+				if a.hasMultipleAccounts() {
+					if sl := a.slotForCipherTracked(c.ID); sl != nil {
+						base += " · " + sl.displayLabel() + " (" + sl.host() + ")"
+					}
 				}
 				return base
 			}).Style(heroSub)

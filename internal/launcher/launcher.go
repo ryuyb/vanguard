@@ -11,6 +11,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// AccountScope names one unlocked account for cross-account filtering in Quick Access.
+type AccountScope struct {
+	ID    string
+	Label string
+	Host  string
+}
+
 // Launcher is the quick-access panel the shortcut summons: a search field
 // over the vault. Summoned with nothing typed, it shows the items opened
 // last; typing searches every item's name, username, websites and notes.
@@ -71,6 +78,14 @@ type Launcher struct {
 	// VerifyPassword verifies the user's master password for Reprompt-protected
 	// items and calls done with the verification outcome.
 	VerifyPassword func(password string, done func(ok bool))
+
+	// Optional multi-account hooks: when Accounts returns more than one
+	// unlocked account, Quick Access lets Tab cycle the active account scope
+	// and shows a subtle account label on each row.
+	Accounts     func() []AccountScope
+	AccountOf    func(cipherID string) string
+	AccountBadge func(cipherID string) string
+	accountScope *ui.Signal[string]
 
 	repromptItem       *ui.Signal[*vault.Cipher]
 	repromptAction     func()
@@ -134,6 +149,7 @@ func New(v *ui.Signal[vault.Vault], enabled func() bool, choose func(vault.Ciphe
 		repromptInput: ui.NewSignal(""),
 		repromptErr:   ui.NewSignal(""),
 		repromptBusy:  ui.NewSignal(false),
+		accountScope:  ui.NewSignal(""),
 	}
 	l.detail = ui.NewMemoFunc(l.detailCipher, sameCipherValue)
 	l.hide = func() {

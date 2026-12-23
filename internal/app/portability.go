@@ -19,7 +19,7 @@ import (
 )
 
 func (a *app) canUsePortability() bool {
-	return a.screen.Peek() == screenVault && !a.locked.Peek()
+	return a.screen.Peek() == screenVault && a.hasAnyUnlockedAccountPeek()
 }
 
 // openImportDialog brings up the Import Data dialog on the main window.

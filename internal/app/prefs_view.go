@@ -780,6 +780,65 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 	}
 
 	prefsSection(locales.PrefsSectionSignedIn(), func() {
+		if a.hasMultipleAccounts() {
+			ui.For(func() []*accountSlot {
+				a.accountsRev.Get()
+				return a.slots
+			}, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+				slotID := sl.ID
+				first := len(a.slots) > 0 && a.slots[0].ID == slotID
+				rowStyle := prefsRow
+				if first {
+					rowStyle = prefsRowFirst
+				}
+				slInit := "?"
+				if r, _ := utf8.DecodeRuneInString(sl.displayLabel()); r != utf8.RuneError {
+					slInit = strings.ToUpper(string(r))
+				}
+				ui.Row().Style(rowStyle).Children(func() {
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10), s.Grow(1), s.Basis(0)).Children(func() {
+						ui.Box().Style(
+							s.Width(32), s.Height(32), s.Radius(16), s.NoShrink(true),
+							s.Align(s.Center), s.Justify(s.Center),
+							s.Background(sl.color().Alpha(0.16)),
+						).Children(func() {
+							ui.Text(slInit).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(sl.color()))
+						})
+						ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
+							ui.Text(sl.displayLabel()).Style(s.FontSize(13), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+							ui.Text(sl.Account.Email+" · "+sl.host()).Style(s.FontSize(11.5), s.TextColor(cTextMuted), s.SingleLine(true))
+						})
+					})
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.NoShrink(true)).Children(func() {
+						ui.Show(sl.Locked.Get, func() {
+							ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AuthUnlockButton()).Focusable().
+								OnClick(func() {
+									a.closePreferences()
+									a.post(func() { a.switchAccount(slotID) })
+								}).Children(func() { ui.Text(locales.AuthUnlockButton()) })
+						})
+						ui.Show(func() bool { return !sl.Locked.Get() }, func() {
+							ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.MenuLockNow()).Focusable().
+								OnClick(func() {
+									a.post(func() { a.lockSlot(sl) })
+								}).Children(func() { ui.Text(locales.MenuLockNow()) })
+						})
+						ui.Row().Style(prefsDangerBtn).Role(ui.RoleButton).Label(locales.MenuSignOut()).Focusable().
+							OnClick(func() {
+								a.post(func() { a.signOutSlot(sl) })
+							}).Children(func() { ui.Text(locales.MenuSignOut()) })
+					})
+				})
+			})
+			prefsSettingRow(false, locales.AccountAddTitle(), locales.AccountAddDesc(), func() {
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AccountAddEllipsis()).Focusable().
+					OnClick(func() {
+						a.closePreferences()
+						a.post(a.openAddAccountDialog)
+					}).Children(func() { ui.Text(locales.AccountAddEllipsis()) })
+			})
+			return
+		}
 		ui.Row().Style(prefsRowFirst).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(12), s.Grow(1), s.Basis(0)).Children(func() {
 				ui.Box().Style(
@@ -794,7 +853,14 @@ func (a *app) prefsAccountTab(cacheCleared *ui.Signal[bool]) {
 					ui.Text(email).Style(s.FontSize(12), s.TextColor(cTextMuted), s.SingleLine(true))
 				})
 			})
-			ui.Text(host).Style(authServerPill)
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+				ui.Text(host).Style(authServerPill)
+				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.AccountAddEllipsis()).Focusable().
+					OnClick(func() {
+						a.closePreferences()
+						a.post(a.openAddAccountDialog)
+					}).Children(func() { ui.Text(locales.AccountAddEllipsis()) })
+			})
 		})
 
 		prefsSettingRow(false, locales.PrefsSyncStatus(), locales.PrefsSyncStatusDesc(), func() {

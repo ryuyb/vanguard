@@ -208,12 +208,20 @@ func (a *app) dialogs() {
 // With a server session the write goes to the server and the vault takes
 // what it answers; the local vault is the path the tests run on.
 func (a *app) commit(c vault.Cipher, existing bool) vault.Cipher {
-	if a.session != nil {
-		a.remoteCommit(c, existing)
+	sl := a.targetWriteSlot()
+	if existing {
+		sl = a.slotForCipher(c.ID)
+	}
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
+	if sess != nil {
+		a.remoteCommitForSlot(sl, c, existing)
 		return c
 	}
 	var stored vault.Cipher
-	a.vault.Update(func(v vault.Vault) vault.Vault {
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 		if existing {
 			v = v.Put(c)
 			stored = v.ByID(c.ID)
@@ -223,26 +231,35 @@ func (a *app) commit(c vault.Cipher, existing bool) vault.Cipher {
 		return v
 	})
 	if !existing {
+		if sl != nil {
+			a.selectedAccount.Set(sl.ID)
+		}
 		a.selected.Set(stored.ID)
 	}
 	return stored
 }
 
-// remoteCommit sends a cipher create or update to the server and stores
-// what it answers, choosing a new item.
-func (a *app) remoteCommit(c vault.Cipher, existing bool) {
-	if !a.ensureSessionReady() {
+// remoteCommitForSlot sends a cipher create or update to the owning server and
+// stores what it answers, choosing a new item.
+func (a *app) remoteCommitForSlot(sl *accountSlot, c vault.Cipher, existing bool) {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
 	sess := a.session
-	runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+	if sl != nil {
+		sess = sl.Session
+	}
+	runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 		if existing {
 			return sess.UpdateCipher(ctx, c)
 		}
 		return sess.CreateCipher(ctx, c)
 	}, func(stored vault.Cipher) {
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		if !existing {
+			if sl != nil {
+				a.selectedAccount.Set(sl.ID)
+			}
 			a.selected.Set(stored.ID)
 			a.showNew(stored)
 		}
@@ -409,19 +426,24 @@ func (a *app) deleteForever(c vault.Cipher) {
 		return
 	}
 	a.ask(locales.EditorDeleteItemTitle(c.Name), locales.EditorDeleteItemMessage(), func() {
-		if a.session != nil {
-			if !a.ensureSessionReady() {
+		sl := a.slotForCipher(c.ID)
+		sess := a.session
+		if sl != nil {
+			sess = sl.Session
+		}
+		if sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
 				return
 			}
-			sess := a.session
 			id := c.ID
-			runRemoteVoid(a, func(ctx context.Context) error {
+			runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
 				return sess.DeleteCipher(ctx, id)
 			})
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Remove(c.ID) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Remove(c.ID) })
 		if a.selected.Peek() == c.ID {
 			a.selected.Set("")
+			a.selectedAccount.Set("")
 		}
 	})
 }
@@ -498,19 +520,24 @@ func (a *app) TrashCipher(c vault.Cipher, to bool) {
 			return
 		}
 	}
-	if a.session != nil {
-		if !a.ensureSessionReady() {
+	sl := a.slotForCipher(c.ID)
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
+	if sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
 			return
 		}
-		sess := a.session
 		id := c.ID
-		runRemoteVoid(a, func(ctx context.Context) error {
+		runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
 			return sess.TrashCipher(ctx, id, to)
 		})
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.Trash(c.ID, to) })
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Trash(c.ID, to) })
 	if a.selected.Peek() == c.ID {
 		a.selected.Set("")
+		a.selectedAccount.Set("")
 	}
 }
 
@@ -519,27 +546,34 @@ func (a *app) TrashCipher(c vault.Cipher, to bool) {
 // changes nothing but the folder and the flag.
 func (a *app) toggleFavorite(c vault.Cipher) {
 	want := !c.Favorite
-	if a.session != nil {
-		if !a.ensureSessionReady() {
+	sl := a.slotForCipher(c.ID)
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
+	if sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
 			return
 		}
-		sess := a.session
 		id, folderID := c.ID, c.FolderID
 		// Show the change at once; the server's answer confirms it.
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
-		runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
+		runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 			return sess.PartialCipher(ctx, id, folderID, want)
 		}, func(stored vault.Cipher) {
-			a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		})
 		return
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.SetFavorite(c.ID, want) })
 }
 
 // newItem opens the new-item dialog.
 func (a *app) newItem() {
 	a.newSeed = nil
+	if sl := a.targetWriteSlot(); sl != nil {
+		a.targetAccountID.Set(sl.ID)
+	}
 	a.newOpen.Set(true)
 }
 

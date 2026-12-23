@@ -469,11 +469,19 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 							s.Background(cOrgSoft),
 						).Children(func() {
 							ui.Text(func() string {
-								return a.vault.Get().OrganizationName(c.OrganizationID)
+								return a.displayVault().OrganizationName(c.OrganizationID)
 							}).Style(s.FontSize(9.5), s.FontWeight(s.Semibold), s.TextColor(cOrg), s.SingleLine(true))
 						})
 					})
 				}
+				ui.Show(a.isMergedView, func() {
+					if sl := a.slotForCipher(c.ID); sl != nil {
+						ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true)).Children(func() {
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()))
+							ui.Text(sl.displayLabel()).Style(s.FontSize(10), s.TextColor(cTextMuted), s.SingleLine(true))
+						})
+					}
+				})
 			})
 		})
 		ui.Box().Style(s.Dynamic(func() s.Attr {

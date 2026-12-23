@@ -17,6 +17,17 @@ func (a *app) applyTransport() error {
 	return a.transportOptions().Validate()
 }
 
+// transportForServer returns the connection options configured for server,
+// falling back to a.transport when no server-specific entry exists.
+func (a *app) transportForServer(server string) bitwarden.TransportOptions {
+	if key := normalizeServerKey(server); key != "" && a.serverTransports != nil {
+		if opts, ok := a.serverTransports[key]; ok {
+			return bitwarden.TransportOptions{Headers: cloneStringMap(opts.Headers), CACertPEM: opts.CACertPEM}
+		}
+	}
+	return a.transportOptions()
+}
+
 // transportOptions are the server connection options as the app holds them
 // in memory: extra headers a reverse proxy in front of the server asks for,
 // and a private CA certificate it signs with. They belong to the server
@@ -44,19 +55,44 @@ func (a *app) saveTransport(opts bitwarden.TransportOptions) error {
 		return err
 	}
 	a.transport = opts
+	srvKey := normalizeServerKey(a.serverAddr())
+	if a.serverTransports == nil {
+		a.serverTransports = map[string]bitwarden.TransportOptions{}
+	}
+	if opts.IsZero() {
+		delete(a.serverTransports, srvKey)
+	} else if srvKey != "" {
+		a.serverTransports[srvKey] = a.transportOptions()
+	}
 	if a.transportRev != nil {
 		a.transportRev.Set(a.transportRev.Peek() + 1)
 	}
 	if a.store != nil {
 		cp := a.transportOptions()
+		trMap := make(map[string]bitwarden.TransportOptions, len(a.serverTransports))
+		for k, v := range a.serverTransports {
+			trMap[k] = bitwarden.TransportOptions{Headers: cloneStringMap(v.Headers), CACertPEM: v.CACertPEM}
+		}
 		if err := a.store.updateState(func(st *persistedState) {
 			if cp.IsZero() {
 				st.Transport = nil
 			} else {
 				st.Transport = &cp
 			}
+			if len(trMap) == 0 {
+				st.ServerTransports = nil
+			} else {
+				st.ServerTransports = trMap
+			}
 		}); err != nil {
 			return err
+		}
+	}
+	for _, sl := range a.slots {
+		if sl.Session != nil && sl.Session.API != nil && normalizeServerKey(sl.Account.Server) == srvKey {
+			if err := sl.Session.API.SetTransport(a.transportOptions()); err != nil {
+				return err
+			}
 		}
 	}
 	if a.session != nil && a.session.API != nil {

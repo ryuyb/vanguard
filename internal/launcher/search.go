@@ -18,10 +18,47 @@ func (l *Launcher) find() []vault.Cipher {
 		return nil
 	}
 	v := l.vault.Get()
+	if scope := l.accountScope.Get(); scope != "" && l.AccountOf != nil {
+		filtered := make([]vault.Cipher, 0, len(v.Ciphers))
+		for _, c := range v.Ciphers {
+			if l.AccountOf(c.ID) == scope {
+				filtered = append(filtered, c)
+			}
+		}
+		v.Ciphers = filtered
+	}
 	if q := strings.TrimSpace(l.query.Get()); q != "" {
 		return filterCiphers(v, q)
 	}
 	return recentCiphers(v, l.recent.Get())
+}
+
+// cycleAccountScope advances Quick Access's account filter (All -> Acc1 -> Acc2 -> All).
+func (l *Launcher) cycleAccountScope() {
+	if l.Accounts == nil {
+		return
+	}
+	accs := l.Accounts()
+	if len(accs) <= 1 {
+		l.accountScope.Set("")
+		return
+	}
+	cur := l.accountScope.Peek()
+	if cur == "" {
+		l.accountScope.Set(accs[0].ID)
+		return
+	}
+	for i, a := range accs {
+		if a.ID == cur {
+			if i+1 < len(accs) {
+				l.accountScope.Set(accs[i+1].ID)
+			} else {
+				l.accountScope.Set("")
+			}
+			return
+		}
+	}
+	l.accountScope.Set("")
 }
 
 // recentCiphers is the default list before a search: the items used last,

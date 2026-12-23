@@ -50,12 +50,31 @@ type app struct {
 	server string
 	// transport are the server's connection options: extra headers a
 	// reverse proxy in front of it asks for, and a private CA it signs
-	// with. transportOpen shows their editor dialog.
-	transport     bitwarden.TransportOptions
-	transportOpen *ui.Signal[bool]
+	// with. serverTransports keeps options keyed by normalized server URL so
+	// multiple servers can each have their own headers/CA.
+	transport        bitwarden.TransportOptions
+	serverTransports map[string]bitwarden.TransportOptions
+	transportOpen    *ui.Signal[bool]
 	// transportRev is bumped when the options change, so the Preferences
 	// row's summary redraws.
 	transportRev *ui.Signal[int]
+
+	// Multi-account state: slots holds every signed-in account with its own
+	// session, decrypted vault, lock state, push socket, and unlock envelopes.
+	slots               []*accountSlot
+	accountsRev         *ui.Signal[int]
+	activeAccountID     *ui.Signal[string]
+	mergedAccounts      *ui.Signal[bool]
+	addAccountOpen      *ui.Signal[bool]
+	addAccountContinue  *ui.Signal[bool]
+	addAccountAdded     *ui.Signal[[]string]
+	collapsedAccounts   *ui.Set[string]
+	globalAccountFilter *ui.Set[string]
+	globalGrouped       *ui.Signal[bool]
+	globalItems         *ui.Memo[[]globalSearchItem]
+	selectedAccount     *ui.Signal[string]
+	targetAccountID     *ui.Signal[string]
+	launcherVault       *ui.Signal[vault.Vault]
 
 	// vaultFilter, scope, folder, collection and kind are the filter: the
 	// vault switcher (all, personal, or an organization), the rail scope,
@@ -346,13 +365,27 @@ func newApp() *app {
 		confirmTitle:     ui.NewSignal(""),
 		confirmMessage:   ui.NewSignal(""),
 
-		importOpen:     ui.NewSignal(false),
-		exportOpen:     ui.NewSignal(false),
-		transportOpen:  ui.NewSignal(false),
-		transportRev:   ui.NewSignal(0),
-		exportBusy:     ui.NewSignal(false),
-		importBusy:     ui.NewSignal(false),
-		importProgress: ui.NewSignal(bitwarden.ImportProgress{}),
+		importOpen:       ui.NewSignal(false),
+		exportOpen:       ui.NewSignal(false),
+		transportOpen:    ui.NewSignal(false),
+		transportRev:     ui.NewSignal(0),
+		serverTransports: map[string]bitwarden.TransportOptions{},
+		exportBusy:       ui.NewSignal(false),
+		importBusy:       ui.NewSignal(false),
+		importProgress:   ui.NewSignal(bitwarden.ImportProgress{}),
+
+		accountsRev:         ui.NewSignal(0),
+		activeAccountID:     ui.NewSignal(""),
+		mergedAccounts:      ui.NewSignal(false),
+		addAccountOpen:      ui.NewSignal(false),
+		addAccountContinue:  ui.NewSignal(false),
+		addAccountAdded:     ui.NewSignalFunc[[]string](nil, sameStringSlice),
+		collapsedAccounts:   ui.NewSet[string](),
+		globalAccountFilter: ui.NewSet[string](),
+		globalGrouped:       ui.NewSignal(false),
+		selectedAccount:     ui.NewSignal(""),
+		targetAccountID:     ui.NewSignal(""),
+		launcherVault:       ui.NewSignalFunc(vault.SeededVault(), sameVault),
 
 		revealed:      map[string]*ui.Signal[bool]{},
 		expanded:      ui.NewSet[string](),
@@ -407,11 +440,16 @@ func newApp() *app {
 		pasteHasPerm:   ui.NewSignal(false),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
-		v := a.vault.Get()
+		v := a.displayVault()
 		// The global search narrows the list too, so typing in the bar
 		// shows what it found without the filter changing.
 		if q := a.globalQuery.Get(); q != "" {
-			return v.SearchAll(q)
+			items := a.globalItems.Get()
+			out := make([]vault.Cipher, len(items))
+			for i, it := range items {
+				out[i] = it.Cipher
+			}
+			return out
 		}
 		return v.Matching(vault.Filter{
 			Vault:      a.vaultFilter.Get(),
@@ -425,7 +463,7 @@ func newApp() *app {
 	}, sameCiphers)
 
 	a.chosenCipher = ui.NewMemoFunc(func() vault.Cipher {
-		v := a.vault.Get()
+		v := a.displayVault()
 		if a.selectedMany != nil && a.selectedMany.Len() == 1 {
 			if vals := a.selectedMany.Keys(); len(vals) == 1 {
 				return v.ByID(vals[0])
@@ -434,16 +472,24 @@ func newApp() *app {
 		return v.ByID(a.selected.Get())
 	}, sameCipherValue)
 
+	a.globalItems = ui.NewMemoFunc(func() []globalSearchItem {
+		return a.globalSearchMatched()
+	}, sameGlobalSearchItems)
+
 	a.globalResults = ui.NewMemoFunc(func() []vault.Cipher {
-		q := a.globalQuery.Get()
-		if q == "" {
+		items := a.globalItems.Get()
+		if len(items) == 0 {
 			return nil
 		}
-		return a.vault.Get().SearchAll(q)
+		out := make([]vault.Cipher, len(items))
+		for i, it := range items {
+			out[i] = it.Cipher
+		}
+		return out
 	}, sameCiphers)
 
 	a.shownSends = ui.NewMemoFunc(func() []vault.Send {
-		return a.vault.Get().MatchingSends(vault.SendFilter{
+		return a.displayVault().MatchingSends(vault.SendFilter{
 			Type:   a.sendTypeFilter.Get(),
 			Status: a.sendStatusFilter.Get(),
 			Query:  a.sendQuery.Get(),
@@ -452,7 +498,7 @@ func newApp() *app {
 	}, sameSends)
 
 	a.chosenSend = ui.NewMemoFunc(func() vault.Send {
-		return a.vault.Get().SendByID(a.selectedSend.Get())
+		return a.displayVault().SendByID(a.selectedSend.Get())
 	}, sameSendValue)
 
 	return a
@@ -536,6 +582,18 @@ func sameCiphers(x, y []vault.Cipher) bool {
 // same contents, as sameCiphers compares one.
 func sameCipherValue(x, y vault.Cipher) bool {
 	return reflect.DeepEqual(x, y)
+}
+
+func sameStringSlice(x, y []string) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for i := range x {
+		if x[i] != y[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // reveal returns the signal that says whether a secret shows, making it the

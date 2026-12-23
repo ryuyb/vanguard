@@ -203,9 +203,35 @@ func (l *Launcher) searchRow() {
 					l.enterDetail()
 					return true
 				}
+				if k.Key == ui.KeyTab && k.Mods == 0 && l.Accounts != nil && len(l.Accounts()) > 1 {
+					l.cycleAccountScope()
+					return true
+				}
 				return l.listKey(k)
 			})
 		l.input.AutoFocus().Label(locales.QaSearchVault()).Style(input)
+		ui.Show(func() bool { return l.Accounts != nil && len(l.Accounts()) > 1 }, func() {
+			ui.Row().Style(
+				s.Padding(3, 8), s.Radius(6), s.NoShrink(true),
+				s.Background(glassBtnBg), s.BorderWidth(1), s.BorderColor(glassBtnBorder),
+			).Role(ui.RoleButton).Label(locales.AccountAllTitle()).Focusable().
+				OnClick(l.cycleAccountScope).Children(func() {
+				ui.Text(func() string {
+					cur := l.accountScope.Get()
+					if cur == "" {
+						return locales.AccountAllShort()
+					}
+					if l.Accounts != nil {
+						for _, acc := range l.Accounts() {
+							if acc.ID == cur {
+								return acc.Label
+							}
+						}
+					}
+					return locales.AccountAllShort()
+				}).Style(s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(glassSecondary), s.SingleLine(true))
+			})
+		})
 	})
 }
 
@@ -291,6 +317,11 @@ func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 							return l.vault.Get().OrganizationName(c.OrganizationID)
 						}).Style(s.FontSize(9.5), s.FontWeight(s.Semibold), s.TextColor(theme.Org), s.SingleLine(true))
 					})
+				}
+				if l.AccountBadge != nil {
+					if badge := l.AccountBadge(c.ID); badge != "" {
+						ui.Text(badge).Style(s.FontSize(10.5), s.TextColor(glassMuted), s.SingleLine(true), s.NoShrink(true))
+					}
 				}
 			})
 		})

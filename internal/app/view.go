@@ -40,11 +40,17 @@ func (a *app) view() {
 // the dialogs over them.
 func (a *app) vaultView() {
 	// ⌘K opens the vault-wide search, from anywhere in the window; ⌘N
-	// starts a new item, ⌘L locks the vault, and ⇧⌘Q signs out.
+	// starts a new item, ⌘L locks the vault, ⇧⌘L locks all accounts, ⇧⌘Q
+	// signs out, and ⌘0..⌘9 switch between all accounts and individual ones.
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() { a.globalOpen.Set(true) })
 	ui.Shortcut(ui.Cmd, ui.KeyN, func() { a.primaryNewAction() })
 	ui.Shortcut(ui.Cmd, ui.KeyL, a.lock)
+	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyL, a.lockAll)
 	ui.Shortcut(ui.Cmd|ui.Shift, ui.KeyQ, a.signOut)
+	for i := range 10 {
+		n := i
+		ui.Shortcut(ui.Cmd, ui.Key0+ui.Key(n), func() { a.switchAccountByIndex(n) })
+	}
 
 	ui.Column().Style(root).Children(func() {
 		a.topBar()
@@ -150,29 +156,26 @@ func (a *app) topBar() {
 // server session: a dot that is green while the push socket is up, the
 // sync state, and the server's host. The local vault shows nothing.
 func (a *app) syncIndicator() {
-	ui.Show(func() bool { return a.session != nil }, func() {
+	ui.Show(func() bool {
+		_, _, _, show := a.activeSlotSyncSummary()
+		return show
+	}, func() {
 		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5), s.NoShrink(true),
 			s.Padding(3, 8), s.Radius(99), s.Background(cInputBg)).Tooltip(func() string {
-			if a.pushConnected.Get() {
-				return locales.SyncConnected(serverHost(a.account.Server))
-			}
-			return locales.SyncNotLive()
+			_, _, tip, _ := a.activeSlotSyncSummary()
+			return tip
 		}).Children(func() {
 			ui.Box().Style(s.Dynamic(func() s.Attr {
 				base := s.Of(s.Width(6), s.Height(6), s.Radius(3))
-				if a.pushConnected.Get() {
+				up, _, _, _ := a.activeSlotSyncSummary()
+				if up {
 					return s.Of(base, s.Background(cSuccess))
 				}
 				return s.Of(base, s.Background(cTextMuted.Alpha(0.5)))
 			}))
 			ui.Text(func() string {
-				if a.syncingSig.Get() {
-					return locales.SyncSyncing()
-				}
-				if st := a.syncStatus.Get(); st != "" {
-					return st
-				}
-				return serverHost(a.account.Server)
+				_, text, _, _ := a.activeSlotSyncSummary()
+				return text
 			}).Style(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
 		})
 	})

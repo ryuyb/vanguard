@@ -352,14 +352,14 @@ func (a *app) handleScreenLockEvent() {
 	if !a.prefs.LockOnScreenLock {
 		return
 	}
-	a.post(a.lock)
+	a.post(a.lockAll)
 }
 
 func (a *app) handleSleepEvent() {
 	if !a.prefs.LockOnSleep {
 		return
 	}
-	a.post(a.lock)
+	a.post(a.lockAll)
 }
 
 func (a *app) checkIdleLock(idle time.Duration) {
@@ -371,8 +371,8 @@ func (a *app) checkIdleLock(idle time.Duration) {
 		return
 	}
 	a.post(func() {
-		if a.screen.Peek() == screenVault && !a.locked.Peek() {
-			a.lock()
+		if a.screen.Peek() == screenVault && (!a.locked.Peek() || a.hasAnyUnlockedAccountPeek()) {
+			a.lockAll()
 		}
 	})
 }

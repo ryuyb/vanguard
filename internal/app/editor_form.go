@@ -549,9 +549,15 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 
 	ui.ScrollView().Style(dlgScroll).Children(func() {
 		ui.Column().Style(dlgFields).Children(func() {
-			// Basics: compact 2-column Name + Folder card, plus Ownership /
-			// Collections when organizations are present.
+			// Basics: compact 2-column Name + Folder card, optional Target
+			// Account picker when creating with multiple unlocked accounts,
+			// plus Ownership / Collections when organizations are present.
 			ui.Column().Style(dlgSection).Children(func() {
+				if isNew {
+					ui.Show(func() bool { return len(a.unlockedSlots()) > 1 }, func() {
+						a.targetAccountField()
+					})
+				}
 				ui.Row().Style(dlgRow).Children(func() {
 					ui.Box().Style(s.Grow(3), s.Basis(0)).Children(func() {
 						a.nameField(d.name, nameErr)
@@ -709,6 +715,25 @@ func (a *app) ownershipFields(d *draft, isNew bool, colErr *ui.Signal[string]) {
 
 // folderField is the folder picker of the item form: None, or one of the
 // vault's folders.
+func (a *app) targetAccountField() {
+	ui.Field(locales.AccountTargetLabel(), func() {
+		options := func() []string {
+			unlocked := a.unlockedSlots()
+			ids := make([]string, len(unlocked))
+			for i, sl := range unlocked {
+				ids[i] = sl.ID
+			}
+			return ids
+		}
+		ui.SelectNamed(a.targetAccountID, options, func(id string) string {
+			if sl := a.slotByID(id); sl != nil {
+				return sl.displayLabel() + " (" + sl.host() + ")"
+			}
+			return id
+		}).Style(dlgSelect)
+	})
+}
+
 func (a *app) folderField(selected *ui.Signal[string]) {
 	ui.Field(locales.EditorFolderLabel(), func() {
 		options := func() []string {

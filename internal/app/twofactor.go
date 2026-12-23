@@ -113,7 +113,7 @@ func (a *app) submitTwoFactor(provider, code string, remember bool) {
 	a.loggingIn.Set(true)
 	a.authErr.Set("")
 	deviceID := a.ensureDeviceID()
-	tr := a.transportOptions()
+	tr := a.transportForServer(p.Server)
 	server, email, password := p.Server, p.Email, p.Password
 	ctx := context.Background()
 	go func() {
@@ -162,7 +162,7 @@ func (a *app) sendTwoFactorEmail() {
 	a.twoFactorSending.Set(true)
 	a.authErr.Set("")
 	deviceID := a.ensureDeviceID()
-	tr := a.transportOptions()
+	tr := a.transportForServer(pending.Server)
 	ctx := context.Background()
 	go func() {
 		err := bitwarden.SendEmailTwoFactorCode(ctx, pending.Server, pending.Email, pending.Password, deviceID, tr)

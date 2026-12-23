@@ -3978,5 +3978,141 @@
   "searchSectionSends": "Sends",
   "@searchSectionSends": {
     "description": "Section heading for matching Sends in global search."
+  },
+  "accountSyncSummary": "{count, plural, one{1 server synced} other{{count} servers synced}}",
+  "@accountSyncSummary": {
+    "description": "Top-bar sync indicator summary in merged multi-account view.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "accountAddTitle": "Add account",
+  "@accountAddTitle": {
+    "description": "Heading for the Add Account screen and preferences row."
+  },
+  "accountAddDesc": "Sign in to another Vaultwarden or Bitwarden account without signing out.",
+  "@accountAddDesc": {
+    "description": "Description for the Add Account row in Preferences."
+  },
+  "accountAddEllipsis": "Add account…",
+  "@accountAddEllipsis": {
+    "description": "Menu and button label to open the Add Account screen."
+  },
+  "accountAddedCount": "{count, plural, one{Added 1 account in this session} other{Added {count} accounts in this session}}",
+  "@accountAddedCount": {
+    "description": "Banner heading listing accounts signed in during continuous multi-account onboarding.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "accountContinueAdding": "Sign in to another account after this",
+  "@accountContinueAdding": {
+    "description": "Checkbox on the login screen to stay in the sign-in flow and add another account."
+  },
+  "accountSignInAndAddAnother": "Sign in & add another",
+  "@accountSignInAndAddAnother": {
+    "description": "Submit button label when continuous multi-account login is checked."
+  },
+  "accountDoneAdding": "Done — open all accounts",
+  "@accountDoneAdding": {
+    "description": "Link label to finish continuous multi-account onboarding and open merged view."
+  },
+  "accountBackToVault": "Back to vault",
+  "@accountBackToVault": {
+    "description": "Link label to cancel adding another account and return to the vault."
+  },
+  "accountBackToUnlocked": "Switch to unlocked account",
+  "@accountBackToUnlocked": {
+    "description": "Link on a single locked account screen when other accounts remain unlocked."
+  },
+  "accountAllShort": "All",
+  "@accountAllShort": {
+    "description": "Short label for all unlocked accounts in compact badges and Quick Access."
+  },
+  "accountAllTitle": "All accounts",
+  "@accountAllTitle": {
+    "description": "Title for the merged multi-account view."
+  },
+  "accountAllCount": "{count, plural, one{All accounts (1)} other{All accounts ({count})}}",
+  "@accountAllCount": {
+    "description": "Rail switcher title in merged multi-account view.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "accountCountLabel": "{count, plural, one{1 account} other{{count} accounts}}",
+  "@accountCountLabel": {
+    "description": "Top-bar user chip label when viewing All accounts.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "accountSignedInCount": "{count, plural, one{1 account signed in} other{{count} accounts signed in}}",
+  "@accountSignedInCount": {
+    "description": "Subtitle in the user menu header when viewing All accounts.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "accountServersCount": "{count, plural, one{1 server} other{{count} servers}}",
+  "@accountServersCount": {
+    "description": "Subtitle under the rail switcher showing how many servers are signed in.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "accountMergedStatusAll": "{count, plural, one{1 unlocked} other{All {count} unlocked}}",
+  "@accountMergedStatusAll": {
+    "description": "Status line in the user menu when all signed-in accounts are unlocked.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "accountMergedStatusMixed": "{unlocked} unlocked · {locked} locked",
+  "@accountMergedStatusMixed": {
+    "description": "Status line in the user menu when some accounts are unlocked and some are locked.",
+    "placeholders": {
+      "unlocked": { "type": "int", "example": "2" },
+      "locked": { "type": "int", "example": "1" }
+    }
+  },
+  "accountLockAll": "Lock all accounts",
+  "@accountLockAll": {
+    "description": "Menu item to lock every unlocked account at once."
+  },
+  "accountSyncAll": "Sync all accounts",
+  "@accountSyncAll": {
+    "description": "Menu item to sync all unlocked accounts at once."
+  },
+  "accountManageSignOutEllipsis": "Manage / sign out accounts…",
+  "@accountManageSignOutEllipsis": {
+    "description": "Sign-out menu item shown in merged view that opens Preferences > Account."
+  },
+  "accountLockedSection": "Locked accounts",
+  "@accountLockedSection": {
+    "description": "Rail section heading for locked accounts in merged view."
+  },
+  "accountSearchAllUnlocked": "All unlocked",
+  "@accountSearchAllUnlocked": {
+    "description": "Filter chip in global search selecting all unlocked accounts."
+  },
+  "accountSearchCombined": "Combined",
+  "@accountSearchCombined": {
+    "description": "Toggle in global search to rank results across accounts together."
+  },
+  "accountSearchGrouped": "By account",
+  "@accountSearchGrouped": {
+    "description": "Toggle in global search to group results by account."
+  },
+  "accountSearchLockedNotice": "{count, plural, one{1 locked account not searched} other{{count} locked accounts not searched}}",
+  "@accountSearchLockedNotice": {
+    "description": "Footer notice in global search when one or more signed-in accounts are locked.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1" }
+    }
+  },
+  "accountTargetLabel": "Account",
+  "@accountTargetLabel": {
+    "description": "Label for the target account selector in the new-item dialog."
   }
 }

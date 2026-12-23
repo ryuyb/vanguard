@@ -14499,3 +14499,447 @@ func SearchSectionSends() string {
 func (msgs Messages) SearchSectionSends() string {
 	return Catalog.Format(msgs.locale, "searchSectionSends", nil)
 }
+
+// AccountSyncSummary says "{count, plural, one{1 server synced} other{{count} servers synced}}"
+// in the language the app shows.
+//
+// Top-bar sync indicator summary in merged multi-account view.
+func AccountSyncSummary(count int) string {
+	return Catalog.Say("accountSyncSummary", map[string]any{"count": count})
+}
+
+// AccountSyncSummary says "{count, plural, one{1 server synced} other{{count} servers synced}}"
+// in the language of msgs.
+//
+// Top-bar sync indicator summary in merged multi-account view.
+func (msgs Messages) AccountSyncSummary(count int) string {
+	return Catalog.Format(msgs.locale, "accountSyncSummary", map[string]any{"count": count})
+}
+
+// AccountAddTitle says "Add account"
+// in the language the app shows.
+//
+// Heading for the Add Account screen and preferences row.
+func AccountAddTitle() string {
+	return Catalog.Say("accountAddTitle", nil)
+}
+
+// AccountAddTitle says "Add account"
+// in the language of msgs.
+//
+// Heading for the Add Account screen and preferences row.
+func (msgs Messages) AccountAddTitle() string {
+	return Catalog.Format(msgs.locale, "accountAddTitle", nil)
+}
+
+// AccountAddDesc says "Sign in to another Vaultwarden or Bitwarden account without signing out."
+// in the language the app shows.
+//
+// Description for the Add Account row in Preferences.
+func AccountAddDesc() string {
+	return Catalog.Say("accountAddDesc", nil)
+}
+
+// AccountAddDesc says "Sign in to another Vaultwarden or Bitwarden account without signing out."
+// in the language of msgs.
+//
+// Description for the Add Account row in Preferences.
+func (msgs Messages) AccountAddDesc() string {
+	return Catalog.Format(msgs.locale, "accountAddDesc", nil)
+}
+
+// AccountAddEllipsis says "Add account…"
+// in the language the app shows.
+//
+// Menu and button label to open the Add Account screen.
+func AccountAddEllipsis() string {
+	return Catalog.Say("accountAddEllipsis", nil)
+}
+
+// AccountAddEllipsis says "Add account…"
+// in the language of msgs.
+//
+// Menu and button label to open the Add Account screen.
+func (msgs Messages) AccountAddEllipsis() string {
+	return Catalog.Format(msgs.locale, "accountAddEllipsis", nil)
+}
+
+// AccountAddedCount says "{count, plural, one{Added 1 account in this session} other{Added {count} accounts in this session}}"
+// in the language the app shows.
+//
+// Banner heading listing accounts signed in during continuous multi-account
+// onboarding.
+func AccountAddedCount(count int) string {
+	return Catalog.Say("accountAddedCount", map[string]any{"count": count})
+}
+
+// AccountAddedCount says "{count, plural, one{Added 1 account in this session} other{Added {count} accounts in this session}}"
+// in the language of msgs.
+//
+// Banner heading listing accounts signed in during continuous multi-account
+// onboarding.
+func (msgs Messages) AccountAddedCount(count int) string {
+	return Catalog.Format(msgs.locale, "accountAddedCount", map[string]any{"count": count})
+}
+
+// AccountContinueAdding says "Sign in to another account after this"
+// in the language the app shows.
+//
+// Checkbox on the login screen to stay in the sign-in flow and add another
+// account.
+func AccountContinueAdding() string {
+	return Catalog.Say("accountContinueAdding", nil)
+}
+
+// AccountContinueAdding says "Sign in to another account after this"
+// in the language of msgs.
+//
+// Checkbox on the login screen to stay in the sign-in flow and add another
+// account.
+func (msgs Messages) AccountContinueAdding() string {
+	return Catalog.Format(msgs.locale, "accountContinueAdding", nil)
+}
+
+// AccountSignInAndAddAnother says "Sign in & add another"
+// in the language the app shows.
+//
+// Submit button label when continuous multi-account login is checked.
+func AccountSignInAndAddAnother() string {
+	return Catalog.Say("accountSignInAndAddAnother", nil)
+}
+
+// AccountSignInAndAddAnother says "Sign in & add another"
+// in the language of msgs.
+//
+// Submit button label when continuous multi-account login is checked.
+func (msgs Messages) AccountSignInAndAddAnother() string {
+	return Catalog.Format(msgs.locale, "accountSignInAndAddAnother", nil)
+}
+
+// AccountDoneAdding says "Done — open all accounts"
+// in the language the app shows.
+//
+// Link label to finish continuous multi-account onboarding and open merged
+// view.
+func AccountDoneAdding() string {
+	return Catalog.Say("accountDoneAdding", nil)
+}
+
+// AccountDoneAdding says "Done — open all accounts"
+// in the language of msgs.
+//
+// Link label to finish continuous multi-account onboarding and open merged
+// view.
+func (msgs Messages) AccountDoneAdding() string {
+	return Catalog.Format(msgs.locale, "accountDoneAdding", nil)
+}
+
+// AccountBackToVault says "Back to vault"
+// in the language the app shows.
+//
+// Link label to cancel adding another account and return to the vault.
+func AccountBackToVault() string {
+	return Catalog.Say("accountBackToVault", nil)
+}
+
+// AccountBackToVault says "Back to vault"
+// in the language of msgs.
+//
+// Link label to cancel adding another account and return to the vault.
+func (msgs Messages) AccountBackToVault() string {
+	return Catalog.Format(msgs.locale, "accountBackToVault", nil)
+}
+
+// AccountBackToUnlocked says "Switch to unlocked account"
+// in the language the app shows.
+//
+// Link on a single locked account screen when other accounts remain
+// unlocked.
+func AccountBackToUnlocked() string {
+	return Catalog.Say("accountBackToUnlocked", nil)
+}
+
+// AccountBackToUnlocked says "Switch to unlocked account"
+// in the language of msgs.
+//
+// Link on a single locked account screen when other accounts remain
+// unlocked.
+func (msgs Messages) AccountBackToUnlocked() string {
+	return Catalog.Format(msgs.locale, "accountBackToUnlocked", nil)
+}
+
+// AccountAllShort says "All"
+// in the language the app shows.
+//
+// Short label for all unlocked accounts in compact badges and Quick Access.
+func AccountAllShort() string {
+	return Catalog.Say("accountAllShort", nil)
+}
+
+// AccountAllShort says "All"
+// in the language of msgs.
+//
+// Short label for all unlocked accounts in compact badges and Quick Access.
+func (msgs Messages) AccountAllShort() string {
+	return Catalog.Format(msgs.locale, "accountAllShort", nil)
+}
+
+// AccountAllTitle says "All accounts"
+// in the language the app shows.
+//
+// Title for the merged multi-account view.
+func AccountAllTitle() string {
+	return Catalog.Say("accountAllTitle", nil)
+}
+
+// AccountAllTitle says "All accounts"
+// in the language of msgs.
+//
+// Title for the merged multi-account view.
+func (msgs Messages) AccountAllTitle() string {
+	return Catalog.Format(msgs.locale, "accountAllTitle", nil)
+}
+
+// AccountAllCount says "{count, plural, one{All accounts (1)} other{All accounts ({count})}}"
+// in the language the app shows.
+//
+// Rail switcher title in merged multi-account view.
+func AccountAllCount(count int) string {
+	return Catalog.Say("accountAllCount", map[string]any{"count": count})
+}
+
+// AccountAllCount says "{count, plural, one{All accounts (1)} other{All accounts ({count})}}"
+// in the language of msgs.
+//
+// Rail switcher title in merged multi-account view.
+func (msgs Messages) AccountAllCount(count int) string {
+	return Catalog.Format(msgs.locale, "accountAllCount", map[string]any{"count": count})
+}
+
+// AccountCountLabel says "{count, plural, one{1 account} other{{count} accounts}}"
+// in the language the app shows.
+//
+// Top-bar user chip label when viewing All accounts.
+func AccountCountLabel(count int) string {
+	return Catalog.Say("accountCountLabel", map[string]any{"count": count})
+}
+
+// AccountCountLabel says "{count, plural, one{1 account} other{{count} accounts}}"
+// in the language of msgs.
+//
+// Top-bar user chip label when viewing All accounts.
+func (msgs Messages) AccountCountLabel(count int) string {
+	return Catalog.Format(msgs.locale, "accountCountLabel", map[string]any{"count": count})
+}
+
+// AccountSignedInCount says "{count, plural, one{1 account signed in} other{{count} accounts signed in}}"
+// in the language the app shows.
+//
+// Subtitle in the user menu header when viewing All accounts.
+func AccountSignedInCount(count int) string {
+	return Catalog.Say("accountSignedInCount", map[string]any{"count": count})
+}
+
+// AccountSignedInCount says "{count, plural, one{1 account signed in} other{{count} accounts signed in}}"
+// in the language of msgs.
+//
+// Subtitle in the user menu header when viewing All accounts.
+func (msgs Messages) AccountSignedInCount(count int) string {
+	return Catalog.Format(msgs.locale, "accountSignedInCount", map[string]any{"count": count})
+}
+
+// AccountServersCount says "{count, plural, one{1 server} other{{count} servers}}"
+// in the language the app shows.
+//
+// Subtitle under the rail switcher showing how many servers are signed in.
+func AccountServersCount(count int) string {
+	return Catalog.Say("accountServersCount", map[string]any{"count": count})
+}
+
+// AccountServersCount says "{count, plural, one{1 server} other{{count} servers}}"
+// in the language of msgs.
+//
+// Subtitle under the rail switcher showing how many servers are signed in.
+func (msgs Messages) AccountServersCount(count int) string {
+	return Catalog.Format(msgs.locale, "accountServersCount", map[string]any{"count": count})
+}
+
+// AccountMergedStatusAll says "{count, plural, one{1 unlocked} other{All {count} unlocked}}"
+// in the language the app shows.
+//
+// Status line in the user menu when all signed-in accounts are unlocked.
+func AccountMergedStatusAll(count int) string {
+	return Catalog.Say("accountMergedStatusAll", map[string]any{"count": count})
+}
+
+// AccountMergedStatusAll says "{count, plural, one{1 unlocked} other{All {count} unlocked}}"
+// in the language of msgs.
+//
+// Status line in the user menu when all signed-in accounts are unlocked.
+func (msgs Messages) AccountMergedStatusAll(count int) string {
+	return Catalog.Format(msgs.locale, "accountMergedStatusAll", map[string]any{"count": count})
+}
+
+// AccountMergedStatusMixed says "{unlocked} unlocked · {locked} locked"
+// in the language the app shows.
+//
+// Status line in the user menu when some accounts are unlocked and some are
+// locked.
+func AccountMergedStatusMixed(unlocked int, locked int) string {
+	return Catalog.Say("accountMergedStatusMixed", map[string]any{"unlocked": unlocked, "locked": locked})
+}
+
+// AccountMergedStatusMixed says "{unlocked} unlocked · {locked} locked"
+// in the language of msgs.
+//
+// Status line in the user menu when some accounts are unlocked and some are
+// locked.
+func (msgs Messages) AccountMergedStatusMixed(unlocked int, locked int) string {
+	return Catalog.Format(msgs.locale, "accountMergedStatusMixed", map[string]any{"unlocked": unlocked, "locked": locked})
+}
+
+// AccountLockAll says "Lock all accounts"
+// in the language the app shows.
+//
+// Menu item to lock every unlocked account at once.
+func AccountLockAll() string {
+	return Catalog.Say("accountLockAll", nil)
+}
+
+// AccountLockAll says "Lock all accounts"
+// in the language of msgs.
+//
+// Menu item to lock every unlocked account at once.
+func (msgs Messages) AccountLockAll() string {
+	return Catalog.Format(msgs.locale, "accountLockAll", nil)
+}
+
+// AccountSyncAll says "Sync all accounts"
+// in the language the app shows.
+//
+// Menu item to sync all unlocked accounts at once.
+func AccountSyncAll() string {
+	return Catalog.Say("accountSyncAll", nil)
+}
+
+// AccountSyncAll says "Sync all accounts"
+// in the language of msgs.
+//
+// Menu item to sync all unlocked accounts at once.
+func (msgs Messages) AccountSyncAll() string {
+	return Catalog.Format(msgs.locale, "accountSyncAll", nil)
+}
+
+// AccountManageSignOutEllipsis says "Manage / sign out accounts…"
+// in the language the app shows.
+//
+// Sign-out menu item shown in merged view that opens Preferences > Account.
+func AccountManageSignOutEllipsis() string {
+	return Catalog.Say("accountManageSignOutEllipsis", nil)
+}
+
+// AccountManageSignOutEllipsis says "Manage / sign out accounts…"
+// in the language of msgs.
+//
+// Sign-out menu item shown in merged view that opens Preferences > Account.
+func (msgs Messages) AccountManageSignOutEllipsis() string {
+	return Catalog.Format(msgs.locale, "accountManageSignOutEllipsis", nil)
+}
+
+// AccountLockedSection says "Locked accounts"
+// in the language the app shows.
+//
+// Rail section heading for locked accounts in merged view.
+func AccountLockedSection() string {
+	return Catalog.Say("accountLockedSection", nil)
+}
+
+// AccountLockedSection says "Locked accounts"
+// in the language of msgs.
+//
+// Rail section heading for locked accounts in merged view.
+func (msgs Messages) AccountLockedSection() string {
+	return Catalog.Format(msgs.locale, "accountLockedSection", nil)
+}
+
+// AccountSearchAllUnlocked says "All unlocked"
+// in the language the app shows.
+//
+// Filter chip in global search selecting all unlocked accounts.
+func AccountSearchAllUnlocked() string {
+	return Catalog.Say("accountSearchAllUnlocked", nil)
+}
+
+// AccountSearchAllUnlocked says "All unlocked"
+// in the language of msgs.
+//
+// Filter chip in global search selecting all unlocked accounts.
+func (msgs Messages) AccountSearchAllUnlocked() string {
+	return Catalog.Format(msgs.locale, "accountSearchAllUnlocked", nil)
+}
+
+// AccountSearchCombined says "Combined"
+// in the language the app shows.
+//
+// Toggle in global search to rank results across accounts together.
+func AccountSearchCombined() string {
+	return Catalog.Say("accountSearchCombined", nil)
+}
+
+// AccountSearchCombined says "Combined"
+// in the language of msgs.
+//
+// Toggle in global search to rank results across accounts together.
+func (msgs Messages) AccountSearchCombined() string {
+	return Catalog.Format(msgs.locale, "accountSearchCombined", nil)
+}
+
+// AccountSearchGrouped says "By account"
+// in the language the app shows.
+//
+// Toggle in global search to group results by account.
+func AccountSearchGrouped() string {
+	return Catalog.Say("accountSearchGrouped", nil)
+}
+
+// AccountSearchGrouped says "By account"
+// in the language of msgs.
+//
+// Toggle in global search to group results by account.
+func (msgs Messages) AccountSearchGrouped() string {
+	return Catalog.Format(msgs.locale, "accountSearchGrouped", nil)
+}
+
+// AccountSearchLockedNotice says "{count, plural, one{1 locked account not searched} other{{count} locked accounts not searched}}"
+// in the language the app shows.
+//
+// Footer notice in global search when one or more signed-in accounts are
+// locked.
+func AccountSearchLockedNotice(count int) string {
+	return Catalog.Say("accountSearchLockedNotice", map[string]any{"count": count})
+}
+
+// AccountSearchLockedNotice says "{count, plural, one{1 locked account not searched} other{{count} locked accounts not searched}}"
+// in the language of msgs.
+//
+// Footer notice in global search when one or more signed-in accounts are
+// locked.
+func (msgs Messages) AccountSearchLockedNotice(count int) string {
+	return Catalog.Format(msgs.locale, "accountSearchLockedNotice", map[string]any{"count": count})
+}
+
+// AccountTargetLabel says "Account"
+// in the language the app shows.
+//
+// Label for the target account selector in the new-item dialog.
+func AccountTargetLabel() string {
+	return Catalog.Say("accountTargetLabel", nil)
+}
+
+// AccountTargetLabel says "Account"
+// in the language of msgs.
+//
+// Label for the target account selector in the new-item dialog.
+func (msgs Messages) AccountTargetLabel() string {
+	return Catalog.Format(msgs.locale, "accountTargetLabel", nil)
+}

@@ -38,11 +38,12 @@ type account struct {
 	MasterPassword string
 	Hint           string
 	Server         string
+	Label          string
 }
 
-// The keys the view's DynamicOn switches the four screens by: the log-in
-// form, the sign-up form, the open vault, and the locked vault's unlock
-// form.
+// The keys the view's DynamicOn switches the screens by: the log-in form,
+// adding an account, the sign-up form, the open vault, and the locked vault's
+// unlock form.
 const (
 	keyLogin = iota
 	keyRegister
@@ -54,6 +55,12 @@ const (
 // authKey is the screen the window shows. It reads its signals, so the
 // view's DynamicOn follows them.
 func (a *app) authKey() int {
+	if a.addAccountOpen != nil && a.addAccountOpen.Get() {
+		if a.twoFactor.Get() != nil {
+			return keyTwoFactor
+		}
+		return keyLogin
+	}
 	switch a.screen.Get() {
 	case screenLogin:
 		if a.twoFactor.Get() != nil {
@@ -75,11 +82,35 @@ func (a *app) authKey() int {
 // The server-backed log-in is remoteSignIn.
 func (a *app) signIn(name, email, password, hint, server string) {
 	server = a.rememberServer(server)
-	a.account = account{Name: name, Email: email, MasterPassword: password, Hint: hint, Server: server}
-	a.user = user{Name: name, Email: email}
+	acc := account{Name: name, Email: email, MasterPassword: password, Hint: hint, Server: server}
+	addingMore := a.addAccountOpen != nil && a.addAccountOpen.Peek()
+	keepAdding := a.addAccountContinue != nil && a.addAccountContinue.Peek()
+
+	initialVault := a.vault.Peek()
+	if len(a.slots) > 0 {
+		initialVault = vault.SeededVault()
+	}
+	sl := a.registerSlot(acc, nil, initialVault, false)
 	a.locked.Set(false)
 	a.screen.Set(screenVault)
-	a.resetVaultView()
+
+	if addingMore || keepAdding {
+		added := append(append([]string(nil), a.addAccountAdded.Peek()...), sl.displayLabel()+" ("+sl.host()+")")
+		a.addAccountAdded.Set(added)
+		if keepAdding {
+			a.addAccountOpen.Set(true)
+		} else {
+			a.addAccountOpen.Set(false)
+			a.addAccountAdded.Set(nil)
+		}
+		a.mergedAccounts.Set(false)
+		a.resetVaultFiltersForSwitch()
+		a.projectSlot(sl)
+	} else {
+		a.mergedAccounts.Set(false)
+		a.resetVaultView()
+		a.projectSlot(sl)
+	}
 	a.syncFileMenuState()
 }
 
@@ -128,16 +159,109 @@ func (a *app) resetVaultView() {
 	a.twoFactorSending.Set(false)
 }
 
-// lock closes the vault behind the unlock form: the master password opens
-// it again, and the secrets that were revealed are hidden. A server
-// session stops push, forgets its keys and plaintext tokens, and clears
-// the decrypted vault from memory until the master password unlocks it.
+// lock closes the active vault behind the unlock form (or locks all accounts
+// when in merged view). Each account locks independently: locking one slot
+// drops its keys, stops its push socket, and clears its decrypted vault from
+// RAM without disturbing other unlocked accounts.
 func (a *app) lock() {
 	if a.screen.Peek() != screenVault {
 		return
 	}
+	if a.isMergedViewPeek() {
+		a.lockAll()
+		return
+	}
+	if sl := a.activeSlot(); sl != nil {
+		a.lockSlot(sl)
+		return
+	}
 	a.stopPush()
 	a.syncPending.Store(false)
+	a.closeTransientUIOnLock()
+	if a.session != nil {
+		a.sealSessionKeyForLock()
+		a.session.DropKeys()
+		a.vault.Set(vault.Vault{})
+	}
+	a.onVaultLocked()
+	a.onVaultLockedPIN()
+	a.locked.Set(true)
+	a.refreshLauncherVault()
+	a.syncFileMenuState()
+}
+
+// lockSlot locks a single signed-in account independently.
+func (a *app) lockSlot(sl *accountSlot) {
+	if sl == nil || a.screen.Peek() != screenVault {
+		return
+	}
+	a.stopSlotPush(sl)
+	sl.SyncPending.Store(false)
+	a.closeTransientUIOnLock()
+	if sl.Session != nil {
+		a.sealSlotSessionKeyForLock(sl)
+		sl.Session.DropKeys()
+		sl.Vault.Set(vault.Vault{})
+	}
+	sl.BioLockGen++
+	sl.Locked.Set(true)
+	a.refreshSlotBiometricState(sl)
+	a.refreshSlotPINState(sl)
+	if a.activeSlot() == sl {
+		a.bioLockGen++
+		a.bioErr.Set("")
+		a.pinErr.Set("")
+		a.projectSlot(sl)
+	} else {
+		if a.isMergedViewPeek() {
+			a.locked.Set(!a.hasAnyUnlockedAccountPeek())
+		}
+		a.refreshLauncherVault()
+		a.bumpAccountsRev()
+	}
+	if a.globalAccountFilter != nil {
+		a.globalAccountFilter.Delete(sl.ID)
+	}
+	a.syncFileMenuState()
+}
+
+// lockAll locks every signed-in account (used by ⇧⌘L, Merged View Lock, and
+// OS screen-lock / sleep / idle auto-lock).
+func (a *app) lockAll() {
+	if a.screen.Peek() != screenVault {
+		return
+	}
+	if len(a.slots) == 0 {
+		a.lock()
+		return
+	}
+	a.closeTransientUIOnLock()
+	for _, sl := range a.slots {
+		a.stopSlotPush(sl)
+		sl.SyncPending.Store(false)
+		if sl.Session != nil {
+			a.sealSlotSessionKeyForLock(sl)
+			sl.Session.DropKeys()
+			sl.Vault.Set(vault.Vault{})
+		}
+		sl.BioLockGen++
+		sl.Locked.Set(true)
+		a.refreshSlotBiometricState(sl)
+		a.refreshSlotPINState(sl)
+	}
+	a.cancelBiometricPrompt()
+	a.bioLockGen++
+	a.bioErr.Set("")
+	a.pinErr.Set("")
+	if sl := a.activeSlot(); sl != nil {
+		a.projectSlot(sl)
+	}
+	a.locked.Set(true)
+	a.refreshLauncherVault()
+	a.syncFileMenuState()
+}
+
+func (a *app) closeTransientUIOnLock() {
 	a.vaultMenuOpen.Set(false)
 	a.listSearchOpen.Set(false)
 	a.categoryMenuOpen.Set(false)
@@ -163,21 +287,13 @@ func (a *app) lock() {
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
-	if a.session != nil {
-		a.sealSessionKeyForLock()
-		a.session.DropKeys()
-		a.vault.Set(vault.Vault{})
-	}
-	a.onVaultLocked()
-	a.onVaultLockedPIN()
-	a.locked.Set(true)
-	a.syncFileMenuState()
 }
 
-// unlock opens the vault again when password is the account's master
-// password. A server session re-derives the master key and unwraps the
-// user key with it; the local mock compares the password it kept.
+// unlock opens the active account again when password matches.
 func (a *app) unlock(password string) bool {
+	if sl := a.activeSlot(); sl != nil {
+		return a.unlockSlot(sl, password)
+	}
 	if a.session != nil {
 		if err := a.session.UnlockWith(password); err != nil {
 			return false
@@ -201,15 +317,47 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.refreshLauncherVault()
 	a.syncFileMenuState()
 	return true
 }
 
-// signOut closes the vault and returns to the log-in form. What was
-// revealed is forgotten, so opening the vault again starts with secrets
-// hidden; a server session's push socket is closed, its keys and cached
-// vault dropped, and persisted session state cleared.
+func (a *app) unlockSlot(sl *accountSlot, password string) bool {
+	if sl == nil {
+		return false
+	}
+	if sl.Session != nil {
+		if err := sl.Session.UnlockWith(password); err != nil {
+			return false
+		}
+		cached, syncedAt, hasCache := a.loadCachedVaultForSlot(sl, sl.Session)
+		a.finishRemoteUnlockSlot(sl, sl.Session, cached, syncedAt, hasCache)
+		return true
+	}
+	if password != sl.Account.MasterPassword {
+		return false
+	}
+	sl.Locked.Set(false)
+	if a.activeSlot() == sl {
+		a.projectSlot(sl)
+	} else {
+		if a.isMergedViewPeek() {
+			a.locked.Set(!a.hasAnyUnlockedAccountPeek())
+		}
+		a.refreshLauncherVault()
+		a.bumpAccountsRev()
+	}
+	a.syncFileMenuState()
+	return true
+}
+
+// signOut closes the active account (leaving any other signed-in accounts
+// intact). When the last account signs out, returns to the log-in screen.
 func (a *app) signOut() {
+	if sl := a.activeSlot(); sl != nil {
+		a.signOutSlot(sl)
+		return
+	}
 	a.stopPush()
 	a.syncPending.Store(false)
 	a.clearBiometricsOnSignOut()
@@ -231,6 +379,71 @@ func (a *app) signOut() {
 	a.authErr.Set("")
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
+	a.refreshLauncherVault()
+	a.syncFileMenuState()
+}
+
+// signOutSlot signs out a single account, removing only its keys and persisted
+// files. Remaining accounts stay signed in.
+func (a *app) signOutSlot(sl *accountSlot) {
+	if sl == nil {
+		a.signOut()
+		return
+	}
+	isLast := len(a.slots) <= 1
+	a.stopSlotPush(sl)
+	sl.SyncPending.Store(false)
+	a.clearSlotBiometricsOnSignOut(sl, isLast)
+	a.clearSlotPINOnSignOut(sl, isLast)
+	a.unlocking.Set(false)
+	if sl.Session != nil {
+		sl.Session.DropKeys()
+		sl.Session = nil
+		sl.Vault.Set(vault.Vault{})
+	}
+	// Remove sl from slots slice.
+	filtered := a.slots[:0]
+	for _, s := range a.slots {
+		if s.ID != sl.ID {
+			filtered = append(filtered, s)
+		}
+	}
+	a.slots = filtered
+	if a.globalAccountFilter != nil {
+		a.globalAccountFilter.Delete(sl.ID)
+	}
+	a.clearPersistedSlot(sl)
+
+	if len(a.slots) == 0 {
+		a.clearLocalAttachments()
+		a.clearLocalSendFiles()
+		a.mergedAccounts.Set(false)
+		a.addAccountOpen.Set(false)
+		a.projectSlot(nil)
+		a.twoFactor.Set(nil)
+		a.twoFactorSending.Set(false)
+		a.authErr.Set("")
+		a.screen.Set(screenLogin)
+		a.resetVaultView()
+		a.syncFileMenuState()
+		return
+	}
+
+	if len(a.slots) == 1 {
+		a.mergedAccounts.Set(false)
+	}
+	next := a.slots[0]
+	for _, cand := range a.slots {
+		if !cand.Locked.Peek() {
+			next = cand
+			break
+		}
+	}
+	a.resetVaultView()
+	a.projectSlot(next)
+	a.refreshSlotBiometricState(next)
+	a.refreshSlotPINState(next)
+	a.projectSlot(next)
 	a.syncFileMenuState()
 }
 
@@ -526,17 +739,36 @@ func (a *app) strengthMeter(pw *ui.Signal[string]) {
 	})
 }
 
-// loginView is the log-in screen: the email and master password, a
-// remember-me check box, and the link to create an account.
+// loginView is the log-in screen (and the Add Account screen when adding
+// another account while already signed in): server, email, master password,
+// remember-me, "continue adding another account" for multi-account onboarding,
+// and create-account / back-to-vault links.
 func (a *app) loginView() {
-	email := ui.NewSignal(a.savedEmail)
+	adding := a.addAccountOpen != nil && a.addAccountOpen.Peek()
+	initialEmail := a.savedEmail
+	if adding {
+		initialEmail = ""
+	}
+	email := ui.NewSignal(initialEmail)
 	password := ui.NewSignal("")
 	server := ui.NewSignal(a.serverAddr())
 	remember := ui.NewSignal(a.rememberEmail)
+	keepAdding := ui.NewSignal(a.addAccountContinue != nil && a.addAccountContinue.Peek())
 	show := ui.NewSignal(false)
 	emailErr := ui.NewSignal("")
 	pwErr := ui.NewSignal("")
 	serverErr := ui.NewSignal("")
+
+	// When a continuous multi-account login succeeds, clear email & password
+	// so the next account can be entered right away.
+	ui.Watch(func() int { return len(a.addAccountAdded.Get()) }, func(n, prev int) {
+		if n > prev {
+			email.Set("")
+			password.Set("")
+			emailErr.Set("")
+			pwErr.Set("")
+		}
+	})
 
 	submit := func() {
 		e := strings.TrimSpace(email.Peek())
@@ -572,11 +804,16 @@ func (a *app) loginView() {
 		if !ok {
 			return
 		}
-		a.rememberEmail = remember.Peek()
-		if a.rememberEmail {
-			a.savedEmail = e
-		} else {
-			a.savedEmail = ""
+		if a.addAccountContinue != nil {
+			a.addAccountContinue.Set(keepAdding.Peek())
+		}
+		if !adding {
+			a.rememberEmail = remember.Peek()
+			if a.rememberEmail {
+				a.savedEmail = e
+			} else {
+				a.savedEmail = ""
+			}
 		}
 		if !a.online {
 			a.signIn(displayName(e), e, pw, "", srv)
@@ -589,19 +826,43 @@ func (a *app) loginView() {
 	a.authShell(356, func() {
 		ui.Column().Style(s.Align(s.Center), s.Gap(12)).Children(func() {
 			authLogo()
-			ui.Text(locales.AuthLoginTitle(locales.AppName())).Style(authTitle)
+			ui.Text(func() string {
+				if a.addAccountOpen != nil && a.addAccountOpen.Get() {
+					return locales.AccountAddTitle()
+				}
+				return locales.AuthLoginTitle(locales.AppName())
+			}).Style(authTitle)
+		})
+		ui.Show(func() bool { return len(a.addAccountAdded.Get()) > 0 }, func() {
+			ui.Column().Style(
+				s.Width(s.Fill), s.Padding(8, 12), s.Radius(10), s.Gap(4),
+				s.Background(cSuccessSoft), s.BorderWidth(1), s.BorderColor(cSuccess.Alpha(0.25)),
+			).Children(func() {
+				ui.Text(func() string {
+					return locales.AccountAddedCount(len(a.addAccountAdded.Get()))
+				}).Style(s.FontSize(11.5), s.FontWeight(s.Semibold), s.TextColor(cSuccess))
+				ui.Text(func() string {
+					return strings.Join(a.addAccountAdded.Get(), " · ")
+				}).Style(s.FontSize(11.5), s.TextColor(cTextSecondary), s.Wrap(true))
+			})
 		})
 		ui.Column().Style(authForm).Children(func() {
 			var pwEl ui.Element
 			a.authServerField(server, serverErr)
 			a.authField(locales.AuthEmailLabel(), email, "you@example.com", emailErr, true, func() { pwEl.Focus() })
 			pwEl = a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, show, false, submit)
-			ui.Checkbox(remember, locales.AuthRememberEmail()).Style(s.FontSize(12.5))
+			if !adding {
+				ui.Checkbox(remember, locales.AuthRememberEmail()).Style(s.FontSize(12.5))
+			}
+			ui.Checkbox(keepAdding, locales.AccountContinueAdding()).Style(s.FontSize(12.5))
 		})
 		a.authErrorLine()
 		ui.PrimaryButton(func() string {
 			if a.loggingIn.Get() {
 				return locales.AuthLoggingIn()
+			}
+			if keepAdding.Get() {
+				return locales.AccountSignInAndAddAnother()
 			}
 			return locales.AuthLoginButton()
 		}).Style(authSubmit).OnClick(func() {
@@ -609,11 +870,28 @@ func (a *app) loginView() {
 				submit()
 			}
 		})
-		ui.Row().Style(authAlt).Children(func() {
-			ui.Text(locales.AuthNewToApp(locales.AppName())).Style(authMuted)
-			ui.Link(locales.AuthCreateAccountLink(), "").OnClick(func() { a.screen.Set(screenRegister) }).
-				Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
-		})
+		if adding {
+			ui.Row().Style(authAlt, s.Gap(12)).Children(func() {
+				ui.Link(func() string {
+					if len(a.addAccountAdded.Get()) > 0 {
+						return locales.AccountDoneAdding()
+					}
+					return locales.AccountBackToVault()
+				}, "").OnClick(func() {
+					a.addAccountContinue.Set(false)
+					a.closeAddAccountDialog()
+					if len(a.slots) > 1 {
+						a.selectAllAccounts()
+					}
+				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+			})
+		} else {
+			ui.Row().Style(authAlt).Children(func() {
+				ui.Text(locales.AuthNewToApp(locales.AppName())).Style(authMuted)
+				ui.Link(locales.AuthCreateAccountLink(), "").OnClick(func() { a.screen.Set(screenRegister) }).
+					Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+			})
+		}
 	})
 }
 
@@ -835,19 +1113,80 @@ func (a *app) lockedView() {
 		initial = strings.ToUpper(string(r))
 	}
 
-	a.authShell(348, func() {
+	a.authShell(368, func() {
+		// When multiple accounts are signed in, offer a quiet switcher strip
+		// right on the lock screen so the user can choose which account to
+		// unlock or jump back to an already unlocked account.
+		ui.Show(a.hasMultipleAccounts, func() {
+			ui.Row().Style(authSegTrack, s.Wrap(true)).Children(func() {
+				ui.For(func() []*accountSlot {
+					a.accountsRev.Get()
+					return a.slots
+				}, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+					chosen := func() bool { return a.activeAccountID.Get() == sl.ID }
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if chosen() {
+							return authSegOptOn
+						}
+						return authSegOpt
+					})).Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+						OnClick(func() {
+							password.Set("")
+							pin.Set("")
+							pwErr.Set("")
+							pinErr.Set("")
+							a.switchAccount(sl.ID)
+						}).Children(func() {
+						ui.Show(chosen, func() {
+							ui.Box().Style(authSegPill)
+						})
+						ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5)).Children(func() {
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()))
+							ui.Text(sl.displayLabel()).Style(s.SingleLine(true))
+						})
+					})
+				})
+			})
+		})
 		ui.Column().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
 			ui.Box().Style(authAvatar).Children(func() {
-				ui.Text(initial).Style(authAvatarText)
+				ui.Text(func() string {
+					if sl := a.activeSlotTracked(); sl != nil {
+						if r, _ := utf8.DecodeRuneInString(sl.displayLabel()); r != utf8.RuneError {
+							return strings.ToUpper(string(r))
+						}
+					}
+					return initial
+				}).Style(authAvatarText)
 			})
 			ui.Text(locales.AuthUnlockTitle()).Style(authTitle)
-			ui.Text(name + " · " + email).Style(authSubtitle)
-			ui.Text(serverHost(a.serverAddr())).Style(authServerPill)
-			if a.account.Hint != "" {
-				ui.Show(func() bool { return !usePIN() }, func() {
-					ui.Text(locales.AuthMasterPasswordHint(a.account.Hint)).Style(authHintPill)
-				})
-			}
+			ui.Text(func() string {
+				if sl := a.activeSlotTracked(); sl != nil {
+					return sl.Account.Name + " · " + sl.Account.Email
+				}
+				return name + " · " + email
+			}).Style(authSubtitle)
+			ui.Text(func() string {
+				if sl := a.activeSlotTracked(); sl != nil {
+					return sl.host()
+				}
+				return serverHost(a.serverAddr())
+			}).Style(authServerPill)
+			ui.Show(func() bool {
+				h := a.account.Hint
+				if sl := a.activeSlotTracked(); sl != nil {
+					h = sl.Account.Hint
+				}
+				return h != "" && !usePIN()
+			}, func() {
+				ui.Text(func() string {
+					h := a.account.Hint
+					if sl := a.activeSlotTracked(); sl != nil {
+						h = sl.Account.Hint
+					}
+					return locales.AuthMasterPasswordHint(h)
+				}).Style(authHintPill)
+			})
 		})
 		ui.Column().Style(authForm).Children(func() {
 			ui.DynamicOn(usePIN, func(pinMode bool) {
@@ -893,6 +1232,16 @@ func (a *app) lockedView() {
 					pinErr.Set("")
 					a.pinErr.Set("")
 					preferPassword.Set(!preferPassword.Peek())
+				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+				ui.Text("·").Style(authMuted)
+			})
+			ui.Show(func() bool { return len(a.unlockedSlots()) > 0 }, func() {
+				ui.Link(locales.AccountBackToUnlocked(), "").OnClick(func() {
+					if len(a.slots) > 1 {
+						a.selectAllAccounts()
+					} else if unlocked := a.unlockedSlotsPeek(); len(unlocked) > 0 {
+						a.switchAccount(unlocked[0].ID)
+					}
 				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 				ui.Text("·").Style(authMuted)
 			})

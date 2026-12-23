@@ -11,12 +11,37 @@ import (
 )
 
 // userChip is the person the vault is open for, and the menu they act
-// through: lock, sync, preferences, and the way out.
+// through: lock, sync, add account, import/export, preferences, and sign out.
 func (a *app) userChip() {
 	open := a.userMenuOpen
+	avatarName := func() string {
+		if a.isMergedView() {
+			return locales.AccountAllShort()
+		}
+		if a.user.Name != "" {
+			return a.user.Name
+		}
+		if sl := a.activeSlotTracked(); sl != nil {
+			return sl.User.Name
+		}
+		return a.user.Name
+	}
 	chip := ui.Row().Style(userChip).OnClick(func() { open.Set(!open.Peek()) }).Children(func() {
-		ui.Avatar(a.user.Name, nil).Style(s.Width(22), s.Height(22))
-		ui.Text(a.user.Name).Style(userName)
+		ui.DynamicOn(avatarName, func(name string) {
+			ui.Avatar(name, nil).Style(s.Width(22), s.Height(22))
+		})
+		ui.Text(func() string {
+			if a.isMergedView() {
+				return locales.AccountCountLabel(len(a.slots))
+			}
+			if a.user.Name != "" {
+				return a.user.Name
+			}
+			if sl := a.activeSlotTracked(); sl != nil {
+				return sl.displayLabel()
+			}
+			return a.user.Name
+		}).Style(userName)
 		ui.Icon(chevronSVG).Style(
 			s.Width(10), s.Height(10), s.TextColor(cTextMuted),
 			s.Rotate(func() float32 {
@@ -32,16 +57,54 @@ func (a *app) userChip() {
 }
 
 // userMenu is the panel under the chip: an identity and vault-status header
-// card over generously spaced action groups.
+// card over generously spaced action groups. All original single-account
+// actions remain intact in Scheme 1, while adapting their scope cleanly when
+// viewing All accounts.
 func (a *app) userMenu(panel ui.Element) {
 	panel.Style(menuPanel)
 	ui.Column().Style(menuBody).Children(func() {
 		ui.Column().Style(menuHeadCard).Children(func() {
+			headAvatarName := func() string {
+				if a.isMergedView() {
+					return locales.AccountAllShort()
+				}
+				if a.user.Name != "" {
+					return a.user.Name
+				}
+				if sl := a.activeSlotTracked(); sl != nil {
+					return sl.User.Name
+				}
+				return a.user.Name
+			}
 			ui.Row().Style(menuHead).Children(func() {
-				ui.Avatar(a.user.Name, nil).Style(s.Width(36), s.Height(36), s.NoShrink(true))
+				ui.DynamicOn(headAvatarName, func(name string) {
+					ui.Avatar(name, nil).Style(s.Width(36), s.Height(36), s.NoShrink(true))
+				})
 				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
-					ui.Text(a.user.Name).Style(menuName)
-					ui.Text(a.user.Email).Style(menuEmail)
+					ui.Text(func() string {
+						if a.isMergedView() {
+							return locales.AccountAllTitle()
+						}
+						if a.user.Name != "" {
+							return a.user.Name
+						}
+						if sl := a.activeSlotTracked(); sl != nil {
+							return sl.displayLabel()
+						}
+						return a.user.Name
+					}).Style(menuName)
+					ui.Text(func() string {
+						if a.isMergedView() {
+							return locales.AccountSignedInCount(len(a.slots))
+						}
+						if a.user.Email != "" {
+							return a.user.Email
+						}
+						if sl := a.activeSlotTracked(); sl != nil {
+							return sl.User.Email
+						}
+						return a.user.Email
+					}).Style(menuEmail)
 				})
 			})
 			ui.Row().Style(s.Dynamic(func() s.Attr {
@@ -57,18 +120,42 @@ func (a *app) userMenu(panel ui.Element) {
 					return statusDot
 				}))
 				ui.Text(func() string {
+					if a.isMergedView() {
+						u := len(a.unlockedSlots())
+						lk := len(a.lockedSlots())
+						if lk > 0 {
+							return locales.AccountMergedStatusMixed(u, lk)
+						}
+						return locales.AccountMergedStatusAll(u)
+					}
 					if a.locked.Get() {
 						return locales.MenuLocked()
 					}
-					if a.session != nil && a.syncStatus.Get() != "" {
+					if sl := a.activeSlotTracked(); sl != nil && sl.Session != nil {
+						if st := sl.SyncStatus.Get(); st != "" {
+							return locales.MenuUnlockedWith(st)
+						}
+					} else if a.session != nil && a.syncStatus.Get() != "" {
 						return locales.MenuUnlockedWith(a.syncStatus.Get())
 					}
 					return locales.MenuUnlocked()
 				}).Style(s.SingleLine(true))
 			})
 		})
-		a.menuEntry(locales.MenuLockNow(), keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
-		a.menuEntry(locales.SyncNow(), keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
+		lockLabel := locales.MenuLockNow()
+		if a.isMergedViewPeek() {
+			lockLabel = locales.AccountLockAll()
+		}
+		a.menuEntry(lockLabel, keys.Keys("CmdOrCtrl+L"), lockSVG, a.lock, false)
+		if !a.isMergedViewPeek() && len(a.unlockedSlotsPeek()) > 1 {
+			a.menuEntry(locales.AccountLockAll(), keys.Keys("CmdOrCtrl+Shift+L"), lockSVG, a.lockAll, false)
+		}
+		syncLabel := locales.SyncNow()
+		if a.isMergedViewPeek() {
+			syncLabel = locales.AccountSyncAll()
+		}
+		a.menuEntry(syncLabel, keys.Keys("CmdOrCtrl+R"), syncSVG, a.sync, false)
+		a.menuEntry(locales.AccountAddEllipsis(), "", plusSVG, a.openAddAccountDialog, false)
 		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
 		a.menuEntry(locales.MenuImportDataEllipsis(), "", importSVG, a.openImportDialog, false)
 		a.menuEntry(locales.MenuExportVaultEllipsis(), "", exportSVG, a.openExportDialog, false)
@@ -76,7 +163,13 @@ func (a *app) userMenu(panel ui.Element) {
 		a.menuEntry(locales.WindowPreferencesEllipsis(), keys.Keys("CmdOrCtrl+,"), settingsSVG, a.preferences, false)
 		a.menuEntry(locales.MenuAboutApp(locales.AppName()), "", infoSVG, a.about, false)
 		ui.Box().Style(menuDivider).Role(ui.RoleSeparator)
-		a.menuEntry(locales.MenuSignOut(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
+		if a.isMergedViewPeek() {
+			a.menuEntry(locales.AccountManageSignOutEllipsis(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, func() {
+				a.openPreferencesTab(prefsAccount)
+			}, true)
+		} else {
+			a.menuEntry(locales.MenuSignOut(), keys.Keys("CmdOrCtrl+Shift+Q"), signOutSVG, a.signOut, true)
+		}
 	})
 }
 

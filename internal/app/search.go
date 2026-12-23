@@ -42,8 +42,8 @@ func (a *app) globalField() {
 						a.moveGlobal(-1)
 						return true
 					case ui.KeyEnter:
-						if c := a.globalChosen(); c.ID != "" {
-							a.chooseGlobal(c)
+						if item := a.globalChosenItem(); item.Cipher.ID != "" {
+							a.chooseGlobalItem(item)
 						}
 						return true
 					}
@@ -77,64 +77,150 @@ func (a *app) globalField() {
 	})
 }
 
-// globalPanel is the panel under the search field: the ciphers the query
-// found, each a row that chooses it.
+// globalPanel is the panel under the search field: when multiple accounts are
+// signed in it shows account filter chips, a Combined / By-account toggle,
+// cross-account results with subtle provenance labels, and a locked-account
+// notice footer.
 func (a *app) globalPanel(panel ui.Element) {
 	panel.Style(s.Padding(5), s.Width(s.Fill), globalPanelAnim)
-	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
-		ui.Text(locales.SearchPrompt()).Style(globalEmpty)
-	})
-	ui.Show(func() bool {
-		return a.globalQuery.Get() != "" && len(a.globalResults.Get()) == 0 && len(a.globalSendResults()) == 0
-	}, func() {
-		ui.Text(locales.SearchNoMatches()).Style(globalEmpty)
-	})
-	ui.Show(func() bool {
-		return a.globalQuery.Get() != "" && (len(a.globalResults.Get()) > 0 || len(a.globalSendResults()) > 0)
-	}, func() {
-		ui.Show(func() bool { return len(a.globalResults.Get()) > 1 }, func() {
-			ui.Text(locales.SearchKeyHint()).Style(globalHintLine)
-		})
-		ui.Column().Style(s.Gap(2)).Children(func() {
-			ui.For(a.globalResults, func(c vault.Cipher) string { return c.ID }, func(c vault.Cipher) {
-				cursor := func() int {
-					cur := a.globalCursor.Get()
-					if n := len(a.globalResults.Get()); cur >= n {
-						return max(n-1, 0)
-					}
-					return cur
+
+	// Account filter bar (shown only when > 1 account is signed in).
+	ui.Show(a.hasMultipleAccounts, func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.Wrap(true),
+			s.Padding(4, 8, 6, 8), s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+		).Children(func() {
+			allOn := func() bool { return a.globalAccountFilter.Len() == 0 }
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				base := s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+					s.Padding(2, 7), s.Radius(6), s.FontSize(11), uiColorFast)
+				if allOn() {
+					return s.Of(base, s.Background(cRailActiveBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
 				}
-				idx := func() int {
-					for i, r := range a.globalResults.Get() {
-						if r.ID == c.ID {
-							return i
-						}
-					}
-					return -1
-				}
+				return s.Of(base, s.TextColor(cTextMuted), s.Hover(s.Background(cHoverBg)))
+			})).Role(ui.RoleButton).Label(locales.AccountSearchAllUnlocked()).Focusable().
+				OnClick(func() {
+					a.globalAccountFilter.Clear()
+					a.globalCursor.Set(0)
+				}).Children(func() {
+				ui.Text(locales.AccountSearchAllUnlocked())
+			})
+
+			ui.For(func() []*accountSlot {
+				a.accountsRev.Get()
+				return a.slots
+			}, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+				slotID := sl.ID
+				chipOn := func() bool { return a.globalAccountFilter.Has(slotID) }
 				ui.Row().Style(s.Dynamic(func() s.Attr {
-					if idx() == cursor() {
-						return globalResultOn
+					base := s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
+						s.Padding(2, 7), s.Radius(6), s.FontSize(11), uiColorFast)
+					if chipOn() {
+						return s.Of(base, s.Background(cRailActiveBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
 					}
-					return globalResult
-				})).Role(ui.RoleButton).Label(c.Name).Focusable().
-					OnClick(func() { a.chooseGlobal(c) }).Children(func() {
-					cipherTile(c, 26, 7, 13, 11.5, false)
-					ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
-						ui.Text(c.Name).Style(globalResultName)
-						ui.Text(func() string {
-							base := describeCipher(c, a.vault.Get())
-							if c.IsOrg() {
-								if org := a.vault.Get().OrganizationName(c.OrganizationID); org != "" {
-									return org + " · " + base
-								}
-							}
-							return base
-						}).Style(globalResultSub)
+					return s.Of(base, s.TextColor(cTextSecondary), s.Hover(s.Background(cHoverBg)))
+				})).Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+					OnClick(func() {
+						if sl.Locked.Peek() {
+							a.closeGlobal()
+							a.switchAccount(slotID)
+							return
+						}
+						a.globalAccountFilter.Toggle(slotID)
+						a.globalCursor.Set(0)
+					}).Children(func() {
+					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()), s.NoShrink(true))
+					ui.Text(sl.displayLabel()).Style(s.SingleLine(true))
+					ui.Show(sl.Locked.Get, func() {
+						ui.Icon(lockSVG).Style(s.Width(10), s.Height(10), s.TextColor(cTextMuted), s.NoShrink(true))
 					})
 				})
 			})
 		})
+	})
+
+	ui.Show(func() bool { return a.globalQuery.Get() == "" }, func() {
+		ui.Text(locales.SearchPrompt()).Style(globalEmpty)
+	})
+	ui.Show(func() bool {
+		return a.globalQuery.Get() != "" && len(a.globalItems.Get()) == 0 && len(a.globalSendResults()) == 0
+	}, func() {
+		ui.Text(locales.SearchNoMatches()).Style(globalEmpty)
+	})
+	ui.Show(func() bool {
+		return a.globalQuery.Get() != "" && (len(a.globalItems.Get()) > 0 || len(a.globalSendResults()) > 0)
+	}, func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Padding(4, 10, 4, 10)).Children(func() {
+			ui.Show(func() bool { return len(a.globalItems.Get()) > 1 }, func() {
+				ui.Text(locales.SearchKeyHint()).Style(s.FontSize(10.5), s.TextColor(cTextMuted))
+			})
+			ui.Show(a.hasMultipleAccounts, func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(2), s.Padding(2), s.Radius(6), s.Background(cInputBg)).Children(func() {
+					toggleBtn := func(label string, grouped bool) {
+						on := func() bool { return a.globalGrouped.Get() == grouped }
+						ui.Row().Style(s.Dynamic(func() s.Attr {
+							base := s.Of(s.Padding(2, 6), s.Radius(5), s.FontSize(10.5))
+							if on() {
+								return s.Of(base, s.Background(cCardBg), s.TextColor(cTextPrimary), s.FontWeight(s.Semibold))
+							}
+							return s.Of(base, s.TextColor(cTextMuted))
+						})).Role(ui.RoleButton).Label(label).Focusable().
+							OnClick(func() { a.globalGrouped.Set(grouped) }).Children(func() {
+							ui.Text(label)
+						})
+					}
+					toggleBtn(locales.AccountSearchCombined(), false)
+					toggleBtn(locales.AccountSearchGrouped(), true)
+				})
+			})
+		})
+
+		ui.Show(func() bool { return !a.hasMultipleAccounts() || !a.globalGrouped.Get() }, func() {
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				ui.For(a.globalItems, func(it globalSearchItem) string { return it.Key() }, func(it globalSearchItem) {
+					a.globalResultRow(it, true)
+				})
+			})
+		})
+
+		ui.Show(func() bool { return a.hasMultipleAccounts() && a.globalGrouped.Get() }, func() {
+			ui.Column().Style(s.Gap(6)).Children(func() {
+				ui.For(func() []*accountSlot {
+					items := a.globalItems.Get()
+					seen := map[string]bool{}
+					var groups []*accountSlot
+					for _, it := range items {
+						if !seen[it.AccountID] {
+							seen[it.AccountID] = true
+							if sl := a.slotByID(it.AccountID); sl != nil {
+								groups = append(groups, sl)
+							}
+						}
+					}
+					return groups
+				}, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+					slotID := sl.ID
+					ui.Column().Style(s.Gap(2)).Children(func() {
+						ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Padding(4, 10, 2, 10)).Children(func() {
+							ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()), s.NoShrink(true))
+							ui.Text(sl.displayLabel()+" · "+sl.host()).Style(s.FontSize(10.5), s.FontWeight(s.Semibold), s.TextColor(cTextMuted), s.SingleLine(true))
+						})
+						ui.For(func() []globalSearchItem {
+							var sub []globalSearchItem
+							for _, it := range a.globalItems.Get() {
+								if it.AccountID == slotID {
+									sub = append(sub, it)
+								}
+							}
+							return sub
+						}, func(it globalSearchItem) string { return it.Key() }, func(it globalSearchItem) {
+							a.globalResultRow(it, false)
+						})
+					})
+				})
+			})
+		})
+
 		ui.Show(func() bool { return len(a.globalSendResults()) > 0 }, func() {
 			ui.Text(locales.SearchSectionSends()).Style(globalHintLine, s.FontWeight(s.Semibold), s.PaddingTop(8))
 			ui.Column().Style(s.Gap(2)).Children(func() {
@@ -154,6 +240,83 @@ func (a *app) globalPanel(panel ui.Element) {
 			})
 		})
 	})
+
+	// Locked accounts notice at bottom of search panel.
+	ui.Show(func() bool { return len(a.lockedSlots()) > 0 }, func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(8),
+			s.MarginTop(4), s.Padding(6, 10), s.Radius(7), s.Background(cDetailBg),
+			s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider),
+		).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Grow(1), s.Basis(0)).Children(func() {
+				ui.Icon(lockSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true))
+				ui.Text(func() string {
+					return locales.AccountSearchLockedNotice(len(a.lockedSlots()))
+				}).Style(s.FontSize(11), s.TextColor(cTextMuted), s.SingleLine(true))
+			})
+			ui.Link(locales.AuthUnlockButton(), "").OnClick(func() {
+				if locked := a.lockedSlotsPeek(); len(locked) > 0 {
+					a.closeGlobal()
+					a.switchAccount(locked[0].ID)
+				}
+			}).Style(s.FontSize(11), s.FontWeight(s.Semibold), s.TextColor(cAccent), s.NoShrink(true))
+		})
+	})
+}
+
+func (a *app) globalResultRow(it globalSearchItem, showBadge bool) {
+	c := it.Cipher
+	key := it.Key()
+	cursor := func() int {
+		cur := a.globalCursor.Get()
+		if n := len(a.globalItems.Get()); cur >= n {
+			return max(n-1, 0)
+		}
+		return cur
+	}
+	idx := func() int {
+		for i, r := range a.globalItems.Get() {
+			if r.Key() == key {
+				return i
+			}
+		}
+		return -1
+	}
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if idx() == cursor() {
+			return globalResultOn
+		}
+		return globalResult
+	})).Role(ui.RoleButton).Label(c.Name).Focusable().
+		OnClick(func() { a.chooseGlobalItem(it) }).Children(func() {
+		cipherTile(c, 26, 7, 13, 11.5, false)
+		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
+			ui.Text(c.Name).Style(globalResultName)
+			ui.Text(func() string {
+				v := a.displayVault()
+				if sl := a.slotByID(it.AccountID); sl != nil {
+					v = sl.Vault.Get()
+				}
+				base := describeCipher(c, v)
+				if c.IsOrg() {
+					if org := v.OrganizationName(c.OrganizationID); org != "" {
+						return org + " · " + base
+					}
+				}
+				return base
+			}).Style(globalResultSub)
+		})
+		if showBadge && it.AccountID != "" {
+			ui.Show(a.hasMultipleAccounts, func() {
+				if sl := a.slotByID(it.AccountID); sl != nil {
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4), s.NoShrink(true)).Children(func() {
+						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()))
+						ui.Text(sl.displayLabel()).Style(s.FontSize(10.5), s.TextColor(cTextMuted), s.SingleLine(true))
+					})
+				}
+			})
+		}
+	})
 }
 
 func (a *app) globalSendResults() []vault.Send {
@@ -161,7 +324,7 @@ func (a *app) globalSendResults() []vault.Send {
 	if q == "" {
 		return nil
 	}
-	return a.vault.Get().SearchSends(q)
+	return a.mergedUnlockedVaultTracked().SearchSends(q)
 }
 
 // closeGlobal closes the global search, clearing the query.
@@ -171,7 +334,7 @@ func (a *app) closeGlobal() {
 
 // moveGlobal moves the choice through the results by delta, wrapping.
 func (a *app) moveGlobal(delta int) {
-	n := len(a.globalResults.Peek())
+	n := len(a.globalItems.Peek())
 	if n == 0 {
 		return
 	}
@@ -182,12 +345,11 @@ func (a *app) moveGlobal(delta int) {
 	a.globalCursor.Set((cur + delta + n) % n)
 }
 
-// globalChosen is the cipher the cursor is on, or the zero cipher when
-// there are no results.
-func (a *app) globalChosen() vault.Cipher {
-	res := a.globalResults.Peek()
+// globalChosenItem is the cross-account item under the cursor.
+func (a *app) globalChosenItem() globalSearchItem {
+	res := a.globalItems.Peek()
 	if len(res) == 0 {
-		return vault.Cipher{}
+		return globalSearchItem{}
 	}
 	cur := a.globalCursor.Peek()
 	if cur >= len(res) {
@@ -196,9 +358,20 @@ func (a *app) globalChosen() vault.Cipher {
 	return res[cur]
 }
 
-// chooseGlobal opens c and closes the search.
-func (a *app) chooseGlobal(c vault.Cipher) {
-	a.showNew(c)
-	a.selected.Set(c.ID)
+// globalChosen is the cipher the cursor is on, or the zero cipher when
+// there are no results.
+func (a *app) globalChosen() vault.Cipher {
+	return a.globalChosenItem().Cipher
+}
+
+// chooseGlobalItem opens an item from cross-account search, switching accounts
+// cleanly when the user is focused on a different single account.
+func (a *app) chooseGlobalItem(it globalSearchItem) {
+	if it.AccountID != "" && !a.isMergedViewPeek() && a.activeAccountID.Peek() != it.AccountID {
+		a.switchAccount(it.AccountID)
+	}
+	a.selectedAccount.Set(it.AccountID)
+	a.showNew(it.Cipher)
+	a.selected.Set(it.Cipher.ID)
 	a.closeGlobal()
 }

@@ -13,14 +13,16 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// rail is the first column: an optional Vault Switcher (when the user belongs
-// to organizations), the vault's sections, organizations & shared collections
-// tree, personal folder tree, and pinned Trash footer.
+// rail is the first column: an optional Account/Vault Switcher (when multiple
+// accounts are signed in or the active account belongs to organizations), the
+// vault's sections, organizations & shared collections tree, personal folder
+// tree, and pinned Send + Trash footer.
 func (a *app) rail() {
-	hasOrgs := func() bool { return len(a.vault.Get().ActiveOrganizations()) > 0 }
+	hasOrgs := func() bool { return len(a.displayVault().ActiveOrganizations()) > 0 }
+	showSwitcher := func() bool { return a.hasMultipleAccounts() || hasOrgs() }
 
 	ui.Column().Style(rail).Children(func() {
-		ui.Show(hasOrgs, func() {
+		ui.Show(showSwitcher, func() {
 			a.vaultSwitcher()
 		})
 
@@ -32,25 +34,31 @@ func (a *app) rail() {
 				a.railEntry(vault.ScopeAll, locales.RailAllItems())
 				a.railEntry(vault.ScopeFavorites, locales.RailFavorites())
 
-				ui.Show(func() bool {
-					return hasOrgs() && a.vaultFilter.Get() != vault.VaultPersonal
-				}, func() {
-					a.orgsSection()
+				ui.Show(a.isMergedView, func() {
+					a.mergedAccountsRailSections()
 				})
 
-				// The Folders section shows even while it is empty, so a new
-				// vault can make its first one.
-				ui.Row().Style(railSectionRow).Children(func() {
-					ui.Text(strings.ToUpper(locales.RailFolders())).Style(railSectionText)
-					a.railButton(locales.RailNewFolder(), plusSVG, a.newFolder)
-				})
-				ui.Column().Style(railTree).Children(func() {
-					ui.For(func() []vault.FolderNode { return a.vault.Get().FolderTree() }, func(n vault.FolderNode) string {
-						return n.Folder.ID
-					}, func(n vault.FolderNode) {
-						a.folderBranch(n)
+				ui.Show(func() bool { return !a.isMergedView() }, func() {
+					ui.Show(func() bool {
+						return hasOrgs() && a.vaultFilter.Get() != vault.VaultPersonal
+					}, func() {
+						a.orgsSection()
 					})
-					a.noFolderEntry()
+
+					// The Folders section shows even while it is empty, so a new
+					// vault can make its first one.
+					ui.Row().Style(railSectionRow).Children(func() {
+						ui.Text(strings.ToUpper(locales.RailFolders())).Style(railSectionText)
+						a.railButton(locales.RailNewFolder(), plusSVG, a.newFolder)
+					})
+					ui.Column().Style(railTree).Children(func() {
+						ui.For(func() []vault.FolderNode { return a.displayVault().FolderTree() }, func(n vault.FolderNode) string {
+							return n.Folder.ID
+						}, func(n vault.FolderNode) {
+							a.folderBranch(n)
+						})
+						a.noFolderEntry()
+					})
 				})
 			})
 		})
@@ -61,12 +69,76 @@ func (a *app) rail() {
 	})
 }
 
-// vaultSwitcher is the Scheme A scope selector at the top of the rail, letting
-// users switch between All vaults, My vault, and individual organizations.
+// mergedAccountsRailSections renders per-account collapsible sections in the
+// rail while browsing All unlocked accounts, plus a quiet Locked Accounts list
+// at the bottom for one-click unlock.
+func (a *app) mergedAccountsRailSections() {
+	ui.For(func() []*accountSlot { return a.unlockedSlots() }, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+		slotID := sl.ID
+		collapsed := func() bool { return a.collapsedAccounts.Has(slotID) }
+		ui.Row().Style(railSectionRow).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6), s.Grow(1), s.Basis(0)).
+				Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+				OnClick(func() { a.switchAccount(slotID) }).Children(func() {
+				ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color()), s.NoShrink(true))
+				ui.Text(sl.displayLabel()).Style(railSectionText, s.TextColor(cTextSecondary), s.SingleLine(true))
+			})
+			ui.Box().Style(chevronButton).Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+				OnClick(func() { a.collapsedAccounts.Toggle(slotID) }).Children(func() {
+				ui.Icon(chevronSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted),
+					s.Rotate(func() float32 {
+						if collapsed() {
+							return -90
+						}
+						return 0
+					}),
+					ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Pose: true}),
+				)
+			})
+		})
+
+		ui.Show(func() bool { return !collapsed() }, func() {
+			ui.Column().Style(railTree).Children(func() {
+				ui.For(func() []vault.Organization { return sl.Vault.Get().ActiveOrganizations() }, func(o vault.Organization) string {
+					return o.ID
+				}, func(o vault.Organization) {
+					a.orgGroupForVault(o, func() vault.Vault { return sl.Vault.Get() }, func() bool { return false })
+				})
+				ui.For(func() []vault.FolderNode { return sl.Vault.Get().FolderTree() }, func(n vault.FolderNode) string {
+					return n.Folder.ID
+				}, func(n vault.FolderNode) {
+					a.folderBranch(n)
+				})
+			})
+		})
+	})
+
+	ui.Show(func() bool { return len(a.lockedSlots()) > 0 }, func() {
+		ui.Row().Style(railSectionRow).Children(func() {
+			ui.Text(strings.ToUpper(locales.AccountLockedSection())).Style(railSectionText)
+		})
+		ui.Column().Style(railTree).Children(func() {
+			ui.For(func() []*accountSlot { return a.lockedSlots() }, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+				slotID := sl.ID
+				ui.Row().Style(railItem).Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+					OnClick(func() { a.switchAccount(slotID) }).Children(func() {
+					ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(sl.color().Alpha(0.55)), s.NoShrink(true))
+					ui.Text(sl.displayLabel()).Style(railLabel, s.TextColor(cTextMuted), s.Grow(1), s.Basis(0), s.SingleLine(true))
+					ui.Icon(lockSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
+				})
+			})
+		})
+	})
+}
+
+// vaultSwitcher is the Scheme 1 context selector at the top of the rail:
+// switches between All unlocked accounts, individual signed-in accounts (and
+// their organizations), and "+ Add account…". When only one account is signed
+// in, it acts as the organization vault switcher.
 func (a *app) vaultSwitcher() {
 	trigger := ui.Row().Style(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8),
-		s.Height(34), s.Padding(0, 9), s.Margin(4, 8, 4, 8), s.Radius(9),
+		s.Height(36), s.Padding(0, 9), s.Margin(4, 8, 4, 8), s.Radius(9),
 		s.Background(cCardBg), s.BorderWidth(1), s.BorderColor(cCardBorder),
 		s.Hover(s.BorderColor(cInputBorderFocus.Alpha(0.5))),
 		uiColorFast,
@@ -75,6 +147,14 @@ func (a *app) vaultSwitcher() {
 		Children(func() {
 			ui.Box().Style(s.Dynamic(func() s.Attr {
 				base := s.Of(s.Width(20), s.Height(20), s.Radius(6), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center))
+				if a.hasMultipleAccounts() {
+					if a.isMergedView() {
+						return s.Of(base, s.Background(cAccentSoft))
+					}
+					if sl := a.activeSlotTracked(); sl != nil {
+						return s.Of(base, s.Background(sl.color().Alpha(0.16)))
+					}
+				}
 				switch a.vaultFilter.Get() {
 				case "":
 					return s.Of(base, s.Background(cAccentSoft))
@@ -85,6 +165,12 @@ func (a *app) vaultSwitcher() {
 				}
 			})).Children(func() {
 				ui.Icon(func() *ui.SVG {
+					if a.hasMultipleAccounts() {
+						if a.isMergedView() {
+							return theme.AllIcon
+						}
+						return theme.IdentityIcon
+					}
 					switch a.vaultFilter.Get() {
 					case "":
 						return theme.AllIcon
@@ -94,6 +180,14 @@ func (a *app) vaultSwitcher() {
 						return orgSVG
 					}
 				}).Style(s.Width(12), s.Height(12), s.Dynamic(func() s.Attr {
+					if a.hasMultipleAccounts() {
+						if a.isMergedView() {
+							return s.TextColor(cAccent)
+						}
+						if sl := a.activeSlotTracked(); sl != nil {
+							return s.TextColor(sl.color())
+						}
+					}
 					switch a.vaultFilter.Get() {
 					case "":
 						return s.TextColor(cAccent)
@@ -104,20 +198,46 @@ func (a *app) vaultSwitcher() {
 					}
 				}))
 			})
-			ui.Text(func() string {
-				vf := a.vaultFilter.Get()
-				switch vf {
-				case "":
-					return locales.RailAllVaults()
-				case vault.VaultPersonal:
-					return locales.RailMyVault()
-				default:
-					if name := a.vault.Get().OrganizationName(vf); name != "" {
-						return name
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(0)).Children(func() {
+				ui.Text(func() string {
+					if a.hasMultipleAccounts() {
+						if a.isMergedView() {
+							return locales.AccountAllCount(len(a.unlockedSlots()))
+						}
+						if sl := a.activeSlotTracked(); sl != nil {
+							if vf := a.vaultFilter.Get(); vf != "" && vf != vault.VaultPersonal {
+								if name := sl.Vault.Get().OrganizationName(vf); name != "" {
+									return sl.displayLabel() + " · " + name
+								}
+							}
+							return sl.displayLabel()
+						}
 					}
-					return locales.RailAllVaults()
-				}
-			}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.Grow(1), s.Basis(0), s.SingleLine(true))
+					vf := a.vaultFilter.Get()
+					switch vf {
+					case "":
+						return locales.RailAllVaults()
+					case vault.VaultPersonal:
+						return locales.RailMyVault()
+					default:
+						if name := a.displayVault().OrganizationName(vf); name != "" {
+							return name
+						}
+						return locales.RailAllVaults()
+					}
+				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary), s.SingleLine(true))
+				ui.Show(a.hasMultipleAccounts, func() {
+					ui.Text(func() string {
+						if a.isMergedView() {
+							return locales.AccountServersCount(len(a.slots))
+						}
+						if sl := a.activeSlotTracked(); sl != nil {
+							return sl.host()
+						}
+						return ""
+					}).Style(s.FontSize(10), s.TextColor(cTextMuted), s.SingleLine(true))
+				})
+			})
 			ui.Icon(chevronsUpDownSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
 		})
 
@@ -130,7 +250,7 @@ func (a *app) vaultSwitcher() {
 }
 
 func (a *app) vaultSwitcherMenu(panel ui.Element) {
-	panel.Style(catPanel, s.MinWidth(180))
+	panel.Style(catPanel, s.MinWidth(236))
 	selectVault := func(vf string) {
 		a.vaultFilter.Set(vf)
 		a.collection.Set("")
@@ -142,40 +262,129 @@ func (a *app) vaultSwitcherMenu(panel ui.Element) {
 		a.selected.Set("")
 		a.vaultMenuOpen.Set(false)
 	}
-	menuRow := func(id, label string, icon *ui.SVG, tint s.Color) {
-		chosen := func() bool { return a.vaultFilter.Get() == id }
-		count := func() int {
-			return a.vault.Get().Count(vault.Filter{Vault: id, Scope: vault.ScopeAll})
-		}
-		ui.Row().Style(s.Dynamic(func() s.Attr {
-			if chosen() {
-				return catItemOn
-			}
-			return catItem
-		})).Role(ui.RoleButton).Label(label).Focusable().OnClick(func() { selectVault(id) }).Children(func() {
-			ui.Icon(icon).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(func() s.Color {
-				if chosen() {
-					return tint
-				}
-				return cTextMuted
-			}))
-			ui.Text(label).Style(s.Grow(1), s.Basis(0), s.SingleLine(true))
-			ui.Show(func() bool { return count() > 0 }, func() {
-				ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
-					if chosen() {
-						return railCountOn
-					}
-					return railCount
-				}))
-			})
-		})
-	}
 
-	ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(2)).Children(func() {
+		if a.hasMultipleAccounts() {
+			// Merged "All unlocked accounts" row.
+			mergedOn := a.isMergedView
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if mergedOn() {
+					return catItemOn
+				}
+				return catItem
+			})).Role(ui.RoleButton).Label(locales.AccountAllTitle()).Focusable().
+				OnClick(func() { a.selectAllAccounts() }).Children(func() {
+				ui.Icon(theme.AllIcon).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(cAccent))
+				ui.Text(locales.AccountAllTitle()).Style(s.Grow(1), s.Basis(0), s.SingleLine(true))
+				ui.Text(func() string {
+					return fmt.Sprint(a.mergedUnlockedVaultTracked().Count(vault.Filter{Scope: vault.ScopeAll}))
+				}).Style(railCount)
+			})
+
+			ui.Box().Style(s.Height(1), s.Margin(4, 6), s.Background(cDivider))
+
+			// Each signed-in account (with lock/unlock indicator and nested orgs).
+			ui.For(func() []*accountSlot {
+				a.accountsRev.Get()
+				return a.slots
+			}, func(sl *accountSlot) string { return sl.ID }, func(sl *accountSlot) {
+				slotID := sl.ID
+				chosen := func() bool {
+					return !a.isMergedView() && a.activeAccountID.Get() == slotID && a.vaultFilter.Get() == ""
+				}
+				ui.Column().Style(s.Width(s.Fill), s.Gap(1)).Children(func() {
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if chosen() {
+							return catItemOn
+						}
+						return catItem
+					})).Role(ui.RoleButton).Label(sl.displayLabel()).Focusable().
+						OnClick(func() { a.switchAccount(slotID) }).Children(func() {
+						ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(sl.color()), s.NoShrink(true))
+						ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(0)).Children(func() {
+							ui.Text(sl.displayLabel()).Style(s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+							ui.Text(sl.host()).Style(s.FontSize(10.5), s.TextColor(cTextMuted), s.SingleLine(true))
+						})
+						ui.Show(sl.Locked.Get, func() {
+							ui.Icon(lockSVG).Style(s.Width(12), s.Height(12), s.TextColor(cWarning), s.NoShrink(true))
+						})
+						ui.Show(func() bool { return !sl.Locked.Get() }, func() {
+							ui.Box().Style(railAction).Tooltip(locales.MenuLockNow()).Label(locales.MenuLockNow()).Role(ui.RoleButton).Focusable().
+								OnClick(func() { a.lockSlot(sl) }).Children(func() {
+								ui.Icon(lockSVG).Style(s.Width(11), s.Height(11))
+							})
+						})
+					})
+
+					// Nested organizations under this unlocked account.
+					ui.Show(func() bool { return !sl.Locked.Get() && len(sl.Vault.Get().ActiveOrganizations()) > 0 }, func() {
+						ui.For(func() []vault.Organization { return sl.Vault.Get().ActiveOrganizations() }, func(o vault.Organization) string {
+							return o.ID
+						}, func(o vault.Organization) {
+							orgID := o.ID
+							orgChosen := func() bool {
+								return !a.isMergedView() && a.activeAccountID.Get() == slotID && a.vaultFilter.Get() == orgID
+							}
+							ui.Row().Style(s.Dynamic(func() s.Attr {
+								if orgChosen() {
+									return s.Of(catItemOn, s.PaddingLeft(24))
+								}
+								return s.Of(catItem, s.PaddingLeft(24))
+							})).Role(ui.RoleButton).Label(o.Name).Focusable().
+								OnClick(func() {
+									a.switchAccount(slotID)
+									selectVault(orgID)
+								}).Children(func() {
+								ui.Icon(orgSVG).Style(s.Width(12), s.Height(12), s.TextColor(cOrg), s.NoShrink(true))
+								ui.Text(o.Name).Style(s.FontSize(12), s.Grow(1), s.Basis(0), s.SingleLine(true))
+							})
+						})
+					})
+				})
+			})
+
+			ui.Box().Style(s.Height(1), s.Margin(4, 6), s.Background(cDivider))
+			ui.Row().Style(catItem).Role(ui.RoleButton).Label(locales.AccountAddEllipsis()).Focusable().
+				OnClick(func() { a.openAddAccountDialog() }).Children(func() {
+				ui.Icon(plusSVG).Style(s.Width(13), s.Height(13), s.TextColor(cAccent), s.NoShrink(true))
+				ui.Text(locales.AccountAddEllipsis()).Style(s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(cAccent), s.Grow(1), s.SingleLine(true))
+			})
+			return
+		}
+
+		menuRow := func(id, label string, icon *ui.SVG, tint s.Color) {
+			chosen := func() bool { return a.vaultFilter.Get() == id }
+			count := func() int {
+				return a.displayVault().Count(vault.Filter{Vault: id, Scope: vault.ScopeAll})
+			}
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if chosen() {
+					return catItemOn
+				}
+				return catItem
+			})).Role(ui.RoleButton).Label(label).Focusable().OnClick(func() { selectVault(id) }).Children(func() {
+				ui.Icon(icon).Style(s.Width(14), s.Height(14), s.NoShrink(true), s.TextColor(func() s.Color {
+					if chosen() {
+						return tint
+					}
+					return cTextMuted
+				}))
+				ui.Text(label).Style(s.Grow(1), s.Basis(0), s.SingleLine(true))
+				ui.Show(func() bool { return count() > 0 }, func() {
+					ui.Text(func() string { return fmt.Sprint(count()) }).Style(s.Dynamic(func() s.Attr {
+						if chosen() {
+							return railCountOn
+						}
+						return railCount
+					}))
+				})
+			})
+		}
+
 		menuRow("", locales.RailAllVaults(), theme.AllIcon, cAccent)
 		menuRow(vault.VaultPersonal, locales.RailMyVault(), theme.IdentityIcon, cSuccess)
 		ui.Box().Style(s.Height(1), s.Margin(4, 6), s.Background(cDivider))
-		ui.For(func() []vault.Organization { return a.vault.Get().ActiveOrganizations() }, func(o vault.Organization) string {
+		ui.For(func() []vault.Organization { return a.displayVault().ActiveOrganizations() }, func(o vault.Organization) string {
 			return o.ID
 		}, func(o vault.Organization) {
 			menuRow(o.ID, o.Name, orgSVG, cOrg)
@@ -184,13 +393,9 @@ func (a *app) vaultSwitcherMenu(panel ui.Element) {
 }
 
 // orgsSection renders the Organizations / Collections section in the rail.
-// When a single organization is active (either by switcher or membership), its
-// collections appear directly under the COLLECTIONS heading; when viewing
-// All vaults with multiple organizations, each organization is a collapsible
-// group header above its collection tree.
 func (a *app) orgsSection() {
 	visibleOrgs := func() []vault.Organization {
-		v := a.vault.Get()
+		v := a.displayVault()
 		if vf := a.vaultFilter.Get(); vf != "" && vf != vault.VaultPersonal {
 			if o, ok := v.OrganizationByID(vf); ok && o.Active() {
 				return []vault.Organization{o}
@@ -232,9 +437,13 @@ func (a *app) orgsSection() {
 }
 
 func (a *app) orgGroup(o vault.Organization, singleOrgMode func() bool) {
+	a.orgGroupForVault(o, a.displayVault, singleOrgMode)
+}
+
+func (a *app) orgGroupForVault(o vault.Organization, getVault func() vault.Vault, singleOrgMode func() bool) {
 	orgID := o.ID
 	org := func() vault.Organization {
-		if latest, ok := a.vault.Get().OrganizationByID(orgID); ok {
+		if latest, ok := getVault().OrganizationByID(orgID); ok {
 			return latest
 		}
 		return o
@@ -249,7 +458,7 @@ func (a *app) orgGroup(o vault.Organization, singleOrgMode func() bool) {
 			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
-			return a.vault.Get().Count(vault.Filter{
+			return getVault().Count(vault.Filter{
 				Vault: orgID, Scope: sc, Type: a.kind.Get(),
 			})
 		}
@@ -287,7 +496,7 @@ func (a *app) orgGroup(o vault.Organization, singleOrgMode func() bool) {
 	ui.Show(expanded, func() {
 		ui.Column().Style(railTree).Children(func() {
 			ui.For(func() []vault.CollectionNode {
-				return a.vault.Get().CollectionTree(orgID)
+				return getVault().CollectionTree(orgID)
 			}, func(n vault.CollectionNode) string {
 				return n.Collection.ID
 			}, func(n vault.CollectionNode) {
@@ -396,7 +605,7 @@ func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool
 			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
-			return a.vault.Get().Count(vault.Filter{
+			return a.displayVault().Count(vault.Filter{
 				Vault: a.vaultFilter.Get(), Scope: sc, Collection: col.ID, Type: a.kind.Get(),
 			})
 		}
@@ -486,10 +695,10 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 			return railLabel
 		}), s.Grow(1))
 		ui.Show(func() bool {
-			return a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}) > 0
+			return a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}) > 0
 		}, func() {
 			ui.Text(func() string {
-				return fmt.Sprint(a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}))
+				return fmt.Sprint(a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: sc, Type: a.kind.Get()}))
 			}).Style(s.Dynamic(func() s.Attr {
 				if chosen() {
 					return railCountOn
@@ -657,7 +866,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 			if sc == vault.ScopeTrash || sc == vault.ScopeSend {
 				sc = vault.ScopeAll
 			}
-			return a.vault.Get().Count(vault.Filter{
+			return a.displayVault().Count(vault.Filter{
 				Vault: a.vaultFilter.Get(), Scope: sc, Folder: n.Folder.ID, Type: a.kind.Get(),
 			})
 		}

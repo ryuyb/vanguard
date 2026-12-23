@@ -144,9 +144,20 @@ func (a *app) canPINUnlock() bool {
 	return a.pinCanUnlock != nil && a.pinCanUnlock.Peek()
 }
 
+func (a *app) slotPINKey(sl *accountSlot) *pinSessionVault {
+	if sl != nil {
+		return &sl.PINSessionKey
+	}
+	return &a.pinSessionKey
+}
+
 // refreshPINState derives pinMode and pinCanUnlock from preferences, persisted
 // pin.json, and the in-memory session PIN envelope.
 func (a *app) refreshPINState() {
+	if sl := a.activeSlot(); sl != nil {
+		a.refreshSlotPINState(sl)
+		return
+	}
 	if !a.prefs.PINUnlock || a.session == nil {
 		if !a.prefs.PINUnlock {
 			a.pinMode = pinModeNone
@@ -203,6 +214,81 @@ func (a *app) refreshPINState() {
 	a.pinMode = pinModeNone
 	a.pinModeSig.Set(pinModeNone)
 	a.pinCanUnlock.Set(false)
+}
+
+func (a *app) refreshSlotPINState(sl *accountSlot) {
+	if sl == nil {
+		a.refreshPINState()
+		return
+	}
+	syncActive := func() {
+		if a.activeSlot() == sl {
+			a.pinMode = sl.PINMode
+			a.pinModeSig.Set(sl.PINModeSig.Peek())
+			a.pinCanUnlock.Set(sl.PINCanUnlock.Peek())
+		}
+	}
+	if !a.prefs.PINUnlock || sl.Session == nil {
+		if !a.prefs.PINUnlock {
+			sl.PINMode = pinModeNone
+			sl.PINModeSig.Set(pinModeNone)
+		}
+		sl.PINCanUnlock.Set(false)
+		syncActive()
+		return
+	}
+
+	userID, server, encHash := pinBinding(sl.Session)
+	if a.store != nil {
+		env, err := a.store.loadPINFor(sl.ID, sl.LegacyRoot)
+		if err == nil {
+			if !a.hasMatchingPINEnvelope(env, userID, server, encHash) {
+				_ = a.store.removePINFor(sl.ID, sl.LegacyRoot)
+				sl.PINSessionKey.clear()
+				sl.PINMode = pinModeNone
+				sl.PINModeSig.Set(pinModeNone)
+				sl.PINCanUnlock.Set(false)
+				syncActive()
+				return
+			}
+			switch env.Mode {
+			case pinModePersistent:
+				sl.PINMode = pinModePersistent
+				sl.PINModeSig.Set(pinModePersistent)
+				if a.activeSlot() == sl && a.prefs.PINRequireMasterOnRestart {
+					a.prefs.PINRequireMasterOnRestart = false
+					a.prefPINRequireMaster.Set(false)
+				}
+				ready := env.Envelope != nil && env.FailedAttempts < maxPINAttempts
+				sl.PINCanUnlock.Set(ready)
+				syncActive()
+				return
+			case pinModeSession:
+				sl.PINMode = pinModeSession
+				sl.PINModeSig.Set(pinModeSession)
+				if a.activeSlot() == sl && !a.prefs.PINRequireMasterOnRestart {
+					a.prefs.PINRequireMasterOnRestart = true
+					a.prefPINRequireMaster.Set(true)
+				}
+				sl.PINCanUnlock.Set(sl.PINSessionKey.hasMatch(userID, server, encHash))
+				syncActive()
+				return
+			}
+		}
+	}
+
+	if sl.PINSessionKey.hasMatch(userID, server, encHash) {
+		sl.PINMode = pinModeSession
+		sl.PINModeSig.Set(pinModeSession)
+		sl.PINCanUnlock.Set(true)
+		syncActive()
+		return
+	}
+
+	sl.PINMode = pinModeNone
+	sl.PINModeSig.Set(pinModeNone)
+	sl.PINCanUnlock.Set(false)
+	syncActive()
 }
 
 // openPINDialog opens the PIN setup or change dialog after validating that a
@@ -264,6 +350,9 @@ func (a *app) enablePIN(pin string, requireMasterOnRestart bool, onDone func(err
 		return
 	}
 
+	sl := a.activeSlot()
+	slotID, slotLegacy := a.slotStoreKey(sl)
+	pinKey := a.slotPINKey(sl)
 	gen := a.bumpPINGen()
 	a.pinBusy.Set(true)
 	userID, server, encHash := pinBinding(sess)
@@ -312,7 +401,7 @@ func (a *app) enablePIN(pin string, requireMasterOnRestart bool, onDone func(err
 				cp := clonePINEnvelope(env)
 				rec.Envelope = &cp
 			}
-			if err := store.savePIN(rec); err != nil {
+			if err := store.savePINFor(slotID, slotLegacy, rec); err != nil {
 				log.Printf("saving pin enrollment: %v", err)
 				a.post(func() {
 					a.pinBusy.Set(false)
@@ -332,14 +421,18 @@ func (a *app) enablePIN(pin string, requireMasterOnRestart bool, onDone func(err
 				return
 			}
 			if mode == pinModeSession {
-				a.pinSessionKey.set(userID, server, encHash, env)
+				pinKey.set(userID, server, encHash, env)
 			} else {
-				a.pinSessionKey.clear()
+				pinKey.clear()
 			}
 			a.prefs.PINUnlock = true
 			a.prefs.PINRequireMasterOnRestart = requireMasterOnRestart
 			a.prefPINUnlock.Set(true)
 			a.prefPINRequireMaster.Set(requireMasterOnRestart)
+			if sl != nil {
+				sl.PINMode = mode
+				sl.PINModeSig.Set(mode)
+			}
 			a.pinMode = mode
 			a.pinModeSig.Set(mode)
 			a.pinErr.Set("")
@@ -354,20 +447,32 @@ func (a *app) enablePIN(pin string, requireMasterOnRestart bool, onDone func(err
 // disablePIN destroys all in-memory and on-disk PIN unlock material and turns
 // off PIN unlock in preferences.
 func (a *app) disablePIN() {
+	a.disableSlotPIN(a.activeSlot(), true)
+}
+
+func (a *app) disableSlotPIN(sl *accountSlot, disablePref bool) {
 	a.bumpPINGen()
-	a.pinSessionKey.clear()
+	a.slotPINKey(sl).clear()
 	if a.store != nil {
-		if err := a.store.removePIN(); err != nil {
+		id, legacy := a.slotStoreKey(sl)
+		if err := a.store.removePINFor(id, legacy); err != nil {
 			log.Printf("removing pin enrollment: %v", err)
 		}
 	}
-	a.pinMode = pinModeNone
-	a.pinModeSig.Set(pinModeNone)
-	a.pinErr.Set("")
-	a.pinPrefsErr.Set("")
-	a.pinCanUnlock.Set(false)
-	a.closePINDialog()
-	if a.prefs.PINUnlock {
+	if sl != nil {
+		sl.PINMode = pinModeNone
+		sl.PINModeSig.Set(pinModeNone)
+		sl.PINCanUnlock.Set(false)
+	}
+	if sl == nil || a.activeSlot() == sl {
+		a.pinMode = pinModeNone
+		a.pinModeSig.Set(pinModeNone)
+		a.pinErr.Set("")
+		a.pinPrefsErr.Set("")
+		a.pinCanUnlock.Set(false)
+		a.closePINDialog()
+	}
+	if disablePref && a.prefs.PINUnlock {
 		a.prefs.PINUnlock = false
 		a.prefs.PINRequireMasterOnRestart = true
 		a.prefPINUnlock.Set(false)
@@ -401,8 +506,11 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 		return
 	}
 
+	sl := a.activeSlot()
+	slotID, slotLegacy := a.slotStoreKey(sl)
+	pinKey := a.slotPINKey(sl)
 	userID, server, encHash := pinBinding(sess)
-	rec, err := a.store.loadPIN()
+	rec, err := a.store.loadPINFor(slotID, slotLegacy)
 	if err != nil || !a.hasMatchingPINEnvelope(rec, userID, server, encHash) {
 		a.disablePIN()
 		a.pinPrefsErr.Set(locales.AuthPINErrInvalid())
@@ -416,13 +524,13 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 			rec.Mode = pinModeSession
 			rec.Envelope = nil
 			rec.FailedAttempts = 0
-			if err := a.store.savePIN(rec); err != nil {
+			if err := a.store.savePINFor(slotID, slotLegacy, rec); err != nil {
 				log.Printf("switching pin to session mode: %v", err)
 				a.prefPINRequireMaster.Set(a.prefs.PINRequireMasterOnRestart)
 				a.pinPrefsErr.Set(locales.PrefsPINErrSaveFailed())
 				return
 			}
-			a.pinSessionKey.set(userID, server, encHash, env)
+			pinKey.set(userID, server, encHash, env)
 		}
 		a.prefs.PINRequireMasterOnRestart = true
 		a.prefPINRequireMaster.Set(true)
@@ -433,18 +541,18 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 
 	// Session -> Persistent: prefer existing in-memory envelope; otherwise
 	// re-derive from userKeyEncryptedPin off the UI thread.
-	if env, ok := a.pinSessionKey.snapshot(userID, server, encHash); ok {
+	if env, ok := pinKey.snapshot(userID, server, encHash); ok {
 		rec.Mode = pinModePersistent
 		cp := clonePINEnvelope(env)
 		rec.Envelope = &cp
 		rec.FailedAttempts = 0
-		if err := a.store.savePIN(rec); err != nil {
+		if err := a.store.savePINFor(slotID, slotLegacy, rec); err != nil {
 			log.Printf("switching pin to persistent mode: %v", err)
 			a.prefPINRequireMaster.Set(a.prefs.PINRequireMasterOnRestart)
 			a.pinPrefsErr.Set(locales.PrefsPINErrSaveFailed())
 			return
 		}
-		a.pinSessionKey.clear()
+		pinKey.clear()
 		a.prefs.PINRequireMasterOnRestart = false
 		a.prefPINRequireMaster.Set(false)
 		a.savePreferences()
@@ -496,7 +604,7 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 		cp := clonePINEnvelope(env)
 		rec.Envelope = &cp
 		rec.FailedAttempts = 0
-		if err := store.savePIN(rec); err != nil {
+		if err := store.savePINFor(slotID, slotLegacy, rec); err != nil {
 			log.Printf("saving persistent pin envelope: %v", err)
 			a.post(func() {
 				a.pinBusy.Set(false)
@@ -510,7 +618,7 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 			if a.session != sess || a.pinGen.Load() != gen {
 				return
 			}
-			a.pinSessionKey.clear()
+			pinKey.clear()
 			a.prefs.PINRequireMasterOnRestart = false
 			a.prefPINRequireMaster.Set(false)
 			a.savePreferences()
@@ -524,44 +632,50 @@ func (a *app) setPINRequireMasterPreference(requireMaster bool) {
 // restart, silently rebuilds the in-memory PIN envelope from
 // userKeyEncryptedPin so subsequent locks during this run can unlock with PIN.
 func (a *app) hydrateSessionPIN(sess *bitwarden.Session) {
+	a.hydrateSessionPINForSlot(a.slotForSession(sess), sess)
+}
+
+func (a *app) hydrateSessionPINForSlot(sl *accountSlot, sess *bitwarden.Session) {
 	if !a.prefs.PINUnlock || sess == nil || sess.Locked() || a.store == nil {
-		a.refreshPINState()
+		a.refreshSlotPINState(sl)
 		return
 	}
+	slotID, slotLegacy := a.slotStoreKey(sl)
+	pinKey := a.slotPINKey(sl)
 	userID, server, encHash := pinBinding(sess)
-	rec, err := a.store.loadPIN()
+	rec, err := a.store.loadPINFor(slotID, slotLegacy)
 	if err != nil {
-		a.refreshPINState()
+		a.refreshSlotPINState(sl)
 		return
 	}
 	if !a.hasMatchingPINEnvelope(rec, userID, server, encHash) {
-		a.disablePIN()
+		a.disableSlotPIN(sl, len(a.slots) <= 1)
 		return
 	}
 
 	if rec.Mode == pinModePersistent {
 		if rec.FailedAttempts > 0 {
 			rec.FailedAttempts = 0
-			_ = a.store.savePIN(rec)
+			_ = a.store.savePINFor(slotID, slotLegacy, rec)
 		}
-		a.refreshPINState()
+		a.refreshSlotPINState(sl)
 		return
 	}
 
 	if rec.Mode != pinModeSession {
-		a.refreshPINState()
+		a.refreshSlotPINState(sl)
 		return
 	}
 
-	a.pinSessionKey.resetFailures()
-	if a.pinSessionKey.hasMatch(userID, server, encHash) || rec.UserKeyEncryptedPIN == "" {
-		a.refreshPINState()
+	pinKey.resetFailures()
+	if pinKey.hasMatch(userID, server, encHash) || rec.UserKeyEncryptedPIN == "" {
+		a.refreshSlotPINState(sl)
 		return
 	}
 
 	userKey, err := sess.ExportUserKey()
 	if err != nil {
-		a.refreshPINState()
+		a.refreshSlotPINState(sl)
 		return
 	}
 	gen := a.pinGen.Load()
@@ -583,11 +697,17 @@ func (a *app) hydrateSessionPIN(sess *bitwarden.Session) {
 			return
 		}
 		a.post(func() {
-			if a.session != sess || a.pinGen.Load() != gen || !a.prefs.PINUnlock {
+			if a.pinGen.Load() != gen || !a.prefs.PINUnlock {
 				return
 			}
-			a.pinSessionKey.set(userID, server, encHash, env)
-			a.refreshPINState()
+			if sl != nil && sl.Session != sess {
+				return
+			}
+			if sl == nil && a.session != sess {
+				return
+			}
+			pinKey.set(userID, server, encHash, env)
+			a.refreshSlotPINState(sl)
 		})
 	}()
 }
@@ -596,7 +716,11 @@ func (a *app) hydrateSessionPIN(sess *bitwarden.Session) {
 // configured PIN envelope, enforces the 5-attempt lockout limit, and decrypts
 // the local offline vault cache.
 func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
+	sl := a.activeSlot()
 	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
 	if sess == nil || !a.canPINUnlock() || a.unlocking.Peek() {
 		return
 	}
@@ -606,6 +730,9 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 	a.unlocking.Set(true)
 
 	mode := a.pinMode
+	slotID, slotLegacy := a.slotStoreKey(sl)
+	pinKey := a.slotPINKey(sl)
+	bioKey := a.slotBioKey(sl)
 	gen := a.pinGen.Load()
 	userID, server, encHash := pinBinding(sess)
 	aad := pinAAD(userID, server, encHash)
@@ -622,10 +749,10 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 		)
 		switch mode {
 		case pinModeSession:
-			env, envOK = a.pinSessionKey.snapshot(userID, server, encHash)
+			env, envOK = pinKey.snapshot(userID, server, encHash)
 		case pinModePersistent:
 			if store != nil {
-				if rec, err := store.loadPIN(); err == nil &&
+				if rec, err := store.loadPINFor(slotID, slotLegacy); err == nil &&
 					a.hasMatchingPINEnvelope(rec, userID, server, encHash) &&
 					rec.Mode == pinModePersistent &&
 					rec.Envelope != nil &&
@@ -656,18 +783,18 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 				lockedOut bool
 			)
 			if mode == pinModeSession {
-				remaining, lockedOut = a.pinSessionKey.recordFailure(userID, server, encHash)
+				remaining, lockedOut = pinKey.recordFailure(userID, server, encHash)
 			} else {
 				persRec.FailedAttempts++
 				if persRec.FailedAttempts >= maxPINAttempts {
 					lockedOut = true
 					if store != nil {
-						_ = store.removePIN()
+						_ = store.removePINFor(slotID, slotLegacy)
 					}
 				} else {
 					remaining = maxPINAttempts - persRec.FailedAttempts
 					if store != nil {
-						_ = store.savePIN(persRec)
+						_ = store.savePINFor(slotID, slotLegacy, persRec)
 					}
 				}
 			}
@@ -704,13 +831,13 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 		}
 
 		if mode == pinModeSession {
-			a.pinSessionKey.resetFailures()
+			pinKey.resetFailures()
 		} else if persRec.FailedAttempts > 0 && store != nil {
 			persRec.FailedAttempts = 0
-			_ = store.savePIN(persRec)
+			_ = store.savePINFor(slotID, slotLegacy, persRec)
 		}
 
-		cached, syncedAt, hasCache := a.loadCachedVault(sess)
+		cached, syncedAt, hasCache := a.loadCachedVaultForSlot(sl, sess)
 		a.post(func() {
 			a.unlocking.Set(false)
 			if a.session != sess {
@@ -718,7 +845,7 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 			}
 			a.pinErr.Set("")
 			a.bioErr.Set("")
-			a.bioSessionKey.clear()
+			bioKey.clear()
 			a.finishRemoteUnlock(sess, cached, syncedAt, hasCache)
 		})
 	}()
@@ -727,7 +854,11 @@ func (a *app) remoteUnlockWithPIN(pin string, onErr func(string)) {
 // clearPINOnSignOut forgets persisted and in-memory PIN unlock material and
 // resets PIN preferences for the signed-out account.
 func (a *app) clearPINOnSignOut() {
-	a.disablePIN()
+	a.disableSlotPIN(a.activeSlot(), len(a.slots) <= 1)
+}
+
+func (a *app) clearSlotPINOnSignOut(sl *accountSlot, disablePref bool) {
+	a.disableSlotPIN(sl, disablePref)
 }
 
 // onVaultLockedPIN clears transient lock-screen PIN errors and refreshes PIN

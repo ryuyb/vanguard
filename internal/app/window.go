@@ -173,11 +173,38 @@ func (a *app) ready() {
 	tray.OnClick(a.toggle)
 
 	// Quick access, summoned from anywhere by the shortcut: it searches
-	// the vault, and choosing an item shows it in the window.
-	a.quick = launcher.New(a.vault, a.canSearchVault, a.revealCipher)
+	// across all unlocked accounts, and choosing an item reveals it in the window.
+	a.refreshLauncherVault()
+	a.quick = launcher.New(a.launcherVault, a.canSearchVault, a.revealCipher)
 	a.quick.Paster = a.paster
 	a.quick.OnCopy = a.scheduleClipboardClear
 	a.quick.VerifyPassword = a.verifyMasterPasswordAsync
+	a.quick.Accounts = func() []launcher.AccountScope {
+		unlocked := a.unlockedSlotsPeek()
+		if len(unlocked) <= 1 {
+			return nil
+		}
+		out := make([]launcher.AccountScope, len(unlocked))
+		for i, sl := range unlocked {
+			out[i] = launcher.AccountScope{ID: sl.ID, Label: sl.displayLabel(), Host: sl.host()}
+		}
+		return out
+	}
+	a.quick.AccountOf = func(cipherID string) string {
+		if sl := a.slotForCipher(cipherID); sl != nil {
+			return sl.ID
+		}
+		return ""
+	}
+	a.quick.AccountBadge = func(cipherID string) string {
+		if len(a.unlockedSlotsPeek()) <= 1 {
+			return ""
+		}
+		if sl := a.slotForCipher(cipherID); sl != nil {
+			return sl.displayLabel()
+		}
+		return ""
+	}
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()
 	a.setUpMenu(tray)
@@ -224,9 +251,10 @@ func (a *app) refreshAutoPasteStatus() {
 }
 
 // canSearchVault reports whether the quick-access panel may search the
-// vault: it is only there while the vault screen is open and unlocked.
+// vault: it is only there while the vault screen is open and at least one
+// account is unlocked.
 func (a *app) canSearchVault() bool {
-	return a.screen.Get() == screenVault && !a.locked.Get()
+	return a.screen.Get() == screenVault && a.hasAnyUnlockedAccount()
 }
 
 // revealCipher opens the window on c, chosen, and closes what would hide
@@ -237,8 +265,14 @@ func (a *app) revealCipher(c vault.Cipher) {
 		if a.screen.Peek() != screenVault {
 			return
 		}
-		if a.locked.Peek() {
+		if !a.hasAnyUnlockedAccountPeek() {
 			return
+		}
+		if sl := a.slotForCipher(c.ID); sl != nil {
+			if !a.isMergedViewPeek() && a.activeAccountID.Peek() != sl.ID {
+				a.switchAccount(sl.ID)
+			}
+			a.selectedAccount.Set(sl.ID)
 		}
 		a.showNew(c)
 		a.selected.Set(c.ID)
