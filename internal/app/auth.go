@@ -286,6 +286,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.clearMultiSelection()
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
+	a.closeAccountDialogForLock()
 	a.revealed = map[string]*ui.Signal[bool]{}
 }
 
@@ -390,61 +391,7 @@ func (a *app) signOutSlot(sl *accountSlot) {
 		a.signOut()
 		return
 	}
-	isLast := len(a.slots) <= 1
-	a.stopSlotPush(sl)
-	sl.SyncPending.Store(false)
-	a.clearSlotBiometricsOnSignOut(sl, isLast)
-	a.clearSlotPINOnSignOut(sl, isLast)
-	a.unlocking.Set(false)
-	if sl.Session != nil {
-		sl.Session.DropKeys()
-		sl.Session = nil
-		sl.Vault.Set(vault.Vault{})
-	}
-	// Remove sl from slots slice.
-	filtered := a.slots[:0]
-	for _, s := range a.slots {
-		if s.ID != sl.ID {
-			filtered = append(filtered, s)
-		}
-	}
-	a.slots = filtered
-	if a.globalAccountFilter != nil {
-		a.globalAccountFilter.Delete(sl.ID)
-	}
-	a.clearPersistedSlot(sl)
-
-	if len(a.slots) == 0 {
-		a.clearLocalAttachments()
-		a.clearLocalSendFiles()
-		a.mergedAccounts.Set(false)
-		a.addAccountOpen.Set(false)
-		a.projectSlot(nil)
-		a.twoFactor.Set(nil)
-		a.twoFactorSending.Set(false)
-		a.authErr.Set("")
-		a.screen.Set(screenLogin)
-		a.resetVaultView()
-		a.syncFileMenuState()
-		return
-	}
-
-	if len(a.slots) == 1 {
-		a.mergedAccounts.Set(false)
-	}
-	next := a.slots[0]
-	for _, cand := range a.slots {
-		if !cand.Locked.Peek() {
-			next = cand
-			break
-		}
-	}
-	a.resetVaultView()
-	a.projectSlot(next)
-	a.refreshSlotBiometricState(next)
-	a.refreshSlotPINState(next)
-	a.projectSlot(next)
-	a.syncFileMenuState()
+	a.removeSlot(sl, slotRemoval{})
 }
 
 // serverAddr is the server address the forms start with: the one the
@@ -886,6 +833,19 @@ func (a *app) loginView() {
 				}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 			})
 		} else {
+			ui.Show(func() bool { return len(a.slots) > 0 }, func() {
+				ui.Row().Style(authAlt).Children(func() {
+					ui.Link(locales.AccountBackToVault(), "").OnClick(func() {
+						if len(a.slots) > 1 {
+							a.selectAllAccounts()
+						} else if len(a.slots) == 1 {
+							a.projectSlot(a.slots[0])
+						}
+						a.screen.Set(screenVault)
+						a.syncFileMenuState()
+					}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+				})
+			})
 			ui.Row().Style(authAlt).Children(func() {
 				ui.Text(locales.AuthNewToApp(locales.AppName())).Style(authMuted)
 				ui.Link(locales.AuthCreateAccountLink(), "").OnClick(func() { a.screen.Set(screenRegister) }).
