@@ -1,12 +1,11 @@
 package app
 
 import (
-	"crypto/rand"
-	"math/big"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -487,6 +486,8 @@ func (d *draft) attachmentChanges() (additions []pendingAttachment, removedIDs [
 func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, save func(d *draft, name string)) {
 	nameErr := ui.NewSignal("")
 	colErr := ui.NewSignal("")
+	gen := newGeneratorState(20)
+	pwShow := ui.NewSignal(false)
 	if isNew {
 		ui.Watch(d.owner.Get, func(next, prev string) {
 			if next == prev {
@@ -502,6 +503,7 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 		})
 	}
 	closeDlg := func() {
+		a.closeGeneratorHistoryModal()
 		a.editing.Set(nil)
 		a.newOpen.Set(false)
 	}
@@ -587,7 +589,7 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 				case vault.TypeLogin:
 					ui.Column().Style(dlgSection).Children(func() {
 						ui.Text(locales.EditorSectionCredentials()).Style(dlgSectionHead)
-						a.loginFields(d)
+						a.loginFields(d, gen, pwShow)
 					})
 				case vault.TypeCard:
 					ui.Column().Style(dlgSection).Children(func() {
@@ -610,6 +612,11 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 						a.notesArea(d, locales.FieldNotes(), locales.EditorNotesPlaceholder())
 					})
 				}
+			})
+
+			// Password generator options and recent history for login items.
+			ui.Show(func() bool { return d.kind.Get() == vault.TypeLogin && !d.hideSecrets }, func() {
+				a.generatorEditorExtras(gen)
 			})
 
 			// Notes & Custom fields card.
@@ -996,8 +1003,7 @@ func (a *app) monoTextField(label string, value *ui.Signal[string], placeholder 
 
 // editorPasswordField renders a password input with an inline Generate strong
 // password button, a Show/Hide toggle, and a live strength meter underneath.
-func (a *app) editorPasswordField(pw *ui.Signal[string]) {
-	show := ui.NewSignal(false)
+func (a *app) editorPasswordField(pw *ui.Signal[string], gen *generatorState, show *ui.Signal[bool]) {
 	ui.Column().Style(s.Gap(6)).Children(func() {
 		ui.Field(locales.FieldPassword(), func() {
 			ui.Box().Style(s.Width(s.Fill)).Children(func() {
@@ -1015,8 +1021,7 @@ func (a *app) editorPasswordField(pw *ui.Signal[string]) {
 						Tooltip(locales.EditorGenerateTooltip()).
 						Focusable().
 						OnClick(func() {
-							pw.Set(generateStrongPassword(20))
-							show.Set(true)
+							a.generateIntoEditor(gen, pw, show)
 						}).Children(func() {
 						ui.Text(locales.EditorGenerate())
 					})
@@ -1041,54 +1046,26 @@ func (a *app) editorPasswordField(pw *ui.Signal[string]) {
 			})
 		})
 		a.strengthMeter(pw)
+		a.generatorEditorFooterRow(gen)
+		a.generatorHistoryLauncher(func() {
+			a.openGeneratorHistoryModal(func(e generatorHistoryEntry) {
+				pw.Set(e.Value)
+				show.Set(true)
+				gen.current.Set(crypto.GeneratedPassword{Value: e.Value, Algorithm: e.Algorithm, Bits: e.Bits, Config: e.Config})
+				gen.currentID.Set(e.ID)
+				gen.draftID.Set("")
+				gen.revealed.Set(true)
+			})
+		}, true)
 	})
-}
-
-// generateStrongPassword creates a cryptographically random password of length
-// n containing lowercase, uppercase, digits, and symbols.
-func generateStrongPassword(n int) string {
-	const (
-		lower   = "abcdefghijkmnopqrstuvwxyz"
-		upper   = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-		digits  = "23456789"
-		symbols = "!@#$%&*-_"
-		all     = lower + upper + digits + symbols
-	)
-	if n < 8 {
-		n = 8
-	}
-	pick := func(set string) byte {
-		v, err := rand.Int(rand.Reader, big.NewInt(int64(len(set))))
-		if err != nil {
-			return set[0]
-		}
-		return set[v.Int64()]
-	}
-	buf := make([]byte, n)
-	buf[0] = pick(lower)
-	buf[1] = pick(upper)
-	buf[2] = pick(digits)
-	buf[3] = pick(symbols)
-	for i := 4; i < n; i++ {
-		buf[i] = pick(all)
-	}
-	// Fisher-Yates shuffle using crypto/rand.
-	for i := n - 1; i > 0; i-- {
-		v, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
-		if err == nil {
-			j := int(v.Int64())
-			buf[i], buf[j] = buf[j], buf[i]
-		}
-	}
-	return string(buf)
 }
 
 // loginFields are a login's editable fields: username, password (with generator
 // and strength meter), one-time code secret, and structured website URI rows
 // with per-URI match detection selectors.
-func (a *app) loginFields(d *draft) {
+func (a *app) loginFields(d *draft, gen *generatorState, show *ui.Signal[bool]) {
 	a.textField(locales.FieldUsername(), d.username, locales.EditorEmailPlaceholder(), false)
-	a.editorPasswordField(d.password)
+	a.editorPasswordField(d.password, gen, show)
 	a.monoTextField(locales.EditorOneTimeCodeLabel(), d.totp, locales.EditorOneTimeCodePlaceholder())
 	a.uriFields(d.uris)
 }

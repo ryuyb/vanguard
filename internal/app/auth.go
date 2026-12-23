@@ -111,12 +111,14 @@ func (a *app) signIn(name, email, password, hint, server string) {
 		a.resetVaultView()
 		a.projectSlot(sl)
 	}
+	a.reloadGeneratorHistory()
 	a.syncFileMenuState()
 }
 
 // resetVaultView puts the vault's filters and dialogs back where a fresh
 // visit to the vault starts.
 func (a *app) resetVaultView() {
+	a.closeGeneratorPage()
 	a.vaultFilter.Set("")
 	a.vaultMenuOpen.Set(false)
 	a.scope.Set(vault.ScopeAll)
@@ -178,6 +180,7 @@ func (a *app) lock() {
 	a.stopPush()
 	a.syncPending.Store(false)
 	a.closeTransientUIOnLock()
+	a.clearGeneratorHistoryOnLock()
 	if a.session != nil {
 		a.sealSessionKeyForLock()
 		a.session.DropKeys()
@@ -198,6 +201,9 @@ func (a *app) lockSlot(sl *accountSlot) {
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
 	a.closeTransientUIOnLock()
+	if a.activeSlot() == sl {
+		a.clearGeneratorHistoryOnLock()
+	}
 	if sl.Session != nil {
 		a.sealSlotSessionKeyForLock(sl)
 		sl.Session.DropKeys()
@@ -236,6 +242,7 @@ func (a *app) lockAll() {
 		return
 	}
 	a.closeTransientUIOnLock()
+	a.clearGeneratorHistoryOnLock()
 	for _, sl := range a.slots {
 		a.stopSlotPush(sl)
 		sl.SyncPending.Store(false)
@@ -288,6 +295,15 @@ func (a *app) closeTransientUIOnLock() {
 	a.closePortabilityDialogs()
 	a.closeAccountDialogForLock()
 	a.revealed = map[string]*ui.Signal[bool]{}
+	if a.generatorHistoryModal != nil {
+		a.generatorHistoryModal.Set(nil)
+	}
+	if a.generatorHistoryOpen != nil {
+		a.generatorHistoryOpen.Set(false)
+	}
+	if a.generatorRevealed != nil {
+		a.generatorRevealed.Clear()
+	}
 }
 
 // unlock opens the active account again when password matches.
@@ -305,6 +321,7 @@ func (a *app) unlock(password string) bool {
 			a.syncStatus.Set(cachedStatusLabel(syncedAt))
 		}
 		a.locked.Set(false)
+		a.reloadGeneratorHistory()
 		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
@@ -318,6 +335,7 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.reloadGeneratorHistory()
 	a.refreshLauncherVault()
 	a.syncFileMenuState()
 	return true
@@ -340,6 +358,7 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 	}
 	sl.Locked.Set(false)
 	if a.activeSlot() == sl {
+		a.reloadGeneratorHistory()
 		a.projectSlot(sl)
 	} else {
 		if a.isMergedViewPeek() {
@@ -371,6 +390,7 @@ func (a *app) signOut() {
 	}
 	a.syncStatus.Set("")
 	a.lastSyncedAt = time.Time{}
+	a.clearGeneratorHistoryOnLock()
 	a.clearPersistedSession()
 	a.clearLocalAttachments()
 	a.clearLocalSendFiles()
