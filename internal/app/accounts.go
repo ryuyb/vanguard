@@ -637,6 +637,7 @@ func (a *app) selectAllAccounts() {
 // resetVaultFiltersForSwitch clears per-account folder/collection/selection
 // filters when switching account scope so stale IDs never hide items.
 func (a *app) resetVaultFiltersForSwitch() {
+	a.resetWatchtower()
 	a.closeGeneratorPage()
 	a.vaultFilter.Set("")
 	a.scope.Set(vault.ScopeAll)

@@ -33,6 +33,7 @@ func (a *app) rail() {
 				})
 				a.railEntry(vault.ScopeAll, locales.RailAllItems())
 				a.railEntry(vault.ScopeFavorites, locales.RailFavorites())
+				a.railWatchtowerEntry()
 
 				ui.Show(a.isMergedView, func() {
 					a.mergedAccountsRailSections()
@@ -289,6 +290,7 @@ func (a *app) vaultSwitcher() {
 func (a *app) vaultSwitcherMenu(panel ui.Element) {
 	panel.Style(catPanel, s.MinWidth(236))
 	selectVault := func(vf string) {
+		a.leaveWatchtower()
 		a.closeGeneratorPage()
 		a.vaultFilter.Set(vf)
 		a.collection.Set("")
@@ -560,6 +562,7 @@ func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool
 		}
 		return s.Of(railItem, s.PaddingLeft(basePad))
 	})).OnClick(func() {
+		a.leaveWatchtower()
 		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
@@ -697,6 +700,7 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 		}
 		return railItem
 	})).OnClick(func() {
+		a.leaveWatchtower()
 		a.closeGeneratorPage()
 		a.scope.Set(sc)
 		a.folder.Set("")
@@ -749,6 +753,39 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 	})
 }
 
+// railWatchtowerEntry opens the security watchtower. Its badge counts the
+// checks with a finding; the merged view leaves the count to each account's
+// own report instead of adding accounts together.
+func (a *app) railWatchtowerEntry() {
+	chosen := func() bool { return a.wtActive.Get() }
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if chosen() {
+			return railItemOn
+		}
+		return railItem
+	})).Role(ui.RoleButton).Label(locales.RailWatchtower()).Focusable().
+		OnClick(a.openWatchtower).Children(func() {
+		ui.Icon(shieldSVG).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return s.Of(s.Width(15), s.Height(15), s.TextColor(cAccent))
+			}
+			return s.Of(s.Width(15), s.Height(15), s.TextColor(cTextMuted))
+		}), s.NoShrink(true))
+		ui.Text(locales.RailWatchtower()).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return railLabelOn
+			}
+			return railLabel
+		}), s.Grow(1))
+		ui.Show(func() bool { return a.wtPendingCount() > 0 }, func() {
+			ui.Text(func() string { return fmt.Sprint(a.wtPendingCount()) }).Style(
+				s.Padding(1, 6), s.Radius(99), s.Background(cWarningSoft),
+				s.FontSize(10), s.FontWeight(s.Semibold), s.TextColor(cWarning), s.NoShrink(true),
+			)
+		})
+	})
+}
+
 // noFolderEntry shows items that have no folder assigned, and accepts drops to
 // unassign dragged items from their current folder.
 func (a *app) noFolderEntry() {
@@ -774,6 +811,7 @@ func (a *app) noFolderEntry() {
 		}
 		return railItem
 	}), s.PaddingLeft(10)).OnClick(func() {
+		a.leaveWatchtower()
 		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
@@ -838,6 +876,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		}
 		return railItem
 	}), s.PaddingLeft(float32(10+depth*14))).OnClick(func() {
+		a.leaveWatchtower()
 		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)

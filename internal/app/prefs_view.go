@@ -10,6 +10,7 @@ import (
 	"vanguard/internal/crypto"
 	"vanguard/internal/kbd"
 	"vanguard/internal/launcher"
+	"vanguard/internal/security"
 	"vanguard/locales"
 
 	"github.com/egoist/mygo"
@@ -394,6 +395,39 @@ func (a *app) prefsGeneralTab() {
 }
 
 func (a *app) prefsSecurityTab() {
+	prefsSection(locales.PrefsSectionPasswordHealth(), func() {
+		prefsSettingRow(true, locales.PrefsWeakThreshold(), locales.PrefsWeakThresholdDesc(), func() {
+			ui.Row().Style(prefsSegTrack).Children(func() {
+				for _, opt := range []struct {
+					val   int
+					label string
+				}{
+					{1, locales.PrefsWeakThresholdLoose()},
+					{security.DefaultWeakThreshold, locales.PrefsWeakThresholdStandard()},
+					{3, locales.PrefsWeakThresholdStrict()},
+				} {
+					val, label := opt.val, opt.label
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if a.prefWeakThreshold.Get() == val {
+							return prefsSegOptOn
+						}
+						return prefsSegOpt
+					})).Role(ui.RoleButton).Label(label).Focusable().
+						OnClick(func() { a.setWeakThresholdPreference(val) }).
+						Children(func() {
+							ui.Show(func() bool { return a.prefWeakThreshold.Get() == val }, func() {
+								ui.Box().Style(prefsSegPill)
+							})
+							ui.Text(label)
+						})
+				}
+			})
+		})
+		ui.Text(func() string {
+			return locales.PrefsWeakThresholdNote(a.prefWeakThreshold.Get())
+		}).Style(prefsInlineNote)
+	})
+
 	prefsSection(locales.PrefsSectionBiometrics(), func() {
 		ui.Show(a.bioAvailable.Get, func() {
 			prefsSettingRow(true, locales.PrefsTouchID(), locales.PrefsTouchIDDesc(), func() {

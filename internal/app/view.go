@@ -114,22 +114,44 @@ func (a *app) primaryNewAction() {
 }
 
 func (a *app) middlePane() {
-	ui.DynamicOn(a.inSendScope, func(isSend bool) {
-		if isSend {
-			a.sendListPane()
-			return
+	ui.DynamicOn(func() int {
+		if a.wtActive.Get() {
+			return 1
 		}
-		a.items()
+		if a.inSendScope() {
+			return 2
+		}
+		return 0
+	}, func(mode int) {
+		switch mode {
+		case 1:
+			a.watchtowerPane()
+		case 2:
+			a.sendListPane()
+		default:
+			a.items()
+		}
 	})
 }
 
 func (a *app) rightPane() {
-	ui.DynamicOn(a.inSendScope, func(isSend bool) {
-		if isSend {
-			a.sendDetailPane()
-			return
+	ui.DynamicOn(func() int {
+		if a.wtActive.Get() {
+			return 1
 		}
-		a.detailPane()
+		if a.inSendScope() {
+			return 2
+		}
+		return 0
+	}, func(mode int) {
+		switch mode {
+		case 1:
+			a.watchtowerDetailPane()
+		case 2:
+			a.sendDetailPane()
+		default:
+			a.detailPane()
+		}
 	})
 }
 

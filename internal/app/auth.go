@@ -118,6 +118,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 // resetVaultView puts the vault's filters and dialogs back where a fresh
 // visit to the vault starts.
 func (a *app) resetVaultView() {
+	a.resetWatchtower()
 	a.closeGeneratorPage()
 	a.vaultFilter.Set("")
 	a.vaultMenuOpen.Set(false)
@@ -295,6 +296,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.closePortabilityDialogs()
 	a.closeAccountDialogForLock()
 	a.revealed = map[string]*ui.Signal[bool]{}
+	a.resetWatchtower()
 	if a.generatorHistoryModal != nil {
 		a.generatorHistoryModal.Set(nil)
 	}

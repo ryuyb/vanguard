@@ -367,6 +367,7 @@ func (a *app) globalChosen() vault.Cipher {
 // chooseGlobalItem opens an item from cross-account search, switching accounts
 // cleanly when the user is focused on a different single account.
 func (a *app) chooseGlobalItem(it globalSearchItem) {
+	a.leaveWatchtower()
 	if it.AccountID != "" && !a.isMergedViewPeek() && a.activeAccountID.Peek() != it.AccountID {
 		a.switchAccount(it.AccountID)
 	}

@@ -4115,6 +4115,458 @@
   "@accountTargetLabel": {
     "description": "Label for the target account selector in the new-item dialog."
   },
+
+  "railWatchtower": "Security watchtower",
+  "@railWatchtower": {
+    "description": "The rail's entry for the security watchtower."
+  },
+  "watchtowerTitle": "Security watchtower",
+  "@watchtowerTitle": {
+    "description": "The report panel's title."
+  },
+  "watchtowerLastChecked": "Last checked {time}",
+  "@watchtowerLastChecked": {
+    "description": "When the local checks last ran.",
+    "placeholders": {
+      "time": { "type": "String", "example": "14:32" }
+    }
+  },
+  "watchtowerRescan": "Check again",
+  "@watchtowerRescan": {
+    "description": "The button that reruns the local checks."
+  },
+  "watchtowerPrivacyNote": "Weak and reused passwords are judged on this device only. Breach detection must be enabled explicitly and sends only the first 5 hash characters.",
+  "@watchtowerPrivacyNote": {
+    "description": "The quiet privacy note under the report."
+  },
+  "watchtowerEmptyHeadline": "No login items to check",
+  "@watchtowerEmptyHeadline": {
+    "description": "The report's headline when the account has no login items with a password."
+  },
+  "watchtowerEmptySubline": "Add a login and checks start on this device.",
+  "@watchtowerEmptySubline": {
+    "description": "The hint under the empty report headline."
+  },
+  "watchtowerHeadlinePending": "{count, plural, one{1 item needs attention} other{{count} items need attention}}",
+  "@watchtowerHeadlinePending": {
+    "description": "The report headline when checks found risks.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1" }
+    }
+  },
+  "watchtowerHeadlinePartial": "Some checks could not run",
+  "@watchtowerHeadlinePartial": {
+    "description": "The report headline when no risk was found but a check is unchecked."
+  },
+  "watchtowerHeadlineAllPassed": "All clear",
+  "@watchtowerHeadlineAllPassed": {
+    "description": "The report headline when all four checks ran and passed."
+  },
+  "watchtowerSublineAllPassed": "All 4 checks found no risk.",
+  "@watchtowerSublineAllPassed": {
+    "description": "The report subline when all checks passed."
+  },
+  "watchtowerSublinePassed": "{passed}/4 passed",
+  "@watchtowerSublinePassed": {
+    "description": "How many of the four checks passed.",
+    "placeholders": {
+      "passed": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerSublinePassedUnchecked": "{passed}/4 passed · {unchecked} unchecked",
+  "@watchtowerSublinePassedUnchecked": {
+    "description": "Passed and unchecked counts in the report summary.",
+    "placeholders": {
+      "passed": { "type": "int", "example": "2" },
+      "unchecked": { "type": "int", "example": "1" }
+    }
+  },
+  "watchtowerCheckWeak": "Weak passwords",
+  "@watchtowerCheckWeak": {
+    "description": "The weak-password check's title."
+  },
+  "watchtowerCheckReuse": "Reused passwords",
+  "@watchtowerCheckReuse": {
+    "description": "The reused-password check's title."
+  },
+  "watchtowerCheckBreach": "HIBP breaches",
+  "@watchtowerCheckBreach": {
+    "description": "The HIBP breach check's title."
+  },
+  "watchtowerCheckTwoFactor": "Two-step login",
+  "@watchtowerCheckTwoFactor": {
+    "description": "The account two-factor check's title."
+  },
+  "watchtowerCheckSection": "Checks",
+  "@watchtowerCheckSection": {
+    "description": "The label over the four check rows."
+  },
+  "watchtowerCheckAccountSection": "Account check",
+  "@watchtowerCheckAccountSection": {
+    "description": "The label over the two-factor row when the vault has no login items."
+  },
+  "watchtowerCheckNoLogins": "No login items",
+  "@watchtowerCheckNoLogins": {
+    "description": "A check row's subtitle when there are no login items to check."
+  },
+  "watchtowerWeakSubtitle": "{count, plural, one{1 login has a weak password} other{{count} logins have weak passwords}}",
+  "@watchtowerWeakSubtitle": {
+    "description": "The weak-password row's subtitle when items were flagged.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "watchtowerWeakNone": "No weak passwords found",
+  "@watchtowerWeakNone": {
+    "description": "The weak-password row's subtitle when nothing was flagged."
+  },
+  "watchtowerReuseSubtitle": "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login shares a password} other{{count} logins share passwords}}",
+  "@watchtowerReuseSubtitle": {
+    "description": "The reused-password row's subtitle when groups were found.",
+    "placeholders": {
+      "groups": { "type": "int", "example": "1" },
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerReuseNone": "No reused passwords found",
+  "@watchtowerReuseNone": {
+    "description": "The reused-password row's subtitle when nothing was flagged."
+  },
+  "watchtowerBreachNone": "No breached passwords found",
+  "@watchtowerBreachNone": {
+    "description": "The breach row's subtitle when checking ran and found nothing."
+  },
+  "watchtowerBreachDisabled": "Breach detection is off",
+  "@watchtowerBreachDisabled": {
+    "description": "The breach row's subtitle while breach detection is off."
+  },
+  "watchtowerBreachSubtitle": "{count, plural, one{1 login appears in a breach} other{{count} logins appear in breaches}}",
+  "@watchtowerBreachSubtitle": {
+    "description": "The breach row's subtitle when logins were found in breaches.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "watchtowerTwoFactorEnabledSub": "Two-step login is on for this account",
+  "@watchtowerTwoFactorEnabledSub": {
+    "description": "The two-step login row's subtitle when enabled."
+  },
+  "watchtowerTwoFactorDisabledSub": "Two-step login is off for this account",
+  "@watchtowerTwoFactorDisabledSub": {
+    "description": "The two-step login row's subtitle when disabled."
+  },
+  "watchtowerStatusUnchecked": "Unchecked",
+  "@watchtowerStatusUnchecked": {
+    "description": "The status pill for a check that could not run."
+  },
+  "watchtowerStatusUnknown": "Unknown",
+  "@watchtowerStatusUnknown": {
+    "description": "The status pill for a check whose server state is unknown."
+  },
+  "watchtowerStatusOff": "Off",
+  "@watchtowerStatusOff": {
+    "description": "The two-step login row's status pill when the account has it off."
+  },
+  "watchtowerStatusUnavailable": "Cannot confirm yet",
+  "@watchtowerStatusUnavailable": {
+    "description": "The two-step login row's subtitle when the server did not report a state."
+  },
+  "watchtowerStatusPassed": "Passed",
+  "@watchtowerStatusPassed": {
+    "description": "The status pill for a check that passed."
+  },
+  "watchtowerNeedsAttention": "Needs attention",
+  "@watchtowerNeedsAttention": {
+    "description": "The status pill for a check with a finding."
+  },
+  "watchtowerBackTo": "Security watchtower",
+  "@watchtowerBackTo": {
+    "description": "The back link on an item detail opened from the watchtower."
+  },
+  "watchtowerLocalBadge": "Checked on this device",
+  "@watchtowerLocalBadge": {
+    "description": "The meta chip saying a check ran locally."
+  },
+  "watchtowerServerBadge": "Server profile",
+  "@watchtowerServerBadge": {
+    "description": "The meta chip saying the state came from the server profile."
+  },
+  "watchtowerCheckedCount": "Checked {count, plural, one{1 login} other{{count} logins}}",
+  "@watchtowerCheckedCount": {
+    "description": "How many login items a check examined.",
+    "placeholders": {
+      "count": { "type": "int", "example": "5" }
+    }
+  },
+  "watchtowerThresholdMeta": "Threshold ≤ {threshold}/4",
+  "@watchtowerThresholdMeta": {
+    "description": "The meta chip showing the weak-password threshold in use.",
+    "placeholders": {
+      "threshold": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerWeakDesc": "Logins scoring ≤ {threshold} of 4 appear here (adjustable to 1–3 in Preferences, default 2). Scoring runs on this device; the password never leaves it and is never logged or written to disk.",
+  "@watchtowerWeakDesc": {
+    "description": "The weak-password detail's explanation of the threshold and local scoring.",
+    "placeholders": {
+      "threshold": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerAffectedItems": "Affected logins",
+  "@watchtowerAffectedItems": {
+    "description": "The heading over a check's list of affected logins."
+  },
+  "watchtowerAllItems": "All logins",
+  "@watchtowerAllItems": {
+    "description": "The heading over the login list shown when a check passed."
+  },
+  "watchtowerItemCount": "{count, plural, one{1 item} other{{count} items}}",
+  "@watchtowerItemCount": {
+    "description": "The item count beside a section heading.",
+    "placeholders": {
+      "count": { "type": "int", "example": "3" }
+    }
+  },
+  "watchtowerWeakAllPassed": "No weak passwords found.",
+  "@watchtowerWeakAllPassed": {
+    "description": "The note under the weak-password list when all passed."
+  },
+  "watchtowerWeakAllPassedBody": "All {count} logins in this account score above the threshold. The list is shown for confirmation.",
+  "@watchtowerWeakAllPassedBody": {
+    "description": "The explanation under the weak-password list when all passed.",
+    "placeholders": {
+      "count": { "type": "int", "example": "5" }
+    }
+  },
+  "watchtowerStrengthWeak": "Weak",
+  "@watchtowerStrengthWeak": {
+    "description": "Strength word for scores 0–1."
+  },
+  "watchtowerStrengthFair": "Fair",
+  "@watchtowerStrengthFair": {
+    "description": "Strength word for score 2."
+  },
+  "watchtowerStrengthGood": "Good",
+  "@watchtowerStrengthGood": {
+    "description": "Strength word for score 3."
+  },
+  "watchtowerStrengthStrong": "Strong",
+  "@watchtowerStrengthStrong": {
+    "description": "Strength word for score 4."
+  },
+  "watchtowerStrengthLabel": "{score}/4 · {label}",
+  "@watchtowerStrengthLabel": {
+    "description": "A login's strength score and word beside its bars.",
+    "placeholders": {
+      "score": { "type": "int", "example": "2" },
+      "label": { "type": "String", "example": "Fair" }
+    }
+  },
+  "watchtowerWeakEmptyTitle": "No login items yet",
+  "@watchtowerWeakEmptyTitle": {
+    "description": "The empty state title inside a check detail when there are no logins."
+  },
+  "watchtowerWeakEmptyBody": "Add a login and its password strength is scored on this device.",
+  "@watchtowerWeakEmptyBody": {
+    "description": "The empty state body of the weak-password detail."
+  },
+  "watchtowerReuseDesc": "Using the exact same password in several logins means one breach exposes all of them. Comparison happens in memory only and never shows the password.",
+  "@watchtowerReuseDesc": {
+    "description": "The reused-password detail's explanation."
+  },
+  "watchtowerReuseOnlyAccount": "This account only",
+  "@watchtowerReuseOnlyAccount": {
+    "description": "The meta chip saying reuse is compared within the account only."
+  },
+  "watchtowerReuseGroups": "Shared-password groups",
+  "@watchtowerReuseGroups": {
+    "description": "The heading and group header for reused-password groups."
+  },
+  "watchtowerReuseGroupsAside": "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login} other{{count} logins}}",
+  "@watchtowerReuseGroupsAside": {
+    "description": "The group and login count beside the reused-password groups heading.",
+    "placeholders": {
+      "groups": { "type": "int", "example": "1" },
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerReuseHidden": "Passwords hidden · {count, plural, one{1 login} other{{count} logins}}",
+  "@watchtowerReuseHidden": {
+    "description": "The group header's note that passwords are hidden.",
+    "placeholders": {
+      "count": { "type": "int", "example": "2" }
+    }
+  },
+  "watchtowerReuseNoneTitle": "No reused passwords found",
+  "@watchtowerReuseNoneTitle": {
+    "description": "The reused-password detail's state title when all passed."
+  },
+  "watchtowerReuseNoneBody": "All {count} logins in this account use distinct passwords. Results update when items change.",
+  "@watchtowerReuseNoneBody": {
+    "description": "The reused-password detail's explanation when all passed.",
+    "placeholders": {
+      "count": { "type": "int", "example": "5" }
+    }
+  },
+  "watchtowerReuseEmptyBody": "Add a login and this device compares passwords for reuse.",
+  "@watchtowerReuseEmptyBody": {
+    "description": "The reused-password detail's empty state body."
+  },
+  "watchtowerReuseHint": "Use a unique password for every login. Only the items sharing a password are listed; passwords are never shown or copied here.",
+  "@watchtowerReuseHint": {
+    "description": "The advice note under the reused-password groups."
+  },
+  "watchtowerBreachDesc": "Checks passwords against public breaches through Have I Been Pwned's k-anonymity API. Only the first 5 characters of the SHA-1 hash are sent, never the password, username, email or URL.",
+  "@watchtowerBreachDesc": {
+    "description": "The breach check detail's explanation."
+  },
+  "watchtowerBreachDisabledTitle": "Breach detection is off",
+  "@watchtowerBreachDisabledTitle": {
+    "description": "The state card title while breach detection is off."
+  },
+  "watchtowerBreachDisabledBody": "Vanguard sends nothing to third parties. This check is marked unchecked, not passed, and does not count toward all clear.",
+  "@watchtowerBreachDisabledBody": {
+    "description": "The state card body while breach detection is off."
+  },
+  "watchtowerBreachEmptyBody": "Breach detection can check logins once there are login items.",
+  "@watchtowerBreachEmptyBody": {
+    "description": "The breach detail's empty state body."
+  },
+  "watchtowerBreachMeta": "HIBP not enabled",
+  "@watchtowerBreachMeta": {
+    "description": "The meta chip saying HIBP breach detection is off."
+  },
+  "watchtowerBreachEnabledMeta": "HIBP · k-anonymity",
+  "@watchtowerBreachEnabledMeta": {
+    "description": "The meta chip saying HIBP breach detection is on with k-anonymity."
+  },
+  "watchtowerBreachAffected": "Logins found in breaches",
+  "@watchtowerBreachAffected": {
+    "description": "The heading over logins hit by breach data."
+  },
+  "watchtowerBreachAllPassedBody": "Checked {count} logins; none of their passwords appear in the HIBP breach corpus.",
+  "@watchtowerBreachAllPassedBody": {
+    "description": "The breach detail's explanation when nothing was found.",
+    "placeholders": {
+      "count": { "type": "int", "example": "5" }
+    }
+  },
+  "watchtowerResult": "Result",
+  "@watchtowerResult": {
+    "description": "The heading over a check detail's result card."
+  },
+  "watchtowerTwoFactorDesc": "Checks whether this account has any two-step login enabled on the Bitwarden / Vaultwarden server. This is an account-level check; it neither targets a single item nor changes server settings.",
+  "@watchtowerTwoFactorDesc": {
+    "description": "The two-factor detail's explanation."
+  },
+  "watchtowerTwoFactorEnabledTitle": "Two-step login is on",
+  "@watchtowerTwoFactorEnabledTitle": {
+    "description": "The two-factor state title when enabled."
+  },
+  "watchtowerTwoFactorEnabledBody": "The server reports this account has two-step login enabled. Vanguard does not distinguish which method (authenticator app, email, security key, …).",
+  "@watchtowerTwoFactorEnabledBody": {
+    "description": "The two-factor state body when enabled."
+  },
+  "watchtowerTwoFactorUnknownTitle": "Cannot confirm yet",
+  "@watchtowerTwoFactorUnknownTitle": {
+    "description": "The two-factor state title when the server did not report a value."
+  },
+  "watchtowerTwoFactorUnknownBody": "This server version or offline snapshot did not report two-step login state. It is not counted as passed and raises no false warning.",
+  "@watchtowerTwoFactorUnknownBody": {
+    "description": "The two-factor state body when the value is unknown."
+  },
+  "watchtowerTwoFactorOffTitle": "Two-step login is off",
+  "@watchtowerTwoFactorOffTitle": {
+    "description": "The two-factor state title when disabled."
+  },
+  "watchtowerTwoFactorOffBody": "Even if a password leaks, an attacker could sign in to your web vault. Turn on two-step login with an authenticator app and save the recovery code offline.",
+  "@watchtowerTwoFactorOffBody": {
+    "description": "The two-factor state body when disabled."
+  },
+  "watchtowerTwoFactorStepsTitle": "How to turn it on",
+  "@watchtowerTwoFactorStepsTitle": {
+    "description": "The heading over the steps to enable two-factor login in the web vault."
+  },
+  "watchtowerTwoFactorSteps": "1. Sign in to this server's web vault in your browser. 2. Open Account settings → Security → Two-step login, choose an authenticator app and scan the code. 3. Save the recovery code, then come back and choose Check again.",
+  "@watchtowerTwoFactorSteps": {
+    "description": "The steps to enable two-factor login."
+  },
+  "watchtowerTwoFactorOpen": "Turn on in web vault",
+  "@watchtowerTwoFactorOpen": {
+    "description": "The button that opens this server's web vault to turn on two-factor login."
+  },
+  "watchtowerTwoFactorOpenHint": "Opens this server's web vault in your browser.",
+  "@watchtowerTwoFactorOpenHint": {
+    "description": "The tooltip of the web vault button."
+  },
+  "watchtowerTwoFactorSourceNote": "This state comes from the server profile (profile.twoFactorEnabled); reading it never sends your master password. Organization-level 2FA policies are not visible to the client.",
+  "@watchtowerTwoFactorSourceNote": {
+    "description": "The note explaining where the two-factor state comes from."
+  },
+  "watchtowerTwoFactorField": "sync.profile.twoFactorEnabled",
+  "@watchtowerTwoFactorField": {
+    "description": "The server profile field shown as a technical meta chip on the two-factor detail."
+  },
+  "watchtowerTwoFactorCurrentStatus": "Current state",
+  "@watchtowerTwoFactorCurrentStatus": {
+    "description": "The heading over the two-factor state card when disabled."
+  },
+  "watchtowerHintWeak": "Weak password · strength {score}/4",
+  "@watchtowerHintWeak": {
+    "description": "The item detail safety hint for a weak password.",
+    "placeholders": {
+      "score": { "type": "int", "example": "1" }
+    }
+  },
+  "watchtowerHintReuse": "Shares a password with {others, plural, one{1 other login} other{{others} other logins}}",
+  "@watchtowerHintReuse": {
+    "description": "The item detail safety hint for a reused password.",
+    "placeholders": {
+      "others": { "type": "int", "example": "1" }
+    }
+  },
+  "watchtowerHintBreach": "Found {count, plural, one{1 time} other{{count} times}} in public breaches",
+  "@watchtowerHintBreach": {
+    "description": "The item detail safety hint for a breached password.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1234" }
+    }
+  },
+  "watchtowerHintAdvice": "Use a unique, stronger password.",
+  "@watchtowerHintAdvice": {
+    "description": "The advice under an item detail safety hint."
+  },
+  "prefsSectionPasswordHealth": "Password health",
+  "@prefsSectionPasswordHealth": {
+    "description": "The heading over password health settings in Security preferences; shown in capitals."
+  },
+  "prefsWeakThreshold": "Weak password threshold",
+  "@prefsWeakThreshold": {
+    "description": "The label of the weak-password threshold picker."
+  },
+  "prefsWeakThresholdDesc": "Passwords scoring at or below the threshold are flagged as weak on this device.",
+  "@prefsWeakThresholdDesc": {
+    "description": "The description of the weak-password threshold picker."
+  },
+  "prefsWeakThresholdLoose": "Loose ≤ 1",
+  "@prefsWeakThresholdLoose": {
+    "description": "The loose threshold option (scores ≤ 1)."
+  },
+  "prefsWeakThresholdStandard": "Standard ≤ 2",
+  "@prefsWeakThresholdStandard": {
+    "description": "The standard threshold option (scores ≤ 2)."
+  },
+  "prefsWeakThresholdStrict": "Strict ≤ 3",
+  "@prefsWeakThresholdStrict": {
+    "description": "The strict threshold option (scores ≤ 3)."
+  },
+  "prefsWeakThresholdNote": "Current: scores ≤ {threshold} of 4 are flagged weak.",
+  "@prefsWeakThresholdNote": {
+    "description": "The inline note under the threshold picker.",
+    "placeholders": {
+      "threshold": { "type": "int", "example": "2" }
+    }
+  },
   "accountManageEllipsis": "Manage account…",
   "@accountManageEllipsis": {
     "description": "Menu and button label to open an account's management detail page."

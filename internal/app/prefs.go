@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"vanguard/internal/launcher"
+	"vanguard/internal/security"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -31,6 +32,9 @@ type Preferences struct {
 	QuickAccessEnabled        bool   `json:"quickAccessEnabled"`        // register global shortcut
 	QuickAccessShortcut       string `json:"quickAccessShortcut"`       // MyGo accelerator string
 	SortBy                    string `json:"sortBy,omitempty"`          // list sort order
+	// WeakPasswordThreshold is the machine-wide score (1–3, default 2) at or
+	// below which a password is flagged as weak by the Watchtower.
+	WeakPasswordThreshold int `json:"weakPasswordThreshold"`
 }
 
 func defaultPreferences() Preferences {
@@ -44,6 +48,7 @@ func defaultPreferences() Preferences {
 		ClipboardClearSecs:        30,
 		QuickAccessEnabled:        true,
 		QuickAccessShortcut:       launcher.Shortcut,
+		WeakPasswordThreshold:     security.DefaultWeakThreshold,
 	}
 }
 
@@ -70,6 +75,7 @@ func normalizePreferences(p Preferences) Preferences {
 	default:
 		p.SortBy = string(vault.SortDefault)
 	}
+	p.WeakPasswordThreshold = security.NormalizeThreshold(p.WeakPasswordThreshold)
 	return p
 }
 
@@ -181,9 +187,27 @@ func (a *app) syncPrefsSignals() {
 	a.prefQuickEnabled.Set(a.prefs.QuickAccessEnabled)
 	a.prefQuickShortcut.Set(a.prefs.QuickAccessShortcut)
 	a.prefLocale.Set(shownChosenLocale())
+	if a.prefWeakThreshold != nil {
+		a.prefWeakThreshold.Set(a.prefs.WeakPasswordThreshold)
+	}
 	if a.sortBy != nil && a.prefs.SortBy != "" {
 		a.sortBy.Set(vault.SortBy(a.prefs.SortBy))
 	}
+}
+
+// setWeakThresholdPreference changes the machine-wide weak-password
+// threshold (1–3). The Watchtower report recomputes from the signal, so any
+// open report and its wording follow at once without touching breach checks.
+func (a *app) setWeakThresholdPreference(n int) {
+	n = security.NormalizeThreshold(n)
+	if a.prefs.WeakPasswordThreshold == n {
+		return
+	}
+	a.prefs.WeakPasswordThreshold = n
+	if a.prefWeakThreshold != nil {
+		a.prefWeakThreshold.Set(n)
+	}
+	a.savePreferences()
 }
 
 func (a *app) setSortPreference(by vault.SortBy) {

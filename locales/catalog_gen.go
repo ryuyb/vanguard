@@ -14944,6 +14944,1552 @@ func (msgs Messages) AccountTargetLabel() string {
 	return Catalog.Format(msgs.locale, "accountTargetLabel", nil)
 }
 
+// RailWatchtower says "Security watchtower"
+// in the language the app shows.
+//
+// The rail's entry for the security watchtower.
+func RailWatchtower() string {
+	return Catalog.Say("railWatchtower", nil)
+}
+
+// RailWatchtower says "Security watchtower"
+// in the language of msgs.
+//
+// The rail's entry for the security watchtower.
+func (msgs Messages) RailWatchtower() string {
+	return Catalog.Format(msgs.locale, "railWatchtower", nil)
+}
+
+// WatchtowerTitle says "Security watchtower"
+// in the language the app shows.
+//
+// The report panel's title.
+func WatchtowerTitle() string {
+	return Catalog.Say("watchtowerTitle", nil)
+}
+
+// WatchtowerTitle says "Security watchtower"
+// in the language of msgs.
+//
+// The report panel's title.
+func (msgs Messages) WatchtowerTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerTitle", nil)
+}
+
+// WatchtowerLastChecked says "Last checked {time}"
+// in the language the app shows.
+//
+// When the local checks last ran.
+func WatchtowerLastChecked(time_ string) string {
+	return Catalog.Say("watchtowerLastChecked", map[string]any{"time": time_})
+}
+
+// WatchtowerLastChecked says "Last checked {time}"
+// in the language of msgs.
+//
+// When the local checks last ran.
+func (msgs Messages) WatchtowerLastChecked(time_ string) string {
+	return Catalog.Format(msgs.locale, "watchtowerLastChecked", map[string]any{"time": time_})
+}
+
+// WatchtowerRescan says "Check again"
+// in the language the app shows.
+//
+// The button that reruns the local checks.
+func WatchtowerRescan() string {
+	return Catalog.Say("watchtowerRescan", nil)
+}
+
+// WatchtowerRescan says "Check again"
+// in the language of msgs.
+//
+// The button that reruns the local checks.
+func (msgs Messages) WatchtowerRescan() string {
+	return Catalog.Format(msgs.locale, "watchtowerRescan", nil)
+}
+
+// WatchtowerPrivacyNote says "Weak and reused passwords are judged on this device only. Breach detection must be enabled explicitly and sends only …"
+// in the language the app shows.
+//
+// The quiet privacy note under the report.
+func WatchtowerPrivacyNote() string {
+	return Catalog.Say("watchtowerPrivacyNote", nil)
+}
+
+// WatchtowerPrivacyNote says "Weak and reused passwords are judged on this device only. Breach detection must be enabled explicitly and sends only …"
+// in the language of msgs.
+//
+// The quiet privacy note under the report.
+func (msgs Messages) WatchtowerPrivacyNote() string {
+	return Catalog.Format(msgs.locale, "watchtowerPrivacyNote", nil)
+}
+
+// WatchtowerEmptyHeadline says "No login items to check"
+// in the language the app shows.
+//
+// The report's headline when the account has no login items with a
+// password.
+func WatchtowerEmptyHeadline() string {
+	return Catalog.Say("watchtowerEmptyHeadline", nil)
+}
+
+// WatchtowerEmptyHeadline says "No login items to check"
+// in the language of msgs.
+//
+// The report's headline when the account has no login items with a
+// password.
+func (msgs Messages) WatchtowerEmptyHeadline() string {
+	return Catalog.Format(msgs.locale, "watchtowerEmptyHeadline", nil)
+}
+
+// WatchtowerEmptySubline says "Add a login and checks start on this device."
+// in the language the app shows.
+//
+// The hint under the empty report headline.
+func WatchtowerEmptySubline() string {
+	return Catalog.Say("watchtowerEmptySubline", nil)
+}
+
+// WatchtowerEmptySubline says "Add a login and checks start on this device."
+// in the language of msgs.
+//
+// The hint under the empty report headline.
+func (msgs Messages) WatchtowerEmptySubline() string {
+	return Catalog.Format(msgs.locale, "watchtowerEmptySubline", nil)
+}
+
+// WatchtowerHeadlinePending says "{count, plural, one{1 item needs attention} other{{count} items need attention}}"
+// in the language the app shows.
+//
+// The report headline when checks found risks.
+func WatchtowerHeadlinePending(count int) string {
+	return Catalog.Say("watchtowerHeadlinePending", map[string]any{"count": count})
+}
+
+// WatchtowerHeadlinePending says "{count, plural, one{1 item needs attention} other{{count} items need attention}}"
+// in the language of msgs.
+//
+// The report headline when checks found risks.
+func (msgs Messages) WatchtowerHeadlinePending(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerHeadlinePending", map[string]any{"count": count})
+}
+
+// WatchtowerHeadlinePartial says "Some checks could not run"
+// in the language the app shows.
+//
+// The report headline when no risk was found but a check is unchecked.
+func WatchtowerHeadlinePartial() string {
+	return Catalog.Say("watchtowerHeadlinePartial", nil)
+}
+
+// WatchtowerHeadlinePartial says "Some checks could not run"
+// in the language of msgs.
+//
+// The report headline when no risk was found but a check is unchecked.
+func (msgs Messages) WatchtowerHeadlinePartial() string {
+	return Catalog.Format(msgs.locale, "watchtowerHeadlinePartial", nil)
+}
+
+// WatchtowerHeadlineAllPassed says "All clear"
+// in the language the app shows.
+//
+// The report headline when all four checks ran and passed.
+func WatchtowerHeadlineAllPassed() string {
+	return Catalog.Say("watchtowerHeadlineAllPassed", nil)
+}
+
+// WatchtowerHeadlineAllPassed says "All clear"
+// in the language of msgs.
+//
+// The report headline when all four checks ran and passed.
+func (msgs Messages) WatchtowerHeadlineAllPassed() string {
+	return Catalog.Format(msgs.locale, "watchtowerHeadlineAllPassed", nil)
+}
+
+// WatchtowerSublineAllPassed says "All 4 checks found no risk."
+// in the language the app shows.
+//
+// The report subline when all checks passed.
+func WatchtowerSublineAllPassed() string {
+	return Catalog.Say("watchtowerSublineAllPassed", nil)
+}
+
+// WatchtowerSublineAllPassed says "All 4 checks found no risk."
+// in the language of msgs.
+//
+// The report subline when all checks passed.
+func (msgs Messages) WatchtowerSublineAllPassed() string {
+	return Catalog.Format(msgs.locale, "watchtowerSublineAllPassed", nil)
+}
+
+// WatchtowerSublinePassed says "{passed}/4 passed"
+// in the language the app shows.
+//
+// How many of the four checks passed.
+func WatchtowerSublinePassed(passed int) string {
+	return Catalog.Say("watchtowerSublinePassed", map[string]any{"passed": passed})
+}
+
+// WatchtowerSublinePassed says "{passed}/4 passed"
+// in the language of msgs.
+//
+// How many of the four checks passed.
+func (msgs Messages) WatchtowerSublinePassed(passed int) string {
+	return Catalog.Format(msgs.locale, "watchtowerSublinePassed", map[string]any{"passed": passed})
+}
+
+// WatchtowerSublinePassedUnchecked says "{passed}/4 passed · {unchecked} unchecked"
+// in the language the app shows.
+//
+// Passed and unchecked counts in the report summary.
+func WatchtowerSublinePassedUnchecked(passed int, unchecked int) string {
+	return Catalog.Say("watchtowerSublinePassedUnchecked", map[string]any{"passed": passed, "unchecked": unchecked})
+}
+
+// WatchtowerSublinePassedUnchecked says "{passed}/4 passed · {unchecked} unchecked"
+// in the language of msgs.
+//
+// Passed and unchecked counts in the report summary.
+func (msgs Messages) WatchtowerSublinePassedUnchecked(passed int, unchecked int) string {
+	return Catalog.Format(msgs.locale, "watchtowerSublinePassedUnchecked", map[string]any{"passed": passed, "unchecked": unchecked})
+}
+
+// WatchtowerCheckWeak says "Weak passwords"
+// in the language the app shows.
+//
+// The weak-password check's title.
+func WatchtowerCheckWeak() string {
+	return Catalog.Say("watchtowerCheckWeak", nil)
+}
+
+// WatchtowerCheckWeak says "Weak passwords"
+// in the language of msgs.
+//
+// The weak-password check's title.
+func (msgs Messages) WatchtowerCheckWeak() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckWeak", nil)
+}
+
+// WatchtowerCheckReuse says "Reused passwords"
+// in the language the app shows.
+//
+// The reused-password check's title.
+func WatchtowerCheckReuse() string {
+	return Catalog.Say("watchtowerCheckReuse", nil)
+}
+
+// WatchtowerCheckReuse says "Reused passwords"
+// in the language of msgs.
+//
+// The reused-password check's title.
+func (msgs Messages) WatchtowerCheckReuse() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckReuse", nil)
+}
+
+// WatchtowerCheckBreach says "HIBP breaches"
+// in the language the app shows.
+//
+// The HIBP breach check's title.
+func WatchtowerCheckBreach() string {
+	return Catalog.Say("watchtowerCheckBreach", nil)
+}
+
+// WatchtowerCheckBreach says "HIBP breaches"
+// in the language of msgs.
+//
+// The HIBP breach check's title.
+func (msgs Messages) WatchtowerCheckBreach() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckBreach", nil)
+}
+
+// WatchtowerCheckTwoFactor says "Two-step login"
+// in the language the app shows.
+//
+// The account two-factor check's title.
+func WatchtowerCheckTwoFactor() string {
+	return Catalog.Say("watchtowerCheckTwoFactor", nil)
+}
+
+// WatchtowerCheckTwoFactor says "Two-step login"
+// in the language of msgs.
+//
+// The account two-factor check's title.
+func (msgs Messages) WatchtowerCheckTwoFactor() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckTwoFactor", nil)
+}
+
+// WatchtowerCheckSection says "Checks"
+// in the language the app shows.
+//
+// The label over the four check rows.
+func WatchtowerCheckSection() string {
+	return Catalog.Say("watchtowerCheckSection", nil)
+}
+
+// WatchtowerCheckSection says "Checks"
+// in the language of msgs.
+//
+// The label over the four check rows.
+func (msgs Messages) WatchtowerCheckSection() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckSection", nil)
+}
+
+// WatchtowerCheckAccountSection says "Account check"
+// in the language the app shows.
+//
+// The label over the two-factor row when the vault has no login items.
+func WatchtowerCheckAccountSection() string {
+	return Catalog.Say("watchtowerCheckAccountSection", nil)
+}
+
+// WatchtowerCheckAccountSection says "Account check"
+// in the language of msgs.
+//
+// The label over the two-factor row when the vault has no login items.
+func (msgs Messages) WatchtowerCheckAccountSection() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckAccountSection", nil)
+}
+
+// WatchtowerCheckNoLogins says "No login items"
+// in the language the app shows.
+//
+// A check row's subtitle when there are no login items to check.
+func WatchtowerCheckNoLogins() string {
+	return Catalog.Say("watchtowerCheckNoLogins", nil)
+}
+
+// WatchtowerCheckNoLogins says "No login items"
+// in the language of msgs.
+//
+// A check row's subtitle when there are no login items to check.
+func (msgs Messages) WatchtowerCheckNoLogins() string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckNoLogins", nil)
+}
+
+// WatchtowerWeakSubtitle says "{count, plural, one{1 login has a weak password} other{{count} logins have weak passwords}}"
+// in the language the app shows.
+//
+// The weak-password row's subtitle when items were flagged.
+func WatchtowerWeakSubtitle(count int) string {
+	return Catalog.Say("watchtowerWeakSubtitle", map[string]any{"count": count})
+}
+
+// WatchtowerWeakSubtitle says "{count, plural, one{1 login has a weak password} other{{count} logins have weak passwords}}"
+// in the language of msgs.
+//
+// The weak-password row's subtitle when items were flagged.
+func (msgs Messages) WatchtowerWeakSubtitle(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakSubtitle", map[string]any{"count": count})
+}
+
+// WatchtowerWeakNone says "No weak passwords found"
+// in the language the app shows.
+//
+// The weak-password row's subtitle when nothing was flagged.
+func WatchtowerWeakNone() string {
+	return Catalog.Say("watchtowerWeakNone", nil)
+}
+
+// WatchtowerWeakNone says "No weak passwords found"
+// in the language of msgs.
+//
+// The weak-password row's subtitle when nothing was flagged.
+func (msgs Messages) WatchtowerWeakNone() string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakNone", nil)
+}
+
+// WatchtowerReuseSubtitle says "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login shares a password} other{{count}…"
+// in the language the app shows.
+//
+// The reused-password row's subtitle when groups were found.
+func WatchtowerReuseSubtitle(groups int, count int) string {
+	return Catalog.Say("watchtowerReuseSubtitle", map[string]any{"groups": groups, "count": count})
+}
+
+// WatchtowerReuseSubtitle says "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login shares a password} other{{count}…"
+// in the language of msgs.
+//
+// The reused-password row's subtitle when groups were found.
+func (msgs Messages) WatchtowerReuseSubtitle(groups int, count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseSubtitle", map[string]any{"groups": groups, "count": count})
+}
+
+// WatchtowerReuseNone says "No reused passwords found"
+// in the language the app shows.
+//
+// The reused-password row's subtitle when nothing was flagged.
+func WatchtowerReuseNone() string {
+	return Catalog.Say("watchtowerReuseNone", nil)
+}
+
+// WatchtowerReuseNone says "No reused passwords found"
+// in the language of msgs.
+//
+// The reused-password row's subtitle when nothing was flagged.
+func (msgs Messages) WatchtowerReuseNone() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseNone", nil)
+}
+
+// WatchtowerBreachNone says "No breached passwords found"
+// in the language the app shows.
+//
+// The breach row's subtitle when checking ran and found nothing.
+func WatchtowerBreachNone() string {
+	return Catalog.Say("watchtowerBreachNone", nil)
+}
+
+// WatchtowerBreachNone says "No breached passwords found"
+// in the language of msgs.
+//
+// The breach row's subtitle when checking ran and found nothing.
+func (msgs Messages) WatchtowerBreachNone() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachNone", nil)
+}
+
+// WatchtowerBreachDisabled says "Breach detection is off"
+// in the language the app shows.
+//
+// The breach row's subtitle while breach detection is off.
+func WatchtowerBreachDisabled() string {
+	return Catalog.Say("watchtowerBreachDisabled", nil)
+}
+
+// WatchtowerBreachDisabled says "Breach detection is off"
+// in the language of msgs.
+//
+// The breach row's subtitle while breach detection is off.
+func (msgs Messages) WatchtowerBreachDisabled() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachDisabled", nil)
+}
+
+// WatchtowerBreachSubtitle says "{count, plural, one{1 login appears in a breach} other{{count} logins appear in breaches}}"
+// in the language the app shows.
+//
+// The breach row's subtitle when logins were found in breaches.
+func WatchtowerBreachSubtitle(count int) string {
+	return Catalog.Say("watchtowerBreachSubtitle", map[string]any{"count": count})
+}
+
+// WatchtowerBreachSubtitle says "{count, plural, one{1 login appears in a breach} other{{count} logins appear in breaches}}"
+// in the language of msgs.
+//
+// The breach row's subtitle when logins were found in breaches.
+func (msgs Messages) WatchtowerBreachSubtitle(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachSubtitle", map[string]any{"count": count})
+}
+
+// WatchtowerTwoFactorEnabledSub says "Two-step login is on for this account"
+// in the language the app shows.
+//
+// The two-step login row's subtitle when enabled.
+func WatchtowerTwoFactorEnabledSub() string {
+	return Catalog.Say("watchtowerTwoFactorEnabledSub", nil)
+}
+
+// WatchtowerTwoFactorEnabledSub says "Two-step login is on for this account"
+// in the language of msgs.
+//
+// The two-step login row's subtitle when enabled.
+func (msgs Messages) WatchtowerTwoFactorEnabledSub() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorEnabledSub", nil)
+}
+
+// WatchtowerTwoFactorDisabledSub says "Two-step login is off for this account"
+// in the language the app shows.
+//
+// The two-step login row's subtitle when disabled.
+func WatchtowerTwoFactorDisabledSub() string {
+	return Catalog.Say("watchtowerTwoFactorDisabledSub", nil)
+}
+
+// WatchtowerTwoFactorDisabledSub says "Two-step login is off for this account"
+// in the language of msgs.
+//
+// The two-step login row's subtitle when disabled.
+func (msgs Messages) WatchtowerTwoFactorDisabledSub() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorDisabledSub", nil)
+}
+
+// WatchtowerStatusUnchecked says "Unchecked"
+// in the language the app shows.
+//
+// The status pill for a check that could not run.
+func WatchtowerStatusUnchecked() string {
+	return Catalog.Say("watchtowerStatusUnchecked", nil)
+}
+
+// WatchtowerStatusUnchecked says "Unchecked"
+// in the language of msgs.
+//
+// The status pill for a check that could not run.
+func (msgs Messages) WatchtowerStatusUnchecked() string {
+	return Catalog.Format(msgs.locale, "watchtowerStatusUnchecked", nil)
+}
+
+// WatchtowerStatusUnknown says "Unknown"
+// in the language the app shows.
+//
+// The status pill for a check whose server state is unknown.
+func WatchtowerStatusUnknown() string {
+	return Catalog.Say("watchtowerStatusUnknown", nil)
+}
+
+// WatchtowerStatusUnknown says "Unknown"
+// in the language of msgs.
+//
+// The status pill for a check whose server state is unknown.
+func (msgs Messages) WatchtowerStatusUnknown() string {
+	return Catalog.Format(msgs.locale, "watchtowerStatusUnknown", nil)
+}
+
+// WatchtowerStatusOff says "Off"
+// in the language the app shows.
+//
+// The two-step login row's status pill when the account has it off.
+func WatchtowerStatusOff() string {
+	return Catalog.Say("watchtowerStatusOff", nil)
+}
+
+// WatchtowerStatusOff says "Off"
+// in the language of msgs.
+//
+// The two-step login row's status pill when the account has it off.
+func (msgs Messages) WatchtowerStatusOff() string {
+	return Catalog.Format(msgs.locale, "watchtowerStatusOff", nil)
+}
+
+// WatchtowerStatusUnavailable says "Cannot confirm yet"
+// in the language the app shows.
+//
+// The two-step login row's subtitle when the server did not report a state.
+func WatchtowerStatusUnavailable() string {
+	return Catalog.Say("watchtowerStatusUnavailable", nil)
+}
+
+// WatchtowerStatusUnavailable says "Cannot confirm yet"
+// in the language of msgs.
+//
+// The two-step login row's subtitle when the server did not report a state.
+func (msgs Messages) WatchtowerStatusUnavailable() string {
+	return Catalog.Format(msgs.locale, "watchtowerStatusUnavailable", nil)
+}
+
+// WatchtowerStatusPassed says "Passed"
+// in the language the app shows.
+//
+// The status pill for a check that passed.
+func WatchtowerStatusPassed() string {
+	return Catalog.Say("watchtowerStatusPassed", nil)
+}
+
+// WatchtowerStatusPassed says "Passed"
+// in the language of msgs.
+//
+// The status pill for a check that passed.
+func (msgs Messages) WatchtowerStatusPassed() string {
+	return Catalog.Format(msgs.locale, "watchtowerStatusPassed", nil)
+}
+
+// WatchtowerNeedsAttention says "Needs attention"
+// in the language the app shows.
+//
+// The status pill for a check with a finding.
+func WatchtowerNeedsAttention() string {
+	return Catalog.Say("watchtowerNeedsAttention", nil)
+}
+
+// WatchtowerNeedsAttention says "Needs attention"
+// in the language of msgs.
+//
+// The status pill for a check with a finding.
+func (msgs Messages) WatchtowerNeedsAttention() string {
+	return Catalog.Format(msgs.locale, "watchtowerNeedsAttention", nil)
+}
+
+// WatchtowerBackTo says "Security watchtower"
+// in the language the app shows.
+//
+// The back link on an item detail opened from the watchtower.
+func WatchtowerBackTo() string {
+	return Catalog.Say("watchtowerBackTo", nil)
+}
+
+// WatchtowerBackTo says "Security watchtower"
+// in the language of msgs.
+//
+// The back link on an item detail opened from the watchtower.
+func (msgs Messages) WatchtowerBackTo() string {
+	return Catalog.Format(msgs.locale, "watchtowerBackTo", nil)
+}
+
+// WatchtowerLocalBadge says "Checked on this device"
+// in the language the app shows.
+//
+// The meta chip saying a check ran locally.
+func WatchtowerLocalBadge() string {
+	return Catalog.Say("watchtowerLocalBadge", nil)
+}
+
+// WatchtowerLocalBadge says "Checked on this device"
+// in the language of msgs.
+//
+// The meta chip saying a check ran locally.
+func (msgs Messages) WatchtowerLocalBadge() string {
+	return Catalog.Format(msgs.locale, "watchtowerLocalBadge", nil)
+}
+
+// WatchtowerServerBadge says "Server profile"
+// in the language the app shows.
+//
+// The meta chip saying the state came from the server profile.
+func WatchtowerServerBadge() string {
+	return Catalog.Say("watchtowerServerBadge", nil)
+}
+
+// WatchtowerServerBadge says "Server profile"
+// in the language of msgs.
+//
+// The meta chip saying the state came from the server profile.
+func (msgs Messages) WatchtowerServerBadge() string {
+	return Catalog.Format(msgs.locale, "watchtowerServerBadge", nil)
+}
+
+// WatchtowerCheckedCount says "Checked {count, plural, one{1 login} other{{count} logins}}"
+// in the language the app shows.
+//
+// How many login items a check examined.
+func WatchtowerCheckedCount(count int) string {
+	return Catalog.Say("watchtowerCheckedCount", map[string]any{"count": count})
+}
+
+// WatchtowerCheckedCount says "Checked {count, plural, one{1 login} other{{count} logins}}"
+// in the language of msgs.
+//
+// How many login items a check examined.
+func (msgs Messages) WatchtowerCheckedCount(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerCheckedCount", map[string]any{"count": count})
+}
+
+// WatchtowerThresholdMeta says "Threshold ≤ {threshold}/4"
+// in the language the app shows.
+//
+// The meta chip showing the weak-password threshold in use.
+func WatchtowerThresholdMeta(threshold int) string {
+	return Catalog.Say("watchtowerThresholdMeta", map[string]any{"threshold": threshold})
+}
+
+// WatchtowerThresholdMeta says "Threshold ≤ {threshold}/4"
+// in the language of msgs.
+//
+// The meta chip showing the weak-password threshold in use.
+func (msgs Messages) WatchtowerThresholdMeta(threshold int) string {
+	return Catalog.Format(msgs.locale, "watchtowerThresholdMeta", map[string]any{"threshold": threshold})
+}
+
+// WatchtowerWeakDesc says "Logins scoring ≤ {threshold} of 4 appear here (adjustable to 1–3 in Preferences, default 2). Scoring runs on this…"
+// in the language the app shows.
+//
+// The weak-password detail's explanation of the threshold and local
+// scoring.
+func WatchtowerWeakDesc(threshold int) string {
+	return Catalog.Say("watchtowerWeakDesc", map[string]any{"threshold": threshold})
+}
+
+// WatchtowerWeakDesc says "Logins scoring ≤ {threshold} of 4 appear here (adjustable to 1–3 in Preferences, default 2). Scoring runs on this…"
+// in the language of msgs.
+//
+// The weak-password detail's explanation of the threshold and local
+// scoring.
+func (msgs Messages) WatchtowerWeakDesc(threshold int) string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakDesc", map[string]any{"threshold": threshold})
+}
+
+// WatchtowerAffectedItems says "Affected logins"
+// in the language the app shows.
+//
+// The heading over a check's list of affected logins.
+func WatchtowerAffectedItems() string {
+	return Catalog.Say("watchtowerAffectedItems", nil)
+}
+
+// WatchtowerAffectedItems says "Affected logins"
+// in the language of msgs.
+//
+// The heading over a check's list of affected logins.
+func (msgs Messages) WatchtowerAffectedItems() string {
+	return Catalog.Format(msgs.locale, "watchtowerAffectedItems", nil)
+}
+
+// WatchtowerAllItems says "All logins"
+// in the language the app shows.
+//
+// The heading over the login list shown when a check passed.
+func WatchtowerAllItems() string {
+	return Catalog.Say("watchtowerAllItems", nil)
+}
+
+// WatchtowerAllItems says "All logins"
+// in the language of msgs.
+//
+// The heading over the login list shown when a check passed.
+func (msgs Messages) WatchtowerAllItems() string {
+	return Catalog.Format(msgs.locale, "watchtowerAllItems", nil)
+}
+
+// WatchtowerItemCount says "{count, plural, one{1 item} other{{count} items}}"
+// in the language the app shows.
+//
+// The item count beside a section heading.
+func WatchtowerItemCount(count int) string {
+	return Catalog.Say("watchtowerItemCount", map[string]any{"count": count})
+}
+
+// WatchtowerItemCount says "{count, plural, one{1 item} other{{count} items}}"
+// in the language of msgs.
+//
+// The item count beside a section heading.
+func (msgs Messages) WatchtowerItemCount(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerItemCount", map[string]any{"count": count})
+}
+
+// WatchtowerWeakAllPassed says "No weak passwords found."
+// in the language the app shows.
+//
+// The note under the weak-password list when all passed.
+func WatchtowerWeakAllPassed() string {
+	return Catalog.Say("watchtowerWeakAllPassed", nil)
+}
+
+// WatchtowerWeakAllPassed says "No weak passwords found."
+// in the language of msgs.
+//
+// The note under the weak-password list when all passed.
+func (msgs Messages) WatchtowerWeakAllPassed() string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakAllPassed", nil)
+}
+
+// WatchtowerWeakAllPassedBody says "All {count} logins in this account score above the threshold. The list is shown for confirmation."
+// in the language the app shows.
+//
+// The explanation under the weak-password list when all passed.
+func WatchtowerWeakAllPassedBody(count int) string {
+	return Catalog.Say("watchtowerWeakAllPassedBody", map[string]any{"count": count})
+}
+
+// WatchtowerWeakAllPassedBody says "All {count} logins in this account score above the threshold. The list is shown for confirmation."
+// in the language of msgs.
+//
+// The explanation under the weak-password list when all passed.
+func (msgs Messages) WatchtowerWeakAllPassedBody(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakAllPassedBody", map[string]any{"count": count})
+}
+
+// WatchtowerStrengthWeak says "Weak"
+// in the language the app shows.
+//
+// Strength word for scores 0–1.
+func WatchtowerStrengthWeak() string {
+	return Catalog.Say("watchtowerStrengthWeak", nil)
+}
+
+// WatchtowerStrengthWeak says "Weak"
+// in the language of msgs.
+//
+// Strength word for scores 0–1.
+func (msgs Messages) WatchtowerStrengthWeak() string {
+	return Catalog.Format(msgs.locale, "watchtowerStrengthWeak", nil)
+}
+
+// WatchtowerStrengthFair says "Fair"
+// in the language the app shows.
+//
+// Strength word for score 2.
+func WatchtowerStrengthFair() string {
+	return Catalog.Say("watchtowerStrengthFair", nil)
+}
+
+// WatchtowerStrengthFair says "Fair"
+// in the language of msgs.
+//
+// Strength word for score 2.
+func (msgs Messages) WatchtowerStrengthFair() string {
+	return Catalog.Format(msgs.locale, "watchtowerStrengthFair", nil)
+}
+
+// WatchtowerStrengthGood says "Good"
+// in the language the app shows.
+//
+// Strength word for score 3.
+func WatchtowerStrengthGood() string {
+	return Catalog.Say("watchtowerStrengthGood", nil)
+}
+
+// WatchtowerStrengthGood says "Good"
+// in the language of msgs.
+//
+// Strength word for score 3.
+func (msgs Messages) WatchtowerStrengthGood() string {
+	return Catalog.Format(msgs.locale, "watchtowerStrengthGood", nil)
+}
+
+// WatchtowerStrengthStrong says "Strong"
+// in the language the app shows.
+//
+// Strength word for score 4.
+func WatchtowerStrengthStrong() string {
+	return Catalog.Say("watchtowerStrengthStrong", nil)
+}
+
+// WatchtowerStrengthStrong says "Strong"
+// in the language of msgs.
+//
+// Strength word for score 4.
+func (msgs Messages) WatchtowerStrengthStrong() string {
+	return Catalog.Format(msgs.locale, "watchtowerStrengthStrong", nil)
+}
+
+// WatchtowerStrengthLabel says "{score}/4 · {label}"
+// in the language the app shows.
+//
+// A login's strength score and word beside its bars.
+func WatchtowerStrengthLabel(score int, label string) string {
+	return Catalog.Say("watchtowerStrengthLabel", map[string]any{"score": score, "label": label})
+}
+
+// WatchtowerStrengthLabel says "{score}/4 · {label}"
+// in the language of msgs.
+//
+// A login's strength score and word beside its bars.
+func (msgs Messages) WatchtowerStrengthLabel(score int, label string) string {
+	return Catalog.Format(msgs.locale, "watchtowerStrengthLabel", map[string]any{"score": score, "label": label})
+}
+
+// WatchtowerWeakEmptyTitle says "No login items yet"
+// in the language the app shows.
+//
+// The empty state title inside a check detail when there are no logins.
+func WatchtowerWeakEmptyTitle() string {
+	return Catalog.Say("watchtowerWeakEmptyTitle", nil)
+}
+
+// WatchtowerWeakEmptyTitle says "No login items yet"
+// in the language of msgs.
+//
+// The empty state title inside a check detail when there are no logins.
+func (msgs Messages) WatchtowerWeakEmptyTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakEmptyTitle", nil)
+}
+
+// WatchtowerWeakEmptyBody says "Add a login and its password strength is scored on this device."
+// in the language the app shows.
+//
+// The empty state body of the weak-password detail.
+func WatchtowerWeakEmptyBody() string {
+	return Catalog.Say("watchtowerWeakEmptyBody", nil)
+}
+
+// WatchtowerWeakEmptyBody says "Add a login and its password strength is scored on this device."
+// in the language of msgs.
+//
+// The empty state body of the weak-password detail.
+func (msgs Messages) WatchtowerWeakEmptyBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerWeakEmptyBody", nil)
+}
+
+// WatchtowerReuseDesc says "Using the exact same password in several logins means one breach exposes all of them. Comparison happens in memory on…"
+// in the language the app shows.
+//
+// The reused-password detail's explanation.
+func WatchtowerReuseDesc() string {
+	return Catalog.Say("watchtowerReuseDesc", nil)
+}
+
+// WatchtowerReuseDesc says "Using the exact same password in several logins means one breach exposes all of them. Comparison happens in memory on…"
+// in the language of msgs.
+//
+// The reused-password detail's explanation.
+func (msgs Messages) WatchtowerReuseDesc() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseDesc", nil)
+}
+
+// WatchtowerReuseOnlyAccount says "This account only"
+// in the language the app shows.
+//
+// The meta chip saying reuse is compared within the account only.
+func WatchtowerReuseOnlyAccount() string {
+	return Catalog.Say("watchtowerReuseOnlyAccount", nil)
+}
+
+// WatchtowerReuseOnlyAccount says "This account only"
+// in the language of msgs.
+//
+// The meta chip saying reuse is compared within the account only.
+func (msgs Messages) WatchtowerReuseOnlyAccount() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseOnlyAccount", nil)
+}
+
+// WatchtowerReuseGroups says "Shared-password groups"
+// in the language the app shows.
+//
+// The heading and group header for reused-password groups.
+func WatchtowerReuseGroups() string {
+	return Catalog.Say("watchtowerReuseGroups", nil)
+}
+
+// WatchtowerReuseGroups says "Shared-password groups"
+// in the language of msgs.
+//
+// The heading and group header for reused-password groups.
+func (msgs Messages) WatchtowerReuseGroups() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseGroups", nil)
+}
+
+// WatchtowerReuseGroupsAside says "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login} other{{count} logins}}"
+// in the language the app shows.
+//
+// The group and login count beside the reused-password groups heading.
+func WatchtowerReuseGroupsAside(groups int, count int) string {
+	return Catalog.Say("watchtowerReuseGroupsAside", map[string]any{"groups": groups, "count": count})
+}
+
+// WatchtowerReuseGroupsAside says "{groups, plural, one{1 group} other{{groups} groups}} · {count, plural, one{1 login} other{{count} logins}}"
+// in the language of msgs.
+//
+// The group and login count beside the reused-password groups heading.
+func (msgs Messages) WatchtowerReuseGroupsAside(groups int, count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseGroupsAside", map[string]any{"groups": groups, "count": count})
+}
+
+// WatchtowerReuseHidden says "Passwords hidden · {count, plural, one{1 login} other{{count} logins}}"
+// in the language the app shows.
+//
+// The group header's note that passwords are hidden.
+func WatchtowerReuseHidden(count int) string {
+	return Catalog.Say("watchtowerReuseHidden", map[string]any{"count": count})
+}
+
+// WatchtowerReuseHidden says "Passwords hidden · {count, plural, one{1 login} other{{count} logins}}"
+// in the language of msgs.
+//
+// The group header's note that passwords are hidden.
+func (msgs Messages) WatchtowerReuseHidden(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseHidden", map[string]any{"count": count})
+}
+
+// WatchtowerReuseNoneTitle says "No reused passwords found"
+// in the language the app shows.
+//
+// The reused-password detail's state title when all passed.
+func WatchtowerReuseNoneTitle() string {
+	return Catalog.Say("watchtowerReuseNoneTitle", nil)
+}
+
+// WatchtowerReuseNoneTitle says "No reused passwords found"
+// in the language of msgs.
+//
+// The reused-password detail's state title when all passed.
+func (msgs Messages) WatchtowerReuseNoneTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseNoneTitle", nil)
+}
+
+// WatchtowerReuseNoneBody says "All {count} logins in this account use distinct passwords. Results update when items change."
+// in the language the app shows.
+//
+// The reused-password detail's explanation when all passed.
+func WatchtowerReuseNoneBody(count int) string {
+	return Catalog.Say("watchtowerReuseNoneBody", map[string]any{"count": count})
+}
+
+// WatchtowerReuseNoneBody says "All {count} logins in this account use distinct passwords. Results update when items change."
+// in the language of msgs.
+//
+// The reused-password detail's explanation when all passed.
+func (msgs Messages) WatchtowerReuseNoneBody(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseNoneBody", map[string]any{"count": count})
+}
+
+// WatchtowerReuseEmptyBody says "Add a login and this device compares passwords for reuse."
+// in the language the app shows.
+//
+// The reused-password detail's empty state body.
+func WatchtowerReuseEmptyBody() string {
+	return Catalog.Say("watchtowerReuseEmptyBody", nil)
+}
+
+// WatchtowerReuseEmptyBody says "Add a login and this device compares passwords for reuse."
+// in the language of msgs.
+//
+// The reused-password detail's empty state body.
+func (msgs Messages) WatchtowerReuseEmptyBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseEmptyBody", nil)
+}
+
+// WatchtowerReuseHint says "Use a unique password for every login. Only the items sharing a password are listed; passwords are never shown or cop…"
+// in the language the app shows.
+//
+// The advice note under the reused-password groups.
+func WatchtowerReuseHint() string {
+	return Catalog.Say("watchtowerReuseHint", nil)
+}
+
+// WatchtowerReuseHint says "Use a unique password for every login. Only the items sharing a password are listed; passwords are never shown or cop…"
+// in the language of msgs.
+//
+// The advice note under the reused-password groups.
+func (msgs Messages) WatchtowerReuseHint() string {
+	return Catalog.Format(msgs.locale, "watchtowerReuseHint", nil)
+}
+
+// WatchtowerBreachDesc says "Checks passwords against public breaches through Have I Been Pwned's k-anonymity API. Only the first 5 characters of …"
+// in the language the app shows.
+//
+// The breach check detail's explanation.
+func WatchtowerBreachDesc() string {
+	return Catalog.Say("watchtowerBreachDesc", nil)
+}
+
+// WatchtowerBreachDesc says "Checks passwords against public breaches through Have I Been Pwned's k-anonymity API. Only the first 5 characters of …"
+// in the language of msgs.
+//
+// The breach check detail's explanation.
+func (msgs Messages) WatchtowerBreachDesc() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachDesc", nil)
+}
+
+// WatchtowerBreachDisabledTitle says "Breach detection is off"
+// in the language the app shows.
+//
+// The state card title while breach detection is off.
+func WatchtowerBreachDisabledTitle() string {
+	return Catalog.Say("watchtowerBreachDisabledTitle", nil)
+}
+
+// WatchtowerBreachDisabledTitle says "Breach detection is off"
+// in the language of msgs.
+//
+// The state card title while breach detection is off.
+func (msgs Messages) WatchtowerBreachDisabledTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachDisabledTitle", nil)
+}
+
+// WatchtowerBreachDisabledBody says "Vanguard sends nothing to third parties. This check is marked unchecked, not passed, and does not count toward all cl…"
+// in the language the app shows.
+//
+// The state card body while breach detection is off.
+func WatchtowerBreachDisabledBody() string {
+	return Catalog.Say("watchtowerBreachDisabledBody", nil)
+}
+
+// WatchtowerBreachDisabledBody says "Vanguard sends nothing to third parties. This check is marked unchecked, not passed, and does not count toward all cl…"
+// in the language of msgs.
+//
+// The state card body while breach detection is off.
+func (msgs Messages) WatchtowerBreachDisabledBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachDisabledBody", nil)
+}
+
+// WatchtowerBreachEmptyBody says "Breach detection can check logins once there are login items."
+// in the language the app shows.
+//
+// The breach detail's empty state body.
+func WatchtowerBreachEmptyBody() string {
+	return Catalog.Say("watchtowerBreachEmptyBody", nil)
+}
+
+// WatchtowerBreachEmptyBody says "Breach detection can check logins once there are login items."
+// in the language of msgs.
+//
+// The breach detail's empty state body.
+func (msgs Messages) WatchtowerBreachEmptyBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachEmptyBody", nil)
+}
+
+// WatchtowerBreachMeta says "HIBP not enabled"
+// in the language the app shows.
+//
+// The meta chip saying HIBP breach detection is off.
+func WatchtowerBreachMeta() string {
+	return Catalog.Say("watchtowerBreachMeta", nil)
+}
+
+// WatchtowerBreachMeta says "HIBP not enabled"
+// in the language of msgs.
+//
+// The meta chip saying HIBP breach detection is off.
+func (msgs Messages) WatchtowerBreachMeta() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachMeta", nil)
+}
+
+// WatchtowerBreachEnabledMeta says "HIBP · k-anonymity"
+// in the language the app shows.
+//
+// The meta chip saying HIBP breach detection is on with k-anonymity.
+func WatchtowerBreachEnabledMeta() string {
+	return Catalog.Say("watchtowerBreachEnabledMeta", nil)
+}
+
+// WatchtowerBreachEnabledMeta says "HIBP · k-anonymity"
+// in the language of msgs.
+//
+// The meta chip saying HIBP breach detection is on with k-anonymity.
+func (msgs Messages) WatchtowerBreachEnabledMeta() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachEnabledMeta", nil)
+}
+
+// WatchtowerBreachAffected says "Logins found in breaches"
+// in the language the app shows.
+//
+// The heading over logins hit by breach data.
+func WatchtowerBreachAffected() string {
+	return Catalog.Say("watchtowerBreachAffected", nil)
+}
+
+// WatchtowerBreachAffected says "Logins found in breaches"
+// in the language of msgs.
+//
+// The heading over logins hit by breach data.
+func (msgs Messages) WatchtowerBreachAffected() string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachAffected", nil)
+}
+
+// WatchtowerBreachAllPassedBody says "Checked {count} logins; none of their passwords appear in the HIBP breach corpus."
+// in the language the app shows.
+//
+// The breach detail's explanation when nothing was found.
+func WatchtowerBreachAllPassedBody(count int) string {
+	return Catalog.Say("watchtowerBreachAllPassedBody", map[string]any{"count": count})
+}
+
+// WatchtowerBreachAllPassedBody says "Checked {count} logins; none of their passwords appear in the HIBP breach corpus."
+// in the language of msgs.
+//
+// The breach detail's explanation when nothing was found.
+func (msgs Messages) WatchtowerBreachAllPassedBody(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerBreachAllPassedBody", map[string]any{"count": count})
+}
+
+// WatchtowerResult says "Result"
+// in the language the app shows.
+//
+// The heading over a check detail's result card.
+func WatchtowerResult() string {
+	return Catalog.Say("watchtowerResult", nil)
+}
+
+// WatchtowerResult says "Result"
+// in the language of msgs.
+//
+// The heading over a check detail's result card.
+func (msgs Messages) WatchtowerResult() string {
+	return Catalog.Format(msgs.locale, "watchtowerResult", nil)
+}
+
+// WatchtowerTwoFactorDesc says "Checks whether this account has any two-step login enabled on the Bitwarden / Vaultwarden server. This is an account-…"
+// in the language the app shows.
+//
+// The two-factor detail's explanation.
+func WatchtowerTwoFactorDesc() string {
+	return Catalog.Say("watchtowerTwoFactorDesc", nil)
+}
+
+// WatchtowerTwoFactorDesc says "Checks whether this account has any two-step login enabled on the Bitwarden / Vaultwarden server. This is an account-…"
+// in the language of msgs.
+//
+// The two-factor detail's explanation.
+func (msgs Messages) WatchtowerTwoFactorDesc() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorDesc", nil)
+}
+
+// WatchtowerTwoFactorEnabledTitle says "Two-step login is on"
+// in the language the app shows.
+//
+// The two-factor state title when enabled.
+func WatchtowerTwoFactorEnabledTitle() string {
+	return Catalog.Say("watchtowerTwoFactorEnabledTitle", nil)
+}
+
+// WatchtowerTwoFactorEnabledTitle says "Two-step login is on"
+// in the language of msgs.
+//
+// The two-factor state title when enabled.
+func (msgs Messages) WatchtowerTwoFactorEnabledTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorEnabledTitle", nil)
+}
+
+// WatchtowerTwoFactorEnabledBody says "The server reports this account has two-step login enabled. Vanguard does not distinguish which method (authenticator…"
+// in the language the app shows.
+//
+// The two-factor state body when enabled.
+func WatchtowerTwoFactorEnabledBody() string {
+	return Catalog.Say("watchtowerTwoFactorEnabledBody", nil)
+}
+
+// WatchtowerTwoFactorEnabledBody says "The server reports this account has two-step login enabled. Vanguard does not distinguish which method (authenticator…"
+// in the language of msgs.
+//
+// The two-factor state body when enabled.
+func (msgs Messages) WatchtowerTwoFactorEnabledBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorEnabledBody", nil)
+}
+
+// WatchtowerTwoFactorUnknownTitle says "Cannot confirm yet"
+// in the language the app shows.
+//
+// The two-factor state title when the server did not report a value.
+func WatchtowerTwoFactorUnknownTitle() string {
+	return Catalog.Say("watchtowerTwoFactorUnknownTitle", nil)
+}
+
+// WatchtowerTwoFactorUnknownTitle says "Cannot confirm yet"
+// in the language of msgs.
+//
+// The two-factor state title when the server did not report a value.
+func (msgs Messages) WatchtowerTwoFactorUnknownTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorUnknownTitle", nil)
+}
+
+// WatchtowerTwoFactorUnknownBody says "This server version or offline snapshot did not report two-step login state. It is not counted as passed and raises n…"
+// in the language the app shows.
+//
+// The two-factor state body when the value is unknown.
+func WatchtowerTwoFactorUnknownBody() string {
+	return Catalog.Say("watchtowerTwoFactorUnknownBody", nil)
+}
+
+// WatchtowerTwoFactorUnknownBody says "This server version or offline snapshot did not report two-step login state. It is not counted as passed and raises n…"
+// in the language of msgs.
+//
+// The two-factor state body when the value is unknown.
+func (msgs Messages) WatchtowerTwoFactorUnknownBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorUnknownBody", nil)
+}
+
+// WatchtowerTwoFactorOffTitle says "Two-step login is off"
+// in the language the app shows.
+//
+// The two-factor state title when disabled.
+func WatchtowerTwoFactorOffTitle() string {
+	return Catalog.Say("watchtowerTwoFactorOffTitle", nil)
+}
+
+// WatchtowerTwoFactorOffTitle says "Two-step login is off"
+// in the language of msgs.
+//
+// The two-factor state title when disabled.
+func (msgs Messages) WatchtowerTwoFactorOffTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorOffTitle", nil)
+}
+
+// WatchtowerTwoFactorOffBody says "Even if a password leaks, an attacker could sign in to your web vault. Turn on two-step login with an authenticator a…"
+// in the language the app shows.
+//
+// The two-factor state body when disabled.
+func WatchtowerTwoFactorOffBody() string {
+	return Catalog.Say("watchtowerTwoFactorOffBody", nil)
+}
+
+// WatchtowerTwoFactorOffBody says "Even if a password leaks, an attacker could sign in to your web vault. Turn on two-step login with an authenticator a…"
+// in the language of msgs.
+//
+// The two-factor state body when disabled.
+func (msgs Messages) WatchtowerTwoFactorOffBody() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorOffBody", nil)
+}
+
+// WatchtowerTwoFactorStepsTitle says "How to turn it on"
+// in the language the app shows.
+//
+// The heading over the steps to enable two-factor login in the web vault.
+func WatchtowerTwoFactorStepsTitle() string {
+	return Catalog.Say("watchtowerTwoFactorStepsTitle", nil)
+}
+
+// WatchtowerTwoFactorStepsTitle says "How to turn it on"
+// in the language of msgs.
+//
+// The heading over the steps to enable two-factor login in the web vault.
+func (msgs Messages) WatchtowerTwoFactorStepsTitle() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorStepsTitle", nil)
+}
+
+// WatchtowerTwoFactorSteps says "1. Sign in to this server's web vault in your browser. 2. Open Account settings → Security → Two-step login, choo…"
+// in the language the app shows.
+//
+// The steps to enable two-factor login.
+func WatchtowerTwoFactorSteps() string {
+	return Catalog.Say("watchtowerTwoFactorSteps", nil)
+}
+
+// WatchtowerTwoFactorSteps says "1. Sign in to this server's web vault in your browser. 2. Open Account settings → Security → Two-step login, choo…"
+// in the language of msgs.
+//
+// The steps to enable two-factor login.
+func (msgs Messages) WatchtowerTwoFactorSteps() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorSteps", nil)
+}
+
+// WatchtowerTwoFactorOpen says "Turn on in web vault"
+// in the language the app shows.
+//
+// The button that opens this server's web vault to turn on two-factor
+// login.
+func WatchtowerTwoFactorOpen() string {
+	return Catalog.Say("watchtowerTwoFactorOpen", nil)
+}
+
+// WatchtowerTwoFactorOpen says "Turn on in web vault"
+// in the language of msgs.
+//
+// The button that opens this server's web vault to turn on two-factor
+// login.
+func (msgs Messages) WatchtowerTwoFactorOpen() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorOpen", nil)
+}
+
+// WatchtowerTwoFactorOpenHint says "Opens this server's web vault in your browser."
+// in the language the app shows.
+//
+// The tooltip of the web vault button.
+func WatchtowerTwoFactorOpenHint() string {
+	return Catalog.Say("watchtowerTwoFactorOpenHint", nil)
+}
+
+// WatchtowerTwoFactorOpenHint says "Opens this server's web vault in your browser."
+// in the language of msgs.
+//
+// The tooltip of the web vault button.
+func (msgs Messages) WatchtowerTwoFactorOpenHint() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorOpenHint", nil)
+}
+
+// WatchtowerTwoFactorSourceNote says "This state comes from the server profile (profile.twoFactorEnabled); reading it never sends your master password. Org…"
+// in the language the app shows.
+//
+// The note explaining where the two-factor state comes from.
+func WatchtowerTwoFactorSourceNote() string {
+	return Catalog.Say("watchtowerTwoFactorSourceNote", nil)
+}
+
+// WatchtowerTwoFactorSourceNote says "This state comes from the server profile (profile.twoFactorEnabled); reading it never sends your master password. Org…"
+// in the language of msgs.
+//
+// The note explaining where the two-factor state comes from.
+func (msgs Messages) WatchtowerTwoFactorSourceNote() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorSourceNote", nil)
+}
+
+// WatchtowerTwoFactorField says "sync.profile.twoFactorEnabled"
+// in the language the app shows.
+//
+// The server profile field shown as a technical meta chip on the two-factor
+// detail.
+func WatchtowerTwoFactorField() string {
+	return Catalog.Say("watchtowerTwoFactorField", nil)
+}
+
+// WatchtowerTwoFactorField says "sync.profile.twoFactorEnabled"
+// in the language of msgs.
+//
+// The server profile field shown as a technical meta chip on the two-factor
+// detail.
+func (msgs Messages) WatchtowerTwoFactorField() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorField", nil)
+}
+
+// WatchtowerTwoFactorCurrentStatus says "Current state"
+// in the language the app shows.
+//
+// The heading over the two-factor state card when disabled.
+func WatchtowerTwoFactorCurrentStatus() string {
+	return Catalog.Say("watchtowerTwoFactorCurrentStatus", nil)
+}
+
+// WatchtowerTwoFactorCurrentStatus says "Current state"
+// in the language of msgs.
+//
+// The heading over the two-factor state card when disabled.
+func (msgs Messages) WatchtowerTwoFactorCurrentStatus() string {
+	return Catalog.Format(msgs.locale, "watchtowerTwoFactorCurrentStatus", nil)
+}
+
+// WatchtowerHintWeak says "Weak password · strength {score}/4"
+// in the language the app shows.
+//
+// The item detail safety hint for a weak password.
+func WatchtowerHintWeak(score int) string {
+	return Catalog.Say("watchtowerHintWeak", map[string]any{"score": score})
+}
+
+// WatchtowerHintWeak says "Weak password · strength {score}/4"
+// in the language of msgs.
+//
+// The item detail safety hint for a weak password.
+func (msgs Messages) WatchtowerHintWeak(score int) string {
+	return Catalog.Format(msgs.locale, "watchtowerHintWeak", map[string]any{"score": score})
+}
+
+// WatchtowerHintReuse says "Shares a password with {others, plural, one{1 other login} other{{others} other logins}}"
+// in the language the app shows.
+//
+// The item detail safety hint for a reused password.
+func WatchtowerHintReuse(others int) string {
+	return Catalog.Say("watchtowerHintReuse", map[string]any{"others": others})
+}
+
+// WatchtowerHintReuse says "Shares a password with {others, plural, one{1 other login} other{{others} other logins}}"
+// in the language of msgs.
+//
+// The item detail safety hint for a reused password.
+func (msgs Messages) WatchtowerHintReuse(others int) string {
+	return Catalog.Format(msgs.locale, "watchtowerHintReuse", map[string]any{"others": others})
+}
+
+// WatchtowerHintBreach says "Found {count, plural, one{1 time} other{{count} times}} in public breaches"
+// in the language the app shows.
+//
+// The item detail safety hint for a breached password.
+func WatchtowerHintBreach(count int) string {
+	return Catalog.Say("watchtowerHintBreach", map[string]any{"count": count})
+}
+
+// WatchtowerHintBreach says "Found {count, plural, one{1 time} other{{count} times}} in public breaches"
+// in the language of msgs.
+//
+// The item detail safety hint for a breached password.
+func (msgs Messages) WatchtowerHintBreach(count int) string {
+	return Catalog.Format(msgs.locale, "watchtowerHintBreach", map[string]any{"count": count})
+}
+
+// WatchtowerHintAdvice says "Use a unique, stronger password."
+// in the language the app shows.
+//
+// The advice under an item detail safety hint.
+func WatchtowerHintAdvice() string {
+	return Catalog.Say("watchtowerHintAdvice", nil)
+}
+
+// WatchtowerHintAdvice says "Use a unique, stronger password."
+// in the language of msgs.
+//
+// The advice under an item detail safety hint.
+func (msgs Messages) WatchtowerHintAdvice() string {
+	return Catalog.Format(msgs.locale, "watchtowerHintAdvice", nil)
+}
+
+// PrefsSectionPasswordHealth says "Password health"
+// in the language the app shows.
+//
+// The heading over password health settings in Security preferences; shown
+// in capitals.
+func PrefsSectionPasswordHealth() string {
+	return Catalog.Say("prefsSectionPasswordHealth", nil)
+}
+
+// PrefsSectionPasswordHealth says "Password health"
+// in the language of msgs.
+//
+// The heading over password health settings in Security preferences; shown
+// in capitals.
+func (msgs Messages) PrefsSectionPasswordHealth() string {
+	return Catalog.Format(msgs.locale, "prefsSectionPasswordHealth", nil)
+}
+
+// PrefsWeakThreshold says "Weak password threshold"
+// in the language the app shows.
+//
+// The label of the weak-password threshold picker.
+func PrefsWeakThreshold() string {
+	return Catalog.Say("prefsWeakThreshold", nil)
+}
+
+// PrefsWeakThreshold says "Weak password threshold"
+// in the language of msgs.
+//
+// The label of the weak-password threshold picker.
+func (msgs Messages) PrefsWeakThreshold() string {
+	return Catalog.Format(msgs.locale, "prefsWeakThreshold", nil)
+}
+
+// PrefsWeakThresholdDesc says "Passwords scoring at or below the threshold are flagged as weak on this device."
+// in the language the app shows.
+//
+// The description of the weak-password threshold picker.
+func PrefsWeakThresholdDesc() string {
+	return Catalog.Say("prefsWeakThresholdDesc", nil)
+}
+
+// PrefsWeakThresholdDesc says "Passwords scoring at or below the threshold are flagged as weak on this device."
+// in the language of msgs.
+//
+// The description of the weak-password threshold picker.
+func (msgs Messages) PrefsWeakThresholdDesc() string {
+	return Catalog.Format(msgs.locale, "prefsWeakThresholdDesc", nil)
+}
+
+// PrefsWeakThresholdLoose says "Loose ≤ 1"
+// in the language the app shows.
+//
+// The loose threshold option (scores ≤ 1).
+func PrefsWeakThresholdLoose() string {
+	return Catalog.Say("prefsWeakThresholdLoose", nil)
+}
+
+// PrefsWeakThresholdLoose says "Loose ≤ 1"
+// in the language of msgs.
+//
+// The loose threshold option (scores ≤ 1).
+func (msgs Messages) PrefsWeakThresholdLoose() string {
+	return Catalog.Format(msgs.locale, "prefsWeakThresholdLoose", nil)
+}
+
+// PrefsWeakThresholdStandard says "Standard ≤ 2"
+// in the language the app shows.
+//
+// The standard threshold option (scores ≤ 2).
+func PrefsWeakThresholdStandard() string {
+	return Catalog.Say("prefsWeakThresholdStandard", nil)
+}
+
+// PrefsWeakThresholdStandard says "Standard ≤ 2"
+// in the language of msgs.
+//
+// The standard threshold option (scores ≤ 2).
+func (msgs Messages) PrefsWeakThresholdStandard() string {
+	return Catalog.Format(msgs.locale, "prefsWeakThresholdStandard", nil)
+}
+
+// PrefsWeakThresholdStrict says "Strict ≤ 3"
+// in the language the app shows.
+//
+// The strict threshold option (scores ≤ 3).
+func PrefsWeakThresholdStrict() string {
+	return Catalog.Say("prefsWeakThresholdStrict", nil)
+}
+
+// PrefsWeakThresholdStrict says "Strict ≤ 3"
+// in the language of msgs.
+//
+// The strict threshold option (scores ≤ 3).
+func (msgs Messages) PrefsWeakThresholdStrict() string {
+	return Catalog.Format(msgs.locale, "prefsWeakThresholdStrict", nil)
+}
+
+// PrefsWeakThresholdNote says "Current: scores ≤ {threshold} of 4 are flagged weak."
+// in the language the app shows.
+//
+// The inline note under the threshold picker.
+func PrefsWeakThresholdNote(threshold int) string {
+	return Catalog.Say("prefsWeakThresholdNote", map[string]any{"threshold": threshold})
+}
+
+// PrefsWeakThresholdNote says "Current: scores ≤ {threshold} of 4 are flagged weak."
+// in the language of msgs.
+//
+// The inline note under the threshold picker.
+func (msgs Messages) PrefsWeakThresholdNote(threshold int) string {
+	return Catalog.Format(msgs.locale, "prefsWeakThresholdNote", map[string]any{"threshold": threshold})
+}
+
 // AccountManageEllipsis says "Manage account…"
 // in the language the app shows.
 //
