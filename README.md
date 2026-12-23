@@ -473,6 +473,13 @@ envelope, and copied secrets carry the platform's concealed-content mark
 (so clipboard managers skip them) and clear themselves after 30 seconds by
 default.
 
+The **Security watchtower** checks weak and reused passwords and the
+account's two-step-login status on this device. Optional Have I Been Pwned
+breach checks are off by default; after explicit confirmation they send
+only the first five characters of each password's SHA-1 hash, never
+the password, username or URL, keep results in memory only, and clear
+them on lock or sign-out.
+
 [docs/SECURITY.md](docs/SECURITY.md) has the full table of where every key
 and secret lives, the threat model, and the known gaps. Please report
 vulnerabilities privately through GitHub's Security tab rather than a public

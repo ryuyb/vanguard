@@ -18,6 +18,15 @@ type AccountScope struct {
 	Host  string
 }
 
+// Security summary states Quick Access shows on its shield button.
+const (
+	SecurityEmpty    = "empty"
+	SecurityFinding  = "finding"
+	SecurityPassed   = "passed"
+	SecurityChecking = "checking"
+	SecurityNeutral  = "unchecked"
+)
+
 // Launcher is the quick-access panel the shortcut summons: a search field
 // over the vault. Summoned with nothing typed, it shows the items opened
 // last; typing searches every item's name, username, websites and notes.
@@ -86,6 +95,19 @@ type Launcher struct {
 	AccountOf    func(cipherID string) string
 	AccountBadge func(cipherID string) string
 	accountScope *ui.Signal[string]
+
+	// Optional security watchtower hooks: SecuritySummary reports the
+	// pending check count (1–4) and state for the shield button;
+	// SecurityRev is bumped by the app when the summary or item hints
+	// change so the panel re-renders. OpenSecurity opens the main window's
+	// report; ItemSecurity returns the compact safety hint for one item,
+	// and OpenSecurityItem opens that item from the report.
+	SecurityRev      *ui.Signal[int]
+	SecuritySummary  func() (count int, state string)
+	OpenSecurity     func()
+	ItemSecurity     func(cipherID string) (text, tone string)
+	OpenSecurityItem func(cipherID string)
+	OnShow           func()
 
 	repromptItem       *ui.Signal[*vault.Cipher]
 	repromptAction     func()
@@ -217,7 +239,7 @@ func (l *Launcher) Fit() {
 	}
 	if id := l.detailID.Peek(); id != "" {
 		if c := l.detail.Peek(); c.ID != "" {
-			l.size.Want(DetailHeightFor(c))
+			l.size.Want(l.detailHeightFor(c))
 			return
 		}
 	}
@@ -239,7 +261,7 @@ func (l *Launcher) Show() {
 	// at its size rather than growing to it from the last one.
 	l.size.Stop()
 	if l.canResumeDetail() {
-		h := DetailHeightFor(l.detail.Peek())
+		h := l.detailHeightFor(l.detail.Peek())
 		l.win.SetBounds(mygo.Rectangle{
 			X:      d.WorkArea.X + (d.WorkArea.Width-panelWidth)/2,
 			Y:      d.WorkArea.Y + (d.WorkArea.Height-h)/3,
@@ -249,6 +271,7 @@ func (l *Launcher) Show() {
 		l.size.Sync(h)
 		l.win.Show()
 		l.win.Focus()
+		l.notifyShown()
 		return
 	}
 	l.resetDetail()
@@ -267,6 +290,13 @@ func (l *Launcher) Show() {
 	l.input.Focus()
 	l.win.Show()
 	l.win.Focus()
+	l.notifyShown()
+}
+
+func (l *Launcher) notifyShown() {
+	if l.OnShow != nil {
+		l.OnShow()
+	}
 }
 
 // refreshPasteTarget captures the foreground external application before the

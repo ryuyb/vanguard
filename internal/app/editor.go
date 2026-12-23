@@ -198,6 +198,7 @@ func (a *app) dialogs() {
 	)
 	a.exportDialog()
 	a.importDialog()
+	a.hibpDialog(a.hibpDialogMain)
 	a.repromptDialog()
 	a.passwordHistoryDialog()
 	a.sendDialogs()

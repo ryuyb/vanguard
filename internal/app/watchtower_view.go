@@ -147,6 +147,10 @@ var (
 		s.AlignSelf(s.Start), s.Padding(3, 8, 3, 2), s.Radius(7),
 		s.Hover(s.Background(cHoverBg)), uiColorFast,
 	)
+	wtLinkBtn = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Padding(2, 4),
+		s.Radius(6), s.NoShrink(true), s.Hover(s.Background(cHoverBg)), uiColorFast,
+	)
 	wtPrimaryBtn = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5),
 		s.Height(30), s.Padding(0, 12), s.Radius(7), s.NoShrink(true),
@@ -217,7 +221,7 @@ func wtCheckTone(kind security.CheckKind, st security.CheckStatus) string {
 	return "neutral"
 }
 
-func wtCheckSubtitle(r security.Report, kind security.CheckKind) string {
+func wtCheckSubtitle(r security.Report, kind security.CheckKind, scanning bool) string {
 	switch kind {
 	case security.CheckWeak:
 		if r.Empty() {
@@ -244,6 +248,12 @@ func wtCheckSubtitle(r security.Report, kind security.CheckKind) string {
 		}
 		if n := r.BreachCount(); n > 0 {
 			return locales.WatchtowerBreachSubtitle(n)
+		}
+		if scanning {
+			return locales.WatchtowerScanning()
+		}
+		if r.BreachFailed || r.BreachUnavailable {
+			return locales.WatchtowerBreachUnavailable()
 		}
 		return locales.WatchtowerBreachNone()
 	default:
@@ -313,9 +323,12 @@ func wtStatusPill(kind security.CheckKind, r security.Report) {
 			)
 		})
 	default:
-		if kind == security.CheckTwoFactor && r.TwoFactor == security.TwoFactorUnknown {
+		switch {
+		case kind == security.CheckTwoFactor && r.TwoFactor == security.TwoFactorUnknown:
 			wtPill(locales.WatchtowerStatusUnknown(), "neutral")
-		} else {
+		case kind == security.CheckBreach && r.BreachEnabled:
+			wtPill(locales.WatchtowerStatusUnavailable(), "neutral")
+		default:
 			wtPill(locales.WatchtowerStatusUnchecked(), "neutral")
 		}
 	}
@@ -398,18 +411,31 @@ func (a *app) watchtowerPane() {
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 				ui.Text(locales.WatchtowerTitle()).Style(wtTitle)
 				ui.Text(func() string {
+					if a.wtScanning.Get() {
+						return locales.WatchtowerScanning()
+					}
 					return locales.WatchtowerLastChecked(a.watchtowerCheckedLabel())
 				}).Style(wtSub)
 			})
-			ui.Box().Style(wtRescan).Role(ui.RoleButton).Label(locales.WatchtowerRescan()).
+			ui.Box().Style(s.Dynamic(func() s.Attr {
+				if a.wtScanning.Get() {
+					return s.Of(wtRescan, s.Opacity(0.45))
+				}
+				return wtRescan
+			})).Role(ui.RoleButton).Label(locales.WatchtowerRescan()).
 				Tooltip(locales.WatchtowerRescan()).Focusable().
-				OnClick(a.rescanWatchtower).Children(func() {
+				OnClick(func() {
+					if !a.wtScanning.Peek() {
+						a.rescanWatchtower()
+					}
+				}).Children(func() {
 				ui.Icon(refreshSVG).Style(s.Width(14), s.Height(14))
 			})
 		})
 		ui.ScrollView().Style(wtScroll).Children(func() {
 			ui.DynamicOn(a.wtReportsKey, func(_ string) {
 				reps := a.wtReports.Peek()
+				scanning := a.wtScanning.Peek()
 				ui.Column().Style(wtBody).Children(func() {
 					if len(reps) == 0 {
 						ui.Column().Style(emptyState).Children(func() {
@@ -426,15 +452,23 @@ func (a *app) watchtowerPane() {
 						a.wtSummaryCard(r.Report)
 						if r.Report.Empty() {
 							wtSection(locales.WatchtowerCheckAccountSection(), "")
-							a.wtCheckRow(r.SlotID, r.Report, security.CheckTwoFactor)
+							a.wtCheckRow(r.SlotID, r.Report, security.CheckTwoFactor, scanning)
 						} else {
 							wtSection(locales.WatchtowerCheckSection(), "")
 							for _, kind := range security.CheckKinds {
-								a.wtCheckRow(r.SlotID, r.Report, kind)
+								a.wtCheckRow(r.SlotID, r.Report, kind, scanning)
 							}
 						}
 					}
-					ui.Text(locales.WatchtowerPrivacyNote()).Style(wtNote)
+					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Start), s.Gap(8)).Children(func() {
+						ui.Text(locales.WatchtowerPrivacyNote()).Style(wtNote, s.Grow(1), s.Basis(0))
+						ui.Row().Style(wtLinkBtn).Role(ui.RoleButton).Label(locales.WatchtowerPrivacyLink()).
+							Focusable().OnClick(a.openHIBPPrivacyMain).Children(func() {
+							ui.Text(locales.WatchtowerPrivacyLink()).Style(
+								s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(cAccent),
+							)
+						})
+					})
 				})
 			})
 		})
@@ -467,7 +501,7 @@ func (a *app) wtSummaryCard(r security.Report) {
 	})
 }
 
-func (a *app) wtCheckRow(slotID string, r security.Report, kind security.CheckKind) {
+func (a *app) wtCheckRow(slotID string, r security.Report, kind security.CheckKind, scanning bool) {
 	st := r.Status(kind)
 	tone := wtCheckTone(kind, st)
 	chosen := func() bool {
@@ -487,7 +521,7 @@ func (a *app) wtCheckRow(slotID string, r security.Report, kind security.CheckKi
 			})
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 				ui.Text(wtCheckTitle(kind)).Style(wtCheckName)
-				ui.Text(wtCheckSubtitle(r, kind)).Style(wtCheckSub)
+				ui.Text(wtCheckSubtitle(r, kind, scanning)).Style(wtCheckSub)
 			})
 			switch st {
 			case security.CheckFinding:
@@ -634,7 +668,7 @@ func (a *app) wtWeakDetail(rep wtAccountReport) {
 	wtSection(title, locales.WatchtowerItemCount(len(rows)))
 	ui.Column().Style(wtListCard).Children(func() {
 		for i, it := range rows {
-			a.wtItemRow(rep.SlotID, it.c, i == 0, it.score, true)
+			a.wtItemRow(rep.SlotID, it.c, i == 0, it.score, true, "")
 		}
 	})
 	if len(r.Weak) == 0 {
@@ -675,7 +709,7 @@ func (a *app) wtReuseDetail(rep wtAccountReport) {
 				if c.ID == "" {
 					continue
 				}
-				a.wtItemRow(rep.SlotID, c, first, 0, false)
+				a.wtItemRow(rep.SlotID, c, first, 0, false, "")
 				first = false
 			}
 		})
@@ -693,6 +727,9 @@ func (a *app) wtBreachDetail(rep wtAccountReport) {
 	a.wtMetaRow(rep, func() {
 		if r.BreachEnabled {
 			wtMetaChip(locales.WatchtowerBreachEnabledMeta(), nil)
+			if !r.BreachCheckedAt.IsZero() {
+				wtMetaChip(locales.WatchtowerBreachCheckedMeta(r.BreachCheckedAt.Local().Format("15:04")), nil)
+			}
 		} else {
 			wtMetaChip(locales.WatchtowerBreachMeta(), nil)
 		}
@@ -703,27 +740,60 @@ func (a *app) wtBreachDetail(rep wtAccountReport) {
 	}
 	if !r.BreachEnabled {
 		wtSection(locales.WatchtowerBreachDisabled(), "")
-		wtStateCardView(warnSVG, "neutral", locales.WatchtowerBreachDisabledTitle(), locales.WatchtowerBreachDisabledBody(), nil)
+		wtStateCardView(warnSVG, "neutral", locales.WatchtowerBreachDisabledTitle(), locales.WatchtowerBreachDisabledBody(), func() {
+			ui.Row().Style(wtBtnRow).Children(func() {
+				ui.Row().Style(wtPrimaryBtn).Role(ui.RoleButton).Label(locales.WatchtowerBreachEnable()).Focusable().
+					Tooltip(locales.WatchtowerBreachEnableHint()).OnClick(a.requestHIBPEnableMain).Children(func() {
+					ui.Icon(shieldSVG).Style(s.Width(12), s.Height(12), s.TextColor(cAccentText))
+					ui.Text(locales.WatchtowerBreachEnable()).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cAccentText))
+				})
+			})
+		})
 		return
 	}
-	if len(r.Breach) == 0 {
+	scanning := a.wtScanning.Peek()
+	if scanning {
+		wtSection(locales.WatchtowerResult(), "")
+		wtStateCardView(infoSVG, "neutral", locales.WatchtowerBreachCheckingTitle(), locales.WatchtowerBreachCheckingBody(), nil)
+	}
+	if len(r.Breach) > 0 {
+		wtSection(locales.WatchtowerBreachAffected(), locales.WatchtowerItemCount(len(r.Breach)))
+		v := a.wtVaultPeek(rep.SlotID)
+		ui.Column().Style(wtListCard).Children(func() {
+			first := true
+			for _, b := range r.Breach {
+				c := v.ByID(b.CipherID)
+				if c.ID == "" {
+					continue
+				}
+				a.wtItemRow(rep.SlotID, c, first, 0, false, locales.WatchtowerBreachTimes(b.Count))
+				first = false
+			}
+		})
+	}
+	if r.BreachUnavailable && !scanning {
+		tone := "warning"
+		if r.BreachFailed {
+			tone = "danger"
+		}
+		wtSection(locales.WatchtowerResult(), "")
+		wtStateCardView(warnSVG, tone, locales.WatchtowerBreachUnavailableTitle(), locales.WatchtowerBreachUnavailableBody(), func() {
+			ui.Row().Style(wtBtnRow).Children(func() {
+				ui.Row().Style(wtPrimaryBtn).Role(ui.RoleButton).Label(locales.WatchtowerRescan()).Focusable().
+					OnClick(a.rescanWatchtower).Children(func() {
+					ui.Icon(refreshSVG).Style(s.Width(12), s.Height(12), s.TextColor(cAccentText))
+					ui.Text(locales.WatchtowerRescan()).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cAccentText))
+				})
+			})
+		})
+		if !r.BreachCheckedAt.IsZero() {
+			wtNoteCard(infoSVG, "neutral", "", locales.WatchtowerBreachStaleNote(r.BreachCheckedAt.Local().Format("15:04")))
+		}
+	} else if !scanning && !r.BreachUnavailable && len(r.Breach) == 0 {
 		wtSection(locales.WatchtowerResult(), "")
 		wtStateCardView(checkSVG, "success", locales.WatchtowerBreachNone(), locales.WatchtowerBreachAllPassedBody(r.ItemCount), nil)
-		return
 	}
-	wtSection(locales.WatchtowerBreachAffected(), locales.WatchtowerItemCount(len(r.Breach)))
-	v := a.wtVaultPeek(rep.SlotID)
-	ui.Column().Style(wtListCard).Children(func() {
-		first := true
-		for _, b := range r.Breach {
-			c := v.ByID(b.CipherID)
-			if c.ID == "" {
-				continue
-			}
-			a.wtItemRow(rep.SlotID, c, first, 0, false)
-			first = false
-		}
-	})
+	wtNoteCard(infoSVG, "neutral", "", locales.WatchtowerBreachPrivacyNote())
 }
 
 func (a *app) wtTwoFactorDetail(rep wtAccountReport) {
@@ -807,7 +877,7 @@ func wtStrengthWord(score int) string {
 	return locales.WatchtowerStrengthStrong()
 }
 
-func (a *app) wtItemRow(slotID string, c vault.Cipher, first bool, score int, showStrength bool) {
+func (a *app) wtItemRow(slotID string, c vault.Cipher, first bool, score int, showStrength bool, meta string) {
 	style := wtItemRowFirst
 	if !first {
 		style = wtItemRowRest
@@ -826,6 +896,11 @@ func (a *app) wtItemRow(slotID string, c vault.Cipher, first bool, score int, sh
 					s.FontSize(10.5), s.TextColor(cTextMuted), s.NoShrink(true),
 				)
 			})
+		}
+		if meta != "" {
+			ui.Text(meta).Style(
+				s.FontSize(10.5), s.FontWeight(s.Medium), s.TextColor(cDanger), s.NoShrink(true),
+			)
 		}
 		ui.Icon(chevronRightSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true))
 	})

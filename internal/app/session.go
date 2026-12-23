@@ -362,6 +362,7 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 		a.syncStatus.Set(cachedStatusLabel(syncedAt))
 	}
 	a.locked.Set(false)
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 	a.refreshBiometricState()
 	a.hydrateSessionPIN(sess)
@@ -400,6 +401,7 @@ func (a *app) finishRemoteUnlockSlot(sl *accountSlot, sess *bitwarden.Session, c
 		a.refreshLauncherVault()
 		a.bumpAccountsRev()
 	}
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 }
 
@@ -411,9 +413,13 @@ func (a *app) applySyncedVault(v vault.Vault) {
 		a.applySyncedVaultToSlot(sl, v)
 		return
 	}
+	prev := a.vault.Peek()
 	a.vault.Set(v)
 	a.refreshLauncherVault()
 	a.pruneStaleSelection(v)
+	if !sameVault(prev, v) && !a.locked.Peek() {
+		a.scheduleWatchtowerScan(wtScanDebounce, false)
+	}
 }
 
 func (a *app) applySyncedVaultToSlot(sl *accountSlot, v vault.Vault) {

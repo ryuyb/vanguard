@@ -111,6 +111,7 @@ func (a *app) signIn(name, email, password, hint, server string) {
 		a.resetVaultView()
 		a.projectSlot(sl)
 	}
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 }
 
@@ -158,6 +159,9 @@ func (a *app) resetVaultView() {
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.twoFactor.Set(nil)
 	a.twoFactorSending.Set(false)
+	if a.hibpDialogMain != nil {
+		a.hibpDialogMain.Set(hibpDialogClosed)
+	}
 }
 
 // lock closes the active vault behind the unlock form (or locks all accounts
@@ -222,6 +226,9 @@ func (a *app) lockSlot(sl *accountSlot) {
 	}
 	if a.globalAccountFilter != nil {
 		a.globalAccountFilter.Delete(sl.ID)
+	}
+	if a.hasAnyUnlockedAccountPeek() {
+		a.scheduleWatchtowerScan(0, false)
 	}
 	a.syncFileMenuState()
 }
@@ -288,7 +295,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
 	a.revealed = map[string]*ui.Signal[bool]{}
-	a.resetWatchtower()
+	a.clearWatchtowerSession()
 }
 
 // unlock opens the active account again when password matches.
@@ -306,6 +313,7 @@ func (a *app) unlock(password string) bool {
 			a.syncStatus.Set(cachedStatusLabel(syncedAt))
 		}
 		a.locked.Set(false)
+		a.scheduleWatchtowerScan(0, false)
 		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
@@ -319,6 +327,7 @@ func (a *app) unlock(password string) bool {
 		return false
 	}
 	a.locked.Set(false)
+	a.scheduleWatchtowerScan(0, false)
 	a.refreshLauncherVault()
 	a.syncFileMenuState()
 	return true
@@ -349,6 +358,7 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 		a.refreshLauncherVault()
 		a.bumpAccountsRev()
 	}
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 	return true
 }
@@ -362,6 +372,7 @@ func (a *app) signOut() {
 	}
 	a.stopPush()
 	a.syncPending.Store(false)
+	a.clearWatchtowerSession()
 	a.clearBiometricsOnSignOut()
 	a.clearPINOnSignOut()
 	a.unlocking.Set(false)
@@ -395,6 +406,7 @@ func (a *app) signOutSlot(sl *accountSlot) {
 	isLast := len(a.slots) <= 1
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
+	a.clearWatchtowerSession()
 	a.clearSlotBiometricsOnSignOut(sl, isLast)
 	a.clearSlotPINOnSignOut(sl, isLast)
 	a.unlocking.Set(false)
@@ -446,6 +458,9 @@ func (a *app) signOutSlot(sl *accountSlot) {
 	a.refreshSlotBiometricState(next)
 	a.refreshSlotPINState(next)
 	a.projectSlot(next)
+	if a.hasAnyUnlockedAccountPeek() {
+		a.scheduleWatchtowerScan(0, false)
+	}
 	a.syncFileMenuState()
 }
 

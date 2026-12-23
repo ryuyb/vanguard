@@ -146,6 +146,16 @@ func TestAnalyzeTwoFactorAndBreachStates(t *testing.T) {
 	if !rep.AllPassed() || rep.PendingCount() != 0 || rep.PassedCount() != 4 {
 		t.Fatalf("all-clear report: passed=%d pending=%d allPassed=%v", rep.PassedCount(), rep.PendingCount(), rep.AllPassed())
 	}
+	rep = Analyze(Options{
+		Items:             []Item{strong},
+		TwoFactor:         TwoFactorEnabled,
+		BreachEnabled:     true,
+		BreachUnavailable: true,
+	})
+	if rep.Status(CheckBreach) != CheckUnchecked || rep.AllPassed() {
+		t.Fatalf("unavailable breach check status=%v allPassed=%v, want unchecked and not passed",
+			rep.Status(CheckBreach), rep.AllPassed())
+	}
 
 	// A breach hit is a finding only when breach checking is enabled.
 	rep = Analyze(Options{
@@ -212,6 +222,50 @@ func TestTwoFactorFrom(t *testing.T) {
 	}
 	if got := TwoFactorFrom(new(true)); got != TwoFactorEnabled {
 		t.Errorf("true = %v, want enabled", got)
+	}
+}
+
+func TestAnalyzeScoreCacheInvalidatesChangedItems(t *testing.T) {
+	cache := NewItemScoreCache()
+	updated := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	items := []Item{
+		{ID: "a", Password: "123456", UpdatedAt: updated},
+		{ID: "b", Password: fixtureStrong, UpdatedAt: updated},
+	}
+	rep := Analyze(Options{Items: items, ScoreCache: cache})
+	if cache.Len() != 2 {
+		t.Fatalf("cache len after first pass = %d, want 2", cache.Len())
+	}
+	if rep.Items["a"].Strength != 0 || rep.Items["b"].Strength != 4 {
+		t.Fatalf("scores = %d/%d, want 0/4", rep.Items["a"].Strength, rep.Items["b"].Strength)
+	}
+
+	// Unchanged items reuse their cached scores.
+	rep = Analyze(Options{Items: items, ScoreCache: cache})
+	if cache.Len() != 2 {
+		t.Fatalf("cache len after unchanged pass = %d, want 2", cache.Len())
+	}
+	if rep.Items["a"].Strength != 0 || rep.Items["b"].Strength != 4 {
+		t.Fatalf("cached scores = %d/%d, want 0/4", rep.Items["a"].Strength, rep.Items["b"].Strength)
+	}
+
+	// Changing a password without touching its revision still misses the cache.
+	items[0].Password = fixtureStrong
+	rep = Analyze(Options{Items: items, ScoreCache: cache})
+	if cache.Len() != 3 || rep.Items["a"].Strength != 4 || rep.Items["a"].Weak {
+		t.Fatalf("changed password: len=%d score=%d weak=%v", cache.Len(), rep.Items["a"].Strength, rep.Items["a"].Weak)
+	}
+
+	// A revision bump creates a new key as well.
+	items[0].UpdatedAt = updated.Add(time.Hour)
+	Analyze(Options{Items: items, ScoreCache: cache})
+	if cache.Len() != 4 {
+		t.Fatalf("cache len after revision bump = %d, want 4", cache.Len())
+	}
+
+	cache.Clear()
+	if cache.Len() != 0 {
+		t.Fatalf("cache len after Clear = %d, want 0", cache.Len())
 	}
 }
 

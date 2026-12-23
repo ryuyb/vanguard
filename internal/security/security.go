@@ -7,6 +7,7 @@ package security
 import (
 	"crypto/sha256"
 	"slices"
+	"sync"
 	"time"
 )
 
@@ -81,6 +82,63 @@ type Item struct {
 	// Vault is the organization's name for shared items, empty for personal
 	// ones; the UI labels where a reused password lives.
 	Vault string
+	// UpdatedAt is the item's last revision time, part of the score cache
+	// key so an edited item is rescored.
+	UpdatedAt time.Time
+}
+
+// ItemScoreCache remembers password strength scores for unchanged items so
+// a sync scan only rescores passwords that were added or changed. Entries
+// are keyed by item ID, revision time and a SHA-256 of the password; the
+// password itself is never kept.
+type ItemScoreCache struct {
+	mu      sync.Mutex
+	entries map[itemScoreKey]int
+}
+
+type itemScoreKey struct {
+	id        string
+	updatedAt int64
+	password  [32]byte
+}
+
+const itemScoreCacheLimit = 4096
+
+// NewItemScoreCache returns an empty cache.
+func NewItemScoreCache() *ItemScoreCache {
+	return &ItemScoreCache{entries: make(map[itemScoreKey]int)}
+}
+
+func (c *ItemScoreCache) Score(it Item, passwordHash [32]byte) int {
+	key := itemScoreKey{id: it.ID, updatedAt: it.UpdatedAt.UnixNano(), password: passwordHash}
+	c.mu.Lock()
+	if score, ok := c.entries[key]; ok {
+		c.mu.Unlock()
+		return score
+	}
+	c.mu.Unlock()
+	score := ScorePassword(it.Password)
+	c.mu.Lock()
+	if len(c.entries) >= itemScoreCacheLimit {
+		clear(c.entries)
+	}
+	c.entries[key] = score
+	c.mu.Unlock()
+	return score
+}
+
+// Clear drops every cached score and derived key.
+func (c *ItemScoreCache) Clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	clear(c.entries)
+}
+
+// Len reports how many score entries are cached.
+func (c *ItemScoreCache) Len() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return len(c.entries)
 }
 
 // Options are the inputs of one analysis run.
@@ -90,6 +148,16 @@ type Options struct {
 	TwoFactor          TwoFactorStatus
 	TwoFactorCheckedAt time.Time
 	BreachEnabled      bool
+	// ScoreCache, when set, reuses the strength score of items whose ID,
+	// revision and password are unchanged since the last scan.
+	ScoreCache *ItemScoreCache
+	// BreachUnavailable marks that at least one needed prefix has no fresh
+	// successful response. Any retained prior counts are still included.
+	BreachUnavailable bool
+	// BreachFailed marks that the last attempt for a needed prefix failed;
+	// the UI offers a retry instead of presenting the check as passed.
+	BreachFailed    bool
+	BreachCheckedAt time.Time
 	// BreachCounts maps cipher IDs to how many times their password appeared
 	// in the breach corpus. Only read when BreachEnabled is true.
 	BreachCounts map[string]int
@@ -133,6 +201,9 @@ type Report struct {
 	Weak               []WeakFinding
 	Duplicates         []DuplicateGroup
 	BreachEnabled      bool
+	BreachUnavailable  bool
+	BreachFailed       bool
+	BreachCheckedAt    time.Time
 	Breach             []BreachFinding
 	TwoFactor          TwoFactorStatus
 	TwoFactorCheckedAt time.Time
@@ -152,6 +223,9 @@ func Analyze(opts Options) Report {
 		CheckedAt:          now,
 		WeakThreshold:      threshold,
 		BreachEnabled:      opts.BreachEnabled,
+		BreachUnavailable:  opts.BreachUnavailable,
+		BreachFailed:       opts.BreachFailed,
+		BreachCheckedAt:    opts.BreachCheckedAt,
 		TwoFactor:          opts.TwoFactor,
 		TwoFactorCheckedAt: opts.TwoFactorCheckedAt,
 		Items:              make(map[string]ItemFinding, len(opts.Items)),
@@ -172,7 +246,11 @@ func Analyze(opts Options) Report {
 		seen[it.ID] = true
 		rep.ItemCount++
 		f := ItemFinding{}
+		sum := sha256.Sum256([]byte(it.Password))
 		score := ScorePassword(it.Password)
+		if opts.ScoreCache != nil {
+			score = opts.ScoreCache.Score(it, sum)
+		}
 		f.Strength = score
 		if score <= threshold {
 			f.Weak = true
@@ -181,7 +259,6 @@ func Analyze(opts Options) Report {
 		}
 		rep.Items[it.ID] = f
 
-		sum := sha256.Sum256([]byte(it.Password))
 		idx, ok := byHash[sum]
 		if !ok {
 			idx = len(buckets)
@@ -337,6 +414,9 @@ func (r Report) Status(kind CheckKind) CheckStatus {
 		}
 		if len(r.Breach) > 0 {
 			return CheckFinding
+		}
+		if r.BreachUnavailable {
+			return CheckUnchecked
 		}
 		return CheckPassed
 	case CheckTwoFactor:

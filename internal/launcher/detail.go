@@ -72,7 +72,20 @@ var (
 		s.Hover(s.Background(glassBtnHoverBg), s.TextColor(theme.TextPrimary)),
 		glassColorAnim,
 	)
-	detailEmpty = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(glassMuted))
+	detailEmpty        = s.Of(s.Padding(12), s.FontSize(13), s.TextColor(glassMuted))
+	detailSecurityWrap = s.Of(s.Width(s.Fill), s.Padding(6, 12, 0, 12))
+	detailSecurityBar  = s.Of(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
+		s.Width(s.Fill), s.Padding(7, 12), s.Radius(9),
+		s.BorderWidth(1), glassColorAnim,
+	)
+	detailSecurityText = s.Of(
+		s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(theme.TextPrimary),
+		s.Grow(1), s.Basis(0), s.SingleLine(true),
+	)
+	detailSecurityAction = s.Of(
+		s.FontSize(11), s.FontWeight(s.Medium), s.TextColor(theme.Accent), s.NoShrink(true),
+	)
 )
 
 // The heights of the detail page, in DIPs, as the list page's are measured:
@@ -85,6 +98,7 @@ const (
 	detailRowH      = 52 // 9+9 padding, 1+1 border, label 13, gap 1, value 18, 1 separator
 	detailLineH     = 22 // each wrapped line after the first
 	detailMaxHeight = 560
+	detailSecurityH = 40 // the compact safety strip above the fields
 )
 
 // copyFlash is how long the list footer shows its copy confirmation.
@@ -406,7 +420,7 @@ func (l *Launcher) openDetailUnchecked(c vault.Cipher) {
 	l.fieldSel.Set(sel)
 	l.detailID.Set(c.ID)
 	if l.size != nil {
-		l.size.Want(DetailHeightFor(c))
+		l.size.Want(l.detailHeightFor(c))
 	}
 }
 
@@ -659,8 +673,73 @@ func (l *Launcher) detailPage() {
 	ui.Column().Style(detailPageEnter).Children(func() {
 		l.detailHeader(c)
 		ui.Divider().Style(s.Background(glassDivider))
+		l.detailSecurityStrip(c)
 		l.detailFieldsView(c)
 		l.detailFooter()
+	})
+}
+
+// detailHeightFor is DetailHeightFor plus the safety strip when the item
+// has a Watchtower finding.
+func (l *Launcher) detailHeightFor(c vault.Cipher) int {
+	h := DetailHeightFor(c)
+	if l.ItemSecurity != nil {
+		if text, _ := l.ItemSecurity(c.ID); text != "" {
+			h += detailSecurityH
+		}
+	}
+	return detailClamp(h)
+}
+
+func securityTone(tone string) (s.Color, s.Color) {
+	switch tone {
+	case "danger":
+		return theme.DangerSoft, theme.Danger
+	case "warning":
+		return theme.WarningSoft, theme.Warning
+	case "success":
+		return theme.SuccessSoft, theme.Success
+	default:
+		return theme.InputBg, theme.TextMuted
+	}
+}
+
+// detailSecurityStrip is the compact safety line above an item's fields:
+// only items with a Watchtower finding show it, so an all-clear item stays
+// quiet.
+func (l *Launcher) detailSecurityStrip(c vault.Cipher) {
+	if l.ItemSecurity == nil {
+		return
+	}
+	ui.DynamicOn(func() string {
+		if l.SecurityRev != nil {
+			l.SecurityRev.Get()
+		}
+		text, tone := l.ItemSecurity(c.ID)
+		return tone + "|" + text
+	}, func(string) {
+		text, tone := l.ItemSecurity(c.ID)
+		if text == "" {
+			return
+		}
+		bg, fg := securityTone(tone)
+		ui.Row().Style(detailSecurityWrap).Children(func() {
+			ui.Row().Style(
+				detailSecurityBar,
+				s.Background(bg), s.BorderColor(fg.Alpha(0.25)),
+				s.Hover(s.Background(fg.Alpha(0.16))),
+			).Role(ui.RoleButton).Label(locales.QaSecurityView()).Focusable().
+				OnClick(func() {
+					l.hide()
+					if l.OpenSecurityItem != nil {
+						l.OpenSecurityItem(c.ID)
+					}
+				}).Children(func() {
+				ui.Icon(warnIcon).Style(s.Width(14), s.Height(14), s.TextColor(fg), s.NoShrink(true))
+				ui.Text(text).Style(detailSecurityText)
+				ui.Text(locales.QaSecurityView()).Style(detailSecurityAction)
+			})
+		})
 	})
 }
 

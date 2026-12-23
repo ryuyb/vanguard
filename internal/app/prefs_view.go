@@ -180,6 +180,10 @@ func (a *app) prefsView() {
 		a.closePreferences()
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
+		if a.hibpDialogPrefs.Peek() != hibpDialogClosed {
+			a.hibpDialogPrefs.Set(hibpDialogClosed)
+			return
+		}
 		if a.pinDialogOpen.Peek() {
 			a.closePINDialog()
 			return
@@ -252,6 +256,7 @@ func (a *app) prefsView() {
 		})
 	})
 	a.pinDialog()
+	a.hibpDialog(a.hibpDialogPrefs)
 	a.transportDialog()
 }
 
@@ -417,6 +422,45 @@ func (a *app) prefsSecurityTab() {
 		ui.Text(func() string {
 			return locales.PrefsWeakThresholdNote(a.prefWeakThreshold.Get())
 		}).Style(prefsInlineNote)
+	})
+
+	prefsSection(locales.PrefsSectionBreach(), func() {
+		prefsSettingRow(true, locales.PrefsHIBP(), locales.PrefsHIBPDesc(), func() {
+			sw := ui.NewSignal(a.prefHIBPEnabled.Peek())
+			ui.Watch(a.prefHIBPEnabled.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(a.hibpDialogPrefs.Get, func(mode, _ hibpDialogMode) {
+				if mode == hibpDialogClosed && sw.Peek() != a.prefHIBPEnabled.Peek() {
+					sw.Set(a.prefHIBPEnabled.Peek())
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v == prev || v == a.prefHIBPEnabled.Peek() {
+					return
+				}
+				if v {
+					a.requestHIBPEnablePrefs()
+					return
+				}
+				a.setHIBPEnabled(false)
+			})
+			ui.Switch(sw, "").Label(locales.PrefsHIBP())
+		})
+		ui.Show(a.prefHIBPEnabled.Get, func() {
+			ui.Text(locales.PrefsHIBPEnabledNote()).Style(prefsInlineNote)
+		})
+		ui.Show(func() bool { return !a.prefHIBPEnabled.Get() }, func() {
+			ui.Text(locales.PrefsHIBPDisabledNote()).Style(prefsInlineNote)
+		})
+		prefsSettingRow(false, locales.PrefsHIBPPrivacy(), locales.PrefsHIBPPrivacyDesc(), func() {
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsHIBPPrivacy()).Focusable().
+				OnClick(a.openHIBPPrivacyPrefs).Children(func() {
+				ui.Text(locales.PrefsHIBPPrivacyButton())
+			})
+		})
 	})
 
 	prefsSection(locales.PrefsSectionBiometrics(), func() {

@@ -524,30 +524,46 @@ func (a *app) projectSlot(sl *accountSlot) {
 // and Quick Access.
 func (a *app) setSlotVault(sl *accountSlot, v vault.Vault) {
 	if sl == nil {
+		prev := a.vault.Peek()
 		a.vault.Set(v)
 		a.refreshLauncherVault()
+		if !sameVault(prev, v) && !a.locked.Peek() {
+			a.scheduleWatchtowerScan(wtScanDebounce, false)
+		}
 		return
 	}
+	prev := sl.Vault.Peek()
 	sl.Vault.Set(v)
 	if a.activeSlot() == sl {
 		a.vault.Set(v)
 	}
 	a.refreshLauncherVault()
+	if !sameVault(prev, v) && !a.locked.Peek() && !sl.Locked.Peek() {
+		a.scheduleWatchtowerScan(wtScanDebounce, false)
+	}
 }
 
 // updateSlotVault applies fn to sl's vault (or a.vault in slotless tests),
 // mirrors to a.vault when sl is active, and refreshes Quick Access.
 func (a *app) updateSlotVault(sl *accountSlot, fn func(vault.Vault) vault.Vault) {
 	if sl == nil {
+		prev := a.vault.Peek()
 		a.vault.Update(fn)
 		a.refreshLauncherVault()
+		if !sameVault(prev, a.vault.Peek()) && !a.locked.Peek() {
+			a.scheduleWatchtowerScan(wtScanDebounce, false)
+		}
 		return
 	}
+	prev := sl.Vault.Peek()
 	sl.Vault.Update(fn)
 	if a.activeSlot() == sl {
 		a.vault.Set(sl.Vault.Peek())
 	}
 	a.refreshLauncherVault()
+	if !sameVault(prev, sl.Vault.Peek()) && !a.locked.Peek() && !sl.Locked.Peek() {
+		a.scheduleWatchtowerScan(wtScanDebounce, false)
+	}
 }
 
 // registerSlot adds or replaces an accountSlot and projects it as active.
@@ -610,6 +626,7 @@ func (a *app) switchAccount(id string) {
 	a.userMenuOpen.Set(false)
 	a.resetVaultFiltersForSwitch()
 	a.projectSlot(sl)
+	a.scheduleWatchtowerScan(0, false)
 	a.persistAccountSelection()
 	a.syncFileMenuState()
 	a.refreshSlotBiometricState(sl)
@@ -628,6 +645,7 @@ func (a *app) selectAllAccounts() {
 	a.resetVaultFiltersForSwitch()
 	a.locked.Set(!a.hasAnyUnlockedAccountPeek())
 	a.persistAccountSelection()
+	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
 	a.bumpAccountsRev()
 }
