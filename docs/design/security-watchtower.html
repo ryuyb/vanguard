@@ -1,0 +1,1446 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanguard · 安全体检（Watchtower）原型</title>
+<style>
+  :root {
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --rail-bg: #F2F3F6; --list-bg: #FFFFFF; --detail-bg: #F7F8FA; --card-bg: #FFFFFF;
+    --topbar-bg: #F4F5F8; --input-bg: #F1F3F7; --hover-bg: #E9ECF2; --pressed-bg: #E1E5ED;
+    --rail-active: #E2E7F2; --list-active-bg: #EEF3FE; --divider: #E6E8EE;
+    --card-border: #E5E8F0; --input-border: #DFE3EC; --input-border-focus: #2457D6; --list-active-border: #C7D7FE;
+    --text-primary: #111827; --text-secondary: #4B5563; --text-muted: #7A8394;
+    --accent: #2457D6; --accent-hover: #1D47B5; --accent-soft: rgba(36,87,214,.11); --accent-text: #fff;
+    --success: #16A34A; --success-soft: rgba(22,163,74,.11); --success-text: #15803D;
+    --warning: #D97706; --warning-soft: rgba(217,119,6,.12); --warning-text: #B45309;
+    --danger: #DC2626; --danger-soft: rgba(220,38,38,.10); --danger-text: #B91C1C;
+    --teal: #0D9488; --teal-soft: rgba(13,148,136,.12); --org: #4F46E5; --org-soft: rgba(79,70,229,.10);
+    --qa-bg: rgba(252,253,255,.72); --qa-hover: rgba(15,23,42,.045); --qa-border: rgba(15,23,42,.10);
+    --window-border: rgba(15,23,42,.12);
+    --shadow-window: 0 32px 80px rgba(15,23,42,.24), 0 4px 16px rgba(15,23,42,.10);
+    --shadow-card: 0 1px 2px rgba(15,23,42,.04);
+    --canvas: #E9EDF5; --canvas-glow-1: rgba(36,87,214,.16); --canvas-glow-2: rgba(13,148,136,.12);
+    --toolbar-bg: rgba(255,255,255,.78); --toolbar-border: rgba(15,23,42,.08);
+    --control-bg: rgba(15,23,42,.045); --control-on: #fff; --proto-shadow: 0 2px 10px rgba(15,23,42,.08);
+    --toast-bg: #111827; --toast-text: #F9FAFB;
+  }
+  [data-theme="dark"] {
+    --rail-bg: #15171C; --list-bg: #1A1D24; --detail-bg: #111318; --card-bg: #1A1E26;
+    --topbar-bg: #15171C; --input-bg: #222631; --hover-bg: #242934; --pressed-bg: #2C3240;
+    --rail-active: #252C3B; --list-active-bg: #1E283D; --divider: rgba(255,255,255,.08);
+    --card-border: rgba(255,255,255,.09); --input-border: rgba(255,255,255,.10); --input-border-focus: #5B8DEF; --list-active-border: #344E82;
+    --text-primary: #F3F5F8; --text-secondary: #A6B0C2; --text-muted: #6F7A8F;
+    --accent: #5B8DEF; --accent-hover: #729DF5; --accent-soft: rgba(91,141,239,.18); --accent-text: #fff;
+    --success: #34D399; --success-soft: rgba(52,211,153,.16); --success-text: #6EE7B7;
+    --warning: #FBBF24; --warning-soft: rgba(251,191,36,.16); --warning-text: #FCD34D;
+    --danger: #F87171; --danger-soft: rgba(248,113,113,.15); --danger-text: #FCA5A5;
+    --teal: #2DD4BF; --teal-soft: rgba(45,212,191,.16); --org: #818CF8; --org-soft: rgba(129,140,248,.16);
+    --qa-bg: rgba(24,27,34,.72); --qa-hover: rgba(255,255,255,.06); --qa-border: rgba(255,255,255,.12);
+    --window-border: rgba(255,255,255,.10);
+    --shadow-window: 0 32px 90px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
+    --shadow-card: 0 1px 2px rgba(0,0,0,.18);
+    --canvas: #0B0D11; --canvas-glow-1: rgba(91,141,239,.20); --canvas-glow-2: rgba(45,212,191,.10);
+    --toolbar-bg: rgba(22,25,31,.78); --toolbar-border: rgba(255,255,255,.08);
+    --control-bg: rgba(255,255,255,.06); --control-on: #2C3240; --proto-shadow: 0 2px 12px rgba(0,0,0,.32);
+    --toast-bg: #F3F5F8; --toast-text: #111827;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; font-family: var(--font-ui); background: var(--canvas); color: var(--text-primary);
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+  button, input { font-family: inherit; }
+  button { color: inherit; }
+  .prototype-shell { min-height: 100%; display: flex; flex-direction: column; position: relative; overflow-x: auto; }
+
+  /* Prototype chrome — not part of the app UI */
+  .proto-bar {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 10px 22px; background: var(--toolbar-bg); border-bottom: 1px solid var(--toolbar-border);
+    backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  }
+  .proto-title { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+  .proto-logo {
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(36,87,214,.28);
+  }
+  .proto-logo svg { width: 16px; height: 16px; }
+  .proto-title strong { display: block; font-size: 12.5px; font-weight: 650; letter-spacing: -.01em; }
+  .proto-title span { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+  .proto-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+  .seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--control-bg); border-radius: 8px; }
+  .seg button {
+    border: none; background: transparent; color: var(--text-secondary); font-size: 11px; font-weight: 600;
+    height: 26px; padding: 0 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  }
+  .seg button:hover { color: var(--text-primary); }
+  .seg button.on { background: var(--control-on); color: var(--text-primary); box-shadow: var(--proto-shadow); }
+  .proto-switch { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text-secondary); cursor: pointer; user-select: none; white-space: nowrap; }
+  .proto-switch input { position: absolute; opacity: 0; pointer-events: none; }
+  .switch-track { width: 28px; height: 16px; border-radius: 99px; background: var(--pressed-bg); position: relative; transition: background-color 160ms ease; flex: none; }
+  .switch-track::after { content: ""; position: absolute; width: 12px; height: 12px; top: 2px; left: 2px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.24); transition: transform 160ms ease; }
+  .proto-switch input:checked + .switch-track { background: var(--accent); }
+  .proto-switch input:checked + .switch-track::after { transform: translateX(12px); }
+  .proto-switch input:disabled + .switch-track { opacity: .45; }
+  .proto-icon-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--toolbar-border); background: var(--control-bg); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .proto-icon-btn:hover { color: var(--text-primary); background: var(--hover-bg); }
+  .proto-icon-btn svg { width: 14px; height: 14px; }
+
+  .stage { flex: 1; position: relative; display: flex; align-items: flex-start; justify-content: center; padding: 30px 28px 26px; min-height: 780px; }
+  .stage::before, .stage::after { content: ""; position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+  .stage::before { width: 460px; height: 460px; left: 8%; top: 4%; background: var(--canvas-glow-1); }
+  .stage::after { width: 420px; height: 420px; right: 8%; bottom: 0; background: var(--canvas-glow-2); }
+  .stage[data-view="main"] .qa-window { display: none; }
+  .stage[data-view="qa"] .app-window { display: none; }
+  .stage[data-view="qa"] { align-items: center; padding-top: 40px; }
+  .proto-footnote { text-align: center; font-size: 10.5px; color: var(--text-muted); padding: 0 20px 18px; position: relative; z-index: 1; }
+
+  /* Main window */
+  .app-window {
+    position: relative; z-index: 1; width: 1120px; height: 706px; flex: none; background: var(--detail-bg);
+    border: 1px solid var(--window-border); border-radius: 14px; box-shadow: var(--shadow-window);
+    overflow: hidden; display: grid; grid-template-rows: 46px minmax(0, 1fr);
+  }
+  .app-topbar { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 0; background: var(--topbar-bg); border-bottom: 1px solid var(--divider); min-width: 0; }
+  .traffic { display: flex; gap: 8px; align-items: center; padding-left: 14px; width: 68px; flex: none; }
+  .traffic i { width: 12px; height: 12px; border-radius: 50%; display: block; border: .5px solid rgba(0,0,0,.08); }
+  .traffic i:nth-child(1) { background: #FF5F57; } .traffic i:nth-child(2) { background: #FEBC2E; } .traffic i:nth-child(3) { background: #28C840; }
+  .top-brand { display: flex; align-items: center; gap: 6px; flex: none; padding-right: 4px; }
+  .top-brand svg { width: 14px; height: 14px; color: var(--accent); }
+  .top-brand span { font-size: 12.5px; font-weight: 650; color: var(--text-secondary); letter-spacing: .15px; }
+  .top-search { flex: 1; display: flex; justify-content: center; min-width: 80px; }
+  .top-search-pill { width: 100%; max-width: 300px; height: 30px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--card-bg); display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--text-muted); font-size: 11.5px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .top-search-pill svg { width: 13px; height: 13px; flex: none; }
+  .top-search-pill .shortcut { margin-left: auto; font-size: 10px; color: var(--text-muted); border: 1px solid var(--divider); border-radius: 5px; padding: 1px 5px; background: var(--input-bg); }
+  .top-right { display: flex; align-items: center; gap: 9px; flex: none; }
+  .sync-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 99px; background: var(--input-bg); font-size: 10.5px; color: var(--text-muted); white-space: nowrap; }
+  .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); flex: none; }
+  .new-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; border: none; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 6px rgba(36,87,214,.22); }
+  .new-btn:hover { background: var(--accent-hover); }
+  .new-btn svg { width: 12px; height: 12px; }
+  .user-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: 99px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .avatar { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg,#7C3AED,#2457D6); color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .app-body { display: grid; grid-template-columns: 208px 322px minmax(0,1fr); min-height: 0; }
+
+  /* Rail */
+  .rail { background: var(--rail-bg); border-right: 1px solid var(--divider); display: flex; flex-direction: column; min-height: 0; }
+  .rail-scroll { flex: 1; overflow: auto; padding-top: 2px; }
+  .rail-section { padding: 14px 16px 5px 18px; font-size: 10px; font-weight: 650; letter-spacing: .7px; color: var(--text-muted); text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; }
+  .rail-section .plus { color: var(--text-muted); display: inline-flex; }
+  .rail-section .plus svg { width: 11px; height: 11px; }
+  .rail-item { display: flex; align-items: center; gap: 9px; height: 30px; padding: 0 10px; margin: 1px 8px; border-radius: 8px; font-size: 12.5px; color: var(--text-secondary); cursor: pointer; user-select: none; border: none; background: transparent; width: calc(100% - 16px); text-align: left; transition: background-color 110ms ease, color 110ms ease; }
+  .rail-item:hover { background: var(--hover-bg); }
+  .rail-item svg { width: 14px; height: 14px; color: var(--text-muted); flex: none; }
+  .rail-item.on { background: var(--rail-active); color: var(--text-primary); font-weight: 650; }
+  .rail-item.on svg { color: var(--accent); }
+  .rail-item .rail-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-count { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .nav-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--warning-soft); color: var(--warning-text); font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  .rail-folder { display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 10px 0 16px; margin: 1px 8px; font-size: 12px; color: var(--text-secondary); border-radius: 7px; }
+  .rail-folder:hover { background: var(--hover-bg); }
+  .rail-folder svg { width: 13px; height: 13px; color: var(--text-muted); flex: none; }
+  .rail-folder .rail-count { margin-left: auto; }
+  .rail-foot { padding: 6px 0 10px; flex: none; }
+  .rail-rule { height: 1px; background: var(--divider); margin: 6px 12px 8px; }
+
+  /* Middle pane */
+  .middle-pane { background: var(--list-bg); border-right: 1px solid var(--divider); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .pane-head { height: 58px; flex: none; padding: 0 12px 0 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--divider); }
+  .pane-title { font-size: 15px; font-weight: 700; letter-spacing: -.015em; }
+  .pane-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+  .icon-btn { width: 28px; height: 28px; border: none; background: transparent; color: var(--text-muted); border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .icon-btn:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .icon-btn:disabled { opacity: .55; cursor: default; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .middle-scroll { flex: 1; overflow: auto; padding: 12px 10px 14px; }
+
+  .summary-card { margin: 0 2px 12px; padding: 13px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); display: flex; align-items: center; gap: 12px; cursor: pointer; width: calc(100% - 4px); text-align: left; transition: border-color 140ms ease; }
+  .summary-card:hover { border-color: var(--input-border-focus); }
+  .summary-ring { width: 48px; height: 48px; flex: none; position: relative; display: flex; align-items: center; justify-content: center; }
+  .summary-ring > svg { width: 48px; height: 48px; transform: rotate(-90deg); }
+  .summary-ring .ring-track { stroke: var(--divider); }
+  .summary-ring .ring-arc { stroke-linecap: round; transition: stroke-dashoffset 420ms cubic-bezier(.22,1,.36,1); }
+  .ring-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ring-center svg { width: 16px; height: 16px; color: var(--text-muted); }
+  .ring-num { font-size: 13px; font-weight: 750; letter-spacing: -.03em; }
+  .ring-den { font-size: 9px; color: var(--text-muted); font-weight: 600; margin-left: 1px; }
+  .summary-copy { flex: 1; min-width: 0; }
+  .summary-title { display: block; font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
+  .summary-sub { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+  .summary-arrow { color: var(--text-muted); flex: none; display: inline-flex; }
+  .summary-arrow svg { width: 14px; height: 14px; }
+
+  .section-mini { padding: 2px 10px 6px; font-size: 10px; font-weight: 650; letter-spacing: .55px; color: var(--text-muted); text-transform: uppercase; }
+  .check-row { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid transparent; background: transparent; text-align: left; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+  .check-row + .check-row { margin-top: 2px; }
+  .check-row:hover { background: var(--hover-bg); }
+  .check-row.on { background: var(--list-active-bg); border-color: var(--list-active-border); }
+  .check-icon { width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .check-icon svg { width: 15px; height: 15px; }
+  .tone-warning .check-icon { background: var(--warning-soft); color: var(--warning); }
+  .tone-danger .check-icon { background: var(--danger-soft); color: var(--danger); }
+  .tone-success .check-icon { background: var(--success-soft); color: var(--success); }
+  .tone-neutral .check-icon { background: var(--input-bg); color: var(--text-muted); }
+  .tone-accent .check-icon { background: var(--accent-soft); color: var(--accent); }
+  .check-copy { flex: 1; min-width: 0; }
+  .check-name { display: block; font-size: 12.5px; font-weight: 650; color: var(--text-primary); }
+  .check-sub { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check-right { display: flex; align-items: center; gap: 5px; flex: none; }
+  .count-pill { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .count-pill.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .count-pill.danger { background: var(--danger-soft); color: var(--danger-text); }
+  .pill { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border-radius: 99px; font-size: 10px; font-weight: 650; white-space: nowrap; }
+  .pill.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .pill.danger { background: var(--danger-soft); color: var(--danger-text); }
+  .pill.success { background: var(--success-soft); color: var(--success-text); }
+  .pill.neutral { background: var(--input-bg); color: var(--text-muted); }
+  .pill.accent { background: var(--accent-soft); color: var(--accent); }
+  .pill svg { width: 10px; height: 10px; }
+  .pass-mark { color: var(--success); display: inline-flex; }
+  .pass-mark svg { width: 15px; height: 15px; }
+  .chev { color: var(--text-muted); display: inline-flex; opacity: .65; }
+  .chev svg { width: 13px; height: 13px; }
+  .privacy-note { margin: 14px 4px 0; padding: 10px 8px 0; border-top: 1px solid var(--divider); font-size: 10px; line-height: 1.55; color: var(--text-muted); }
+  .link-btn { border: none; background: none; padding: 0; font-size: inherit; color: var(--accent); cursor: pointer; font-weight: 600; }
+  .link-btn:hover { text-decoration: underline; }
+  .empty-middle { padding: 34px 26px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .empty-orb { width: 58px; height: 58px; border-radius: 17px; background: var(--card-bg); border: 1px solid var(--card-border); display: flex; align-items: center; justify-content: center; color: var(--text-muted); box-shadow: var(--shadow-card); margin-bottom: 14px; }
+  .empty-orb svg { width: 25px; height: 25px; }
+  .empty-title { font-size: 13.5px; font-weight: 650; }
+  .empty-body { font-size: 11.5px; line-height: 1.55; color: var(--text-muted); margin-top: 6px; }
+  .empty-body strong { color: var(--text-secondary); font-weight: 600; }
+
+  /* Detail pane */
+  .detail-pane { background: var(--detail-bg); overflow: auto; min-width: 0; }
+  .detail-inner { padding: 22px 26px 34px; max-width: 760px; }
+  .crumb-row { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; min-height: 24px; }
+  .back-link { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px 0 4px; border: none; background: transparent; color: var(--text-secondary); font-size: 11.5px; font-weight: 600; border-radius: 6px; cursor: pointer; }
+  .back-link:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .back-link svg { width: 13px; height: 13px; }
+  .crumb-sep { color: var(--text-muted); font-size: 11px; }
+  .crumb-here { color: var(--text-muted); font-size: 11.5px; }
+  .cat-head { display: flex; align-items: flex-start; gap: 14px; }
+  .cat-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+  .cat-icon svg { width: 21px; height: 21px; }
+  .tone-warning .cat-icon { background: var(--warning-soft); color: var(--warning); }
+  .tone-danger .cat-icon { background: var(--danger-soft); color: var(--danger); }
+  .tone-success .cat-icon { background: var(--success-soft); color: var(--success); }
+  .tone-neutral .cat-icon { background: var(--input-bg); color: var(--text-muted); }
+  .cat-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cat-title { font-size: 21px; font-weight: 720; letter-spacing: -.025em; margin: 0; line-height: 1.25; }
+  .cat-desc { font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; margin: 8px 0 0; max-width: 620px; }
+  .meta-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .meta-chip { display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; border-radius: 6px; background: var(--input-bg); border: 1px solid var(--divider); font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; }
+  .meta-chip svg { width: 11px; height: 11px; color: var(--text-muted); }
+  .meta-chip.accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  .meta-chip.accent svg { color: var(--accent); }
+  .detail-section-label { margin: 24px 0 8px; font-size: 10px; font-weight: 650; letter-spacing: .6px; color: var(--text-muted); text-transform: uppercase; display: flex; align-items: center; justify-content: space-between; }
+  .detail-section-label .aside { letter-spacing: 0; text-transform: none; font-weight: 500; font-size: 10.5px; }
+  .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 11px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .finding-row { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; background: transparent; border: none; border-bottom: 1px solid var(--divider); cursor: pointer; text-align: left; transition: background-color 110ms ease; }
+  .finding-row:last-child { border-bottom: none; }
+  .finding-row:hover { background: var(--hover-bg); }
+  .finding-copy { flex: 1; min-width: 0; }
+  .finding-name { display: block; font-size: 12.5px; font-weight: 650; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .finding-sub { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .finding-right { display: flex; align-items: center; gap: 7px; flex: none; }
+  .mini-badge { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 5px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+  .mini-badge.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .mini-badge.danger { background: var(--danger-soft); color: var(--danger-text); }
+  .mini-badge.success { background: var(--success-soft); color: var(--success-text); }
+  .mini-badge.neutral { background: var(--input-bg); color: var(--text-muted); }
+
+  .tile { width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex: none; border: .5px solid transparent; }
+  .tile.sm { width: 26px; height: 26px; border-radius: 7px; font-size: 10.5px; }
+  .tile.lg { width: 38px; height: 38px; border-radius: 10px; font-size: 15px; }
+  .tile-github { background: rgba(100,116,139,.18); color: #475569; }
+  .tile-linear { background: rgba(99,102,241,.16); color: #4F46E5; }
+  .tile-figma { background: rgba(249,115,22,.16); color: #C2410C; }
+  .tile-notion { background: rgba(107,114,128,.16); color: #374151; }
+  .tile-aws { background: rgba(245,158,11,.18); color: #B45309; }
+  .tile-bank { background: rgba(13,148,136,.16); color: #0F766E; }
+  [data-theme="dark"] .tile-github { color: #CBD5E1; }
+  [data-theme="dark"] .tile-linear { color: #A5B4FC; }
+  [data-theme="dark"] .tile-figma { color: #FDBA74; }
+  [data-theme="dark"] .tile-notion { color: #D1D5DB; }
+  [data-theme="dark"] .tile-aws { color: #FCD34D; }
+  [data-theme="dark"] .tile-bank { color: #5EEAD4; }
+
+  .strength { display: inline-flex; gap: 2px; align-items: center; flex: none; }
+  .strength i { width: 13px; height: 3px; border-radius: 2px; background: var(--divider); display: block; }
+  .strength.danger i.on { background: var(--danger); }
+  .strength.warning i.on { background: var(--warning); }
+  .strength.success i.on { background: var(--success); }
+  .strength-label { font-size: 10px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .strength-wrap { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+
+  .privacy-callout { display: flex; gap: 10px; padding: 11px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--text-secondary); font-size: 11.5px; line-height: 1.55; margin-bottom: 10px; }
+  .privacy-callout .pc-ico { color: var(--accent); flex: none; margin-top: 1px; display: inline-flex; }
+  .privacy-callout .pc-ico svg { width: 15px; height: 15px; }
+  .privacy-callout strong { color: var(--text-primary); font-weight: 650; }
+
+  .state-card { display: flex; gap: 12px; padding: 15px; border-radius: 11px; border: 1px solid var(--card-border); background: var(--card-bg); box-shadow: var(--shadow-card); }
+  .state-card.warning { background: var(--warning-soft); border-color: transparent; }
+  .state-card.success { background: var(--success-soft); border-color: transparent; }
+  .state-card.accent { background: var(--accent-soft); border-color: transparent; }
+  .state-card .check-icon { background: var(--card-bg); width: 34px; height: 34px; border-radius: 9px; }
+  .state-title { font-size: 13px; font-weight: 700; letter-spacing: -.01em; }
+  .state-body { font-size: 11.5px; line-height: 1.6; color: var(--text-secondary); margin-top: 4px; }
+  .state-body strong { color: var(--text-primary); }
+  .state-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--input-border); background: var(--card-bg); color: var(--text-primary); font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap; transition: background-color 120ms ease; }
+  .btn:hover { background: var(--hover-bg); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; box-shadow: 0 2px 7px rgba(36,87,214,.22); }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--accent); padding: 0 6px; }
+  .btn.ghost:hover { background: var(--accent-soft); }
+  .btn svg { width: 12px; height: 12px; }
+  .steps { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; }
+  .steps li { display: flex; gap: 8px; font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); }
+  .step-num { width: 17px; height: 17px; border-radius: 50%; background: var(--card-bg); border: 1px solid var(--divider); font-size: 9.5px; font-weight: 700; color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+
+  .group-card { border: 1px solid var(--card-border); border-radius: 11px; background: var(--card-bg); box-shadow: var(--shadow-card); overflow: hidden; }
+  .group-card + .group-card { margin-top: 10px; }
+  .group-head { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: var(--input-bg); border-bottom: 1px solid var(--divider); font-size: 10.5px; font-weight: 650; color: var(--text-secondary); }
+  .group-head .muted { font-weight: 500; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
+  .group-head .muted svg { width: 11px; height: 11px; }
+  .group-card .finding-row:last-child { border-bottom: none; }
+  .option-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 10px; }
+  .option-card { padding: 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
+  .option-card .oc-title { font-size: 12px; font-weight: 650; display: flex; align-items: center; gap: 6px; }
+  .option-card .oc-title svg { width: 13px; height: 13px; color: var(--accent); }
+  .option-card .oc-desc { font-size: 10.5px; color: var(--text-muted); line-height: 1.5; margin-top: 4px; }
+
+  .item-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .item-name { font-size: 19px; font-weight: 720; letter-spacing: -.02em; line-height: 1.2; }
+  .item-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+  .sec-banner { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 600; margin-bottom: 7px; border: 1px solid transparent; }
+  .sec-banner > svg { width: 15px; height: 15px; flex: none; }
+  .sec-banner.warning { background: var(--warning-soft); color: var(--warning-text); }
+  .sec-banner.danger { background: var(--danger-soft); color: var(--danger-text); }
+  .sec-banner.success { background: var(--success-soft); color: var(--success-text); }
+  .sec-banner.neutral { background: var(--input-bg); color: var(--text-secondary); }
+  .sec-banner .sb-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sec-banner .sb-note { color: var(--text-secondary); font-weight: 500; }
+  .sec-banner .strength i { background: rgba(255,255,255,.35); }
+  .sec-banner .strength-label { color: inherit; opacity: .85; }
+  .item-actions { display: flex; gap: 8px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
+
+  .fields-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 11px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .field-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; border-bottom: 1px solid var(--divider); }
+  .field-row:last-child { border-bottom: none; }
+  .field-main { flex: 1; min-width: 0; }
+  .field-label { font-size: 10px; font-weight: 650; color: var(--text-muted); margin-bottom: 3px; }
+  .field-value { font-size: 13px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .field-value.mono { font-family: var(--font-mono); font-size: 12px; letter-spacing: .02em; }
+  .field-value.notes { white-space: normal; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+  .field-actions { display: flex; gap: 1px; flex: none; }
+  .field-btn { width: 26px; height: 26px; border: none; background: transparent; border-radius: 7px; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .field-btn:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .field-btn svg { width: 14px; height: 14px; }
+  .empty-detail { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 76px 30px 40px; }
+  .empty-detail .empty-orb { width: 64px; height: 64px; border-radius: 19px; }
+  .empty-detail .empty-orb svg { width: 28px; height: 28px; }
+  .empty-detail .empty-title { font-size: 15px; }
+  .empty-detail .empty-body { max-width: 360px; font-size: 12px; }
+
+  /* Quick Access */
+  .qa-window { position: relative; z-index: 2; width: 680px; max-width: 100%; min-height: 420px; flex: none; background: var(--qa-bg); border: 1px solid var(--qa-border); border-radius: 15px; box-shadow: var(--shadow-window); backdrop-filter: blur(34px) saturate(1.7); -webkit-backdrop-filter: blur(34px) saturate(1.7); overflow: hidden; display: flex; flex-direction: column; }
+  .qa-page { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .qa-search-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 18px; }
+  .qa-search-ico { color: var(--accent); display: inline-flex; flex: none; }
+  .qa-search-ico svg { width: 20px; height: 20px; }
+  .qa-input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text-primary); font-size: 20px; font-weight: 500; letter-spacing: -.015em; padding: 0; }
+  .qa-input::placeholder { color: var(--text-muted); font-weight: 450; }
+  .qa-chip { height: 28px; min-width: 28px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--qa-border); background: var(--control-bg); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 700; cursor: pointer; flex: none; transition: background-color 120ms ease, transform 120ms ease; font-variant-numeric: tabular-nums; }
+  .qa-chip:hover { transform: translateY(-1px); background: var(--hover-bg); }
+  .qa-chip svg { width: 15px; height: 15px; }
+  .qa-chip.warn { background: var(--warning-soft); border-color: transparent; color: var(--warning-text); }
+  .qa-chip.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger-text); }
+  .qa-chip.pass { background: var(--success-soft); border-color: transparent; color: var(--success-text); }
+  .qa-chip.partial { background: var(--input-bg); border-color: transparent; color: var(--text-secondary); }
+  .qa-divider { height: 1px; background: var(--divider); flex: none; }
+  .qa-list { padding: 6px 10px 10px; flex: 1; overflow: auto; min-height: 264px; max-height: 372px; }
+  .qa-section-label { padding: 8px 12px 5px; font-size: 10px; font-weight: 650; letter-spacing: .35px; color: var(--text-muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .qa-row { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 12px; border-radius: 9px; border: 1px solid transparent; background: transparent; cursor: pointer; text-align: left; transition: background-color 100ms ease, border-color 100ms ease; }
+  .qa-row:hover { background: var(--qa-hover); }
+  .qa-row.on { background: var(--list-active-bg); border-color: var(--list-active-border); }
+  .qa-row-copy { flex: 1; min-width: 0; }
+  .qa-name { display: block; font-size: 13.5px; font-weight: 650; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qa-sub { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .qa-item-alert { color: var(--warning); display: inline-flex; flex: none; }
+  .qa-item-alert svg { width: 14px; height: 14px; }
+  .qa-empty { padding: 36px 20px; text-align: center; font-size: 12.5px; color: var(--text-muted); line-height: 1.6; }
+  .qa-footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--divider); font-size: 10.5px; color: var(--text-muted); flex-wrap: wrap; }
+  .qa-hint { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .kbd { display: inline-flex; align-items: center; justify-content: center; height: 18px; min-width: 18px; padding: 0 5px; border-radius: 5px; border: 1px solid var(--divider); background: var(--control-bg); font-size: 9.5px; font-weight: 650; color: var(--text-secondary); font-family: var(--font-ui); }
+  .qa-footer .spring { flex: 1; }
+  .qa-detail-head { display: flex; align-items: center; gap: 11px; padding: 12px 16px; min-height: 58px; }
+  .qa-back { width: 28px; height: 28px; border-radius: 8px; border: none; background: transparent; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .qa-back:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .qa-back svg { width: 15px; height: 15px; }
+  .qa-detail-scroll { padding: 14px 20px 20px; overflow: auto; max-height: 430px; }
+  .qa-detail-scroll .sec-banner { margin-bottom: 8px; }
+  .qa-detail-scroll .fields-card { margin-top: 10px; }
+  .qa-sec-label { font-size: 10px; font-weight: 650; letter-spacing: .5px; text-transform: uppercase; color: var(--text-muted); margin: 12px 0 6px; }
+  .qa-security-link { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--accent); font-size: 11px; font-weight: 650; padding: 2px 0 6px; cursor: pointer; }
+  .qa-security-link:hover { text-decoration: underline; }
+  .qa-security-link svg { width: 12px; height: 12px; }
+
+  /* Modal */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 100; background: rgba(8,12,20,.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .modal-card { width: 470px; max-width: 100%; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.34); overflow: hidden; animation: modalIn 180ms cubic-bezier(.22,1,.36,1); }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .modal-head { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 12px; }
+  .modal-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+  .modal-icon svg { width: 18px; height: 18px; }
+  .modal-head-copy { flex: 1; min-width: 0; }
+  .modal-title { font-size: 15px; font-weight: 700; letter-spacing: -.015em; margin: 0; }
+  .modal-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+  .modal-close { width: 26px; height: 26px; border: none; background: transparent; border-radius: 7px; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+  .modal-close:hover { background: var(--hover-bg); color: var(--text-primary); }
+  .modal-close svg { width: 14px; height: 14px; }
+  .modal-body { padding: 0 18px 16px; font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+  .modal-body p { margin: 0 0 10px; }
+  .modal-code { font-family: var(--font-mono); font-size: 11px; line-height: 1.65; padding: 10px 12px; border-radius: 9px; background: var(--input-bg); border: 1px solid var(--divider); color: var(--text-primary); overflow: auto; white-space: pre; margin: 8px 0 12px; }
+  .io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 12px; }
+  .io-box { border: 1px solid var(--divider); border-radius: 9px; padding: 10px; background: var(--input-bg); }
+  .io-box h4 { margin: 0 0 5px; font-size: 10.5px; font-weight: 700; }
+  .io-box.ok h4 { color: var(--success-text); } .io-box.no h4 { color: var(--danger-text); }
+  .io-box ul { margin: 0; padding-left: 15px; font-size: 10.5px; line-height: 1.65; color: var(--text-secondary); }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--divider); background: var(--detail-bg); }
+
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 14px); z-index: 120; background: var(--toast-bg); color: var(--toast-text); font-size: 11.5px; font-weight: 600; padding: 9px 14px; border-radius: 99px; box-shadow: 0 12px 32px rgba(0,0,0,.26); opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 180ms ease; display: inline-flex; align-items: center; gap: 7px; max-width: 80vw; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast svg { width: 13px; height: 13px; }
+  .spinning { animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .subtle { color: var(--text-muted); }
+  .mono { font-family: var(--font-mono); }
+  .grow { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="prototype-shell">
+  <header class="proto-bar">
+    <div class="proto-title">
+      <div class="proto-logo" id="protoLogo"></div>
+      <div>
+        <strong>安全体检 · Watchtower 原型</strong>
+        <span>设计评审 · 演示数据，不含真实凭据</span>
+      </div>
+    </div>
+    <div class="proto-controls">
+      <div class="seg" id="scenarioSeg" role="group" aria-label="演示场景">
+        <button data-action="scenario" data-id="warn" class="on">存在告警</button>
+        <button data-action="scenario" data-id="pass">全部通过</button>
+        <button data-action="scenario" data-id="empty">空态</button>
+      </div>
+      <div class="seg" id="thresholdSeg" role="group" aria-label="弱密码阈值（机器级偏好）">
+        <button data-action="threshold" data-id="1" title="宽松：强度 ≤ 1 记为弱密码">阈值 ≤1</button>
+        <button data-action="threshold" data-id="2" class="on" title="标准（默认）：强度 ≤ 2 记为弱密码">阈值 ≤2</button>
+        <button data-action="threshold" data-id="3" title="严格：强度 ≤ 3 记为弱密码">阈值 ≤3</button>
+      </div>
+      <label class="proto-switch" title="原型演示开关：控制是否启用 HIBP 泄露检测">
+        <input type="checkbox" id="hibpToggle" checked>
+        <span class="switch-track"></span>
+        <span>HIBP 泄露检测</span>
+      </label>
+      <div class="seg" id="viewSeg" role="group" aria-label="演示视图">
+        <button data-action="view" data-id="main" class="on">主窗口</button>
+        <button data-action="view" data-id="qa">Quick Access</button>
+      </div>
+      <button class="proto-icon-btn" id="themeBtn" data-action="theme" title="切换深浅色" aria-label="切换深浅色"></button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage" data-view="main">
+    <section class="app-window" id="mainWindow" aria-label="Vanguard 主窗口">
+      <div class="app-topbar">
+        <div class="traffic"><i></i><i></i><i></i></div>
+        <div class="top-brand"><span id="brandIcon"></span><span>Vanguard</span></div>
+        <div class="top-search"><div class="top-search-pill" id="topSearchPill"></div></div>
+        <div class="top-right">
+          <span class="sync-pill"><i class="sync-dot"></i><span id="syncText">已同步 14:32</span></span>
+          <button class="new-btn" data-action="new-login"><span id="newBtnIcon"></span>新建项目</button>
+          <span class="user-chip"><span class="avatar">A</span><span>Avery</span></span>
+        </div>
+      </div>
+      <div class="app-body">
+        <aside class="rail" id="rail"></aside>
+        <section class="middle-pane" id="middlePane"></section>
+        <section class="detail-pane" id="detailPane"></section>
+      </div>
+    </section>
+
+    <section class="qa-window" id="qaWindow" aria-label="Quick Access 面板">
+      <div class="qa-page" id="qaListPage">
+        <div class="qa-search-row">
+          <span class="qa-search-ico" id="qaSearchIco"></span>
+          <input class="qa-input" id="qaInput" placeholder="搜索保险库…" autocomplete="off" spellcheck="false" aria-label="搜索保险库">
+          <button class="qa-chip" id="qaChip" data-action="open-security" title="安全体检"></button>
+        </div>
+        <div class="qa-divider"></div>
+        <div class="qa-list" id="qaList"></div>
+        <div class="qa-footer" id="qaFooter"></div>
+      </div>
+      <div class="qa-page" id="qaDetailPage" hidden>
+        <div id="qaDetail"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="proto-footnote" id="protoFootnote"></div>
+</div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <div class="modal-icon" id="modalIcon"></div>
+      <div class="modal-head-copy">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <div class="modal-sub" id="modalSub"></div>
+      </div>
+      <button class="modal-close" data-action="close-modal" aria-label="关闭" id="modalClose"></button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- Icons ---------------- */
+  var PATHS = {
+    shield: '<path d="M12 2.5 4.5 6v5.5c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10V6L12 2.5z"/>',
+    shieldCheck: '<path d="M12 2.5 4.5 6v5.5c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10V6L12 2.5z"/><path d="m9.2 12 2 2 3.8-4"/>',
+    shieldAlert: '<path d="M12 2.5 4.5 6v5.5c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10V6L12 2.5z"/><path d="M12 8.2v4.2"/><path d="M12 15.6h.01"/>',
+    key: '<circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13 20 3M17 6l3 3M14 9l3 3"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2.2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    alert: '<path d="M10.3 4.2 2.8 17.1A2 2 0 0 0 4.5 20h15a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 16.5h.01"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20l1.1-1.1"/>',
+    check: '<path d="m4.5 12.5 5 5L19.5 7"/>',
+    chevronRight: '<path d="m9 5 7 7-7 7"/>',
+    chevronLeft: '<path d="m15 5-7 7 7 7"/>',
+    chevronDown: '<path d="m5 9 7 7 7-7"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.9-3.5L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3.5L20 15"/><path d="M20 20v-5h-5"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    star: '<path d="m12 2.8 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.6l6.5-.9L12 2.8z"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>',
+    send: '<path d="m21 3-7.5 18-3.2-7.3L3 10.5 21 3z"/><path d="M10.3 13.7 21 3"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.8"/><path d="M6.2 6.7A16.6 16.6 0 0 0 2.5 12S6 18 12 18c1.3 0 2.5-.2 3.6-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    external: '<path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+    lock: '<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    moon: '<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    spinner: '<path d="M12 3a9 9 0 1 0 9 9" stroke-linecap="round"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+    edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4L16.5 3.5z"/>',
+    arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PATHS[name] || '') + '</svg>';
+  }
+
+  /* ---------------- Demo data ---------------- */
+  var SCENARIOS = {
+    warn: {
+      name: "存在告警", scannedAt: "今天 14:32", syncedAt: "14:32",
+      twoFactor: "off", email: "avery@example.com",
+      logins: [
+        { id: "github", name: "GitHub", user: "avery@example.com", site: "github.com", folder: "Work", org: "", pw: "demo-pass-123", strength: 1, breach: 1234567, totp: "482 913", notes: "Work account · 2 recovery codes saved offline.", tile: "github", initial: "G" },
+        { id: "linear", name: "Linear", user: "avery@example.com", site: "linear.app", folder: "Work", org: "", pw: "demo-pass-123", strength: 0, breach: 1234567, totp: "", notes: "Issue tracker", tile: "linear", initial: "L" },
+        { id: "figma", name: "Figma", user: "avery@example.com", site: "figma.com", folder: "Work", org: "", pw: "Summer2024!", strength: 2, breach: 0, totp: "", notes: "", tile: "figma", initial: "F" },
+        { id: "notion", name: "Notion", user: "avery@example.com", site: "notion.so", folder: "Work", org: "", pw: "BlueOrchid!Rain#2023", strength: 4, breach: 47, totp: "", notes: "Team wiki", tile: "notion", initial: "N" },
+        { id: "aws", name: "AWS Console", user: "ops@example.com", site: "aws.amazon.com", folder: "Work", org: "Acme Engineering", pw: "V9#kLm2$QpX7@zRt", strength: 4, breach: 0, totp: "819 204", notes: "", tile: "aws", initial: "A" },
+        { id: "bank", name: "Bank", user: "avery", site: "bank.example", folder: "Personal", org: "", pw: "LongUnique!Passphrase#409", strength: 4, breach: 0, totp: "", notes: "", tile: "bank", initial: "B" }
+      ]
+    },
+    pass: {
+      name: "全部通过", scannedAt: "今天 14:28", syncedAt: "14:32",
+      twoFactor: "on", email: "avery@example.com",
+      logins: [
+        { id: "github", name: "GitHub", user: "avery@example.com", site: "github.com", folder: "Work", org: "", pw: "V9#kLm2$QpX7@zRt", strength: 4, breach: 0, totp: "482 913", notes: "Work account", tile: "github", initial: "G" },
+        { id: "linear", name: "Linear", user: "avery@example.com", site: "linear.app", folder: "Work", org: "", pw: "BlueOrchid!Rain#2023", strength: 4, breach: 0, totp: "", notes: "", tile: "linear", initial: "L" },
+        { id: "figma", name: "Figma", user: "avery@example.com", site: "figma.com", folder: "Work", org: "", pw: "LongUnique!Passphrase#409", strength: 4, breach: 0, totp: "", notes: "", tile: "figma", initial: "F" },
+        { id: "notion", name: "Notion", user: "avery@example.com", site: "notion.so", folder: "Work", org: "", pw: "Orbit-Pineapple-Harbor-2026!", strength: 4, breach: 0, totp: "", notes: "Team wiki", tile: "notion", initial: "N" }
+      ]
+    },
+    empty: {
+      name: "空态", scannedAt: "今天 14:20", syncedAt: "14:32",
+      twoFactor: "on", email: "avery@example.com", logins: []
+    }
+  };
+
+  var state = {
+    scenario: "warn", hibp: true,
+    threshold: 2,
+    theme: window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+    view: "main", category: "weak", itemId: null,
+    qaMode: "list", qaItemId: null, qaQuery: "", qaSel: 0, revealed: false,
+    scan: null, scannedAt: "今天 14:32", modal: null, toastTimer: null, scanTimer: null
+  };
+
+  var el = {};
+  function $(id) { return document.getElementById(id); }
+  function fmt(n) { return Number(n).toLocaleString("en-US"); }
+  function escapeAttr(s) { return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+
+  function strengthInfo(score) {
+    if (score <= 1) return { label: "弱", tone: "danger" };
+    if (score === 2) return { label: "偏弱", tone: "warning" };
+    if (score === 3) return { label: "良好", tone: "success" };
+    return { label: "强", tone: "success" };
+  }
+  function strengthBars(score) {
+    var bars = "";
+    for (var i = 0; i < 4; i++) bars += '<i class="' + (i < score ? "on" : "") + '"></i>';
+    return '<span class="strength ' + strengthInfo(score).tone + '">' + bars + '</span>';
+  }
+  function strengthWrap(score) {
+    return '<span class="strength-wrap">' + strengthBars(score) + '<span class="strength-label">' + score + '/4 · ' + strengthInfo(score).label + '</span></span>';
+  }
+  function tile(l, size) {
+    return '<span class="tile ' + (size || "") + ' tile-' + l.tile + '">' + l.initial + '</span>';
+  }
+
+  /* ---------------- Analysis ---------------- */
+  function analyze() {
+    var d = SCENARIOS[state.scenario];
+    var logins = d.logins;
+    var noLogins = logins.length === 0;
+    var weak = logins.filter(function (l) { return l.strength <= state.threshold; });
+
+    var byPw = new Map();
+    logins.forEach(function (l) {
+      if (!l.pw) return;
+      if (!byPw.has(l.pw)) byPw.set(l.pw, []);
+      byPw.get(l.pw).push(l);
+    });
+    var reusedGroups = [];
+    byPw.forEach(function (g) { if (g.length > 1) reusedGroups.push(g); });
+    reusedGroups.sort(function (a, b) { return b.length - a.length; });
+    var reusedMap = {};
+    var reusedCount = 0;
+    reusedGroups.forEach(function (g) {
+      reusedCount += g.length;
+      g.forEach(function (l) { reusedMap[l.id] = g.length; });
+    });
+
+    var breached = state.hibp ? logins.filter(function (l) { return l.breach > 0; }) : [];
+    var twoOn = d.twoFactor === "on";
+    var scanningAll = state.scan === "all";
+    var scanningHibp = state.scan === "hibp";
+    var weakStatus = noLogins ? "empty" : (scanningAll ? "checking" : (weak.length ? "warn" : "pass"));
+    var reusedStatus = noLogins ? "empty" : (scanningAll ? "checking" : (reusedGroups.length ? "warn" : "pass"));
+    var breachStatus = noLogins ? "empty" : (!state.hibp ? "unchecked" : ((scanningHibp || scanningAll) ? "checking" : (breached.length ? "warn" : "pass")));
+    var twoStatus = twoOn ? "pass" : (d.twoFactor === "off" ? "warn" : "unknown");
+
+    var checks = [
+      { id: "weak", title: "弱密码", icon: "key", status: weakStatus, count: weak.length,
+        tone: weakStatus === "warn" ? "warning" : weakStatus === "pass" ? "success" : "neutral",
+        sub: noLogins ? "暂无登录项" : weak.length ? weak.length + " 个登录项强度不足" : "未发现弱密码" },
+      { id: "reused", title: "重复密码", icon: "link", status: reusedStatus, count: reusedCount, groups: reusedGroups.length,
+        tone: reusedStatus === "warn" ? "warning" : reusedStatus === "pass" ? "success" : "neutral",
+        sub: noLogins ? "暂无登录项" : reusedGroups.length ? reusedGroups.length + " 组 · " + reusedCount + " 个登录项共用密码" : "未发现重复密码" },
+      { id: "breached", title: "HIBP 泄露", icon: "alert", status: breachStatus, count: breached.length,
+        tone: breachStatus === "warn" ? "danger" : breachStatus === "pass" ? "success" : "neutral",
+        sub: noLogins ? "暂无登录项" : !state.hibp ? "未启用泄露检测" : breached.length ? breached.length + " 个登录项已出现在泄露库" : "未发现已泄露密码" },
+      { id: "twofa", title: "两步验证", icon: "shieldCheck", status: twoStatus,
+        tone: twoStatus === "warn" ? "danger" : twoStatus === "pass" ? "success" : "neutral",
+        sub: twoStatus === "pass" ? "当前账户已启用两步验证" : twoStatus === "warn" ? "当前账户未启用两步验证" : "暂时无法确认" }
+    ];
+
+    var failing = checks.filter(function (c) { return c.status === "warn"; });
+    var unchecked = checks.filter(function (c) { return c.status === "unchecked" || c.status === "unknown"; });
+    var passed = checks.filter(function (c) { return c.status === "pass"; }).length;
+    var kind, headline, subline;
+
+    if (noLogins && !failing.length) {
+      kind = "empty"; headline = "暂无可检查的登录项"; subline = "添加登录项后，将从本机开始检查";
+    } else if (scanningAll || scanningHibp) {
+      kind = "scanning";
+      headline = scanningHibp ? "正在查询 HIBP 泄露库…" : "正在重新检查…";
+      subline = scanningHibp ? "仅发送哈希前 5 位，密码不会离开本机" : "本机计算强度、重复与两步验证状态";
+    } else if (failing.length) {
+      kind = "warn";
+      headline = (failing.length === 1 && failing[0].id === "twofa" && noLogins) ? "账户未启用两步验证" : "发现 " + failing.length + " 项需要处理";
+      subline = passed + "/4 项通过" + (unchecked.length ? " · " + unchecked.length + " 项未检查" : "");
+    } else if (unchecked.length) {
+      kind = "partial"; headline = "部分检查已完成"; subline = passed + "/4 项通过 · 泄露检测未启用";
+    } else {
+      kind = "pass"; headline = "全部通过"; subline = "4 项检查均未发现风险";
+    }
+
+    return {
+      data: d, logins: logins, noLogins: noLogins, weak: weak,
+      reusedGroups: reusedGroups, reusedMap: reusedMap, reusedCount: reusedCount,
+      breached: breached, checks: checks, failing: failing, unchecked: unchecked,
+      passed: passed, checking: state.scan !== null, scanning: state.scan !== null,
+      kind: kind, headline: headline, subline: subline
+    };
+  }
+
+  function itemFindings(l, rep) {
+    var out = [];
+    if (l.strength <= state.threshold) out.push({ type: "weak", tone: "warning", text: "弱密码", detail: strengthInfo(l.strength).label + " · 强度 " + l.strength + "/4" });
+    if (rep.reusedMap[l.id]) out.push({ type: "reused", tone: "warning", text: "重复密码", detail: "与另外 " + (rep.reusedMap[l.id] - 1) + " 个登录项共用密码" });
+    if (state.hibp && l.breach > 0) out.push({ type: "breached", tone: "danger", text: "已泄露", detail: "已在公开泄露库中出现 " + fmt(l.breach) + " 次" });
+    return out;
+  }
+  function findLogin(id) {
+    var list = SCENARIOS[state.scenario].logins;
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /* ---------------- Rail ---------------- */
+  function renderRail(rep) {
+    var d = rep.data;
+    var totalLogins = d.logins.length;
+    var badge = rep.failing.length ? '<span class="nav-badge">' + rep.failing.length + '</span>' : "";
+    var html = '<div class="rail-scroll">';
+    html += '<div class="rail-section"><span>保险库</span></div>';
+    html += '<button class="rail-item" data-action="noop-rail">' + icon("grid") + '<span class="rail-label">所有项目</span><span class="rail-count">' + totalLogins + '</span></button>';
+    html += '<button class="rail-item" data-action="noop-rail">' + icon("star") + '<span class="rail-label">收藏</span><span class="rail-count">' + (totalLogins ? Math.min(totalLogins, 2) : 0) + '</span></button>';
+    html += '<button class="rail-item on" data-action="rail-security">' + icon("shield") + '<span class="rail-label">安全体检</span>' + badge + '</button>';
+    html += '<div class="rail-section"><span>文件夹</span><span class="plus">' + icon("plus") + '</span></div>';
+    if (totalLogins) {
+      var workCount = d.logins.filter(function (l) { return l.folder === "Work"; }).length;
+      var personalCount = d.logins.filter(function (l) { return l.folder === "Personal"; }).length;
+      html += '<div class="rail-folder">' + icon("folder") + '<span>Work</span><span class="rail-count">' + workCount + '</span></div>';
+      html += '<div class="rail-folder">' + icon("folder") + '<span>Personal</span><span class="rail-count">' + personalCount + '</span></div>';
+    } else {
+      html += '<div class="rail-folder" style="opacity:.65">' + icon("folder") + '<span>暂无文件夹</span></div>';
+    }
+    html += '</div>';
+    html += '<div class="rail-foot"><div class="rail-rule"></div>';
+    html += '<button class="rail-item" data-action="noop-rail">' + icon("send") + '<span class="rail-label">Send</span></button>';
+    html += '<button class="rail-item" data-action="noop-rail">' + icon("trash") + '<span class="rail-label">回收站</span></button>';
+    html += '</div>';
+    el.rail.innerHTML = html;
+  }
+
+  /* ---------------- Middle pane ---------------- */
+  function ringSvg(rep) {
+    var r = 18;
+    var c = 2 * Math.PI * r;
+    if (rep.kind === "empty") {
+      return '<div class="summary-ring"><svg viewBox="0 0 44 44"><circle class="ring-track" cx="22" cy="22" r="' + r + '" fill="none" stroke-width="5" opacity=".45"/></svg><div class="ring-center">' + icon("shieldAlert") + '</div></div>';
+    }
+    if (rep.kind === "scanning") {
+      return '<div class="summary-ring"><svg viewBox="0 0 44 44"><circle class="ring-track" cx="22" cy="22" r="' + r + '" fill="none" stroke-width="5"/></svg><div class="ring-center"><span class="spinning" style="display:inline-flex">' + icon("spinner") + '</span></div></div>';
+    }
+    var pct = rep.passed / 4;
+    var color = rep.kind === "warn" ? "var(--warning)" : rep.kind === "pass" ? "var(--success)" : "var(--accent)";
+    return '<div class="summary-ring"><svg viewBox="0 0 44 44">' +
+      '<circle class="ring-track" cx="22" cy="22" r="' + r + '" fill="none" stroke-width="5"/>' +
+      '<circle class="ring-arc" cx="22" cy="22" r="' + r + '" fill="none" stroke-width="5" stroke="' + color + '" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + (c * (1 - pct)).toFixed(1) + '"/>' +
+      '</svg><div class="ring-center"><span class="ring-num">' + rep.passed + '</span><span class="ring-den">/4</span></div></div>';
+  }
+
+  function checkRight(c) {
+    if (c.status === "warn") {
+      if (c.id === "twofa") return '<span class="pill danger">未启用</span>';
+      return '<span class="count-pill ' + (c.tone === "danger" ? "danger" : "warning") + '">' + c.count + '</span>';
+    }
+    if (c.status === "pass") return '<span class="pass-mark">' + icon("check") + '</span>';
+    if (c.status === "unchecked") return '<span class="pill neutral">未检查</span>';
+    if (c.status === "unknown") return '<span class="pill neutral">未知</span>';
+    if (c.status === "checking") return '<span class="spinning subtle" style="display:inline-flex;width:14px;height:14px">' + icon("spinner") + '</span>';
+    return '<span class="pill neutral">—</span>';
+  }
+
+  function checkRow(c) {
+    var selected = state.itemId === null && state.category === c.id;
+    return '<button class="check-row tone-' + c.tone + (selected ? " on" : "") + '" data-action="category" data-id="' + c.id + '">' +
+      '<span class="check-icon">' + icon(c.icon) + '</span>' +
+      '<span class="check-copy"><span class="check-name">' + c.title + '</span><span class="check-sub">' + c.sub + '</span></span>' +
+      '<span class="check-right">' + checkRight(c) + '<span class="chev">' + icon("chevronRight") + '</span></span></button>';
+  }
+
+  function renderMiddle(rep) {
+    var scanning = state.scan !== null;
+    var html = '<div class="pane-head"><div><div class="pane-title">安全体检</div><div class="pane-sub">' +
+      (scanning ? "正在检查…" : "上次检查 " + state.scannedAt) + '</div></div>' +
+      '<button class="icon-btn" data-action="rescan" title="重新检查" aria-label="重新检查"' + (scanning ? " disabled" : "") + '>' +
+      icon("refresh", scanning ? "spinning" : "") + '</button></div><div class="middle-scroll">';
+
+    if (rep.kind === "empty") {
+      html += '<div class="empty-middle"><div class="empty-orb">' + icon("shield") + '</div>' +
+        '<div class="empty-title">暂无可检查的登录项</div>' +
+        '<div class="empty-body">在保险库中添加登录项后，Vanguard 会在<strong>本机</strong>检查弱密码、重复密码和泄露风险，并读取服务端的两步验证状态。</div></div>';
+    } else {
+      html += '<button class="summary-card" data-action="select-first">' + ringSvg(rep) +
+        '<span class="summary-copy"><span class="summary-title">' + rep.headline + '</span><span class="summary-sub">' + rep.subline + '</span></span>' +
+        '<span class="summary-arrow">' + icon("chevronRight") + '</span></button>';
+    }
+
+    if (rep.noLogins) {
+      html += '<div class="section-mini">账户检查</div>' + checkRow(rep.checks[3]);
+    } else {
+      html += '<div class="section-mini">检查项</div>';
+      rep.checks.forEach(function (c) { html += checkRow(c); });
+    }
+
+    html += '<div class="privacy-note">弱密码、重复密码仅在本机判断。泄露检测需显式开启，只向 HIBP 发送哈希前 5 位。<button class="link-btn" data-action="privacy-info">隐私说明</button></div>';
+    html += '</div>';
+    el.middle.innerHTML = html;
+  }
+
+  /* ---------------- Detail pane ---------------- */
+  function catHead(opts) {
+    return '<div class="cat-head tone-' + opts.tone + '">' +
+      '<div class="cat-icon">' + icon(opts.icon) + '</div>' +
+      '<div class="grow"><div class="cat-title-row"><h2 class="cat-title">' + opts.title + '</h2>' + opts.pill + '</div>' +
+      '<p class="cat-desc">' + opts.desc + '</p><div class="meta-row">' + opts.meta + '</div></div></div>';
+  }
+  function statusPill(check) {
+    if (!check) return "";
+    if (check.status === "warn") return '<span class="pill ' + (check.tone === "danger" ? "danger" : "warning") + '">需要处理</span>';
+    if (check.status === "pass") return '<span class="pill success">' + icon("check") + '通过</span>';
+    if (check.status === "unchecked") return '<span class="pill neutral">未检查</span>';
+    if (check.status === "unknown") return '<span class="pill neutral">未知</span>';
+    return "";
+  }
+  function findingRow(l, opts, rep) {
+    opts = opts || {};
+    var badges = "";
+    if (opts.showStrength) {
+      badges += strengthWrap(l.strength);
+    } else {
+      if (l.strength <= state.threshold) badges += '<span class="mini-badge warning">弱</span>';
+      if (rep.reusedMap[l.id]) badges += '<span class="mini-badge warning">共用</span>';
+      if (state.hibp && l.breach > 0) badges += '<span class="mini-badge danger">已泄露</span>';
+    }
+    if (opts.breachCount) badges = '<span class="count-pill danger">' + fmt(l.breach) + '</span>';
+    var sub = l.user + ' · ' + l.folder + (l.org ? ' · ' + l.org : '');
+    return '<button class="finding-row" data-action="item" data-id="' + l.id + '">' + tile(l) +
+      '<span class="finding-copy"><span class="finding-name">' + l.name + '</span><span class="finding-sub">' + sub + '</span></span>' +
+      '<span class="finding-right">' + badges + '<span class="chev">' + icon("chevronRight") + '</span></span></button>';
+  }
+  function detailShell(crumb, inner) {
+    return '<div class="detail-inner"><div class="crumb-row">' + crumb + '</div>' + inner + '</div>';
+  }
+  function categoryHeadCrumb(catLabel) {
+    return '<button class="back-link" data-action="security-home">' + icon("chevronLeft") + '安全体检</button>' +
+      '<span class="crumb-sep">/</span><span class="crumb-here">' + catLabel + '</span>';
+  }
+
+  function renderWeakDetail(rep, check) {
+    var inner = catHead({
+      tone: check.tone, icon: "key", title: "弱密码", pill: statusPill(check),
+      desc: "强度评分 ≤ " + state.threshold + " 的登录项会出现在这里（可在偏好设置中调为 1–3，默认 2）。评分在本机完成，密码本身不会离开设备，也不会写入日志或磁盘。",
+      meta: '<span class="meta-chip accent">' + icon("lock") + '本机判定</span>' +
+        '<span class="meta-chip">' + icon("clock") + '检查 ' + rep.logins.length + ' 个登录项</span>' +
+        '<span class="meta-chip">阈值 ≤ ' + state.threshold + ' / 4</span>'
+    });
+    var list = rep.weak.length ? rep.weak : rep.logins.slice().sort(function (a, b) { return a.strength - b.strength; });
+    if (!list.length) {
+      return inner + '<div class="detail-section-label"><span>受影响的登录项</span></div>' +
+        '<div class="state-card"><div class="check-icon">' + icon("key") + '</div><div><div class="state-title">暂无登录项</div><div class="state-body">添加登录项后，本机将为其计算密码强度。</div></div></div>';
+    }
+    inner += '<div class="detail-section-label"><span>' + (rep.weak.length ? "受影响的登录项" : "全部登录项") + '</span><span class="aside">' + list.length + ' 项</span></div>' +
+      '<div class="card">' + list.map(function (l) { return findingRow(l, { showStrength: true }, rep); }).join("") + '</div>';
+    if (!rep.weak.length) {
+      inner += '<div class="privacy-callout" style="margin-top:12px"><span class="pc-ico">' + icon("check") + '</span><div><strong>未发现弱密码。</strong> 当前账户内 ' + rep.logins.length + ' 个登录项强度评分均高于阈值，列表仅用于确认结果。</div></div>';
+    }
+    return inner;
+  }
+
+  function renderReusedDetail(rep, check) {
+    var inner = catHead({
+      tone: check.tone, icon: "link", title: "重复密码", pill: statusPill(check),
+      desc: "在多个登录项中使用完全相同的密码，一旦其中一个泄露，其余账户都会受影响。比较仅在内存中进行，不展示密码明文。",
+      meta: '<span class="meta-chip accent">' + icon("lock") + '本机判定</span>' +
+        '<span class="meta-chip">' + icon("clock") + '检查 ' + rep.logins.length + ' 个登录项</span>' +
+        '<span class="meta-chip">仅当前账户</span>'
+    });
+    if (rep.noLogins) {
+      return inner + '<div class="detail-section-label"><span>共用密码组</span></div>' +
+        '<div class="state-card"><div class="check-icon">' + icon("link") + '</div><div><div class="state-title">暂无登录项</div><div class="state-body">添加登录项后，本机将比较密码是否重复。</div></div></div>';
+    }
+    if (!rep.reusedGroups.length) {
+      return inner + '<div class="detail-section-label"><span>检查结果</span></div>' +
+        '<div class="state-card success"><div class="check-icon">' + icon("check") + '</div><div><div class="state-title">未发现重复密码</div>' +
+        '<div class="state-body">当前账户内 ' + rep.logins.length + ' 个登录项的密码均不相同。若之后编辑或新增条目，结果会自动更新。</div></div></div>';
+    }
+    inner += '<div class="detail-section-label"><span>共用密码组</span><span class="aside">' + rep.reusedGroups.length + ' 组 · ' + rep.reusedCount + ' 个登录项</span></div>';
+    rep.reusedGroups.forEach(function (g) {
+      inner += '<div class="group-card"><div class="group-head"><span>共用密码组</span><span class="muted">' + icon("lock") + '密码已隐藏 · ' + g.length + ' 个登录项</span></div>' +
+        g.map(function (l) { return findingRow(l, {}, rep); }).join("") + '</div>';
+    });
+    inner += '<div class="privacy-callout" style="margin-top:12px"><span class="pc-ico">' + icon("info") + '</span><div>建议为每个登录项使用独立密码。这里只列出共用关系的条目，不会显示或复制密码。</div></div>';
+    return inner;
+  }
+
+  function renderBreachedDetail(rep, check) {
+    var inner = catHead({
+      tone: check.tone, icon: "alert", title: "HIBP 泄露", pill: statusPill(check),
+      desc: "通过 Have I Been Pwned 的 k-匿名接口检查密码是否出现在公开泄露库中。只发送 SHA-1 哈希前 5 位，不发送密码、用户名、邮箱或网址。",
+      meta: '<span class="meta-chip ' + (state.hibp ? "accent" : "") + '">' + icon("shield") + (state.hibp ? "HIBP · k-匿名" : "HIBP 未启用") + '</span>' +
+        '<span class="meta-chip">' + icon("clock") + (rep.noLogins ? "暂无登录项" : "检查 " + rep.logins.length + " 个登录项") + '</span>'
+    });
+    if (rep.noLogins) {
+      return inner + '<div class="detail-section-label"><span>检查结果</span></div>' +
+        '<div class="state-card"><div class="check-icon">' + icon("alert") + '</div><div><div class="state-title">暂无登录项</div><div class="state-body">有登录项后，可启用 HIBP 泄露检测。</div></div></div>';
+    }
+    if (!state.hibp) {
+      return inner + '<div class="detail-section-label"><span>泄露检测未启用</span></div>' +
+        '<div class="state-card accent"><div class="check-icon">' + icon("shield") + '</div>' +
+        '<div class="grow"><div class="state-title">启用 HIBP 泄露检测</div>' +
+        '<div class="state-body">开启后，Vanguard 会向 <span class="mono">api.pwnedpasswords.com</span> 发送密码哈希的<strong>前 5 位</strong>，并在本机比对返回的后缀。密码明文与账户信息不会发给第三方。</div>' +
+        '<div class="state-actions"><button class="btn primary" data-action="enable-hibp">' + icon("shieldCheck") + '启用并检查</button>' +
+        '<button class="btn ghost" data-action="privacy-info">查看发送内容</button></div></div></div>';
+    }
+    if (state.scan === "hibp") {
+      return inner + '<div class="detail-section-label"><span>正在查询</span></div>' +
+        '<div class="state-card"><div class="check-icon"><span class="spinning" style="display:inline-flex">' + icon("spinner") + '</span></div>' +
+        '<div><div class="state-title">正在查询 HIBP 泄露库…</div><div class="state-body">同一前缀只查询一次；仅发送哈希前 5 位与 <span class="mono">Add-Padding: true</span>。</div></div></div>';
+    }
+    if (!rep.breached.length) {
+      return inner + '<div class="detail-section-label"><span>检查结果</span></div>' +
+        '<div class="privacy-callout"><span class="pc-ico">' + icon("shield") + '</span><div><strong>只发送哈希前 5 位。</strong> 完整 SHA-1 在本机比对，查询结果只保存在内存中，锁定或登出后清除。<button class="link-btn" data-action="privacy-info">查看请求详情</button></div></div>' +
+        '<div class="state-card success"><div class="check-icon">' + icon("shieldCheck") + '</div><div><div class="state-title">未发现已泄露密码</div>' +
+        '<div class="state-body">本次检查了 ' + rep.logins.length + ' 个登录项，其密码均未出现在 HIBP 泄露库中。</div></div></div>';
+    }
+    inner += '<div class="privacy-callout"><span class="pc-ico">' + icon("shield") + '</span><div><strong>k-匿名查询：</strong>只发送 SHA-1 哈希前 5 位，完整哈希在本机比对；结果仅在内存中缓存。<button class="link-btn" data-action="privacy-info">查看请求详情</button></div></div>' +
+      '<div class="detail-section-label"><span>已出现在泄露库的登录项</span><span class="aside">' + rep.breached.length + ' 项</span></div>' +
+      '<div class="card">' + rep.breached.slice().sort(function (a, b) { return b.breach - a.breach; }).map(function (l) {
+        return findingRow(l, { breachCount: true }, rep);
+      }).join("") + '</div>' +
+      '<div class="privacy-callout" style="margin-top:12px"><span class="pc-ico">' + icon("info") + '</span><div>右侧数字表示该密码在公开泄露库中出现的次数。出现次数越高，被用于撞库的风险越大，建议尽快更换为独立密码。</div></div>';
+    return inner;
+  }
+
+  function renderTwoFactorDetail(rep, check) {
+    var inner = catHead({
+      tone: check.tone, icon: "shieldCheck", title: "两步验证", pill: statusPill(check),
+      desc: "检查当前账户在 Bitwarden / Vaultwarden 服务端是否启用了任意两步登录方式。该项为账户级检查，不针对单个条目，也不会修改服务端配置。",
+      meta: '<span class="meta-chip">' + icon("globe") + '服务端资料</span>' +
+        '<span class="meta-chip">sync.profile.twoFactorEnabled</span>' +
+        '<span class="meta-chip">' + icon("user") + rep.data.email + '</span>'
+    });
+    if (check.status === "pass") {
+      return inner + '<div class="detail-section-label"><span>检查结果</span></div>' +
+        '<div class="state-card success"><div class="check-icon">' + icon("shieldCheck") + '</div><div><div class="state-title">已启用两步验证</div>' +
+        '<div class="state-body">服务端报告当前账户已开启两步登录。Vanguard 不区分具体提供方（验证器 App、邮箱、安全密钥等）。</div></div></div>' +
+        '<div class="option-grid"><div class="option-card"><div class="oc-title">' + icon("check") + '验证器 App</div><div class="oc-desc">离线生成 6 位验证码，推荐作为首选方式。</div></div>' +
+        '<div class="option-card"><div class="oc-title">' + icon("info") + '恢复代码</div><div class="oc-desc">确保恢复代码已离线保存，避免更换设备后无法登录。</div></div></div>';
+    }
+    if (check.status === "unknown") {
+      return inner + '<div class="detail-section-label"><span>检查结果</span></div>' +
+        '<div class="state-card"><div class="check-icon">' + icon("info") + '</div><div><div class="state-title">暂时无法确认</div>' +
+        '<div class="state-body">当前服务端版本或离线快照未提供两步验证状态。该项不会被计入「通过」，也不会误报为风险。</div></div></div>';
+    }
+    inner += '<div class="detail-section-label"><span>当前状态</span></div>' +
+      '<div class="state-card warning"><div class="check-icon">' + icon("shieldAlert") + '</div>' +
+      '<div class="grow"><div class="state-title">当前账户未启用两步验证</div>' +
+      '<div class="state-body">即使密码泄露，攻击者也可以直接登录你的网页保险库。建议使用<strong>验证器 App</strong>开启两步验证，并离线保存恢复代码。</div>' +
+      '<ol class="steps">' +
+      '<li><span class="step-num">1</span><span>在浏览器中登录当前服务器（' + rep.data.email + '）的网页保险库。</span></li>' +
+      '<li><span class="step-num">2</span><span>进入「账户设置 → 安全 → 两步登录」，选择验证器 App 并扫码绑定。</span></li>' +
+      '<li><span class="step-num">3</span><span>保存恢复代码，然后返回 Vanguard 点击「重新检查」。</span></li>' +
+      '</ol>' +
+      '<div class="state-actions"><button class="btn primary" data-action="open-vault">' + icon("external") + '在网页保险库中开启</button>' +
+      '<button class="btn" data-action="rescan">' + icon("refresh") + '重新检查</button></div></div></div>' +
+      '<div class="privacy-callout" style="margin-top:12px"><span class="pc-ico">' + icon("info") + '</span><div>该状态来自服务端同步资料 <span class="mono">profile.twoFactorEnabled</span>，读取过程不需要发送主密码。组织级 2FA 强制策略不在客户端可见范围内。</div></div>';
+    return inner;
+  }
+
+  function fieldRow(label, value, opts) {
+    opts = opts || {};
+    var actions = (opts.extra || "") + (opts.actions || "");
+    if (opts.copy) {
+      actions += '<button class="field-btn" data-action="copy" data-label="' + escapeAttr(opts.copy) + '" title="复制' + escapeAttr(opts.copy) + '">' + icon("copy") + '</button>';
+    }
+    return '<div class="field-row"><div class="field-main"><div class="field-label">' + label + '</div>' +
+      '<div class="field-value' + (opts.mono ? " mono" : "") + (opts.notes ? " notes" : "") + '">' + value + '</div></div>' +
+      (actions ? '<div class="field-actions">' + actions + '</div>' : "") + '</div>';
+  }
+
+  function itemBanners(l, rep) {
+    var findings = itemFindings(l, rep);
+    if (!findings.length) {
+      if (!state.hibp) {
+        return '<div class="sec-banner neutral">' + icon("shield") + '<span class="sb-main"><span>仅完成本机检查 · HIBP 泄露检测未启用，尚不能确认该条目安全</span></span></div>';
+      }
+      return '<div class="sec-banner success">' + icon("shieldCheck") + '<span class="sb-main"><span>安全体检未发现该条目存在风险</span></span></div>';
+    }
+    var html = "";
+    findings.forEach(function (f) {
+      var ico = f.type === "breached" ? "alert" : f.type === "reused" ? "link" : "key";
+      html += '<div class="sec-banner ' + f.tone + '">' + icon(ico) +
+        '<span class="sb-main"><span>' + f.detail + '</span>' +
+        (f.type === "weak" ? strengthWrap(l.strength) : '') +
+        '<span class="sb-note">· 建议更换为独立且更强的密码</span></span></div>';
+    });
+    return html;
+  }
+
+  function renderItemDetail(rep) {
+    var l = findLogin(state.itemId);
+    if (!l) { state.itemId = null; return renderDetail(rep); }
+    var map = { weak: "弱密码", reused: "重复密码", breached: "HIBP 泄露", twofa: "两步验证" };
+    var catLabel = map[state.category] || "检查详情";
+    var html = '<div class="crumb-row"><button class="back-link" data-action="back-category">' + icon("chevronLeft") + '安全体检</button>' +
+      '<span class="crumb-sep">/</span><span class="crumb-here">' + catLabel + '</span></div>' +
+      '<div class="item-head">' + tile(l, "lg") + '<div class="grow"><div class="item-name">' + l.name + '</div>' +
+      '<div class="item-sub">Login · ' + l.folder + (l.org ? ' · ' + l.org : '') + '</div></div></div>' +
+      itemBanners(l, rep) +
+      '<div class="detail-section-label"><span>条目字段</span><span class="aside">密码默认隐藏 · Reprompt 规则不变</span></div>' +
+      '<div class="fields-card">' +
+      fieldRow("username", l.user, { copy: "用户名" }) +
+      fieldRow("密码", state.revealed ? l.pw : "••••••••••••••", {
+        mono: true,
+        actions: '<button class="field-btn" data-action="reveal" title="' + (state.revealed ? "隐藏密码" : "显示密码") + '">' + icon(state.revealed ? "eyeOff" : "eye") + '</button>' +
+          '<button class="field-btn" data-action="copy" data-label="密码" title="复制密码">' + icon("copy") + '</button>'
+      });
+    if (l.totp) html += fieldRow("one-time code", l.totp, { mono: true, copy: "验证码" });
+    html += fieldRow("website", l.site, { copy: "网址", extra: '<button class="field-btn" data-action="open-vault" title="打开网站">' + icon("external") + '</button>' });
+    if (l.notes) html += fieldRow("notes", l.notes, { notes: true });
+    html += '</div>';
+    html += '<div class="item-actions"><button class="btn primary" data-action="edit-item">' + icon("edit") + '编辑项目</button>' +
+      '<button class="btn" data-action="back-category">' + icon("chevronLeft") + '返回安全检查</button>' +
+      '<span class="subtle" style="font-size:10.5px;margin-left:4px">密码仅在你主动查看时显示，复制遵循剪贴板自动清除策略。</span></div>';
+    return html;
+  }
+
+  function renderDetail(rep) {
+    if (state.itemId) return '<div class="detail-inner">' + renderItemDetail(rep) + '</div>';
+    if (state.category) {
+      var check = rep.checks.filter(function (c) { return c.id === state.category; })[0];
+      if (check) {
+        var mapping = { weak: "弱密码", reused: "重复密码", breached: "HIBP 泄露", twofa: "两步验证" };
+        var inner;
+        if (state.category === "weak") inner = renderWeakDetail(rep, check);
+        else if (state.category === "reused") inner = renderReusedDetail(rep, check);
+        else if (state.category === "breached") inner = renderBreachedDetail(rep, check);
+        else inner = renderTwoFactorDetail(rep, check);
+        return detailShell(categoryHeadCrumb(mapping[state.category]), inner);
+      }
+    }
+    return detailShell("",
+      '<div class="empty-detail"><div class="empty-orb">' + icon("shield") + '</div>' +
+      '<div class="empty-title">暂无可检查的登录项</div>' +
+      '<p class="empty-body">在保险库里添加登录项后，Vanguard 会在本机检查<strong>弱密码</strong>、<strong>重复密码</strong>与<strong>HIBP 泄露</strong>，并读取服务端的<strong>两步验证</strong>状态。</p>' +
+      '<div class="state-actions" style="justify-content:center"><button class="btn primary" data-action="new-login">' + icon("plus") + '新建登录项</button>' +
+      '<button class="btn ghost" data-action="privacy-info">隐私说明</button></div></div>');
+  }
+
+  /* ---------------- Quick Access ---------------- */
+  function filteredLogins(rep) {
+    var q = state.qaQuery.trim().toLowerCase();
+    if (!q) return rep.logins;
+    return rep.logins.filter(function (l) {
+      return (l.name + " " + l.user + " " + l.site + " " + l.folder + " " + (l.org || "")).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function qaChipInfo(rep) {
+    if (rep.checking) return { cls: "", html: '<span class="spinning" style="display:inline-flex">' + icon("spinner") + '</span>', title: "安全体检 · 正在检查" };
+    if (rep.failing.length) return { cls: "warn", html: icon("shieldAlert") + '<span>' + rep.failing.length + '</span>', title: "安全体检 · " + rep.failing.length + " 项需要处理" };
+    if (rep.kind === "pass") return { cls: "pass", html: icon("shieldCheck"), title: "安全体检 · 全部通过" };
+    if (rep.kind === "partial") return { cls: "partial", html: icon("shield") + '<span>!</span>', title: "安全体检 · 部分检查未完成" };
+    return { cls: "", html: icon("shield"), title: "安全体检" };
+  }
+  function renderQA(rep) {
+    var chip = qaChipInfo(rep);
+    el.qaChip.className = "qa-chip " + chip.cls;
+    el.qaChip.title = chip.title;
+    el.qaChip.innerHTML = chip.html;
+
+    if (state.qaMode === "detail") {
+      el.qaListPage.hidden = true;
+      el.qaDetailPage.hidden = false;
+      var l = findLogin(state.qaItemId);
+      if (!l) { state.qaMode = "list"; renderQA(rep); return; }
+      renderQADetail(l, rep);
+      return;
+    }
+    el.qaListPage.hidden = false;
+    el.qaDetailPage.hidden = true;
+
+    var list = filteredLogins(rep);
+    if (state.qaSel >= list.length) state.qaSel = Math.max(0, list.length - 1);
+    if (state.qaSel < 0) state.qaSel = 0;
+    var html = "";
+    if (!rep.logins.length) {
+      html += '<div class="qa-empty">保险库为空<br><span style="font-size:11px">添加登录项后，可在此搜索并查看安全提示</span></div>';
+    } else if (!list.length) {
+      html += '<div class="qa-empty">没有匹配「' + state.qaQuery.replace(/</g, "&lt;") + '」的项目</div>';
+    } else {
+      html += '<div class="qa-section-label"><span>' + (state.qaQuery ? "搜索结果" : "最近使用") + '</span><span>' + list.length + ' 项</span></div>';
+      list.forEach(function (l, idx) {
+        var findings = itemFindings(l, rep);
+        html += '<button class="qa-row' + (idx === state.qaSel ? " on" : "") + '" data-action="qa-item" data-id="' + l.id + '">' +
+          tile(l, "sm") +
+          '<span class="qa-row-copy"><span class="qa-name">' + l.name + '</span><span class="qa-sub">' + l.user + ' · ' + l.folder + '</span></span>' +
+          (findings.length ? '<span class="qa-item-alert" title="' + findings.length + ' 项安全提示">' + icon("alert") + '</span>' : '') +
+          '</button>';
+      });
+    }
+    el.qaList.innerHTML = html;
+    el.qaFooter.innerHTML =
+      '<span class="qa-hint"><span class="kbd">↑↓</span> 选择</span>' +
+      '<span class="qa-hint"><span class="kbd">↵</span> 查看详情</span>' +
+      '<span class="qa-hint"><span class="kbd">esc</span> 清空</span>' +
+      '<span class="spring"></span>' +
+      '<span class="qa-hint"><span class="kbd">⇧⌘H</span> 安全体检</span>';
+  }
+
+  function renderQADetail(l, rep) {
+    var findings = itemFindings(l, rep);
+    var html = '<div class="qa-detail-head"><button class="qa-back" data-action="qa-back" title="返回列表">' + icon("chevronLeft") + '</button>' +
+      tile(l, "sm") + '<div class="grow"><div class="qa-name">' + l.name + '</div>' +
+      '<div class="qa-sub">Login · ' + l.folder + (l.org ? ' · ' + l.org : '') + '</div></div></div><div class="qa-divider"></div>';
+    html += '<div class="qa-detail-scroll">';
+    html += itemBanners(l, rep);
+    if (findings.length) {
+      html += '<button class="qa-security-link" data-action="open-security-item" data-id="' + l.id + '">' + icon("shield") + '在安全体检中查看完整说明 ' + icon("arrowRight") + '</button>';
+    }
+    html += '<div class="qa-sec-label">条目字段</div><div class="fields-card">' +
+      fieldRow("username", l.user, { copy: "用户名" }) +
+      fieldRow("密码", state.revealed ? l.pw : "••••••••••••••", {
+        mono: true,
+        actions: '<button class="field-btn" data-action="reveal" title="' + (state.revealed ? "隐藏密码" : "显示密码") + '">' + icon(state.revealed ? "eyeOff" : "eye") + '</button>' +
+          '<button class="field-btn" data-action="copy" data-label="密码" title="复制密码">' + icon("copy") + '</button>'
+      });
+    if (l.totp) html += fieldRow("one-time code", l.totp, { mono: true, copy: "验证码" });
+    html += fieldRow("website", l.site, { copy: "网址", extra: '<button class="field-btn" data-action="open-vault" title="打开网站">' + icon("external") + '</button>' });
+    html += '</div></div>';
+    html += '<div class="qa-footer"><span class="qa-hint"><span class="kbd">←</span> 返回列表</span><span class="spring"></span>' +
+      '<span class="qa-hint"><span class="kbd">⇧⌘H</span> 安全体检</span></div>';
+    el.qaDetail.innerHTML = html;
+  }
+
+  /* ---------------- Modal ---------------- */
+  function openModal(kind) { state.modal = kind; renderModal(); }
+  function closeModal() {
+    state.modal = null;
+    el.modal.hidden = true;
+    el.hibpToggle.checked = state.hibp;
+  }
+  function renderModal() {
+    if (!state.modal) { el.modal.hidden = true; return; }
+    el.modal.hidden = false;
+    el.modalIcon.innerHTML = icon(state.modal === "consent" ? "shieldCheck" : "shield");
+    el.modalClose.innerHTML = icon("x");
+    var privacyBody =
+      '<p>HIBP 泄露检测使用 <strong>k-匿名</strong> 方式：客户端只发送密码哈希的<strong>前 5 位</strong>，在本机用返回的后缀列表与完整 SHA-1 哈希比对。</p>' +
+      '<div class="modal-code">GET https://api.pwnedpasswords.com/range/5BAA6\nAdd-Padding: true\nUser-Agent: vanguard/&lt;version&gt;</div>' +
+      '<div class="io-grid">' +
+      '<div class="io-box ok"><h4>会发送</h4><ul><li>SHA-1 哈希前 5 位（十六进制）</li><li>通用 User-Agent</li></ul></div>' +
+      '<div class="io-box no"><h4>不会发送</h4><ul><li>密码明文 / 完整哈希</li><li>用户名、邮箱、网址</li><li>服务器地址、账户 ID、设备标识</li></ul></div>' +
+      '</div>' +
+      '<p>查询结果仅保存在内存中（24 小时会话级缓存，最多 256 个前缀），<strong>锁屏、登出或退出应用后清除</strong>，不写入磁盘。关闭开关后立即停止后续查询。</p>' +
+      '<p class="subtle" style="font-size:10.5px">上方 <span class="mono">5BAA6</span> 为示例哈希前缀，不是真实密码。</p>';
+    if (state.modal === "consent") {
+      el.modalTitle.textContent = "启用 HIBP 泄露检测";
+      el.modalSub.textContent = "需要连接一个外部服务 · 机器级偏好，可随时在偏好设置中关闭";
+      el.modalBody.innerHTML = privacyBody;
+      el.modalFoot.innerHTML = '<button class="btn" data-action="close-modal">取消</button>' +
+        '<button class="btn primary" data-action="confirm-hibp">' + icon("shieldCheck") + '同意并启用</button>';
+    } else {
+      el.modalTitle.textContent = "隐私说明";
+      el.modalSub.textContent = "密码只在本机使用 · 泄露检测按需显式开启";
+      el.modalBody.innerHTML = privacyBody;
+      el.modalFoot.innerHTML = '<button class="btn primary" data-action="close-modal">知道了</button>';
+    }
+  }
+
+  /* ---------------- Scan + toast ---------------- */
+  function startScan(mode) {
+    if (state.scan) return;
+    state.scan = mode || "all";
+    render();
+    clearTimeout(state.scanTimer);
+    state.scanTimer = setTimeout(function () {
+      state.scan = null;
+      state.scannedAt = "刚刚";
+      render();
+      showToast(mode === "hibp" ? "HIBP 泄露检测已完成" : "安全体检已完成");
+    }, mode === "hibp" ? 950 : 780);
+  }
+  function showToast(text) {
+    clearTimeout(state.toastTimer);
+    el.toast.innerHTML = icon("check") + '<span>' + text + '</span>';
+    el.toast.classList.add("show");
+    state.toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 2100);
+  }
+
+  /* ---------------- Navigation actions ---------------- */
+  function openSecurity() {
+    state.view = "main";
+    var rep = analyze();
+    if (rep.failing.length) state.category = rep.failing[0].id;
+    else if (state.scenario === "empty") state.category = null;
+    else if (!state.hibp) state.category = "breached";
+    else state.category = state.category || "weak";
+    state.itemId = null;
+    state.qaMode = "list";
+    state.revealed = false;
+    render();
+    showToast("已打开安全体检");
+  }
+  function openSecurityItem(id) {
+    var rep = analyze();
+    var l = findLogin(id);
+    if (!l) return;
+    var cat = "weak";
+    if (l.strength > state.threshold) {
+      if (rep.reusedMap[l.id]) cat = "reused";
+      else if (state.hibp && l.breach > 0) cat = "breached";
+    }
+    state.view = "main";
+    state.category = cat;
+    state.itemId = id;
+    state.qaMode = "list";
+    state.revealed = false;
+    render();
+    showToast("已打开安全体检 · " + l.name);
+  }
+  function setScenario(id) {
+    if (!SCENARIOS[id]) return;
+    clearTimeout(state.scanTimer);
+    state.scenario = id;
+    state.scan = null;
+    state.scannedAt = SCENARIOS[id].scannedAt;
+    state.category = SCENARIOS[id].logins.length ? "weak" : null;
+    state.itemId = null;
+    state.qaMode = "list";
+    state.qaItemId = null;
+    state.qaQuery = "";
+    state.qaSel = 0;
+    state.revealed = false;
+    el.qaInput.value = "";
+    if (state.modal) closeModal();
+    render();
+  }
+
+  /* ---------------- Render ---------------- */
+  function render() {
+    var rep = analyze();
+    var keepScroll = el.detail ? el.detail.scrollTop : 0;
+    var qaScroller = el.qaDetailPage ? el.qaDetailPage.querySelector(".qa-detail-scroll") : null;
+    var keepQAScroll = qaScroller ? qaScroller.scrollTop : 0;
+
+    document.documentElement.dataset.theme = state.theme;
+    el.hibpToggle.checked = state.hibp;
+    el.hibpToggle.disabled = state.scenario === "empty";
+    Array.prototype.forEach.call(document.querySelectorAll("#thresholdSeg button"), function (b) {
+      b.classList.toggle("on", Number(b.dataset.id) === state.threshold);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#scenarioSeg button"), function (b) {
+      b.classList.toggle("on", b.dataset.id === state.scenario);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#viewSeg button"), function (b) {
+      b.classList.toggle("on", b.dataset.id === state.view);
+    });
+    el.stage.dataset.view = state.view;
+    el.themeBtn.innerHTML = icon(state.theme === "dark" ? "sun" : "moon");
+    el.syncText.textContent = "已同步 " + rep.data.syncedAt;
+
+    renderRail(rep);
+    renderMiddle(rep);
+    el.detail.innerHTML = renderDetail(rep);
+    el.detail.scrollTop = keepScroll;
+    renderQA(rep);
+    if (state.qaMode === "detail") {
+      var nextScroller = el.qaDetailPage.querySelector(".qa-detail-scroll");
+      if (nextScroller) nextScroller.scrollTop = keepQAScroll;
+    }
+    renderModal();
+    el.protoFootnote.textContent = state.view === "main"
+      ? "原型覆盖：主窗口入口 · 安全体检列表 · 单项详情 · 空态 / 全部通过 / 存在告警 · 隐私确认弹窗"
+      : "原型覆盖：Quick Access 搜索行盾牌入口 · 条目安全提示 · 空态 / 全部通过 / 存在告警";
+  }
+
+  /* ---------------- Init ---------------- */
+  function init() {
+    el.stage = $("stage"); el.rail = $("rail"); el.middle = $("middlePane"); el.detail = $("detailPane");
+    el.qaListPage = $("qaListPage"); el.qaDetailPage = $("qaDetailPage");
+    el.qaList = $("qaList"); el.qaFooter = $("qaFooter"); el.qaDetail = $("qaDetail");
+    el.qaChip = $("qaChip"); el.qaInput = $("qaInput"); el.hibpToggle = $("hibpToggle");
+    el.modal = $("modal"); el.modalIcon = $("modalIcon"); el.modalTitle = $("modalTitle");
+    el.modalSub = $("modalSub"); el.modalBody = $("modalBody"); el.modalFoot = $("modalFoot");
+    el.modalClose = $("modalClose"); el.toast = $("toast"); el.themeBtn = $("themeBtn");
+    el.syncText = $("syncText"); el.protoFootnote = $("protoFootnote");
+
+    $("protoLogo").innerHTML = icon("shieldCheck");
+    $("brandIcon").innerHTML = icon("shield");
+    $("topSearchPill").innerHTML = icon("search") + "<span>搜索保险库…</span><span class=\"shortcut\">⌘K</span>";
+    $("newBtnIcon").innerHTML = icon("plus");
+    $("qaSearchIco").innerHTML = icon("search");
+
+    document.addEventListener("click", function (e) {
+      var target = e.target.closest("[data-action]");
+      if (!target) {
+        if (e.target === el.modal) closeModal();
+        return;
+      }
+      var action = target.dataset.action;
+      if (action === "scenario") { setScenario(target.dataset.id); return; }
+      if (action === "threshold") {
+        state.threshold = Number(target.dataset.id);
+        render();
+        showToast("弱密码阈值已设为 ≤ " + state.threshold + "（原型演示，机器级偏好）");
+        return;
+      }
+      if (action === "view") { state.view = target.dataset.id; render(); return; }
+      if (action === "theme") { state.theme = state.theme === "dark" ? "light" : "dark"; render(); return; }
+      if (action === "category") {
+        state.category = target.dataset.id;
+        state.itemId = null;
+        state.revealed = false;
+        el.detail.scrollTop = 0;
+        render();
+        return;
+      }
+      if (action === "select-first") {
+        var rep0 = analyze();
+        state.category = rep0.failing.length ? rep0.failing[0].id : (rep0.kind === "partial" ? "breached" : "weak");
+        state.itemId = null;
+        state.revealed = false;
+        el.detail.scrollTop = 0;
+        render();
+        return;
+      }
+      if (action === "item") {
+        state.itemId = target.dataset.id;
+        state.revealed = false;
+        el.detail.scrollTop = 0;
+        render();
+        return;
+      }
+      if (action === "back-category" || action === "security-home") {
+        state.itemId = null;
+        state.revealed = false;
+        el.detail.scrollTop = 0;
+        render();
+        return;
+      }
+      if (action === "rescan") { startScan("all"); return; }
+      if (action === "privacy-info") { openModal("info"); return; }
+      if (action === "enable-hibp") { openModal("consent"); return; }
+      if (action === "confirm-hibp") {
+        state.hibp = true;
+        closeModal();
+        render();
+        startScan("hibp");
+        return;
+      }
+      if (action === "close-modal") { closeModal(); return; }
+      if (action === "open-security" || action === "rail-security") { openSecurity(); return; }
+      if (action === "open-security-item") { openSecurityItem(target.dataset.id); return; }
+      if (action === "qa-item") {
+        state.qaItemId = target.dataset.id;
+        state.qaMode = "detail";
+        state.revealed = false;
+        render();
+        return;
+      }
+      if (action === "qa-back") {
+        state.qaMode = "list";
+        state.revealed = false;
+        render();
+        return;
+      }
+      if (action === "reveal") { state.revealed = !state.revealed; render(); return; }
+      if (action === "copy") { showToast("已复制" + (target.dataset.label || "内容") + "（原型演示）"); return; }
+      if (action === "open-vault") { showToast("原型：将在浏览器打开当前网页保险库"); return; }
+      if (action === "edit-item") { showToast("原型：将打开现有编辑表单"); return; }
+      if (action === "new-login") { showToast("原型：将打开新建登录项表单"); return; }
+      if (action === "noop-rail") { showToast("原型聚焦安全体检，其他区域保持现状"); return; }
+    });
+
+    el.hibpToggle.addEventListener("change", function () {
+      if (el.hibpToggle.checked) {
+        el.hibpToggle.checked = false;
+        openModal("consent");
+      } else {
+        state.hibp = false;
+        if (state.scan) { clearTimeout(state.scanTimer); state.scan = null; }
+        render();
+        showToast("已关闭 HIBP 泄露检测 · 泄露项标记为未检查");
+      }
+    });
+
+    el.qaInput.addEventListener("input", function () {
+      state.qaQuery = el.qaInput.value;
+      state.qaSel = 0;
+      render();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        if (state.modal) { closeModal(); return; }
+        if (state.view === "qa") {
+          if (state.qaMode === "detail") {
+            state.qaMode = "list";
+            state.revealed = false;
+            render();
+            return;
+          }
+          if (state.qaQuery) {
+            state.qaQuery = "";
+            el.qaInput.value = "";
+            state.qaSel = 0;
+            render();
+          }
+        }
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "H" || e.key === "h")) {
+        e.preventDefault();
+        openSecurity();
+        return;
+      }
+      if (state.view !== "qa" || state.qaMode !== "list") return;
+      if (document.activeElement !== el.qaInput) return;
+      var rep = analyze();
+      var list = filteredLogins(rep);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (list.length) { state.qaSel = (state.qaSel + 1) % list.length; render(); }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (list.length) { state.qaSel = (state.qaSel - 1 + list.length) % list.length; render(); }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (list.length) {
+          state.qaItemId = list[state.qaSel].id;
+          state.qaMode = "detail";
+          state.revealed = false;
+          render();
+        }
+      }
+    });
+
+    render();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>
