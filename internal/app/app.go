@@ -204,6 +204,17 @@ type app struct {
 	confirmMessage *ui.Signal[string]
 	confirmDo      func()
 
+	// Password generator: the main-window standalone page, the editor
+	// history modal, and the shared per-account encrypted history.
+	generatorOpen            *ui.Signal[bool]
+	generatorHistoryOpen     *ui.Signal[bool]
+	generatorHistoryModal    *ui.Signal[*generatorHistoryModalRequest]
+	generatorMain            *generatorState
+	generatorHistory         []generatorHistoryEntry
+	generatorHistoryRev      *ui.Signal[int]
+	generatorHistoryReadOnly bool
+	generatorRevealed        *ui.Set[string]
+
 	// Import / Export dialogs and background task state.
 	importOpen        *ui.Signal[bool]
 	exportOpen        *ui.Signal[bool]
@@ -401,6 +412,13 @@ func newApp() *app {
 		confirmOpen:      ui.NewSignal(false),
 		confirmTitle:     ui.NewSignal(""),
 		confirmMessage:   ui.NewSignal(""),
+
+		generatorOpen:         ui.NewSignal(false),
+		generatorHistoryOpen:  ui.NewSignal(false),
+		generatorHistoryModal: ui.NewSignal[*generatorHistoryModalRequest](nil),
+		generatorMain:         newGeneratorState(20),
+		generatorHistoryRev:   ui.NewSignal(0),
+		generatorRevealed:     ui.NewSet[string](),
 
 		importOpen:       ui.NewSignal(false),
 		exportOpen:       ui.NewSignal(false),

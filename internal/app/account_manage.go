@@ -781,6 +781,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 		a.addAccountOpen.Set(false)
 		a.projectSlot(nil)
 		a.clearPersistedSlot(sl)
+		a.clearGeneratorHistoryOnLock()
 		a.twoFactor.Set(nil)
 		a.twoFactorSending.Set(false)
 		a.authErr.Set(opts.authErr)
@@ -806,6 +807,11 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	a.refreshSlotPINState(next)
 	a.projectSlot(next)
 	a.clearPersistedSlot(sl)
+	if next.Locked.Peek() {
+		a.clearGeneratorHistoryOnLock()
+	} else {
+		a.reloadGeneratorHistory()
+	}
 	if opts.forceLogin {
 		a.authErr.Set(opts.authErr)
 		a.screen.Set(screenLogin)

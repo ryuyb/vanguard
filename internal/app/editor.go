@@ -201,6 +201,7 @@ func (a *app) dialogs() {
 	a.repromptDialog()
 	a.passwordHistoryDialog()
 	a.sendDialogs()
+	a.generatorHistoryDialog()
 }
 
 // commit saves a cipher: an existing one is replaced, a new one is added

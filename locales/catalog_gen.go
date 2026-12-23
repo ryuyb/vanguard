@@ -16857,3 +16857,1163 @@ func AccountErrArgonIterationsMax() string {
 func (msgs Messages) AccountErrArgonIterationsMax() string {
 	return Catalog.Format(msgs.locale, "accountErrArgonIterationsMax", nil)
 }
+
+// GeneratorTitle says "Password generator"
+// in the language the app shows.
+//
+// Title of the standalone password generator page and sidebar entry.
+func GeneratorTitle() string {
+	return Catalog.Say("generatorTitle", nil)
+}
+
+// GeneratorTitle says "Password generator"
+// in the language of msgs.
+//
+// Title of the standalone password generator page and sidebar entry.
+func (msgs Messages) GeneratorTitle() string {
+	return Catalog.Format(msgs.locale, "generatorTitle", nil)
+}
+
+// GeneratorSubtitle says "Standalone tool · history encrypted on this device"
+// in the language the app shows.
+//
+// Subtitle of the standalone password generator page.
+func GeneratorSubtitle() string {
+	return Catalog.Say("generatorSubtitle", nil)
+}
+
+// GeneratorSubtitle says "Standalone tool · history encrypted on this device"
+// in the language of msgs.
+//
+// Subtitle of the standalone password generator page.
+func (msgs Messages) GeneratorSubtitle() string {
+	return Catalog.Format(msgs.locale, "generatorSubtitle", nil)
+}
+
+// GeneratorResultLabel says "Generated password"
+// in the language the app shows.
+//
+// Label above the generator result card's password.
+func GeneratorResultLabel() string {
+	return Catalog.Say("generatorResultLabel", nil)
+}
+
+// GeneratorResultLabel says "Generated password"
+// in the language of msgs.
+//
+// Label above the generator result card's password.
+func (msgs Messages) GeneratorResultLabel() string {
+	return Catalog.Format(msgs.locale, "generatorResultLabel", nil)
+}
+
+// GeneratorCopy says "Copy password"
+// in the language the app shows.
+//
+// Button copying the currently generated password.
+func GeneratorCopy() string {
+	return Catalog.Say("generatorCopy", nil)
+}
+
+// GeneratorCopy says "Copy password"
+// in the language of msgs.
+//
+// Button copying the currently generated password.
+func (msgs Messages) GeneratorCopy() string {
+	return Catalog.Format(msgs.locale, "generatorCopy", nil)
+}
+
+// GeneratorCopied says "Copied"
+// in the language the app shows.
+//
+// Short confirmation replacing Copy password in the generator UI.
+func GeneratorCopied() string {
+	return Catalog.Say("generatorCopied", nil)
+}
+
+// GeneratorCopied says "Copied"
+// in the language of msgs.
+//
+// Short confirmation replacing Copy password in the generator UI.
+func (msgs Messages) GeneratorCopied() string {
+	return Catalog.Format(msgs.locale, "generatorCopied", nil)
+}
+
+// GeneratorRegenerate says "Regenerate"
+// in the language the app shows.
+//
+// Button generating a fresh password.
+func GeneratorRegenerate() string {
+	return Catalog.Say("generatorRegenerate", nil)
+}
+
+// GeneratorRegenerate says "Regenerate"
+// in the language of msgs.
+//
+// Button generating a fresh password.
+func (msgs Messages) GeneratorRegenerate() string {
+	return Catalog.Format(msgs.locale, "generatorRegenerate", nil)
+}
+
+// GeneratorGenerate says "Generate"
+// in the language the app shows.
+//
+// Short label for generating a password.
+func GeneratorGenerate() string {
+	return Catalog.Say("generatorGenerate", nil)
+}
+
+// GeneratorGenerate says "Generate"
+// in the language of msgs.
+//
+// Short label for generating a password.
+func (msgs Messages) GeneratorGenerate() string {
+	return Catalog.Format(msgs.locale, "generatorGenerate", nil)
+}
+
+// GeneratorNewLogin says "New Login"
+// in the language the app shows.
+//
+// Button opening Create Login prefilled with the generated password.
+func GeneratorNewLogin() string {
+	return Catalog.Say("generatorNewLogin", nil)
+}
+
+// GeneratorNewLogin says "New Login"
+// in the language of msgs.
+//
+// Button opening Create Login prefilled with the generated password.
+func (msgs Messages) GeneratorNewLogin() string {
+	return Catalog.Format(msgs.locale, "generatorNewLogin", nil)
+}
+
+// GeneratorNewSend says "New Send"
+// in the language the app shows.
+//
+// Button opening Create Send prefilled with the generated password.
+func GeneratorNewSend() string {
+	return Catalog.Say("generatorNewSend", nil)
+}
+
+// GeneratorNewSend says "New Send"
+// in the language of msgs.
+//
+// Button opening Create Send prefilled with the generated password.
+func (msgs Messages) GeneratorNewSend() string {
+	return Catalog.Format(msgs.locale, "generatorNewSend", nil)
+}
+
+// GeneratorUseWith says "Use this password to create:"
+// in the language the app shows.
+//
+// Label before the generated password handoff buttons.
+func GeneratorUseWith() string {
+	return Catalog.Say("generatorUseWith", nil)
+}
+
+// GeneratorUseWith says "Use this password to create:"
+// in the language of msgs.
+//
+// Label before the generated password handoff buttons.
+func (msgs Messages) GeneratorUseWith() string {
+	return Catalog.Format(msgs.locale, "generatorUseWith", nil)
+}
+
+// GeneratorOptions says "Generator options"
+// in the language the app shows.
+//
+// Header of the generator options section.
+func GeneratorOptions() string {
+	return Catalog.Say("generatorOptions", nil)
+}
+
+// GeneratorOptions says "Generator options"
+// in the language of msgs.
+//
+// Header of the generator options section.
+func (msgs Messages) GeneratorOptions() string {
+	return Catalog.Format(msgs.locale, "generatorOptions", nil)
+}
+
+// GeneratorHideOptions says "Hide options"
+// in the language the app shows.
+//
+// Button collapsing the generator options section.
+func GeneratorHideOptions() string {
+	return Catalog.Say("generatorHideOptions", nil)
+}
+
+// GeneratorHideOptions says "Hide options"
+// in the language of msgs.
+//
+// Button collapsing the generator options section.
+func (msgs Messages) GeneratorHideOptions() string {
+	return Catalog.Format(msgs.locale, "generatorHideOptions", nil)
+}
+
+// GeneratorShowOptions says "Show options"
+// in the language the app shows.
+//
+// Button expanding the generator options section.
+func GeneratorShowOptions() string {
+	return Catalog.Say("generatorShowOptions", nil)
+}
+
+// GeneratorShowOptions says "Show options"
+// in the language of msgs.
+//
+// Button expanding the generator options section.
+func (msgs Messages) GeneratorShowOptions() string {
+	return Catalog.Format(msgs.locale, "generatorShowOptions", nil)
+}
+
+// GeneratorResetDefaults says "Reset defaults"
+// in the language the app shows.
+//
+// Button restoring the generator's default options.
+func GeneratorResetDefaults() string {
+	return Catalog.Say("generatorResetDefaults", nil)
+}
+
+// GeneratorResetDefaults says "Reset defaults"
+// in the language of msgs.
+//
+// Button restoring the generator's default options.
+func (msgs Messages) GeneratorResetDefaults() string {
+	return Catalog.Format(msgs.locale, "generatorResetDefaults", nil)
+}
+
+// GeneratorAlgorithm says "Method"
+// in the language the app shows.
+//
+// Label for choosing the password generation method.
+func GeneratorAlgorithm() string {
+	return Catalog.Say("generatorAlgorithm", nil)
+}
+
+// GeneratorAlgorithm says "Method"
+// in the language of msgs.
+//
+// Label for choosing the password generation method.
+func (msgs Messages) GeneratorAlgorithm() string {
+	return Catalog.Format(msgs.locale, "generatorAlgorithm", nil)
+}
+
+// GeneratorRandom says "Random password"
+// in the language the app shows.
+//
+// Generator method producing a random character password.
+func GeneratorRandom() string {
+	return Catalog.Say("generatorRandom", nil)
+}
+
+// GeneratorRandom says "Random password"
+// in the language of msgs.
+//
+// Generator method producing a random character password.
+func (msgs Messages) GeneratorRandom() string {
+	return Catalog.Format(msgs.locale, "generatorRandom", nil)
+}
+
+// GeneratorPassphrase says "Memorable passphrase"
+// in the language the app shows.
+//
+// Generator method producing a multi-word passphrase.
+func GeneratorPassphrase() string {
+	return Catalog.Say("generatorPassphrase", nil)
+}
+
+// GeneratorPassphrase says "Memorable passphrase"
+// in the language of msgs.
+//
+// Generator method producing a multi-word passphrase.
+func (msgs Messages) GeneratorPassphrase() string {
+	return Catalog.Format(msgs.locale, "generatorPassphrase", nil)
+}
+
+// GeneratorLength says "Length"
+// in the language the app shows.
+//
+// Label of the generated password length slider.
+func GeneratorLength() string {
+	return Catalog.Say("generatorLength", nil)
+}
+
+// GeneratorLength says "Length"
+// in the language of msgs.
+//
+// Label of the generated password length slider.
+func (msgs Messages) GeneratorLength() string {
+	return Catalog.Format(msgs.locale, "generatorLength", nil)
+}
+
+// GeneratorLengthDesc says "8–64 characters; default 20 (16 for Send)"
+// in the language the app shows.
+//
+// Hint describing the generator length range and defaults.
+func GeneratorLengthDesc() string {
+	return Catalog.Say("generatorLengthDesc", nil)
+}
+
+// GeneratorLengthDesc says "8–64 characters; default 20 (16 for Send)"
+// in the language of msgs.
+//
+// Hint describing the generator length range and defaults.
+func (msgs Messages) GeneratorLengthDesc() string {
+	return Catalog.Format(msgs.locale, "generatorLengthDesc", nil)
+}
+
+// GeneratorWords says "Words"
+// in the language the app shows.
+//
+// Label of the passphrase word-count slider.
+func GeneratorWords() string {
+	return Catalog.Say("generatorWords", nil)
+}
+
+// GeneratorWords says "Words"
+// in the language of msgs.
+//
+// Label of the passphrase word-count slider.
+func (msgs Messages) GeneratorWords() string {
+	return Catalog.Format(msgs.locale, "generatorWords", nil)
+}
+
+// GeneratorWordsDesc says "4–8 words; default 6"
+// in the language the app shows.
+//
+// Hint describing the passphrase word-count range and default.
+func GeneratorWordsDesc() string {
+	return Catalog.Say("generatorWordsDesc", nil)
+}
+
+// GeneratorWordsDesc says "4–8 words; default 6"
+// in the language of msgs.
+//
+// Hint describing the passphrase word-count range and default.
+func (msgs Messages) GeneratorWordsDesc() string {
+	return Catalog.Format(msgs.locale, "generatorWordsDesc", nil)
+}
+
+// GeneratorCharsets says "Character sets (keep at least one)"
+// in the language the app shows.
+//
+// Label above the generator character set checkboxes.
+func GeneratorCharsets() string {
+	return Catalog.Say("generatorCharsets", nil)
+}
+
+// GeneratorCharsets says "Character sets (keep at least one)"
+// in the language of msgs.
+//
+// Label above the generator character set checkboxes.
+func (msgs Messages) GeneratorCharsets() string {
+	return Catalog.Format(msgs.locale, "generatorCharsets", nil)
+}
+
+// GeneratorCharsetLower says "Lowercase"
+// in the language the app shows.
+//
+// Checkbox label for lowercase letters in generated passwords.
+func GeneratorCharsetLower() string {
+	return Catalog.Say("generatorCharsetLower", nil)
+}
+
+// GeneratorCharsetLower says "Lowercase"
+// in the language of msgs.
+//
+// Checkbox label for lowercase letters in generated passwords.
+func (msgs Messages) GeneratorCharsetLower() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetLower", nil)
+}
+
+// GeneratorCharsetUpper says "Uppercase"
+// in the language the app shows.
+//
+// Checkbox label for uppercase letters in generated passwords.
+func GeneratorCharsetUpper() string {
+	return Catalog.Say("generatorCharsetUpper", nil)
+}
+
+// GeneratorCharsetUpper says "Uppercase"
+// in the language of msgs.
+//
+// Checkbox label for uppercase letters in generated passwords.
+func (msgs Messages) GeneratorCharsetUpper() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetUpper", nil)
+}
+
+// GeneratorCharsetDigits says "Digits"
+// in the language the app shows.
+//
+// Checkbox label for digits in generated passwords.
+func GeneratorCharsetDigits() string {
+	return Catalog.Say("generatorCharsetDigits", nil)
+}
+
+// GeneratorCharsetDigits says "Digits"
+// in the language of msgs.
+//
+// Checkbox label for digits in generated passwords.
+func (msgs Messages) GeneratorCharsetDigits() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetDigits", nil)
+}
+
+// GeneratorCharsetSymbols says "Symbols"
+// in the language the app shows.
+//
+// Checkbox label for symbols in generated passwords.
+func GeneratorCharsetSymbols() string {
+	return Catalog.Say("generatorCharsetSymbols", nil)
+}
+
+// GeneratorCharsetSymbols says "Symbols"
+// in the language of msgs.
+//
+// Checkbox label for symbols in generated passwords.
+func (msgs Messages) GeneratorCharsetSymbols() string {
+	return Catalog.Format(msgs.locale, "generatorCharsetSymbols", nil)
+}
+
+// GeneratorAvoidAmbiguous says "Avoid ambiguous characters"
+// in the language the app shows.
+//
+// Switch label excluding 0/O/1/l/I from generated passwords.
+func GeneratorAvoidAmbiguous() string {
+	return Catalog.Say("generatorAvoidAmbiguous", nil)
+}
+
+// GeneratorAvoidAmbiguous says "Avoid ambiguous characters"
+// in the language of msgs.
+//
+// Switch label excluding 0/O/1/l/I from generated passwords.
+func (msgs Messages) GeneratorAvoidAmbiguous() string {
+	return Catalog.Format(msgs.locale, "generatorAvoidAmbiguous", nil)
+}
+
+// GeneratorAvoidAmbiguousDesc says "Excludes 0 / O / 1 / l / I"
+// in the language the app shows.
+//
+// Hint under the avoid ambiguous characters switch.
+func GeneratorAvoidAmbiguousDesc() string {
+	return Catalog.Say("generatorAvoidAmbiguousDesc", nil)
+}
+
+// GeneratorAvoidAmbiguousDesc says "Excludes 0 / O / 1 / l / I"
+// in the language of msgs.
+//
+// Hint under the avoid ambiguous characters switch.
+func (msgs Messages) GeneratorAvoidAmbiguousDesc() string {
+	return Catalog.Format(msgs.locale, "generatorAvoidAmbiguousDesc", nil)
+}
+
+// GeneratorGuaranteeNote says "Every selected character type appears at least once, then the result is shuffled with a cryptographic random source."
+// in the language the app shows.
+//
+// Note explaining the character class guarantee in random passwords.
+func GeneratorGuaranteeNote() string {
+	return Catalog.Say("generatorGuaranteeNote", nil)
+}
+
+// GeneratorGuaranteeNote says "Every selected character type appears at least once, then the result is shuffled with a cryptographic random source."
+// in the language of msgs.
+//
+// Note explaining the character class guarantee in random passwords.
+func (msgs Messages) GeneratorGuaranteeNote() string {
+	return Catalog.Format(msgs.locale, "generatorGuaranteeNote", nil)
+}
+
+// GeneratorSeparator says "Separator"
+// in the language the app shows.
+//
+// Label for choosing the passphrase word separator.
+func GeneratorSeparator() string {
+	return Catalog.Say("generatorSeparator", nil)
+}
+
+// GeneratorSeparator says "Separator"
+// in the language of msgs.
+//
+// Label for choosing the passphrase word separator.
+func (msgs Messages) GeneratorSeparator() string {
+	return Catalog.Format(msgs.locale, "generatorSeparator", nil)
+}
+
+// GeneratorSeparatorSpace says "Space"
+// in the language the app shows.
+//
+// Label for the space word separator option.
+func GeneratorSeparatorSpace() string {
+	return Catalog.Say("generatorSeparatorSpace", nil)
+}
+
+// GeneratorSeparatorSpace says "Space"
+// in the language of msgs.
+//
+// Label for the space word separator option.
+func (msgs Messages) GeneratorSeparatorSpace() string {
+	return Catalog.Format(msgs.locale, "generatorSeparatorSpace", nil)
+}
+
+// GeneratorCapitalize says "Capitalize"
+// in the language the app shows.
+//
+// Switch label capitalizing passphrase words.
+func GeneratorCapitalize() string {
+	return Catalog.Say("generatorCapitalize", nil)
+}
+
+// GeneratorCapitalize says "Capitalize"
+// in the language of msgs.
+//
+// Switch label capitalizing passphrase words.
+func (msgs Messages) GeneratorCapitalize() string {
+	return Catalog.Format(msgs.locale, "generatorCapitalize", nil)
+}
+
+// GeneratorCapitalizeDesc says "Capitalize the first letter of every word"
+// in the language the app shows.
+//
+// Hint under the capitalize passphrase switch.
+func GeneratorCapitalizeDesc() string {
+	return Catalog.Say("generatorCapitalizeDesc", nil)
+}
+
+// GeneratorCapitalizeDesc says "Capitalize the first letter of every word"
+// in the language of msgs.
+//
+// Hint under the capitalize passphrase switch.
+func (msgs Messages) GeneratorCapitalizeDesc() string {
+	return Catalog.Format(msgs.locale, "generatorCapitalizeDesc", nil)
+}
+
+// GeneratorIncludeNumber says "Include number"
+// in the language the app shows.
+//
+// Switch label appending a random digit to a passphrase word.
+func GeneratorIncludeNumber() string {
+	return Catalog.Say("generatorIncludeNumber", nil)
+}
+
+// GeneratorIncludeNumber says "Include number"
+// in the language of msgs.
+//
+// Switch label appending a random digit to a passphrase word.
+func (msgs Messages) GeneratorIncludeNumber() string {
+	return Catalog.Format(msgs.locale, "generatorIncludeNumber", nil)
+}
+
+// GeneratorIncludeNumberDesc says "Append one random digit to a word"
+// in the language the app shows.
+//
+// Hint under the include number switch.
+func GeneratorIncludeNumberDesc() string {
+	return Catalog.Say("generatorIncludeNumberDesc", nil)
+}
+
+// GeneratorIncludeNumberDesc says "Append one random digit to a word"
+// in the language of msgs.
+//
+// Hint under the include number switch.
+func (msgs Messages) GeneratorIncludeNumberDesc() string {
+	return Catalog.Format(msgs.locale, "generatorIncludeNumberDesc", nil)
+}
+
+// GeneratorRandomNote says "Uses crypto/rand with unbiased sampling; never falls back to a weaker source."
+// in the language the app shows.
+//
+// Note about the random password source.
+func GeneratorRandomNote() string {
+	return Catalog.Say("generatorRandomNote", nil)
+}
+
+// GeneratorRandomNote says "Uses crypto/rand with unbiased sampling; never falls back to a weaker source."
+// in the language of msgs.
+//
+// Note about the random password source.
+func (msgs Messages) GeneratorRandomNote() string {
+	return Catalog.Format(msgs.locale, "generatorRandomNote", nil)
+}
+
+// GeneratorPassphraseNote says "Uses the EFF 7,776-word English list; 6 words is about 78 bits."
+// in the language the app shows.
+//
+// Note about the passphrase word list and entropy.
+func GeneratorPassphraseNote() string {
+	return Catalog.Say("generatorPassphraseNote", nil)
+}
+
+// GeneratorPassphraseNote says "Uses the EFF 7,776-word English list; 6 words is about 78 bits."
+// in the language of msgs.
+//
+// Note about the passphrase word list and entropy.
+func (msgs Messages) GeneratorPassphraseNote() string {
+	return Catalog.Format(msgs.locale, "generatorPassphraseNote", nil)
+}
+
+// GeneratorUnitChars says "chars"
+// in the language the app shows.
+//
+// Unit shown beside the generator length value.
+func GeneratorUnitChars() string {
+	return Catalog.Say("generatorUnitChars", nil)
+}
+
+// GeneratorUnitChars says "chars"
+// in the language of msgs.
+//
+// Unit shown beside the generator length value.
+func (msgs Messages) GeneratorUnitChars() string {
+	return Catalog.Format(msgs.locale, "generatorUnitChars", nil)
+}
+
+// GeneratorUnitWords says "words"
+// in the language the app shows.
+//
+// Unit shown beside the passphrase word count.
+func GeneratorUnitWords() string {
+	return Catalog.Say("generatorUnitWords", nil)
+}
+
+// GeneratorUnitWords says "words"
+// in the language of msgs.
+//
+// Unit shown beside the passphrase word count.
+func (msgs Messages) GeneratorUnitWords() string {
+	return Catalog.Format(msgs.locale, "generatorUnitWords", nil)
+}
+
+// GeneratorSummaryRandom says "{length} chars · {classes} character classes · random"
+// in the language the app shows.
+//
+// Summary of a random generated password.
+func GeneratorSummaryRandom(length int, classes int) string {
+	return Catalog.Say("generatorSummaryRandom", map[string]any{"length": length, "classes": classes})
+}
+
+// GeneratorSummaryRandom says "{length} chars · {classes} character classes · random"
+// in the language of msgs.
+//
+// Summary of a random generated password.
+func (msgs Messages) GeneratorSummaryRandom(length int, classes int) string {
+	return Catalog.Format(msgs.locale, "generatorSummaryRandom", map[string]any{"length": length, "classes": classes})
+}
+
+// GeneratorSummaryPassphrase says "{words} words · memorable phrase"
+// in the language the app shows.
+//
+// Summary of a generated passphrase.
+func GeneratorSummaryPassphrase(words int) string {
+	return Catalog.Say("generatorSummaryPassphrase", map[string]any{"words": words})
+}
+
+// GeneratorSummaryPassphrase says "{words} words · memorable phrase"
+// in the language of msgs.
+//
+// Summary of a generated passphrase.
+func (msgs Messages) GeneratorSummaryPassphrase(words int) string {
+	return Catalog.Format(msgs.locale, "generatorSummaryPassphrase", map[string]any{"words": words})
+}
+
+// GeneratorHistoryTitle says "Recent generations"
+// in the language the app shows.
+//
+// Title of the recent generated password history.
+func GeneratorHistoryTitle() string {
+	return Catalog.Say("generatorHistoryTitle", nil)
+}
+
+// GeneratorHistoryTitle says "Recent generations"
+// in the language of msgs.
+//
+// Title of the recent generated password history.
+func (msgs Messages) GeneratorHistoryTitle() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryTitle", nil)
+}
+
+// GeneratorHistoryClear says "Clear"
+// in the language the app shows.
+//
+// Button deleting all recent generated password history.
+func GeneratorHistoryClear() string {
+	return Catalog.Say("generatorHistoryClear", nil)
+}
+
+// GeneratorHistoryClear says "Clear"
+// in the language of msgs.
+//
+// Button deleting all recent generated password history.
+func (msgs Messages) GeneratorHistoryClear() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClear", nil)
+}
+
+// GeneratorHistoryCollapsedNote says "Encrypted on this device · sign-out clears"
+// in the language the app shows.
+//
+// Short security note in the collapsed history launcher.
+func GeneratorHistoryCollapsedNote() string {
+	return Catalog.Say("generatorHistoryCollapsedNote", nil)
+}
+
+// GeneratorHistoryCollapsedNote says "Encrypted on this device · sign-out clears"
+// in the language of msgs.
+//
+// Short security note in the collapsed history launcher.
+func (msgs Messages) GeneratorHistoryCollapsedNote() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCollapsedNote", nil)
+}
+
+// GeneratorHistoryEmpty says "No generation records yet"
+// in the language the app shows.
+//
+// Empty state title of generator history.
+func GeneratorHistoryEmpty() string {
+	return Catalog.Say("generatorHistoryEmpty", nil)
+}
+
+// GeneratorHistoryEmpty says "No generation records yet"
+// in the language of msgs.
+//
+// Empty state title of generator history.
+func (msgs Messages) GeneratorHistoryEmpty() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryEmpty", nil)
+}
+
+// GeneratorHistoryEmptyHint says "Click Regenerate to see entries here"
+// in the language the app shows.
+//
+// Empty state hint of generator history.
+func GeneratorHistoryEmptyHint() string {
+	return Catalog.Say("generatorHistoryEmptyHint", nil)
+}
+
+// GeneratorHistoryEmptyHint says "Click Regenerate to see entries here"
+// in the language of msgs.
+//
+// Empty state hint of generator history.
+func (msgs Messages) GeneratorHistoryEmptyHint() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryEmptyHint", nil)
+}
+
+// GeneratorHistoryCount says "{count} / 20"
+// in the language the app shows.
+//
+// Count of entries in generator history against its cap.
+func GeneratorHistoryCount(count int) string {
+	return Catalog.Say("generatorHistoryCount", map[string]any{"count": count})
+}
+
+// GeneratorHistoryCount says "{count} / 20"
+// in the language of msgs.
+//
+// Count of entries in generator history against its cap.
+func (msgs Messages) GeneratorHistoryCount(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCount", map[string]any{"count": count})
+}
+
+// GeneratorHistoryLimit says "Limit of 20 reached"
+// in the language the app shows.
+//
+// Note shown when generator history is at its 20-entry cap.
+func GeneratorHistoryLimit() string {
+	return Catalog.Say("generatorHistoryLimit", nil)
+}
+
+// GeneratorHistoryLimit says "Limit of 20 reached"
+// in the language of msgs.
+//
+// Note shown when generator history is at its 20-entry cap.
+func (msgs Messages) GeneratorHistoryLimit() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryLimit", nil)
+}
+
+// GeneratorHistoryCurrent says "Current"
+// in the language the app shows.
+//
+// Badge marking the currently displayed generated password.
+func GeneratorHistoryCurrent() string {
+	return Catalog.Say("generatorHistoryCurrent", nil)
+}
+
+// GeneratorHistoryCurrent says "Current"
+// in the language of msgs.
+//
+// Badge marking the currently displayed generated password.
+func (msgs Messages) GeneratorHistoryCurrent() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCurrent", nil)
+}
+
+// GeneratorHistoryUse says "Use"
+// in the language the app shows.
+//
+// Button filling the editor's password field from history.
+func GeneratorHistoryUse() string {
+	return Catalog.Say("generatorHistoryUse", nil)
+}
+
+// GeneratorHistoryUse says "Use"
+// in the language of msgs.
+//
+// Button filling the editor's password field from history.
+func (msgs Messages) GeneratorHistoryUse() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryUse", nil)
+}
+
+// GeneratorHistoryShow says "Show password"
+// in the language the app shows.
+//
+// Button revealing one masked history password.
+func GeneratorHistoryShow() string {
+	return Catalog.Say("generatorHistoryShow", nil)
+}
+
+// GeneratorHistoryShow says "Show password"
+// in the language of msgs.
+//
+// Button revealing one masked history password.
+func (msgs Messages) GeneratorHistoryShow() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryShow", nil)
+}
+
+// GeneratorHistoryHide says "Hide password"
+// in the language the app shows.
+//
+// Button re-masking one history password.
+func GeneratorHistoryHide() string {
+	return Catalog.Say("generatorHistoryHide", nil)
+}
+
+// GeneratorHistoryHide says "Hide password"
+// in the language of msgs.
+//
+// Button re-masking one history password.
+func (msgs Messages) GeneratorHistoryHide() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryHide", nil)
+}
+
+// GeneratorHistoryCopy says "Copy this password"
+// in the language the app shows.
+//
+// Button copying one history password.
+func GeneratorHistoryCopy() string {
+	return Catalog.Say("generatorHistoryCopy", nil)
+}
+
+// GeneratorHistoryCopy says "Copy this password"
+// in the language of msgs.
+//
+// Button copying one history password.
+func (msgs Messages) GeneratorHistoryCopy() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCopy", nil)
+}
+
+// GeneratorHistoryDelete says "Delete this entry"
+// in the language the app shows.
+//
+// Button deleting one history entry.
+func GeneratorHistoryDelete() string {
+	return Catalog.Say("generatorHistoryDelete", nil)
+}
+
+// GeneratorHistoryDelete says "Delete this entry"
+// in the language of msgs.
+//
+// Button deleting one history entry.
+func (msgs Messages) GeneratorHistoryDelete() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryDelete", nil)
+}
+
+// GeneratorHistoryNote says "History is saved in an encrypted file on this device, decryptable only by the current account, up to 20 entries. Lock…"
+// in the language the app shows.
+//
+// Security note explaining encrypted generator history storage and
+// lifecycle.
+func GeneratorHistoryNote() string {
+	return Catalog.Say("generatorHistoryNote", nil)
+}
+
+// GeneratorHistoryNote says "History is saved in an encrypted file on this device, decryptable only by the current account, up to 20 entries. Lock…"
+// in the language of msgs.
+//
+// Security note explaining encrypted generator history storage and
+// lifecycle.
+func (msgs Messages) GeneratorHistoryNote() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryNote", nil)
+}
+
+// GeneratorHistoryOpenHint says "Show recent generations ({count} entries, encrypted on this device, press H)"
+// in the language the app shows.
+//
+// Accessible label and tooltip of the collapsed history launcher on the
+// main page.
+func GeneratorHistoryOpenHint(count int) string {
+	return Catalog.Say("generatorHistoryOpenHint", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHint says "Show recent generations ({count} entries, encrypted on this device, press H)"
+// in the language of msgs.
+//
+// Accessible label and tooltip of the collapsed history launcher on the
+// main page.
+func (msgs Messages) GeneratorHistoryOpenHint(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryOpenHint", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHintModal says "Open recent generations dialog ({count} entries, encrypted on this device, press H)"
+// in the language the app shows.
+//
+// Accessible label and tooltip of the collapsed history launcher in editor
+// dialogs.
+func GeneratorHistoryOpenHintModal(count int) string {
+	return Catalog.Say("generatorHistoryOpenHintModal", map[string]any{"count": count})
+}
+
+// GeneratorHistoryOpenHintModal says "Open recent generations dialog ({count} entries, encrypted on this device, press H)"
+// in the language of msgs.
+//
+// Accessible label and tooltip of the collapsed history launcher in editor
+// dialogs.
+func (msgs Messages) GeneratorHistoryOpenHintModal(count int) string {
+	return Catalog.Format(msgs.locale, "generatorHistoryOpenHintModal", map[string]any{"count": count})
+}
+
+// GeneratorHistoryClose says "Close recent generations"
+// in the language the app shows.
+//
+// Close button label of the recent generations dialog.
+func GeneratorHistoryClose() string {
+	return Catalog.Say("generatorHistoryClose", nil)
+}
+
+// GeneratorHistoryClose says "Close recent generations"
+// in the language of msgs.
+//
+// Close button label of the recent generations dialog.
+func (msgs Messages) GeneratorHistoryClose() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClose", nil)
+}
+
+// GeneratorHistoryCollapse says "Collapse history"
+// in the language the app shows.
+//
+// Button label collapsing the inline history panel.
+func GeneratorHistoryCollapse() string {
+	return Catalog.Say("generatorHistoryCollapse", nil)
+}
+
+// GeneratorHistoryCollapse says "Collapse history"
+// in the language of msgs.
+//
+// Button label collapsing the inline history panel.
+func (msgs Messages) GeneratorHistoryCollapse() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryCollapse", nil)
+}
+
+// GeneratorHistoryExpand says "Expand"
+// in the language the app shows.
+//
+// Open affordance on the collapsed history launcher.
+func GeneratorHistoryExpand() string {
+	return Catalog.Say("generatorHistoryExpand", nil)
+}
+
+// GeneratorHistoryExpand says "Expand"
+// in the language of msgs.
+//
+// Open affordance on the collapsed history launcher.
+func (msgs Messages) GeneratorHistoryExpand() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryExpand", nil)
+}
+
+// GeneratorHistoryRegeneratedToast says "Password regenerated"
+// in the language the app shows.
+//
+// Toast after regenerating a password.
+func GeneratorHistoryRegeneratedToast() string {
+	return Catalog.Say("generatorHistoryRegeneratedToast", nil)
+}
+
+// GeneratorHistoryRegeneratedToast says "Password regenerated"
+// in the language of msgs.
+//
+// Toast after regenerating a password.
+func (msgs Messages) GeneratorHistoryRegeneratedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryRegeneratedToast", nil)
+}
+
+// GeneratorHistoryDeletedToast says "Entry deleted"
+// in the language the app shows.
+//
+// Toast after deleting one generator history entry.
+func GeneratorHistoryDeletedToast() string {
+	return Catalog.Say("generatorHistoryDeletedToast", nil)
+}
+
+// GeneratorHistoryDeletedToast says "Entry deleted"
+// in the language of msgs.
+//
+// Toast after deleting one generator history entry.
+func (msgs Messages) GeneratorHistoryDeletedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryDeletedToast", nil)
+}
+
+// GeneratorHistoryClearedToast says "History cleared"
+// in the language the app shows.
+//
+// Toast after clearing generator history.
+func GeneratorHistoryClearedToast() string {
+	return Catalog.Say("generatorHistoryClearedToast", nil)
+}
+
+// GeneratorHistoryClearedToast says "History cleared"
+// in the language of msgs.
+//
+// Toast after clearing generator history.
+func (msgs Messages) GeneratorHistoryClearedToast() string {
+	return Catalog.Format(msgs.locale, "generatorHistoryClearedToast", nil)
+}
+
+// GeneratorNeedCharsetToast says "Keep at least one character type"
+// in the language the app shows.
+//
+// Toast shown when generating with no character sets selected.
+func GeneratorNeedCharsetToast() string {
+	return Catalog.Say("generatorNeedCharsetToast", nil)
+}
+
+// GeneratorNeedCharsetToast says "Keep at least one character type"
+// in the language of msgs.
+//
+// Toast shown when generating with no character sets selected.
+func (msgs Messages) GeneratorNeedCharsetToast() string {
+	return Catalog.Format(msgs.locale, "generatorNeedCharsetToast", nil)
+}
+
+// GeneratorGenerateFailedToast says "Could not generate a password"
+// in the language the app shows.
+//
+// Toast shown when the generator random source fails.
+func GeneratorGenerateFailedToast() string {
+	return Catalog.Say("generatorGenerateFailedToast", nil)
+}
+
+// GeneratorGenerateFailedToast says "Could not generate a password"
+// in the language of msgs.
+//
+// Toast shown when the generator random source fails.
+func (msgs Messages) GeneratorGenerateFailedToast() string {
+	return Catalog.Format(msgs.locale, "generatorGenerateFailedToast", nil)
+}
+
+// GeneratorHistorySaveFailedTitle says "Could not save history"
+// in the language the app shows.
+//
+// Toast title when writing the encrypted generator history fails.
+func GeneratorHistorySaveFailedTitle() string {
+	return Catalog.Say("generatorHistorySaveFailedTitle", nil)
+}
+
+// GeneratorHistorySaveFailedTitle says "Could not save history"
+// in the language of msgs.
+//
+// Toast title when writing the encrypted generator history fails.
+func (msgs Messages) GeneratorHistorySaveFailedTitle() string {
+	return Catalog.Format(msgs.locale, "generatorHistorySaveFailedTitle", nil)
+}
+
+// GeneratorHistorySaveFailedBody says "The encrypted history file could not be written; recent generations remain available in memory for this session."
+// in the language the app shows.
+//
+// Toast body when writing the encrypted generator history fails.
+func GeneratorHistorySaveFailedBody() string {
+	return Catalog.Say("generatorHistorySaveFailedBody", nil)
+}
+
+// GeneratorHistorySaveFailedBody says "The encrypted history file could not be written; recent generations remain available in memory for this session."
+// in the language of msgs.
+//
+// Toast body when writing the encrypted generator history fails.
+func (msgs Messages) GeneratorHistorySaveFailedBody() string {
+	return Catalog.Format(msgs.locale, "generatorHistorySaveFailedBody", nil)
+}
+
+// GeneratorCopiedToast says "Copied to clipboard; it will clear automatically"
+// in the language the app shows.
+//
+// Toast after copying a generated password.
+func GeneratorCopiedToast() string {
+	return Catalog.Say("generatorCopiedToast", nil)
+}
+
+// GeneratorCopiedToast says "Copied to clipboard; it will clear automatically"
+// in the language of msgs.
+//
+// Toast after copying a generated password.
+func (msgs Messages) GeneratorCopiedToast() string {
+	return Catalog.Format(msgs.locale, "generatorCopiedToast", nil)
+}
+
+// GeneratorHintHistory says "Recent generations"
+// in the language the app shows.
+//
+// Keyboard hint for toggling generator history.
+func GeneratorHintHistory() string {
+	return Catalog.Say("generatorHintHistory", nil)
+}
+
+// GeneratorHintHistory says "Recent generations"
+// in the language of msgs.
+//
+// Keyboard hint for toggling generator history.
+func (msgs Messages) GeneratorHintHistory() string {
+	return Catalog.Format(msgs.locale, "generatorHintHistory", nil)
+}
+
+// GeneratorHintRegenerate says "Regenerate"
+// in the language the app shows.
+//
+// Keyboard hint for regenerating a password.
+func GeneratorHintRegenerate() string {
+	return Catalog.Say("generatorHintRegenerate", nil)
+}
+
+// GeneratorHintRegenerate says "Regenerate"
+// in the language of msgs.
+//
+// Keyboard hint for regenerating a password.
+func (msgs Messages) GeneratorHintRegenerate() string {
+	return Catalog.Format(msgs.locale, "generatorHintRegenerate", nil)
+}
+
+// GeneratorHintEscape says "Collapse history / back"
+// in the language the app shows.
+//
+// Keyboard hint for Esc on the generator page.
+func GeneratorHintEscape() string {
+	return Catalog.Say("generatorHintEscape", nil)
+}
+
+// GeneratorHintEscape says "Collapse history / back"
+// in the language of msgs.
+//
+// Keyboard hint for Esc on the generator page.
+func (msgs Messages) GeneratorHintEscape() string {
+	return Catalog.Format(msgs.locale, "generatorHintEscape", nil)
+}
+
+// GeneratorRailTools says "Tools"
+// in the language the app shows.
+//
+// Section heading over the sidebar Tools group containing the generator,
+// Send, and Trash.
+func GeneratorRailTools() string {
+	return Catalog.Say("generatorRailTools", nil)
+}
+
+// GeneratorRailTools says "Tools"
+// in the language of msgs.
+//
+// Section heading over the sidebar Tools group containing the generator,
+// Send, and Trash.
+func (msgs Messages) GeneratorRailTools() string {
+	return Catalog.Format(msgs.locale, "generatorRailTools", nil)
+}

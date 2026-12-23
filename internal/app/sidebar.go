@@ -64,8 +64,45 @@ func (a *app) rail() {
 		})
 
 		ui.Box().Style(s.Height(1), s.Margin(8, 12, 6, 12), s.Background(cDivider))
+		ui.Row().Style(railSectionRow).Children(func() {
+			ui.Text(strings.ToUpper(locales.GeneratorRailTools())).Style(railSectionText)
+		})
+		a.railGeneratorEntry()
 		a.railSendEntry()
 		a.railEntry(vault.ScopeTrash, locales.RailTrash())
+	})
+}
+
+// railGeneratorEntry is the pinned Password generator entry in the sidebar's
+// bottom Tools area. It opens the standalone generator page in the main window
+// without changing the vault's filters or selection.
+func (a *app) railGeneratorEntry() {
+	chosen := func() bool { return a.generatorOpen.Get() }
+	ui.Row().Style(s.Dynamic(func() s.Attr {
+		if chosen() {
+			return railItemOn
+		}
+		return railItem
+	})).Role(ui.RoleButton).Label(locales.GeneratorTitle()).Focusable().
+		OnClick(func() {
+			if a.generatorOpen.Peek() {
+				a.closeGeneratorPage()
+			} else {
+				a.openGeneratorPage()
+			}
+		}).Children(func() {
+		ui.Icon(generatorDiceSVG).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return s.Of(s.Width(15), s.Height(15), s.TextColor(cAccent))
+			}
+			return s.Of(s.Width(15), s.Height(15), s.TextColor(cTextMuted))
+		}), s.NoShrink(true))
+		ui.Text(locales.GeneratorTitle()).Style(s.Dynamic(func() s.Attr {
+			if chosen() {
+				return railLabelOn
+			}
+			return railLabel
+		}), s.Grow(1))
 	})
 }
 
@@ -252,6 +289,7 @@ func (a *app) vaultSwitcher() {
 func (a *app) vaultSwitcherMenu(panel ui.Element) {
 	panel.Style(catPanel, s.MinWidth(236))
 	selectVault := func(vf string) {
+		a.closeGeneratorPage()
 		a.vaultFilter.Set(vf)
 		a.collection.Set("")
 		a.folder.Set("")
@@ -522,6 +560,7 @@ func (a *app) collectionBranch(n vault.CollectionNode, singleOrgMode func() bool
 		}
 		return s.Of(railItem, s.PaddingLeft(basePad))
 	})).OnClick(func() {
+		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
@@ -658,6 +697,7 @@ func (a *app) railEntry(sc vault.Scope, label string) {
 		}
 		return railItem
 	})).OnClick(func() {
+		a.closeGeneratorPage()
 		a.scope.Set(sc)
 		a.folder.Set("")
 		a.collection.Set("")
@@ -734,6 +774,7 @@ func (a *app) noFolderEntry() {
 		}
 		return railItem
 	}), s.PaddingLeft(10)).OnClick(func() {
+		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}
@@ -797,6 +838,7 @@ func (a *app) folderBranch(n vault.FolderNode) {
 		}
 		return railItem
 	}), s.PaddingLeft(float32(10+depth*14))).OnClick(func() {
+		a.closeGeneratorPage()
 		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
 			a.scope.Set(vault.ScopeAll)
 		}

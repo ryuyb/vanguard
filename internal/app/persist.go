@@ -125,6 +125,10 @@ func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "re
 func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
 func (p *persistStore) pinPath() string        { return filepath.Join(p.dir, "pin.json") }
 
+func (p *persistStore) generatorHistoryPath() string {
+	return filepath.Join(p.dir, "generator-history.json")
+}
+
 func (p *persistStore) accountDir(accountID string) string {
 	return filepath.Join(p.dir, "accounts", accountID)
 }
@@ -148,6 +152,53 @@ func (p *persistStore) pinPathFor(accountID string, legacyRoot bool) string {
 		return p.pinPath()
 	}
 	return filepath.Join(p.accountDir(accountID), "pin.json")
+}
+
+// generatorHistoryPathFor is the per-account encrypted generator history
+// file: accounts/<accountId>/generator-history.json, or the legacy root file
+// for the first/root account.
+func (p *persistStore) generatorHistoryPathFor(accountID string, legacyRoot bool) string {
+	if accountID == "" || legacyRoot {
+		return p.generatorHistoryPath()
+	}
+	return filepath.Join(p.accountDir(accountID), "generator-history.json")
+}
+
+// readGeneratorHistoryFor reads a raw generator-history envelope, rejecting
+// files over the expected maximum size before parsing.
+func (p *persistStore) readGeneratorHistoryFor(accountID string, legacyRoot bool) ([]byte, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := os.ReadFile(p.generatorHistoryPathFor(accountID, legacyRoot))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > crypto.GeneratorHistoryMaxSize {
+		clear(data)
+		return nil, errors.New("generator history file too large")
+	}
+	return data, nil
+}
+
+// writeGeneratorHistoryFor atomically replaces the account's encrypted
+// generator-history file with 0600 permissions.
+func (p *persistStore) writeGeneratorHistoryFor(accountID string, legacyRoot bool, data []byte) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return writeFileAtomic(p.generatorHistoryPathFor(accountID, legacyRoot), data, 0o600)
+}
+
+func (p *persistStore) removeGeneratorHistoryFor(accountID string, legacyRoot bool) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.generatorHistoryPathFor(accountID, legacyRoot)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) removeGeneratorHistory() error {
+	return p.removeGeneratorHistoryFor("", true)
 }
 
 func (p *persistStore) loadState() (persistedState, error) {
@@ -244,7 +295,7 @@ func (p *persistStore) removeAccountFiles(accountID string, legacyRoot bool) err
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if accountID == "" || legacyRoot {
-		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath()} {
+		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath(), p.generatorHistoryPath()} {
 			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
@@ -741,6 +792,9 @@ func (a *app) clearPersistedSession() {
 	}
 	if err := a.store.removePIN(); err != nil {
 		log.Printf("removing pin enrollment: %v", err)
+	}
+	if err := a.store.removeGeneratorHistory(); err != nil {
+		log.Printf("removing generator history: %v", err)
 	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
