@@ -368,11 +368,12 @@ func (a *app) sealSlotSessionKeyForLock(sl *accountSlot) {
 	}
 }
 
-// onVaultLocked advances the lock generation so the lock screen will auto-prompt
-// Touch ID at most once for this lock transition, and refreshes unlock readiness.
+// onVaultLocked cancels any in-flight Touch ID prompt and refreshes unlock
+// readiness after a lock transition. Auto-prompt is not armed here: locking is
+// an explicit request to stay locked, so only a cold start prompts Touch ID.
 func (a *app) onVaultLocked() {
 	a.cancelBiometricPrompt()
-	a.bioLockGen++
+	a.bioAutoPromptArmed = false
 	a.bioErr.Set("")
 	a.refreshBiometricState()
 }
@@ -396,6 +397,7 @@ func (a *app) clearSlotBiometricsOnSignOut(sl *accountSlot, disablePref bool) {
 		sl.BioCanUnlock.Set(false)
 	}
 	if sl == nil || a.activeSlot() == sl {
+		a.bioAutoPromptArmed = false
 		a.bioMode = bioModeNone
 		a.bioModeSig.Set(bioModeNone)
 		a.bioErr.Set("")
@@ -410,9 +412,14 @@ func (a *app) clearSlotBiometricsOnSignOut(sl *accountSlot, disablePref bool) {
 	}
 }
 
-// maybeAutoPromptTouchID triggers Touch ID automatically once per lock
-// transition when the main window is visible and Touch ID unlock is ready.
+// maybeAutoPromptTouchID triggers Touch ID automatically once after a cold
+// start when the main window is visible and Touch ID unlock is ready. Manual
+// and automatic locks do not arm it, so the unlock screen stays quiet until
+// the user taps the Touch ID button.
 func (a *app) maybeAutoPromptTouchID() {
+	if !a.bioAutoPromptArmed {
+		return
+	}
 	if a.screen.Peek() != screenVault || !a.locked.Peek() {
 		return
 	}
@@ -422,10 +429,7 @@ func (a *app) maybeAutoPromptTouchID() {
 	if a.win != nil && !a.win.IsVisible() {
 		return
 	}
-	if a.bioAutoPromptedGen == a.bioLockGen {
-		return
-	}
-	a.bioAutoPromptedGen = a.bioLockGen
+	a.bioAutoPromptArmed = false
 	a.triggerBiometricUnlock()
 }
 

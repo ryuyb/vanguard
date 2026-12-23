@@ -1,6 +1,6 @@
 # Touch ID 解锁设计（macOS 无证书 ad-hoc 签名方案）
 
-> 状态：已实现（含路线 A 硬件持久化 + 路线 B 纯内存自动降级 + 默认自动弹出）。
+> 状态：已实现（含路线 A 硬件持久化 + 路线 B 纯内存自动降级 + 冷启动自动弹出）。
 > 目标：在 macOS **无 Apple Developer 证书（仅默认 ad-hoc `-` 签名）**、**不依赖 Keychain (`SecItem`)** 的前提下实现安全、稳定的 Touch ID 解锁，并支持冷启动。
 
 ## 1. 真机 PoC 实测结论
@@ -40,7 +40,7 @@
 - `internal/biounlock/`：MyGo Swift 原生模块（`Unlocker` 接口：`Status` / `Enroll` / `Unlock` / `Authenticate`），支持 `context.Context` 取消联动 `LAContext.invalidate()`。
 - `internal/bitwarden/session.go`：`ExportUserKey()` 与 `UnlockWithUserKey()`，并在 `DropKeys()` 中清零内存切片。
 - `internal/app/persist.go`：`touchid.json` 的 `0600` 原子读写与登出清理。
-- `internal/app/touchid.go`：路线 A/B 状态机、`sessionKeyVault`、默认自动弹出（每次锁定至多自动触发一次，隐藏启动时延迟到主窗口可见时触发）、`ErrBiometryChanged` / `ErrInvalidEnrollment` 自动清理。
+- `internal/app/touchid.go`：路线 A/B 状态机、`sessionKeyVault`、冷启动自动弹出（仅冷启动进入锁定页时自动触发一次，隐藏启动时延迟到主窗口可见时触发；手动锁定和自动锁定只显示解锁按钮、不自动弹窗）、`ErrBiometryChanged` / `ErrInvalidEnrollment` 自动清理。
 - `internal/app/auth.go` & `internal/app/prefs_view.go`：锁定页「使用触控 ID 解锁」按钮与偏好设置页开关及降级说明。
 
 ## 4. 安全边界（无签名模式）

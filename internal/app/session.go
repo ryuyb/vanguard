@@ -362,6 +362,7 @@ func (a *app) finishRemoteUnlock(sess *bitwarden.Session, cached vault.Vault, sy
 		a.syncStatus.Set(cachedStatusLabel(syncedAt))
 	}
 	a.locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.reloadGeneratorHistory()
 	a.scheduleWatchtowerScan(0, false)
 	a.syncFileMenuState()
@@ -385,6 +386,7 @@ func (a *app) finishRemoteUnlockSlot(sl *accountSlot, sess *bitwarden.Session, c
 		sl.SyncStatus.Set(cachedStatusLabel(syncedAt))
 	}
 	sl.Locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.refreshSlotBiometricState(sl)
 	a.hydrateSessionPINForSlot(sl, sess)
 	if sess.HasTokens() {
@@ -785,6 +787,7 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.bioSessionKey.clear()
 	a.pinSessionKey.clear()
 	a.locked.Set(false)
+	a.bioAutoPromptArmed = false
 	a.screen.Set(screenVault)
 	if addingMore {
 		added := append(append([]string(nil), a.addAccountAdded.Peek()...), sl.displayLabel()+" ("+sl.host()+")")

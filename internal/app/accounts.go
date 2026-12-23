@@ -57,7 +57,6 @@ type accountSlot struct {
 	// Independent Touch ID and PIN session state.
 	BioMode       string
 	BioSessionKey sessionKeyVault
-	BioLockGen    uint64
 	BioCanUnlock  *ui.Signal[bool]
 	BioModeSig    *ui.Signal[string]
 
@@ -476,6 +475,7 @@ func (a *app) projectSlot(sl *accountSlot) {
 		a.user = user{}
 		a.vault.Set(vault.Vault{})
 		a.locked.Set(false)
+		a.bioAutoPromptArmed = false
 		a.syncingSig.Set(false)
 		a.syncStatus.Set("")
 		a.pushConnected.Set(false)

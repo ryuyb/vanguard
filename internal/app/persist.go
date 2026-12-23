@@ -938,7 +938,6 @@ func (a *app) restorePersisted() bool {
 			Label:  acc.Label,
 		}, sess, vault.Vault{}, true, acc.LegacyRoot || (migratedV1 && idx == 0), colorIdx)
 		sl.LastSyncedAt = acc.SyncedAt
-		sl.BioLockGen++
 		a.wireSlotSessionPersistence(sl)
 		a.slots = append(a.slots, sl)
 	}
@@ -951,7 +950,9 @@ func (a *app) restorePersisted() bool {
 		active = a.slots[0]
 	}
 	a.mergedAccounts.Set(st.MergedAccounts && len(a.slots) > 1)
-	a.bioLockGen++
+	// Cold start into the lock screen is the only transition that auto-prompts
+	// Touch ID; manual and automatic locks keep the unlock screen quiet.
+	a.bioAutoPromptArmed = true
 	a.projectSlot(active)
 	a.locked.Set(true)
 	a.screen.Set(screenVault)

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"vanguard/internal/biounlock"
+	"vanguard/internal/vault"
 )
 
 // fakeBiounlock is an in-memory biounlock.Unlocker for deterministic tests of
@@ -186,9 +187,9 @@ func TestTouchIDRouteAColdStartUnlock(t *testing.T) {
 	}
 }
 
-// Auto-prompt fires at most once per lock transition; canceling stays quietly
-// on the password screen until the user retries or locks again.
-func TestTouchIDAutoPromptOnceAndCancel(t *testing.T) {
+// Manual locks never auto-prompt Touch ID: the unlock screen offers the button
+// but stays quiet until the user clicks it.
+func TestTouchIDManualLockDoesNotAutoPrompt(t *testing.T) {
 	dir := t.TempDir()
 	const (
 		server   = "https://vault.alma-labs.dev"
@@ -209,45 +210,159 @@ func TestTouchIDAutoPromptOnceAndCancel(t *testing.T) {
 	a.setTouchIDPreference(true)
 	waitUntil(t, func() bool { return !a.bioBusy.Peek() && a.prefs.TouchIDUnlock })
 
-	// Lock the vault and simulate user canceling the automatic Touch ID prompt.
-	fake.unlockErr = biounlock.ErrCanceled
 	a.lock()
 	if !a.canBiometricUnlock() {
 		t.Fatal("expected Touch ID ready after lock")
 	}
+	if a.bioAutoPromptArmed {
+		t.Fatal("manual lock must not arm Touch ID auto-prompt")
+	}
 	a.maybeAutoPromptTouchID()
-	waitUntil(t, func() bool { return !a.unlocking.Peek() })
+	if a.unlocking.Peek() {
+		t.Fatal("manual lock auto-prompted Touch ID")
+	}
+	if _, u, _ := fake.counts(); u != 0 {
+		t.Fatalf("manual lock auto-prompted Touch ID: unlockCalls = %d, want 0", u)
+	}
 
-	if !a.locked.Peek() {
+	// The Touch ID button still works when the user chooses it.
+	a.triggerBiometricUnlock()
+	waitUntil(t, func() bool { return !a.locked.Peek() })
+	if _, u, _ := fake.counts(); u != 1 {
+		t.Fatalf("unlockCalls = %d, want 1", u)
+	}
+
+	// Auto-lock (lockAll) does not auto-prompt either.
+	a.lockAll()
+	if a.bioAutoPromptArmed {
+		t.Fatal("lockAll must not arm Touch ID auto-prompt")
+	}
+	a.maybeAutoPromptTouchID()
+	if a.unlocking.Peek() {
+		t.Fatal("lockAll auto-prompted Touch ID")
+	}
+	if _, u, _ := fake.counts(); u != 1 {
+		t.Fatalf("lockAll auto-prompted Touch ID: unlockCalls = %d, want 1", u)
+	}
+}
+
+// Locking an inactive account must not arm or trigger Touch ID auto-prompt.
+func TestTouchIDLockInactiveSlotDisarmsAutoPrompt(t *testing.T) {
+	a := newApp()
+	a.bio = newFakeBiounlock(true)
+	sl1 := a.registerSlot(account{Name: "Personal", Email: "p@example.com", Server: "https://vault.example.com"}, nil, vault.Vault{}, false)
+	sl2 := a.registerSlot(account{Name: "Work", Email: "w@example.com", Server: "https://vault.example.com"}, nil, vault.Vault{}, false)
+	a.screen.Set(screenVault)
+	a.locked.Set(false)
+	a.switchAccount(sl1.ID)
+	a.bioAutoPromptArmed = true
+
+	a.lockSlot(sl2)
+	if a.bioAutoPromptArmed {
+		t.Fatal("locking an inactive slot must disarm Touch ID auto-prompt")
+	}
+	a.maybeAutoPromptTouchID()
+	if a.unlocking.Peek() {
+		t.Fatal("locking an inactive slot auto-prompted Touch ID")
+	}
+}
+
+// Signing in and projecting a cleared slot also clear any stale auto-prompt arm.
+func TestTouchIDSignInAndProjectSlotDisarmAutoPrompt(t *testing.T) {
+	a := newApp()
+	a.online = false
+	a.bio = newFakeBiounlock(true)
+	a.bioAutoPromptArmed = true
+
+	a.signIn("Ada", "ada@example.com", "pw", "", "https://vault.example.com")
+	if a.bioAutoPromptArmed {
+		t.Fatal("signIn must disarm Touch ID auto-prompt")
+	}
+
+	a.bioAutoPromptArmed = true
+	a.projectSlot(nil)
+	if a.bioAutoPromptArmed {
+		t.Fatal("projectSlot(nil) must disarm Touch ID auto-prompt")
+	}
+}
+
+// Cold-start auto-prompt fires at most once; canceling stays quietly on the
+// password screen until the user taps the Touch ID button.
+func TestTouchIDColdStartAutoPromptOnceAndCancel(t *testing.T) {
+	dir := t.TempDir()
+	const (
+		server   = "https://vault.alma-labs.dev"
+		email    = "ada@alma-labs.dev"
+		password = "correct-horse-battery-staple"
+	)
+	seedPersistedOffline(t, dir, server, email, password, "", true)
+	fake := newFakeBiounlock(true)
+
+	// Enroll in a first instance so the second one cold-starts with Touch ID ready.
+	a1 := newApp()
+	a1.store = newPersistStore(dir)
+	a1.bio = fake
+	a1.restorePersisted()
+	a1.initBiometrics()
+	a1.remoteUnlock(password, nil)
+	waitUntil(t, func() bool { return !a1.locked.Peek() })
+	a1.setTouchIDPreference(true)
+	waitUntil(t, func() bool { return !a1.bioBusy.Peek() && a1.prefs.TouchIDUnlock })
+
+	a2 := newApp()
+	a2.store = newPersistStore(dir)
+	a2.bio = fake
+	a2.restorePersisted()
+	a2.initBiometrics()
+	if !a2.locked.Peek() || !a2.canBiometricUnlock() {
+		t.Fatal("cold start should be locked with Touch ID ready")
+	}
+
+	// Simulate the user canceling the cold-start Touch ID prompt.
+	fake.unlockErr = biounlock.ErrCanceled
+	a2.maybeAutoPromptTouchID()
+	waitUntil(t, func() bool { return !a2.unlocking.Peek() })
+	if !a2.locked.Peek() {
 		t.Fatal("vault should remain locked after cancel")
 	}
-	if a.bioErr.Peek() != "" {
-		t.Fatalf("cancel should stay quiet, got bioErr = %q", a.bioErr.Peek())
+	if a2.bioErr.Peek() != "" {
+		t.Fatalf("cancel should stay quiet, got bioErr = %q", a2.bioErr.Peek())
 	}
-	_, u1, _ := fake.counts()
-	if u1 != 1 {
-		t.Fatalf("unlockCalls = %d, want 1", u1)
+	if _, u1, _ := fake.counts(); u1 != 1 {
+		t.Fatalf("cold-start unlockCalls = %d, want 1", u1)
 	}
 
-	// Calling maybeAutoPromptTouchID again for the same lock must not re-prompt.
-	a.maybeAutoPromptTouchID()
-	_, u2, _ := fake.counts()
-	if u2 != 1 {
+	// Calling maybeAutoPromptTouchID again must not re-prompt.
+	if a2.bioAutoPromptArmed {
+		t.Fatal("cold-start auto-prompt should consume the arm")
+	}
+	a2.maybeAutoPromptTouchID()
+	if a2.unlocking.Peek() {
+		t.Fatal("second auto-prompt fired")
+	}
+	if _, u2, _ := fake.counts(); u2 != 1 {
 		t.Fatalf("second auto-prompt fired: unlockCalls = %d, want 1", u2)
 	}
 
-	// Manual trigger still works and succeeds once user accepts.
+	// Manual trigger still works and succeeds once the user accepts.
 	fake.unlockErr = nil
-	a.triggerBiometricUnlock()
-	waitUntil(t, func() bool { return !a.locked.Peek() })
+	a2.triggerBiometricUnlock()
+	waitUntil(t, func() bool { return !a2.locked.Peek() })
+	if _, u3, _ := fake.counts(); u3 != 2 {
+		t.Fatalf("unlockCalls = %d, want 2", u3)
+	}
 
-	// Locking a second time advances lock generation, so auto-prompt runs again.
-	a.lock()
-	a.maybeAutoPromptTouchID()
-	waitUntil(t, func() bool { return !a.locked.Peek() })
-	_, u3, _ := fake.counts()
-	if u3 != 3 {
-		t.Fatalf("unlockCalls after second lock = %d, want 3", u3)
+	// Locking afterwards must not auto-prompt again.
+	a2.lock()
+	if a2.bioAutoPromptArmed {
+		t.Fatal("lock after cold start must not re-arm auto-prompt")
+	}
+	a2.maybeAutoPromptTouchID()
+	if a2.unlocking.Peek() {
+		t.Fatal("lock after cold start auto-prompted")
+	}
+	if _, u4, _ := fake.counts(); u4 != 2 {
+		t.Fatalf("lock after cold start auto-prompted: unlockCalls = %d, want 2", u4)
 	}
 }
 
