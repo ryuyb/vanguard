@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
+	"github.com/egoist/mygo/ui"
 )
 
 // useUpdaterOnce registers the updater plugin once for this test binary:
@@ -90,5 +91,49 @@ func TestRelabelUpdateItem(t *testing.T) {
 	}
 	if got, want := a.updateItem.Label, updater.MenuItem().Label; got != want {
 		t.Errorf("relabelled item = %q, want %q", got, want)
+	}
+}
+
+// The About tab has a "Check for updates" button that starts the updater's
+// check, the same one the app menu's item starts.
+func TestAboutTabCheckUpdatesButton(t *testing.T) {
+	a := newApp()
+	checked := 0
+	a.checkUpdatesFn = func() { checked++ }
+	a.prefsTab.Set(prefsAbout)
+
+	tt := ui.NewTester(a.prefsView, 720, 520)
+	tt.Frame()
+	if !tt.HasText("Check for updates") {
+		t.Fatalf("about tab has no check-for-updates button: %q", tt.Texts())
+	}
+	if err := tt.Click("Check for updates"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if checked != 1 {
+		t.Fatalf("check for updates ran %d times, want 1", checked)
+	}
+
+	// At the minimum window width the buttons move below the header and stay
+	// clickable, including while the "Copied" indicator is shown.
+	tt.Resize(640, 520)
+	tt.Frame()
+	if err := tt.Click("Copy version info"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("Copied") {
+		t.Fatalf("about tab missing Copied indicator: %q", tt.Texts())
+	}
+	if err := tt.Click("Check for updates"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if checked != 2 {
+		t.Fatalf("check for updates ran %d times, want 2", checked)
+	}
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("signals read once, outside any binding, at %v", u)
 	}
 }

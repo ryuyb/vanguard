@@ -340,6 +340,7 @@
   "prefsClearCache": "清除离线缓存",
   "prefsClearCacheButton": "清除缓存",
   "prefsSignOutDesc": "从这台设备移除本地会话令牌和加密缓存。",
+  "prefsCheckUpdates": "检查更新",
   "prefsCopyInfo": "复制版本信息",
   "prefsCopyInfoButton": "复制信息",
   "prefsTagline": "端到端加密的 Bitwarden 与 Vaultwarden 桌面客户端。",

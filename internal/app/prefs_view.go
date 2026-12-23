@@ -1092,33 +1092,52 @@ func (a *app) prefsAboutTab(aboutCopied *ui.Signal[bool]) {
 		dataDir = a.store.dir
 	}
 
-	ui.Column().Style(prefsCard).Children(func() {
-		ui.Row().Style(prefsRowFirst).Children(func() {
-			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(14), s.Grow(1), s.Basis(0)).Children(func() {
-				ui.Box().Style(
-					s.Width(44), s.Height(44), s.Radius(12), s.NoShrink(true),
-					s.Align(s.Center), s.Justify(s.Center), s.Background(cAccent),
-					s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.24)}),
-				).Children(func() {
-					ui.Icon(shieldSVG).Style(s.Width(22), s.Height(22), s.TextColor(cAccentText))
-				})
-				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
-					ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
-						ui.Text(locales.AppName()).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
-						ui.Text("v" + appVersion).Style(authServerPill)
-					})
-					ui.Text(locales.PrefsTagline()).Style(prefsRowDesc)
-				})
+	size := ui.Current().Size()
+	headerInfo := func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(14), s.Grow(1), s.Basis(0), s.MinWidth(0)).Children(func() {
+			ui.Box().Style(
+				s.Width(44), s.Height(44), s.Radius(12), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center), s.Background(cAccent),
+				s.Shadow(s.BoxShadow{Y: 2, Blur: 8, Color: cAccent.Alpha(0.24)}),
+			).Children(func() {
+				ui.Icon(shieldSVG).Style(s.Width(22), s.Height(22), s.TextColor(cAccentText))
 			})
-			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
-				ui.Show(aboutCopied.Get, func() {
-					ui.Text(locales.CommonCopied()).Style(prefsInlineOk)
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
+					ui.Text(locales.AppName()).Style(s.FontSize(16), s.FontWeight(s.Semibold), s.TextColor(cTextPrimary))
+					ui.Text("v" + appVersion).Style(authServerPill)
 				})
-				ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCopyInfo()).Focusable().
-					OnClick(func() {
-						ui.Current().WriteClipboard(versionSummary)
-						aboutCopied.Set(true)
-					}).Children(func() { ui.Text(locales.PrefsCopyInfoButton()) })
+				ui.Text(locales.PrefsTagline()).Style(prefsRowDesc)
+			})
+		})
+	}
+	headerActions := func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8), s.NoShrink(true)).Children(func() {
+			ui.Show(aboutCopied.Get, func() {
+				ui.Text(locales.CommonCopied()).Style(prefsInlineOk)
+			})
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCheckUpdates()).Focusable().
+				OnClick(a.checkForUpdates).Children(func() { ui.Text(locales.PrefsCheckUpdates()) })
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsCopyInfo()).Focusable().
+				OnClick(func() {
+					ui.Current().WriteClipboard(versionSummary)
+					aboutCopied.Set(true)
+				}).Children(func() { ui.Text(locales.PrefsCopyInfoButton()) })
+		})
+	}
+
+	ui.Column().Style(prefsCard).Children(func() {
+		// Below the default width the header and its two buttons do not fit
+		// side by side; the buttons move to their own row under it.
+		ui.Show(func() bool { return size.Get().Width < 720 }, func() {
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				ui.Row().Style(prefsRowFirst).Children(headerInfo)
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.End), s.Padding(0, 16, 14, 16), s.Width(s.Fill)).Children(headerActions)
+			})
+		}, func() {
+			ui.Row().Style(prefsRowFirst).Children(func() {
+				headerInfo()
+				headerActions()
 			})
 		})
 	})

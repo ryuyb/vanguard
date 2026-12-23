@@ -1419,6 +1419,10 @@
   "@prefsSignOutDesc": {
     "description": "The description of the sign-out row."
   },
+  "prefsCheckUpdates": "Check for updates",
+  "@prefsCheckUpdates": {
+    "description": "The button in the About tab that checks for a newer version of the app."
+  },
   "prefsCopyInfo": "Copy version info",
   "@prefsCopyInfo": {
     "description": "The accessible name of the button that copies the version details."
