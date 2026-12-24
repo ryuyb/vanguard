@@ -200,6 +200,11 @@ func (l *Launcher) bindKeys() {
 		if l.OpenSecurity == nil {
 			return
 		}
+		if l.SecuritySummary != nil {
+			if _, state := l.SecuritySummary(); state == SecurityHidden || state == "" {
+				return
+			}
+		}
 		l.hide()
 		l.OpenSecurity()
 	})
@@ -277,6 +282,9 @@ func (l *Launcher) securityShieldButton() {
 		return fmt.Sprintf("%s:%d", state, count)
 	}, func(string) {
 		count, state := l.SecuritySummary()
+		if state == SecurityHidden || state == "" {
+			return
+		}
 		tooltip := locales.QaSecurityTitle()
 		switch state {
 		case SecurityFinding:

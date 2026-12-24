@@ -523,7 +523,7 @@ func (a *app) ensureWatchtowerFresh() {
 // quickAccessOpened starts a background pass when Quick Access is shown
 // before any cached summary exists, without blocking the search field.
 func (a *app) quickAccessOpened() {
-	if a.locked.Peek() {
+	if a.locked.Peek() || !a.prefs.showQuickAccessSecurity() {
 		return
 	}
 	if len(a.wtReports.Peek()) == 0 {
@@ -595,6 +595,9 @@ func (a *app) bumpQuickSecurity() {
 // count (1–4) and a state key. It reads the active account's report so
 // merged views never add accounts together.
 func (a *app) quickSecuritySummary() (int, string) {
+	if !a.prefs.showQuickAccessSecurity() {
+		return 0, launcher.SecurityHidden
+	}
 	reps := a.wtReports.Peek()
 	if len(reps) == 0 {
 		return 0, launcher.SecurityEmpty
@@ -629,6 +632,9 @@ func (a *app) quickSecuritySummary() (int, string) {
 // quickSecurityHint is the compact safety line for an item's Quick Access
 // detail page. An item with no finding has no strip.
 func (a *app) quickSecurityHint(cipherID string) (text, tone string) {
+	if !a.prefs.showQuickAccessSecurity() {
+		return "", ""
+	}
 	f, rep, ok := a.wtFindingForPeek(cipherID)
 	if !ok {
 		return "", ""

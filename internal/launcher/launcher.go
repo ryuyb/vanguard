@@ -20,6 +20,7 @@ type AccountScope struct {
 
 // Security summary states Quick Access shows on its shield button.
 const (
+	SecurityHidden   = "hidden"
 	SecurityEmpty    = "empty"
 	SecurityFinding  = "finding"
 	SecurityPassed   = "passed"

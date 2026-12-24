@@ -21,24 +21,26 @@ import (
 // prefsState holds machine preferences and reactive mirrors for the standalone
 // Preferences window.
 type prefsState struct {
-	prefs                Preferences
-	prefsTab             *ui.Signal[prefsTab]
-	prefsRecording       *ui.Signal[bool]
-	prefTheme            *ui.Signal[string]
-	prefLocale           *ui.Signal[string]
-	prefLaunchAtLogin    *ui.Signal[bool]
-	prefStartMinimized   *ui.Signal[bool]
-	prefAutoLock         *ui.Signal[string]
-	prefLockScreen       *ui.Signal[bool]
-	prefLockSleep        *ui.Signal[bool]
-	prefTouchID          *ui.Signal[bool]
-	prefPINUnlock        *ui.Signal[bool]
-	prefPINRequireMaster *ui.Signal[bool]
-	prefClipClear        *ui.Signal[string]
-	prefQuickEnabled     *ui.Signal[bool]
-	prefQuickShortcut    *ui.Signal[string]
-	prefWeakThreshold    *ui.Signal[int]
-	prefHIBPEnabled      *ui.Signal[bool]
+	prefs                  Preferences
+	prefsTab               *ui.Signal[prefsTab]
+	prefsRecording         *ui.Signal[bool]
+	prefTheme              *ui.Signal[string]
+	prefLocale             *ui.Signal[string]
+	prefLaunchAtLogin      *ui.Signal[bool]
+	prefStartMinimized     *ui.Signal[bool]
+	prefAutoLock           *ui.Signal[string]
+	prefLockScreen         *ui.Signal[bool]
+	prefLockSleep          *ui.Signal[bool]
+	prefTouchID            *ui.Signal[bool]
+	prefPINUnlock          *ui.Signal[bool]
+	prefPINRequireMaster   *ui.Signal[bool]
+	prefClipClear          *ui.Signal[string]
+	prefQuickEnabled       *ui.Signal[bool]
+	prefQuickShortcut      *ui.Signal[string]
+	prefWeakThreshold      *ui.Signal[int]
+	prefHIBPEnabled        *ui.Signal[bool]
+	prefShowQuickSecurity  *ui.Signal[bool]
+	prefShowDetailSecurity *ui.Signal[bool]
 }
 
 func (s *prefsState) init() {
@@ -60,6 +62,8 @@ func (s *prefsState) init() {
 	s.prefQuickShortcut = ui.NewSignal(launcher.Shortcut)
 	s.prefWeakThreshold = ui.NewSignal(security.DefaultWeakThreshold)
 	s.prefHIBPEnabled = ui.NewSignal(false)
+	s.prefShowQuickSecurity = ui.NewSignal(true)
+	s.prefShowDetailSecurity = ui.NewSignal(true)
 }
 
 // Preferences holds the local machine preferences persisted in state.json
@@ -84,6 +88,13 @@ type Preferences struct {
 	// checks. It is off by default and survives sign-out, while all results
 	// and prefix caches stay in memory only.
 	HIBPEnabled bool `json:"hibpEnabled"`
+	// ShowQuickAccessSecurity controls whether Quick Access displays the
+	// Watchtower shield button and detail safety strip. Nil defaults to true
+	// so existing state.json files keep the previous behavior on upgrade.
+	ShowQuickAccessSecurity *bool `json:"showQuickAccessSecurity,omitempty"`
+	// ShowDetailSecurity controls whether the main window's item detail pane
+	// displays Watchtower safety hints. Nil defaults to true.
+	ShowDetailSecurity *bool `json:"showDetailSecurity,omitempty"`
 	// SSHAgentEnabled runs the read-only local SSH agent endpoint while the
 	// app is running. It is off by default and survives sign-out.
 	SSHAgentEnabled bool `json:"sshAgentEnabled"`
@@ -91,6 +102,20 @@ type Preferences struct {
 	// signature asks first) or "vault" (sign directly while the vault is
 	// unlocked, refuse while it is locked).
 	SSHAgentMode string `json:"sshAgentMode"`
+}
+
+func (p Preferences) showQuickAccessSecurity() bool {
+	if p.ShowQuickAccessSecurity == nil {
+		return true
+	}
+	return *p.ShowQuickAccessSecurity
+}
+
+func (p Preferences) showDetailSecurity() bool {
+	if p.ShowDetailSecurity == nil {
+		return true
+	}
+	return *p.ShowDetailSecurity
 }
 
 func defaultPreferences() Preferences {
@@ -105,6 +130,8 @@ func defaultPreferences() Preferences {
 		QuickAccessEnabled:        true,
 		QuickAccessShortcut:       launcher.Shortcut,
 		WeakPasswordThreshold:     security.DefaultWeakThreshold,
+		ShowQuickAccessSecurity:   new(true),
+		ShowDetailSecurity:        new(true),
 		SSHAgentMode:              string(sshagent.ModeAsk),
 	}
 }
@@ -133,6 +160,12 @@ func normalizePreferences(p Preferences) Preferences {
 		p.SortBy = string(vault.SortDefault)
 	}
 	p.WeakPasswordThreshold = security.NormalizeThreshold(p.WeakPasswordThreshold)
+	if p.ShowQuickAccessSecurity == nil {
+		p.ShowQuickAccessSecurity = new(true)
+	}
+	if p.ShowDetailSecurity == nil {
+		p.ShowDetailSecurity = new(true)
+	}
 	if p.SSHAgentMode != string(sshagent.ModeVaultLock) {
 		p.SSHAgentMode = string(sshagent.ModeAsk)
 	}
@@ -253,6 +286,12 @@ func (a *app) syncPrefsSignals() {
 	if a.prefHIBPEnabled != nil {
 		a.prefHIBPEnabled.Set(a.prefs.HIBPEnabled)
 	}
+	if a.prefShowQuickSecurity != nil {
+		a.prefShowQuickSecurity.Set(a.prefs.showQuickAccessSecurity())
+	}
+	if a.prefShowDetailSecurity != nil {
+		a.prefShowDetailSecurity.Set(a.prefs.showDetailSecurity())
+	}
 	if a.prefSSHAgentEnabled != nil {
 		a.prefSSHAgentEnabled.Set(a.prefs.SSHAgentEnabled)
 	}
@@ -275,6 +314,29 @@ func (a *app) setWeakThresholdPreference(n int) {
 	a.prefs.WeakPasswordThreshold = n
 	if a.prefWeakThreshold != nil {
 		a.prefWeakThreshold.Set(n)
+	}
+	a.savePreferences()
+}
+
+func (a *app) setShowQuickSecurityPreference(on bool) {
+	if a.prefs.ShowQuickAccessSecurity != nil && *a.prefs.ShowQuickAccessSecurity == on {
+		return
+	}
+	a.prefs.ShowQuickAccessSecurity = new(on)
+	if a.prefShowQuickSecurity != nil {
+		a.prefShowQuickSecurity.Set(on)
+	}
+	a.savePreferences()
+	a.bumpQuickSecurity()
+}
+
+func (a *app) setShowDetailSecurityPreference(on bool) {
+	if a.prefs.ShowDetailSecurity != nil && *a.prefs.ShowDetailSecurity == on {
+		return
+	}
+	a.prefs.ShowDetailSecurity = new(on)
+	if a.prefShowDetailSecurity != nil {
+		a.prefShowDetailSecurity.Set(on)
 	}
 	a.savePreferences()
 }

@@ -591,8 +591,8 @@ func TestSSHAgentPreferencesUIAndPersistence(t *testing.T) {
 	a.sshAgentEndpointOverride = shortAgentEndpoint(t)
 	t.Cleanup(func() { a.stopSSHAgent() })
 	a.prefsTab.Set(prefsSecurity)
-	// The real Preferences window size: the SSH agent section sits at the
-	// bottom of Security, reached by scrolling like a user would.
+	// The real Preferences window size: the SSH agent section sits below
+	// Unlock, Auto-Lock and Clipboard, reached by scrolling like a user would.
 	tt := ui.NewTester(a.prefsView, 720, 560)
 	tt.Frame()
 
@@ -612,10 +612,11 @@ func TestSSHAgentPreferencesUIAndPersistence(t *testing.T) {
 			t.Fatalf("enabled preferences missing %q: %q", want, tt.Texts())
 		}
 	}
-	tt.Scroll(ui.Point{X: 520, Y: 420}, 0, 2000)
+	tt.Scroll(ui.Point{X: 520, Y: 420}, 0, 320)
 	if err := tt.Click("Follow vault lock"); err != nil {
 		t.Fatal(err)
 	}
+	tt.Advance(250 * time.Millisecond)
 	tt.Frame()
 	if a.prefs.SSHAgentMode != string(sshagent.ModeVaultLock) || a.prefSSHAgentMode.Peek() != string(sshagent.ModeVaultLock) {
 		t.Fatalf("mode = %q / %q, want vault", a.prefs.SSHAgentMode, a.prefSSHAgentMode.Peek())

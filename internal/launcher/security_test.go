@@ -73,6 +73,18 @@ func TestQuickAccessSecurityShieldStates(t *testing.T) {
 		t.Fatalf("checking shield missing: %q", tt.Texts())
 	}
 
+	// Hidden state hides the shield button and disables the ⇧⌘H shortcut.
+	count, state = 0, SecurityHidden
+	rev.Update(func(n int) int { return n + 100 })
+	tt.Frame()
+	if _, ok := tt.Find("Security watchtower"); ok {
+		t.Errorf("hidden shield still present: %q", tt.Texts())
+	}
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyH)
+	if opened != 1 {
+		t.Fatalf("⇧⌘H opened security while hidden: opened=%d, want 1", opened)
+	}
+
 	// Singular pluralization for one pending check.
 	count, state = 1, SecurityFinding
 	rev.Update(func(n int) int { return n + 100 })

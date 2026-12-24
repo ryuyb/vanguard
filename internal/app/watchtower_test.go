@@ -473,7 +473,7 @@ func TestWatchtowerUIEmptyAndUnknownStates(t *testing.T) {
 func TestWatchtowerThresholdPreferencesUI(t *testing.T) {
 	a := openVault()
 	a.store = newPersistStore(t.TempDir())
-	tt := ui.NewTester(a.prefsView, 720, 560)
+	tt := ui.NewTester(a.prefsView, 720, 1400)
 	tt.Frame()
 	if err := tt.Click("Security"); err != nil {
 		t.Fatalf("click Security tab: %v", err)
@@ -482,10 +482,23 @@ func TestWatchtowerThresholdPreferencesUI(t *testing.T) {
 	for _, want := range []string{
 		"PASSWORD HEALTH", "Weak password threshold",
 		"Loose ≤ 1", "Standard ≤ 2", "Strict ≤ 3",
+		"Show security checkup in item details",
+		"Show security checkup in Quick Access",
 	} {
 		if !tt.HasText(want) {
 			t.Errorf("security preferences missing %q: %q", want, tt.Texts())
 		}
+	}
+	// Password health and Breach monitoring sit at the bottom of Security.
+	sshRect, okSSH := tt.Find("SSH AGENT")
+	healthRect, okHealth := tt.Find("PASSWORD HEALTH")
+	breachRect, okBreach := tt.Find("BREACH MONITORING")
+	if !okSSH || !okHealth || !okBreach {
+		t.Fatalf("missing section headings: ssh=%v health=%v breach=%v", okSSH, okHealth, okBreach)
+	}
+	if !(sshRect.Y < healthRect.Y && healthRect.Y < breachRect.Y) {
+		t.Fatalf("section vertical order = ssh:%.1f health:%.1f breach:%.1f, want ssh < health < breach",
+			sshRect.Y, healthRect.Y, breachRect.Y)
 	}
 	if err := tt.Click("Strict ≤ 3"); err != nil {
 		t.Fatalf("click strict threshold: %v", err)
@@ -494,8 +507,105 @@ func TestWatchtowerThresholdPreferencesUI(t *testing.T) {
 	if a.prefs.WeakPasswordThreshold != 3 || a.prefWeakThreshold.Peek() != 3 {
 		t.Fatalf("threshold after click = %d/%d, want 3", a.prefs.WeakPasswordThreshold, a.prefWeakThreshold.Peek())
 	}
+	if err := tt.Click("Show security checkup in item details"); err != nil {
+		t.Fatalf("toggle detail security off: %v", err)
+	}
+	tt.Frame()
+	if a.prefs.showDetailSecurity() || a.prefShowDetailSecurity.Peek() {
+		t.Fatalf("detail security stayed on after click")
+	}
+	if err := tt.Click("Show security checkup in Quick Access"); err != nil {
+		t.Fatalf("toggle quick access security off: %v", err)
+	}
+	tt.Frame()
+	if a.prefs.showQuickAccessSecurity() || a.prefShowQuickSecurity.Peek() {
+		t.Fatalf("quick access security stayed on after click")
+	}
 	if u := tt.Untracked(); len(u) > 0 {
 		t.Errorf("untracked reads in preferences: %v", u)
+	}
+}
+
+func TestWatchtowerDisplayPreferencesToggleAndPersist(t *testing.T) {
+	dir := t.TempDir()
+	a := openVault()
+	a.store = newPersistStore(dir)
+	a.vault.Set(watchtowerFixture())
+	a.selected.Set("weak")
+
+	tt := ui.NewTester(a.view, 1080, 680)
+	tt.Frame()
+
+	// By default both item detail hints and Quick Access security are shown.
+	if !tt.HasText("Weak password · strength 0/4") {
+		t.Fatalf("default item detail missing security hint: %q", tt.Texts())
+	}
+	if count, state := a.quickSecuritySummary(); count != 3 || state != "finding" {
+		t.Fatalf("default quick summary = %d/%q, want 3/finding", count, state)
+	}
+	if text, _ := a.quickSecurityHint("weak"); text == "" {
+		t.Fatal("default quick hint unexpectedly empty")
+	}
+
+	// Turning off item detail security hides the banners immediately.
+	a.setShowDetailSecurityPreference(false)
+	tt.Frame()
+	if tt.HasText("Weak password · strength 0/4") {
+		t.Fatalf("item detail hint stayed visible when disabled: %q", tt.Texts())
+	}
+	// Opening an item from Watchtower still shows the back button, without hints.
+	a.openWatchtowerCipher("", "weak")
+	tt.Frame()
+	if !tt.HasText("Security watchtower") {
+		t.Fatalf("watchtower back button missing when detail hints disabled: %q", tt.Texts())
+	}
+	if tt.HasText("Weak password · strength 0/4") {
+		t.Fatalf("item detail hint appeared from watchtower while disabled: %q", tt.Texts())
+	}
+
+	// Turning item detail security back on shows the banners again.
+	a.setShowDetailSecurityPreference(true)
+	tt.Frame()
+	if !tt.HasText("Weak password · strength 0/4") {
+		t.Fatalf("item detail hint did not reappear when enabled: %q", tt.Texts())
+	}
+
+	// Turning off Quick Access security hides the shield summary and item hints.
+	prevRev := a.quickSecurityRev.Peek()
+	a.setShowQuickSecurityPreference(false)
+	if a.quickSecurityRev.Peek() <= prevRev {
+		t.Fatal("toggling Quick Access security did not bump quickSecurityRev")
+	}
+	if count, state := a.quickSecuritySummary(); count != 0 || state != "hidden" {
+		t.Fatalf("disabled quick summary = %d/%q, want 0/hidden", count, state)
+	}
+	if text, tone := a.quickSecurityHint("weak"); text != "" || tone != "" {
+		t.Fatalf("disabled quick hint = %q/%q, want empty", text, tone)
+	}
+
+	// Preferences persist across sign-out and restart.
+	a.setShowDetailSecurityPreference(false)
+	a.signOut()
+
+	a2 := newApp()
+	a2.store = newPersistStore(dir)
+	a2.restorePersisted()
+	if a2.prefs.showQuickAccessSecurity() || a2.prefShowQuickSecurity.Peek() {
+		t.Fatalf("restored quick security = %v/%v, want false", a2.prefs.showQuickAccessSecurity(), a2.prefShowQuickSecurity.Peek())
+	}
+	if a2.prefs.showDetailSecurity() || a2.prefShowDetailSecurity.Peek() {
+		t.Fatalf("restored detail security = %v/%v, want false", a2.prefs.showDetailSecurity(), a2.prefShowDetailSecurity.Peek())
+	}
+
+	// Legacy preferences without the new fields default both switches to true.
+	norm := normalizePreferences(Preferences{Theme: "dark"})
+	if !norm.showQuickAccessSecurity() || !norm.showDetailSecurity() {
+		t.Fatalf("legacy preferences normalized to quick=%v detail=%v, want true/true",
+			norm.showQuickAccessSecurity(), norm.showDetailSecurity())
+	}
+
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Errorf("untracked reads in detail view: %v", u)
 	}
 }
 

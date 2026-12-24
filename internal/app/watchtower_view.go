@@ -931,19 +931,24 @@ func wtItemSubtitle(c vault.Cipher, v vault.Vault) string {
 func (a *app) watchtowerHints(c vault.Cipher) {
 	ui.DynamicOn(func() string {
 		back := a.wtReturnCipher.Get() == c.ID
+		showHints := a.prefShowDetailSecurity.Get()
+		if !back && !showHints {
+			return ""
+		}
 		f, rep, ok := a.wtFindingFor(c.ID)
 		if !back && !ok {
 			return ""
 		}
 		var b strings.Builder
-		fmt.Fprintf(&b, "%v|%v|%v|%d|%d|%d|%v|%d|%v",
-			back, ok, f.Weak, f.WeakScore, f.ReuseGroupSize, f.BreachCount, rep.BreachEnabled, rep.WeakThreshold, a.isMergedViewPeek())
+		fmt.Fprintf(&b, "%v|%v|%v|%v|%d|%d|%d|%v|%d|%v",
+			back, showHints, ok, f.Weak, f.WeakScore, f.ReuseGroupSize, f.BreachCount, rep.BreachEnabled, rep.WeakThreshold, a.isMergedViewPeek())
 		return b.String()
 	}, func(key string) {
 		if key == "" {
 			return
 		}
 		back := a.wtReturnCipher.Peek() == c.ID
+		showHints := a.prefShowDetailSecurity.Peek()
 		f, rep, ok := a.wtFindingForPeek(c.ID)
 		ui.Column().Style(wtHintsCol).Children(func() {
 			if back {
@@ -953,7 +958,7 @@ func (a *app) watchtowerHints(c vault.Cipher) {
 					ui.Text(locales.WatchtowerBackTo()).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cAccent))
 				})
 			}
-			if !ok {
+			if !showHints || !ok {
 				return
 			}
 			if f.Weak {

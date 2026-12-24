@@ -12,7 +12,12 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-type prefsThemePillMatch struct{}
+type (
+	prefsThemePillMatch   struct{}
+	prefsLocalePillMatch  struct{}
+	prefsSSHModePillMatch struct{}
+	prefsWeakPillMatch    struct{}
+)
 
 type prefsTab int
 
@@ -122,12 +127,27 @@ var (
 		prefsSegOpt,
 		s.TextColor(cTextPrimary), s.FontWeight(s.Semibold),
 	)
-	prefsSegPill = s.Of(
+	prefsSegPillBase = s.Of(
 		s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
 		s.Radius(6), s.Background(cCardBg),
 		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
 		s.Shadow(s.BoxShadow{Y: 1, Blur: 2, Color: s.RGBA(15, 23, 42, 0.08)}),
+	)
+	prefsSegPill = s.Of(
+		prefsSegPillBase,
 		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsThemePillMatch{}}),
+	)
+	prefsLocaleSegPill = s.Of(
+		prefsSegPillBase,
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsLocalePillMatch{}}),
+	)
+	prefsSSHModeSegPill = s.Of(
+		prefsSegPillBase,
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsSSHModePillMatch{}}),
+	)
+	prefsWeakSegPill = s.Of(
+		prefsSegPillBase,
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsWeakPillMatch{}}),
 	)
 
 	// Interactive shortcut key recorder pill.
@@ -353,7 +373,7 @@ func (a *app) prefsGeneralTab() {
 					OnClick(func() { a.setLocalePreference(opt.tag) }).
 					Children(func() {
 						ui.Show(func() bool { return a.prefLocale.Get() == opt.tag }, func() {
-							ui.Box().Style(prefsSegPill)
+							ui.Box().Style(prefsLocaleSegPill)
 						})
 						ui.Text(opt.label)
 					})
@@ -394,78 +414,6 @@ func (a *app) prefsGeneralTab() {
 }
 
 func (a *app) prefsSecurityTab() {
-	prefsSection(locales.PrefsSectionPasswordHealth(), func() {
-		prefsSettingRow(true, locales.PrefsWeakThreshold(), locales.PrefsWeakThresholdDesc(), func() {
-			ui.Row().Style(prefsSegTrack).Children(func() {
-				for _, opt := range []struct {
-					val   int
-					label string
-				}{
-					{1, locales.PrefsWeakThresholdLoose()},
-					{security.DefaultWeakThreshold, locales.PrefsWeakThresholdStandard()},
-					{3, locales.PrefsWeakThresholdStrict()},
-				} {
-					val, label := opt.val, opt.label
-					ui.Row().Style(s.Dynamic(func() s.Attr {
-						if a.prefWeakThreshold.Get() == val {
-							return prefsSegOptOn
-						}
-						return prefsSegOpt
-					})).Role(ui.RoleButton).Label(label).Focusable().
-						OnClick(func() { a.setWeakThresholdPreference(val) }).
-						Children(func() {
-							ui.Show(func() bool { return a.prefWeakThreshold.Get() == val }, func() {
-								ui.Box().Style(prefsSegPill)
-							})
-							ui.Text(label)
-						})
-				}
-			})
-		})
-		ui.Text(func() string {
-			return locales.PrefsWeakThresholdNote(a.prefWeakThreshold.Get())
-		}).Style(prefsInlineNote)
-	})
-
-	prefsSection(locales.PrefsSectionBreach(), func() {
-		prefsSettingRow(true, locales.PrefsHIBP(), locales.PrefsHIBPDesc(), func() {
-			sw := ui.NewSignal(a.prefHIBPEnabled.Peek())
-			ui.Watch(a.prefHIBPEnabled.Get, func(v, _ bool) {
-				if sw.Peek() != v {
-					sw.Set(v)
-				}
-			})
-			ui.Watch(a.hibpDialogPrefs.Get, func(mode, _ hibpDialogMode) {
-				if mode == hibpDialogClosed && sw.Peek() != a.prefHIBPEnabled.Peek() {
-					sw.Set(a.prefHIBPEnabled.Peek())
-				}
-			})
-			ui.Watch(sw.Get, func(v, prev bool) {
-				if v == prev || v == a.prefHIBPEnabled.Peek() {
-					return
-				}
-				if v {
-					a.requestHIBPEnablePrefs()
-					return
-				}
-				a.setHIBPEnabled(false)
-			})
-			ui.Switch(sw, "").Label(locales.PrefsHIBP())
-		})
-		ui.Show(a.prefHIBPEnabled.Get, func() {
-			ui.Text(locales.PrefsHIBPEnabledNote()).Style(prefsInlineNote)
-		})
-		ui.Show(func() bool { return !a.prefHIBPEnabled.Get() }, func() {
-			ui.Text(locales.PrefsHIBPDisabledNote()).Style(prefsInlineNote)
-		})
-		prefsSettingRow(false, locales.PrefsHIBPPrivacy(), locales.PrefsHIBPPrivacyDesc(), func() {
-			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsHIBPPrivacy()).Focusable().
-				OnClick(a.openHIBPPrivacyPrefs).Children(func() {
-				ui.Text(locales.PrefsHIBPPrivacyButton())
-			})
-		})
-	})
-
 	prefsSection(locales.PrefsSectionBiometrics(), func() {
 		ui.Show(a.bioAvailable.Get, func() {
 			prefsSettingRow(true, locales.PrefsTouchID(), locales.PrefsTouchIDDesc(), func() {
@@ -666,7 +614,7 @@ func (a *app) prefsSecurityTab() {
 							OnClick(func() { a.setSSHAgentModePreference(opt.val) }).
 							Children(func() {
 								ui.Show(func() bool { return a.prefSSHAgentMode.Get() == opt.val }, func() {
-									ui.Box().Style(prefsSegPill)
+									ui.Box().Style(prefsSSHModeSegPill)
 								})
 								ui.Text(opt.label)
 							})
@@ -695,6 +643,106 @@ func (a *app) prefsSecurityTab() {
 		})
 		ui.Show(func() bool { return a.prefSSHAgentErr.Get() != "" }, func() {
 			ui.Text(func() string { return a.prefSSHAgentErr.Get() }).Style(prefsInlineErr, s.Wrap(true))
+		})
+	})
+
+	prefsSection(locales.PrefsSectionPasswordHealth(), func() {
+		prefsSettingRow(true, locales.PrefsWeakThreshold(), locales.PrefsWeakThresholdDesc(), func() {
+			ui.Row().Style(prefsSegTrack).Children(func() {
+				for _, opt := range []struct {
+					val   int
+					label string
+				}{
+					{1, locales.PrefsWeakThresholdLoose()},
+					{security.DefaultWeakThreshold, locales.PrefsWeakThresholdStandard()},
+					{3, locales.PrefsWeakThresholdStrict()},
+				} {
+					val, label := opt.val, opt.label
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if a.prefWeakThreshold.Get() == val {
+							return prefsSegOptOn
+						}
+						return prefsSegOpt
+					})).Role(ui.RoleButton).Label(label).Focusable().
+						OnClick(func() { a.setWeakThresholdPreference(val) }).
+						Children(func() {
+							ui.Show(func() bool { return a.prefWeakThreshold.Get() == val }, func() {
+								ui.Box().Style(prefsWeakSegPill)
+							})
+							ui.Text(label)
+						})
+				}
+			})
+		})
+		ui.Text(func() string {
+			return locales.PrefsWeakThresholdNote(a.prefWeakThreshold.Get())
+		}).Style(prefsInlineNote)
+		prefsSettingRow(false, locales.PrefsShowDetailSecurity(), locales.PrefsShowDetailSecurityDesc(), func() {
+			sw := ui.NewSignal(a.prefShowDetailSecurity.Peek())
+			ui.Watch(a.prefShowDetailSecurity.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev && v != a.prefShowDetailSecurity.Peek() {
+					a.setShowDetailSecurityPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label(locales.PrefsShowDetailSecurity())
+		})
+		prefsSettingRow(false, locales.PrefsShowQuickSecurity(), locales.PrefsShowQuickSecurityDesc(), func() {
+			sw := ui.NewSignal(a.prefShowQuickSecurity.Peek())
+			ui.Watch(a.prefShowQuickSecurity.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev && v != a.prefShowQuickSecurity.Peek() {
+					a.setShowQuickSecurityPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label(locales.PrefsShowQuickSecurity())
+		})
+	})
+
+	prefsSection(locales.PrefsSectionBreach(), func() {
+		prefsSettingRow(true, locales.PrefsHIBP(), locales.PrefsHIBPDesc(), func() {
+			sw := ui.NewSignal(a.prefHIBPEnabled.Peek())
+			ui.Watch(a.prefHIBPEnabled.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(a.hibpDialogPrefs.Get, func(mode, _ hibpDialogMode) {
+				if mode == hibpDialogClosed && sw.Peek() != a.prefHIBPEnabled.Peek() {
+					sw.Set(a.prefHIBPEnabled.Peek())
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v == prev || v == a.prefHIBPEnabled.Peek() {
+					return
+				}
+				if v {
+					a.requestHIBPEnablePrefs()
+					return
+				}
+				a.setHIBPEnabled(false)
+			})
+			ui.Switch(sw, "").Label(locales.PrefsHIBP())
+		})
+		ui.Show(a.prefHIBPEnabled.Get, func() {
+			ui.Text(locales.PrefsHIBPEnabledNote()).Style(prefsInlineNote)
+		})
+		ui.Show(func() bool { return !a.prefHIBPEnabled.Get() }, func() {
+			ui.Text(locales.PrefsHIBPDisabledNote()).Style(prefsInlineNote)
+		})
+		prefsSettingRow(false, locales.PrefsHIBPPrivacy(), locales.PrefsHIBPPrivacyDesc(), func() {
+			ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsHIBPPrivacy()).Focusable().
+				OnClick(a.openHIBPPrivacyPrefs).Children(func() {
+				ui.Text(locales.PrefsHIBPPrivacyButton())
+			})
 		})
 	})
 }

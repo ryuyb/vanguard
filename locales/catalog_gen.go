@@ -17852,6 +17852,78 @@ func (msgs Messages) PrefsWeakThresholdNote(threshold int) string {
 	return Catalog.Format(msgs.locale, "prefsWeakThresholdNote", map[string]any{"threshold": threshold})
 }
 
+// PrefsShowDetailSecurity says "Show security checkup in item details"
+// in the language the app shows.
+//
+// The label of the switch that toggles Watchtower hints on the main
+// window's item detail page.
+func PrefsShowDetailSecurity() string {
+	return Catalog.Say("prefsShowDetailSecurity", nil)
+}
+
+// PrefsShowDetailSecurity says "Show security checkup in item details"
+// in the language of msgs.
+//
+// The label of the switch that toggles Watchtower hints on the main
+// window's item detail page.
+func (msgs Messages) PrefsShowDetailSecurity() string {
+	return Catalog.Format(msgs.locale, "prefsShowDetailSecurity", nil)
+}
+
+// PrefsShowDetailSecurityDesc says "Display weak, reused, and breached password warnings in the main window’s item detail pane."
+// in the language the app shows.
+//
+// The description of the switch that toggles Watchtower hints on the main
+// window's item detail page.
+func PrefsShowDetailSecurityDesc() string {
+	return Catalog.Say("prefsShowDetailSecurityDesc", nil)
+}
+
+// PrefsShowDetailSecurityDesc says "Display weak, reused, and breached password warnings in the main window’s item detail pane."
+// in the language of msgs.
+//
+// The description of the switch that toggles Watchtower hints on the main
+// window's item detail page.
+func (msgs Messages) PrefsShowDetailSecurityDesc() string {
+	return Catalog.Format(msgs.locale, "prefsShowDetailSecurityDesc", nil)
+}
+
+// PrefsShowQuickSecurity says "Show security checkup in Quick Access"
+// in the language the app shows.
+//
+// The label of the switch that toggles Watchtower status and item hints in
+// Quick Access.
+func PrefsShowQuickSecurity() string {
+	return Catalog.Say("prefsShowQuickSecurity", nil)
+}
+
+// PrefsShowQuickSecurity says "Show security checkup in Quick Access"
+// in the language of msgs.
+//
+// The label of the switch that toggles Watchtower status and item hints in
+// Quick Access.
+func (msgs Messages) PrefsShowQuickSecurity() string {
+	return Catalog.Format(msgs.locale, "prefsShowQuickSecurity", nil)
+}
+
+// PrefsShowQuickSecurityDesc says "Display the security watchtower button and item warnings in Quick Access."
+// in the language the app shows.
+//
+// The description of the switch that toggles Watchtower status and item
+// hints in Quick Access.
+func PrefsShowQuickSecurityDesc() string {
+	return Catalog.Say("prefsShowQuickSecurityDesc", nil)
+}
+
+// PrefsShowQuickSecurityDesc says "Display the security watchtower button and item warnings in Quick Access."
+// in the language of msgs.
+//
+// The description of the switch that toggles Watchtower status and item
+// hints in Quick Access.
+func (msgs Messages) PrefsShowQuickSecurityDesc() string {
+	return Catalog.Format(msgs.locale, "prefsShowQuickSecurityDesc", nil)
+}
+
 // WatchtowerScanning says "Checking…"
 // in the language the app shows.
 //

@@ -4921,6 +4921,22 @@
       "threshold": { "type": "int", "example": "2" }
     }
   },
+  "prefsShowDetailSecurity": "Show security checkup in item details",
+  "@prefsShowDetailSecurity": {
+    "description": "The label of the switch that toggles Watchtower hints on the main window's item detail page."
+  },
+  "prefsShowDetailSecurityDesc": "Display weak, reused, and breached password warnings in the main window’s item detail pane.",
+  "@prefsShowDetailSecurityDesc": {
+    "description": "The description of the switch that toggles Watchtower hints on the main window's item detail page."
+  },
+  "prefsShowQuickSecurity": "Show security checkup in Quick Access",
+  "@prefsShowQuickSecurity": {
+    "description": "The label of the switch that toggles Watchtower status and item hints in Quick Access."
+  },
+  "prefsShowQuickSecurityDesc": "Display the security watchtower button and item warnings in Quick Access.",
+  "@prefsShowQuickSecurityDesc": {
+    "description": "The description of the switch that toggles Watchtower status and item hints in Quick Access."
+  },
   "watchtowerScanning": "Checking…",
   "@watchtowerScanning": {
     "description": "Shown while a watchtower scan is running."
