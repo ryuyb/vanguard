@@ -422,9 +422,7 @@ func (a *app) signOut() {
 	a.clearLocalSendFiles()
 	a.locked.Set(false)
 	a.bioAutoPromptArmed = false
-	a.twoFactor.Set(nil)
-	a.twoFactorSending.Set(false)
-	a.authErr.Set("")
+	a.resetTwoFactorState()
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
 	a.refreshLauncherVault()

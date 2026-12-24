@@ -17,7 +17,9 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   and it lands in the input field you were typing in before; the clipboard
   is restored after. Other fields copy to the clipboard.
 - Sign in with two-step verification when the account has it on: an
-  authenticator app code, an emailed code or a recovery code.
+  authenticator app code, an emailed code, a recovery code, a YubiKey OTP,
+  Duo or a WebAuthn security key, with "Remember this device" when the
+  server offers it.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
 - Optionally serve the vault's SSH keys to local OpenSSH clients through a

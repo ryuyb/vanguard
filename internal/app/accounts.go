@@ -43,6 +43,10 @@ type accountSlot struct {
 	Vault   *ui.Signal[vault.Vault]
 	Locked  *ui.Signal[bool]
 
+	// EncryptedTwoFactorToken is the trusted-device token sealed with the
+	// account's user key, kept in state.json only while it is still valid.
+	EncryptedTwoFactorToken string
+
 	// Independent sync and SignalR push state.
 	Syncing       atomic.Bool
 	SyncPending   atomic.Bool

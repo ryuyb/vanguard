@@ -184,6 +184,7 @@ func (s *Session) ForgetSecrets() {
 	s.AccessToken = ""
 	s.RefreshToken = ""
 	s.EncryptedTokens = ""
+	s.TwoFactorToken = ""
 	s.tokenExpiry = time.Time{}
 	s.tokenExpired.Store(false)
 	s.reauthNeeded.Store(false)

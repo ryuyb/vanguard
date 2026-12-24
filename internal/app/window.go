@@ -378,6 +378,17 @@ func Run() {
 	a := newApp()
 	a.online = true
 	mygo.App.SetName("vanguard")
+	// One instance receives the Duo and WebAuthn browser callbacks from
+	// later launches on platforms that start a new process for a URL.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	if err := mygo.App.RegisterURLScheme("bitwarden"); err != nil {
+		log.Printf("registering browser callback scheme: %v", err)
+	}
+	mygo.App.OnOpenURL(func(raw string) {
+		a.deliverOpenURL(raw)
+	})
 	// The update window of the updater plugin: it checks for updates in the
 	// background, shows the release notes and installs the new version. A
 	// development build (mygo dev) never checks; a packaged app does, once

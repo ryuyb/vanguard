@@ -428,7 +428,8 @@ func TestRemoteTwoFactor(t *testing.T) {
 		t.Fatalf("parse TOTP key %q: %v", key, err)
 	}
 	code := cfg.CodeAt(time.Now().Add(30 * time.Second))
-	sess2, err := OpenSessionWithTwoFactor(ctx, server, email, e2ePassword, crypto.RandomID(), TransportOptions{}, TwoFactorCredentials{
+	deviceID := crypto.RandomID()
+	sess2, err := OpenSessionWithTwoFactor(ctx, server, email, e2ePassword, deviceID, TransportOptions{}, TwoFactorCredentials{
 		Provider: TwoFactorAuthenticator, Code: code, Remember: true,
 	})
 	if err != nil {
@@ -436,6 +437,31 @@ func TestRemoteTwoFactor(t *testing.T) {
 	}
 	if _, err := sess2.Sync(ctx); err != nil {
 		t.Fatalf("sync after 2FA sign-in: %v", err)
+	}
+
+	// Remember this device returns a trusted-device token on both server
+	// versions; presenting it on the same device skips the TOTP challenge.
+	sealed, err := sess2.SealTwoFactorToken()
+	if err != nil {
+		t.Fatalf("seal trusted-device token: %v", err)
+	}
+	if sealed == "" {
+		t.Fatal("server did not issue a trusted-device token after Remember this device")
+	}
+	sess3, err := OpenSessionWithTransportAndDeviceTrust(ctx, server, email, e2ePassword, deviceID, TransportOptions{}, DeviceTrust{
+		EncryptedToken:   sealed,
+		EncryptedUserKey: sess2.EncryptedUserKey,
+	})
+	if err != nil {
+		t.Fatalf("trusted-device sign-in: %v", err)
+	}
+	if _, err := sess3.Sync(ctx); err != nil {
+		t.Fatalf("sync after trusted-device sign-in: %v", err)
+	}
+	if _, err := OpenSessionWithTwoFactor(ctx, server, email, e2ePassword, deviceID, TransportOptions{}, TwoFactorCredentials{
+		Provider: "4", Code: "123456",
+	}); err == nil || !strings.Contains(strings.ToLower(ErrorMessage(err)), "not supported") {
+		t.Fatalf("unsupported provider error = %v", err)
 	}
 
 	// The email-code request is answered by the server itself: a container

@@ -3135,6 +3135,210 @@
   "@twoFactorErrWrongCode": {
     "description": "Error when the server refused the code."
   },
+  "twoFactorYubiKey": "YubiKey",
+  "@twoFactorYubiKey": {
+    "description": "Provider name for a YubiKey one-time code."
+  },
+  "twoFactorDuo": "Duo",
+  "@twoFactorDuo": {
+    "description": "Provider name for Duo two-step verification."
+  },
+  "twoFactorWebAuthn": "WebAuthn",
+  "@twoFactorWebAuthn": {
+    "description": "Provider name for a WebAuthn security key or passkey."
+  },
+  "twoFactorYubiKeySubtitle": "YubiKey OTP: insert your YubiKey and touch it to enter its code.",
+  "@twoFactorYubiKeySubtitle": {
+    "description": "Subtitle when the YubiKey OTP provider is chosen."
+  },
+  "twoFactorYubiKeyPlaceholder": "Touch your YubiKey",
+  "@twoFactorYubiKeyPlaceholder": {
+    "description": "Placeholder of the YubiKey code field."
+  },
+  "twoFactorYubiKeyErrInvalid": "That isn't a YubiKey code. Touch your YubiKey to enter a new one.",
+  "@twoFactorYubiKeyErrInvalid": {
+    "description": "Validation error when the typed code is not a 44-character YubiKey OTP."
+  },
+  "twoFactorYubiKeyErrRejected": "The server did not accept that YubiKey code. Touch your YubiKey again.",
+  "@twoFactorYubiKeyErrRejected": {
+    "description": "Error when the server refused a YubiKey OTP."
+  },
+  "twoFactorDuoSubtitle": "Complete the Duo prompt in your browser to continue.",
+  "@twoFactorDuoSubtitle": {
+    "description": "Subtitle when Duo uses the current browser flow."
+  },
+  "twoFactorDuoLegacySubtitle": "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens.",
+  "@twoFactorDuoLegacySubtitle": {
+    "description": "Subtitle when the server only sent legacy Duo Web challenge fields."
+  },
+  "twoFactorDuoOpen": "Open Duo",
+  "@twoFactorDuoOpen": {
+    "description": "Button that opens the Duo prompt in the system browser."
+  },
+  "twoFactorDuoOpenAgain": "Open Duo again",
+  "@twoFactorDuoOpenAgain": {
+    "description": "Button that reopens the Duo prompt after it was opened once."
+  },
+  "twoFactorDuoWaiting": "Waiting for Duo… Complete the prompt in your browser, then return here.",
+  "@twoFactorDuoWaiting": {
+    "description": "Subtitle while the Duo prompt is open in the browser."
+  },
+  "twoFactorDuoUseCallback": "Having trouble? Paste the callback URL",
+  "@twoFactorDuoUseCallback": {
+    "description": "Link that reveals the manual Duo callback entry field."
+  },
+  "twoFactorDuoCallbackLabel": "Duo callback URL or code",
+  "@twoFactorDuoCallbackLabel": {
+    "description": "Label of the manual Duo callback field."
+  },
+  "twoFactorDuoCallbackPlaceholder": "bitwarden://duo-callback?code=…&state=…",
+  "@twoFactorDuoCallbackPlaceholder": {
+    "description": "Placeholder of the manual Duo callback field."
+  },
+  "twoFactorDuoCallbackSubmit": "Continue",
+  "@twoFactorDuoCallbackSubmit": {
+    "description": "Button that submits a pasted Duo callback."
+  },
+  "twoFactorDuoCallbackInvalid": "That isn't a valid Duo callback. Copy the address from your browser and try again.",
+  "@twoFactorDuoCallbackInvalid": {
+    "description": "Error when a pasted Duo callback URL or code is malformed."
+  },
+  "twoFactorDuoErrUnavailable": "Duo sign-in isn't available for this challenge. Try another method.",
+  "@twoFactorDuoErrUnavailable": {
+    "description": "Error when the server listed Duo without usable challenge data."
+  },
+  "twoFactorDuoErrUntrusted": "This server returned an untrusted Duo address, so it was not opened.",
+  "@twoFactorDuoErrUntrusted": {
+    "description": "Error when the Duo challenge URL or host is not a trusted Duo host."
+  },
+  "twoFactorDuoErrFailed": "Duo verification was not accepted. Try again to get a new prompt.",
+  "@twoFactorDuoErrFailed": {
+    "description": "Error when the server refused the Duo response."
+  },
+  "twoFactorDuoErrTimeout": "Duo verification timed out. Open Duo again.",
+  "@twoFactorDuoErrTimeout": {
+    "description": "Error when the Duo prompt was not completed in time."
+  },
+  "twoFactorDuoErrCancelled": "Duo verification was cancelled.",
+  "@twoFactorDuoErrCancelled": {
+    "description": "Message when the user cancelled the Duo prompt."
+  },
+  "twoFactorDuoErrService": "Duo verification is unavailable right now. Try another method.",
+  "@twoFactorDuoErrService": {
+    "description": "Error when the server could not reach the Duo service."
+  },
+  "twoFactorDuoErrOpen": "Could not open the Duo browser page. Try another method.",
+  "@twoFactorDuoErrOpen": {
+    "description": "Error when the local Duo browser page could not be started."
+  },
+  "twoFactorDuoPageTitle": "Duo verification",
+  "@twoFactorDuoPageTitle": {
+    "description": "Title of the local browser page that shows the legacy Duo prompt."
+  },
+  "twoFactorDuoPagePrompt": "Complete the Duo prompt below, then return to Vanguard.",
+  "@twoFactorDuoPagePrompt": {
+    "description": "Instruction on the local browser page for the legacy Duo prompt."
+  },
+  "twoFactorDuoPageSuccess": "Verification complete. You can close this window and return to Vanguard.",
+  "@twoFactorDuoPageSuccess": {
+    "description": "Message on the local Duo page after Duo succeeded."
+  },
+  "twoFactorDuoPageError": "Duo verification failed. Close this window and try again in Vanguard.",
+  "@twoFactorDuoPageError": {
+    "description": "Message on the local Duo page after Duo failed."
+  },
+  "twoFactorWebAuthnSubtitle": "Use a security key or passkey with WebAuthn in your browser to continue.",
+  "@twoFactorWebAuthnSubtitle": {
+    "description": "Subtitle when the WebAuthn provider is chosen."
+  },
+  "twoFactorWebAuthnOpen": "Use security key",
+  "@twoFactorWebAuthnOpen": {
+    "description": "Button that opens the server-hosted WebAuthn connector in the browser."
+  },
+  "twoFactorWebAuthnOpenAgain": "Use security key again",
+  "@twoFactorWebAuthnOpenAgain": {
+    "description": "Button that reopens the WebAuthn connector after it was opened once."
+  },
+  "twoFactorWebAuthnWaiting": "Waiting for your security key… Complete the prompt in your browser, then return here.",
+  "@twoFactorWebAuthnWaiting": {
+    "description": "Subtitle while the WebAuthn connector is open in the browser."
+  },
+  "twoFactorWebAuthnErrUnavailable": "WebAuthn sign-in isn't available for this challenge. Try another method.",
+  "@twoFactorWebAuthnErrUnavailable": {
+    "description": "Error when the server listed WebAuthn without usable challenge options."
+  },
+  "twoFactorWebAuthnErrFailed": "The security key response was not accepted. Try again.",
+  "@twoFactorWebAuthnErrFailed": {
+    "description": "Error when the server refused the WebAuthn assertion."
+  },
+  "twoFactorWebAuthnErrInvalid": "The browser returned an invalid security key response.",
+  "@twoFactorWebAuthnErrInvalid": {
+    "description": "Error when the WebAuthn callback data is malformed."
+  },
+  "twoFactorWebAuthnErrCancelled": "Security key verification was cancelled or timed out.",
+  "@twoFactorWebAuthnErrCancelled": {
+    "description": "Message when the browser reported a cancelled or refused WebAuthn prompt."
+  },
+  "twoFactorWebAuthnErrTimeout": "The security key request timed out. Use the security key again or retry.",
+  "@twoFactorWebAuthnErrTimeout": {
+    "description": "Message when the WebAuthn challenge timed out."
+  },
+  "twoFactorWebAuthnErrUnsupported": "WebAuthn is not supported in your browser.",
+  "@twoFactorWebAuthnErrUnsupported": {
+    "description": "Error when the browser does not support WebAuthn."
+  },
+  "twoFactorWebAuthnUseCallback": "Having trouble? Paste the callback URL",
+  "@twoFactorWebAuthnUseCallback": {
+    "description": "Link that reveals the manual WebAuthn callback entry field."
+  },
+  "twoFactorWebAuthnCallbackLabel": "WebAuthn callback URL or assertion",
+  "@twoFactorWebAuthnCallbackLabel": {
+    "description": "Label of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackPlaceholder": "bitwarden://webauthn-callback?data=…",
+  "@twoFactorWebAuthnCallbackPlaceholder": {
+    "description": "Placeholder of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackSubmit": "Continue",
+  "@twoFactorWebAuthnCallbackSubmit": {
+    "description": "Button that submits a pasted WebAuthn callback."
+  },
+  "twoFactorWebAuthnCallbackInvalid": "That isn't a valid WebAuthn callback. Copy the address from your browser and try again.",
+  "@twoFactorWebAuthnCallbackInvalid": {
+    "description": "Error when a pasted WebAuthn callback URL or assertion is malformed."
+  },
+  "twoFactorWebAuthnConnectorHeader": "Verify your identity",
+  "@twoFactorWebAuthnConnectorHeader": {
+    "description": "Heading shown on the server-hosted WebAuthn connector page."
+  },
+  "twoFactorWebAuthnConnectorButton": "Use security key",
+  "@twoFactorWebAuthnConnectorButton": {
+    "description": "Button on the server-hosted WebAuthn connector page."
+  },
+  "twoFactorWebAuthnConnectorReturn": "Return to Vanguard",
+  "@twoFactorWebAuthnConnectorReturn": {
+    "description": "Button on the WebAuthn connector fallback link."
+  },
+  "twoFactorRetry": "Try again",
+  "@twoFactorRetry": {
+    "description": "Link that requests a fresh Duo or WebAuthn challenge."
+  },
+  "twoFactorErrServerUnsupported": "This server does not support this verification method.",
+  "@twoFactorErrServerUnsupported": {
+    "description": "Error when the server cannot provide the chosen second factor."
+  },
+  "twoFactorErrNotConfigured": "This verification method is not set up for this account.",
+  "@twoFactorErrNotConfigured": {
+    "description": "Error when the account has no configured key or Duo credentials."
+  },
+  "twoFactorErrNetwork": "Could not reach the server. Check your connection and try again.",
+  "@twoFactorErrNetwork": {
+    "description": "Error when the second-step request failed before reaching the server."
+  },
+  "twoFactorErrNoSupported": "This account uses two-step verification methods this app does not support.",
+  "@twoFactorErrNoSupported": {
+    "description": "Message when every provider the server listed is unsupported by the app."
+  },
   "detailReadOnlyBadge": "Read-only",
   "@detailReadOnlyBadge": {
     "description": "Badge on an item whose type this version does not support."
