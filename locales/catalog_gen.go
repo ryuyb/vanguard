@@ -11460,6 +11460,742 @@ func (msgs Messages) TwoFactorErrWrongCode() string {
 	return Catalog.Format(msgs.locale, "twoFactorErrWrongCode", nil)
 }
 
+// TwoFactorYubiKey says "YubiKey"
+// in the language the app shows.
+//
+// Provider name for a YubiKey one-time code.
+func TwoFactorYubiKey() string {
+	return Catalog.Say("twoFactorYubiKey", nil)
+}
+
+// TwoFactorYubiKey says "YubiKey"
+// in the language of msgs.
+//
+// Provider name for a YubiKey one-time code.
+func (msgs Messages) TwoFactorYubiKey() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKey", nil)
+}
+
+// TwoFactorDuo says "Duo"
+// in the language the app shows.
+//
+// Provider name for Duo two-step verification.
+func TwoFactorDuo() string {
+	return Catalog.Say("twoFactorDuo", nil)
+}
+
+// TwoFactorDuo says "Duo"
+// in the language of msgs.
+//
+// Provider name for Duo two-step verification.
+func (msgs Messages) TwoFactorDuo() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuo", nil)
+}
+
+// TwoFactorWebAuthn says "WebAuthn"
+// in the language the app shows.
+//
+// Provider name for a WebAuthn security key or passkey.
+func TwoFactorWebAuthn() string {
+	return Catalog.Say("twoFactorWebAuthn", nil)
+}
+
+// TwoFactorWebAuthn says "WebAuthn"
+// in the language of msgs.
+//
+// Provider name for a WebAuthn security key or passkey.
+func (msgs Messages) TwoFactorWebAuthn() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthn", nil)
+}
+
+// TwoFactorYubiKeySubtitle says "YubiKey OTP: insert your YubiKey and touch it to enter its code."
+// in the language the app shows.
+//
+// Subtitle when the YubiKey OTP provider is chosen.
+func TwoFactorYubiKeySubtitle() string {
+	return Catalog.Say("twoFactorYubiKeySubtitle", nil)
+}
+
+// TwoFactorYubiKeySubtitle says "YubiKey OTP: insert your YubiKey and touch it to enter its code."
+// in the language of msgs.
+//
+// Subtitle when the YubiKey OTP provider is chosen.
+func (msgs Messages) TwoFactorYubiKeySubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeySubtitle", nil)
+}
+
+// TwoFactorYubiKeyPlaceholder says "Touch your YubiKey"
+// in the language the app shows.
+//
+// Placeholder of the YubiKey code field.
+func TwoFactorYubiKeyPlaceholder() string {
+	return Catalog.Say("twoFactorYubiKeyPlaceholder", nil)
+}
+
+// TwoFactorYubiKeyPlaceholder says "Touch your YubiKey"
+// in the language of msgs.
+//
+// Placeholder of the YubiKey code field.
+func (msgs Messages) TwoFactorYubiKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyPlaceholder", nil)
+}
+
+// TwoFactorYubiKeyErrInvalid says "That isn't a YubiKey code. Touch your YubiKey to enter a new one."
+// in the language the app shows.
+//
+// Validation error when the typed code is not a 44-character YubiKey OTP.
+func TwoFactorYubiKeyErrInvalid() string {
+	return Catalog.Say("twoFactorYubiKeyErrInvalid", nil)
+}
+
+// TwoFactorYubiKeyErrInvalid says "That isn't a YubiKey code. Touch your YubiKey to enter a new one."
+// in the language of msgs.
+//
+// Validation error when the typed code is not a 44-character YubiKey OTP.
+func (msgs Messages) TwoFactorYubiKeyErrInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyErrInvalid", nil)
+}
+
+// TwoFactorYubiKeyErrRejected says "The server did not accept that YubiKey code. Touch your YubiKey again."
+// in the language the app shows.
+//
+// Error when the server refused a YubiKey OTP.
+func TwoFactorYubiKeyErrRejected() string {
+	return Catalog.Say("twoFactorYubiKeyErrRejected", nil)
+}
+
+// TwoFactorYubiKeyErrRejected says "The server did not accept that YubiKey code. Touch your YubiKey again."
+// in the language of msgs.
+//
+// Error when the server refused a YubiKey OTP.
+func (msgs Messages) TwoFactorYubiKeyErrRejected() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyErrRejected", nil)
+}
+
+// TwoFactorDuoSubtitle says "Complete the Duo prompt in your browser to continue."
+// in the language the app shows.
+//
+// Subtitle when Duo uses the current browser flow.
+func TwoFactorDuoSubtitle() string {
+	return Catalog.Say("twoFactorDuoSubtitle", nil)
+}
+
+// TwoFactorDuoSubtitle says "Complete the Duo prompt in your browser to continue."
+// in the language of msgs.
+//
+// Subtitle when Duo uses the current browser flow.
+func (msgs Messages) TwoFactorDuoSubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoSubtitle", nil)
+}
+
+// TwoFactorDuoLegacySubtitle says "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens."
+// in the language the app shows.
+//
+// Subtitle when the server only sent legacy Duo Web challenge fields.
+func TwoFactorDuoLegacySubtitle() string {
+	return Catalog.Say("twoFactorDuoLegacySubtitle", nil)
+}
+
+// TwoFactorDuoLegacySubtitle says "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens."
+// in the language of msgs.
+//
+// Subtitle when the server only sent legacy Duo Web challenge fields.
+func (msgs Messages) TwoFactorDuoLegacySubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoLegacySubtitle", nil)
+}
+
+// TwoFactorDuoOpen says "Open Duo"
+// in the language the app shows.
+//
+// Button that opens the Duo prompt in the system browser.
+func TwoFactorDuoOpen() string {
+	return Catalog.Say("twoFactorDuoOpen", nil)
+}
+
+// TwoFactorDuoOpen says "Open Duo"
+// in the language of msgs.
+//
+// Button that opens the Duo prompt in the system browser.
+func (msgs Messages) TwoFactorDuoOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoOpen", nil)
+}
+
+// TwoFactorDuoOpenAgain says "Open Duo again"
+// in the language the app shows.
+//
+// Button that reopens the Duo prompt after it was opened once.
+func TwoFactorDuoOpenAgain() string {
+	return Catalog.Say("twoFactorDuoOpenAgain", nil)
+}
+
+// TwoFactorDuoOpenAgain says "Open Duo again"
+// in the language of msgs.
+//
+// Button that reopens the Duo prompt after it was opened once.
+func (msgs Messages) TwoFactorDuoOpenAgain() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoOpenAgain", nil)
+}
+
+// TwoFactorDuoWaiting says "Waiting for Duo… Complete the prompt in your browser, then return here."
+// in the language the app shows.
+//
+// Subtitle while the Duo prompt is open in the browser.
+func TwoFactorDuoWaiting() string {
+	return Catalog.Say("twoFactorDuoWaiting", nil)
+}
+
+// TwoFactorDuoWaiting says "Waiting for Duo… Complete the prompt in your browser, then return here."
+// in the language of msgs.
+//
+// Subtitle while the Duo prompt is open in the browser.
+func (msgs Messages) TwoFactorDuoWaiting() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoWaiting", nil)
+}
+
+// TwoFactorDuoUseCallback says "Having trouble? Paste the callback URL"
+// in the language the app shows.
+//
+// Link that reveals the manual Duo callback entry field.
+func TwoFactorDuoUseCallback() string {
+	return Catalog.Say("twoFactorDuoUseCallback", nil)
+}
+
+// TwoFactorDuoUseCallback says "Having trouble? Paste the callback URL"
+// in the language of msgs.
+//
+// Link that reveals the manual Duo callback entry field.
+func (msgs Messages) TwoFactorDuoUseCallback() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoUseCallback", nil)
+}
+
+// TwoFactorDuoCallbackLabel says "Duo callback URL or code"
+// in the language the app shows.
+//
+// Label of the manual Duo callback field.
+func TwoFactorDuoCallbackLabel() string {
+	return Catalog.Say("twoFactorDuoCallbackLabel", nil)
+}
+
+// TwoFactorDuoCallbackLabel says "Duo callback URL or code"
+// in the language of msgs.
+//
+// Label of the manual Duo callback field.
+func (msgs Messages) TwoFactorDuoCallbackLabel() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackLabel", nil)
+}
+
+// TwoFactorDuoCallbackPlaceholder says "bitwarden://duo-callback?code=…&state=…"
+// in the language the app shows.
+//
+// Placeholder of the manual Duo callback field.
+func TwoFactorDuoCallbackPlaceholder() string {
+	return Catalog.Say("twoFactorDuoCallbackPlaceholder", nil)
+}
+
+// TwoFactorDuoCallbackPlaceholder says "bitwarden://duo-callback?code=…&state=…"
+// in the language of msgs.
+//
+// Placeholder of the manual Duo callback field.
+func (msgs Messages) TwoFactorDuoCallbackPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackPlaceholder", nil)
+}
+
+// TwoFactorDuoCallbackSubmit says "Continue"
+// in the language the app shows.
+//
+// Button that submits a pasted Duo callback.
+func TwoFactorDuoCallbackSubmit() string {
+	return Catalog.Say("twoFactorDuoCallbackSubmit", nil)
+}
+
+// TwoFactorDuoCallbackSubmit says "Continue"
+// in the language of msgs.
+//
+// Button that submits a pasted Duo callback.
+func (msgs Messages) TwoFactorDuoCallbackSubmit() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackSubmit", nil)
+}
+
+// TwoFactorDuoCallbackInvalid says "That isn't a valid Duo callback. Copy the address from your browser and try again."
+// in the language the app shows.
+//
+// Error when a pasted Duo callback URL or code is malformed.
+func TwoFactorDuoCallbackInvalid() string {
+	return Catalog.Say("twoFactorDuoCallbackInvalid", nil)
+}
+
+// TwoFactorDuoCallbackInvalid says "That isn't a valid Duo callback. Copy the address from your browser and try again."
+// in the language of msgs.
+//
+// Error when a pasted Duo callback URL or code is malformed.
+func (msgs Messages) TwoFactorDuoCallbackInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackInvalid", nil)
+}
+
+// TwoFactorDuoErrUnavailable says "Duo sign-in isn't available for this challenge. Try another method."
+// in the language the app shows.
+//
+// Error when the server listed Duo without usable challenge data.
+func TwoFactorDuoErrUnavailable() string {
+	return Catalog.Say("twoFactorDuoErrUnavailable", nil)
+}
+
+// TwoFactorDuoErrUnavailable says "Duo sign-in isn't available for this challenge. Try another method."
+// in the language of msgs.
+//
+// Error when the server listed Duo without usable challenge data.
+func (msgs Messages) TwoFactorDuoErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrUnavailable", nil)
+}
+
+// TwoFactorDuoErrUntrusted says "This server returned an untrusted Duo address, so it was not opened."
+// in the language the app shows.
+//
+// Error when the Duo challenge URL or host is not a trusted Duo host.
+func TwoFactorDuoErrUntrusted() string {
+	return Catalog.Say("twoFactorDuoErrUntrusted", nil)
+}
+
+// TwoFactorDuoErrUntrusted says "This server returned an untrusted Duo address, so it was not opened."
+// in the language of msgs.
+//
+// Error when the Duo challenge URL or host is not a trusted Duo host.
+func (msgs Messages) TwoFactorDuoErrUntrusted() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrUntrusted", nil)
+}
+
+// TwoFactorDuoErrFailed says "Duo verification was not accepted. Try again to get a new prompt."
+// in the language the app shows.
+//
+// Error when the server refused the Duo response.
+func TwoFactorDuoErrFailed() string {
+	return Catalog.Say("twoFactorDuoErrFailed", nil)
+}
+
+// TwoFactorDuoErrFailed says "Duo verification was not accepted. Try again to get a new prompt."
+// in the language of msgs.
+//
+// Error when the server refused the Duo response.
+func (msgs Messages) TwoFactorDuoErrFailed() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrFailed", nil)
+}
+
+// TwoFactorDuoErrTimeout says "Duo verification timed out. Open Duo again."
+// in the language the app shows.
+//
+// Error when the Duo prompt was not completed in time.
+func TwoFactorDuoErrTimeout() string {
+	return Catalog.Say("twoFactorDuoErrTimeout", nil)
+}
+
+// TwoFactorDuoErrTimeout says "Duo verification timed out. Open Duo again."
+// in the language of msgs.
+//
+// Error when the Duo prompt was not completed in time.
+func (msgs Messages) TwoFactorDuoErrTimeout() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrTimeout", nil)
+}
+
+// TwoFactorDuoErrCancelled says "Duo verification was cancelled."
+// in the language the app shows.
+//
+// Message when the user cancelled the Duo prompt.
+func TwoFactorDuoErrCancelled() string {
+	return Catalog.Say("twoFactorDuoErrCancelled", nil)
+}
+
+// TwoFactorDuoErrCancelled says "Duo verification was cancelled."
+// in the language of msgs.
+//
+// Message when the user cancelled the Duo prompt.
+func (msgs Messages) TwoFactorDuoErrCancelled() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrCancelled", nil)
+}
+
+// TwoFactorDuoErrService says "Duo verification is unavailable right now. Try another method."
+// in the language the app shows.
+//
+// Error when the server could not reach the Duo service.
+func TwoFactorDuoErrService() string {
+	return Catalog.Say("twoFactorDuoErrService", nil)
+}
+
+// TwoFactorDuoErrService says "Duo verification is unavailable right now. Try another method."
+// in the language of msgs.
+//
+// Error when the server could not reach the Duo service.
+func (msgs Messages) TwoFactorDuoErrService() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrService", nil)
+}
+
+// TwoFactorDuoErrOpen says "Could not open the Duo browser page. Try another method."
+// in the language the app shows.
+//
+// Error when the local Duo browser page could not be started.
+func TwoFactorDuoErrOpen() string {
+	return Catalog.Say("twoFactorDuoErrOpen", nil)
+}
+
+// TwoFactorDuoErrOpen says "Could not open the Duo browser page. Try another method."
+// in the language of msgs.
+//
+// Error when the local Duo browser page could not be started.
+func (msgs Messages) TwoFactorDuoErrOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrOpen", nil)
+}
+
+// TwoFactorDuoPageTitle says "Duo verification"
+// in the language the app shows.
+//
+// Title of the local browser page that shows the legacy Duo prompt.
+func TwoFactorDuoPageTitle() string {
+	return Catalog.Say("twoFactorDuoPageTitle", nil)
+}
+
+// TwoFactorDuoPageTitle says "Duo verification"
+// in the language of msgs.
+//
+// Title of the local browser page that shows the legacy Duo prompt.
+func (msgs Messages) TwoFactorDuoPageTitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageTitle", nil)
+}
+
+// TwoFactorDuoPagePrompt says "Complete the Duo prompt below, then return to Vanguard."
+// in the language the app shows.
+//
+// Instruction on the local browser page for the legacy Duo prompt.
+func TwoFactorDuoPagePrompt() string {
+	return Catalog.Say("twoFactorDuoPagePrompt", nil)
+}
+
+// TwoFactorDuoPagePrompt says "Complete the Duo prompt below, then return to Vanguard."
+// in the language of msgs.
+//
+// Instruction on the local browser page for the legacy Duo prompt.
+func (msgs Messages) TwoFactorDuoPagePrompt() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPagePrompt", nil)
+}
+
+// TwoFactorDuoPageSuccess says "Verification complete. You can close this window and return to Vanguard."
+// in the language the app shows.
+//
+// Message on the local Duo page after Duo succeeded.
+func TwoFactorDuoPageSuccess() string {
+	return Catalog.Say("twoFactorDuoPageSuccess", nil)
+}
+
+// TwoFactorDuoPageSuccess says "Verification complete. You can close this window and return to Vanguard."
+// in the language of msgs.
+//
+// Message on the local Duo page after Duo succeeded.
+func (msgs Messages) TwoFactorDuoPageSuccess() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageSuccess", nil)
+}
+
+// TwoFactorDuoPageError says "Duo verification failed. Close this window and try again in Vanguard."
+// in the language the app shows.
+//
+// Message on the local Duo page after Duo failed.
+func TwoFactorDuoPageError() string {
+	return Catalog.Say("twoFactorDuoPageError", nil)
+}
+
+// TwoFactorDuoPageError says "Duo verification failed. Close this window and try again in Vanguard."
+// in the language of msgs.
+//
+// Message on the local Duo page after Duo failed.
+func (msgs Messages) TwoFactorDuoPageError() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageError", nil)
+}
+
+// TwoFactorWebAuthnSubtitle says "Use a security key or passkey with WebAuthn in your browser to continue."
+// in the language the app shows.
+//
+// Subtitle when the WebAuthn provider is chosen.
+func TwoFactorWebAuthnSubtitle() string {
+	return Catalog.Say("twoFactorWebAuthnSubtitle", nil)
+}
+
+// TwoFactorWebAuthnSubtitle says "Use a security key or passkey with WebAuthn in your browser to continue."
+// in the language of msgs.
+//
+// Subtitle when the WebAuthn provider is chosen.
+func (msgs Messages) TwoFactorWebAuthnSubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnSubtitle", nil)
+}
+
+// TwoFactorWebAuthnOpen says "Use security key"
+// in the language the app shows.
+//
+// Button that opens the server-hosted WebAuthn connector in the browser.
+func TwoFactorWebAuthnOpen() string {
+	return Catalog.Say("twoFactorWebAuthnOpen", nil)
+}
+
+// TwoFactorWebAuthnOpen says "Use security key"
+// in the language of msgs.
+//
+// Button that opens the server-hosted WebAuthn connector in the browser.
+func (msgs Messages) TwoFactorWebAuthnOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnOpen", nil)
+}
+
+// TwoFactorWebAuthnOpenAgain says "Use security key again"
+// in the language the app shows.
+//
+// Button that reopens the WebAuthn connector after it was opened once.
+func TwoFactorWebAuthnOpenAgain() string {
+	return Catalog.Say("twoFactorWebAuthnOpenAgain", nil)
+}
+
+// TwoFactorWebAuthnOpenAgain says "Use security key again"
+// in the language of msgs.
+//
+// Button that reopens the WebAuthn connector after it was opened once.
+func (msgs Messages) TwoFactorWebAuthnOpenAgain() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnOpenAgain", nil)
+}
+
+// TwoFactorWebAuthnWaiting says "Waiting for your security key… Complete the prompt in your browser, then return here."
+// in the language the app shows.
+//
+// Subtitle while the WebAuthn connector is open in the browser.
+func TwoFactorWebAuthnWaiting() string {
+	return Catalog.Say("twoFactorWebAuthnWaiting", nil)
+}
+
+// TwoFactorWebAuthnWaiting says "Waiting for your security key… Complete the prompt in your browser, then return here."
+// in the language of msgs.
+//
+// Subtitle while the WebAuthn connector is open in the browser.
+func (msgs Messages) TwoFactorWebAuthnWaiting() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnWaiting", nil)
+}
+
+// TwoFactorWebAuthnErrUnavailable says "WebAuthn sign-in isn't available for this challenge. Try another method."
+// in the language the app shows.
+//
+// Error when the server listed WebAuthn without usable challenge options.
+func TwoFactorWebAuthnErrUnavailable() string {
+	return Catalog.Say("twoFactorWebAuthnErrUnavailable", nil)
+}
+
+// TwoFactorWebAuthnErrUnavailable says "WebAuthn sign-in isn't available for this challenge. Try another method."
+// in the language of msgs.
+//
+// Error when the server listed WebAuthn without usable challenge options.
+func (msgs Messages) TwoFactorWebAuthnErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrUnavailable", nil)
+}
+
+// TwoFactorWebAuthnErrFailed says "The security key response was not accepted. Try again."
+// in the language the app shows.
+//
+// Error when the server refused the WebAuthn assertion.
+func TwoFactorWebAuthnErrFailed() string {
+	return Catalog.Say("twoFactorWebAuthnErrFailed", nil)
+}
+
+// TwoFactorWebAuthnErrFailed says "The security key response was not accepted. Try again."
+// in the language of msgs.
+//
+// Error when the server refused the WebAuthn assertion.
+func (msgs Messages) TwoFactorWebAuthnErrFailed() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrFailed", nil)
+}
+
+// TwoFactorWebAuthnErrInvalid says "The browser returned an invalid security key response."
+// in the language the app shows.
+//
+// Error when the WebAuthn callback data is malformed.
+func TwoFactorWebAuthnErrInvalid() string {
+	return Catalog.Say("twoFactorWebAuthnErrInvalid", nil)
+}
+
+// TwoFactorWebAuthnErrInvalid says "The browser returned an invalid security key response."
+// in the language of msgs.
+//
+// Error when the WebAuthn callback data is malformed.
+func (msgs Messages) TwoFactorWebAuthnErrInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrInvalid", nil)
+}
+
+// TwoFactorWebAuthnErrCancelled says "Security key verification was cancelled or timed out."
+// in the language the app shows.
+//
+// Message when the browser reported a cancelled or refused WebAuthn prompt.
+func TwoFactorWebAuthnErrCancelled() string {
+	return Catalog.Say("twoFactorWebAuthnErrCancelled", nil)
+}
+
+// TwoFactorWebAuthnErrCancelled says "Security key verification was cancelled or timed out."
+// in the language of msgs.
+//
+// Message when the browser reported a cancelled or refused WebAuthn prompt.
+func (msgs Messages) TwoFactorWebAuthnErrCancelled() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrCancelled", nil)
+}
+
+// TwoFactorWebAuthnErrTimeout says "The security key request timed out. Use the security key again or retry."
+// in the language the app shows.
+//
+// Message when the WebAuthn challenge timed out.
+func TwoFactorWebAuthnErrTimeout() string {
+	return Catalog.Say("twoFactorWebAuthnErrTimeout", nil)
+}
+
+// TwoFactorWebAuthnErrTimeout says "The security key request timed out. Use the security key again or retry."
+// in the language of msgs.
+//
+// Message when the WebAuthn challenge timed out.
+func (msgs Messages) TwoFactorWebAuthnErrTimeout() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrTimeout", nil)
+}
+
+// TwoFactorWebAuthnErrUnsupported says "WebAuthn is not supported in your browser."
+// in the language the app shows.
+//
+// Error when the browser does not support WebAuthn.
+func TwoFactorWebAuthnErrUnsupported() string {
+	return Catalog.Say("twoFactorWebAuthnErrUnsupported", nil)
+}
+
+// TwoFactorWebAuthnErrUnsupported says "WebAuthn is not supported in your browser."
+// in the language of msgs.
+//
+// Error when the browser does not support WebAuthn.
+func (msgs Messages) TwoFactorWebAuthnErrUnsupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrUnsupported", nil)
+}
+
+// TwoFactorWebAuthnConnectorHeader says "Verify your identity"
+// in the language the app shows.
+//
+// Heading shown on the server-hosted WebAuthn connector page.
+func TwoFactorWebAuthnConnectorHeader() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorHeader", nil)
+}
+
+// TwoFactorWebAuthnConnectorHeader says "Verify your identity"
+// in the language of msgs.
+//
+// Heading shown on the server-hosted WebAuthn connector page.
+func (msgs Messages) TwoFactorWebAuthnConnectorHeader() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorHeader", nil)
+}
+
+// TwoFactorWebAuthnConnectorButton says "Use security key"
+// in the language the app shows.
+//
+// Button on the server-hosted WebAuthn connector page.
+func TwoFactorWebAuthnConnectorButton() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorButton", nil)
+}
+
+// TwoFactorWebAuthnConnectorButton says "Use security key"
+// in the language of msgs.
+//
+// Button on the server-hosted WebAuthn connector page.
+func (msgs Messages) TwoFactorWebAuthnConnectorButton() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorButton", nil)
+}
+
+// TwoFactorWebAuthnConnectorReturn says "Return to Vanguard"
+// in the language the app shows.
+//
+// Button on the WebAuthn connector fallback link.
+func TwoFactorWebAuthnConnectorReturn() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorReturn", nil)
+}
+
+// TwoFactorWebAuthnConnectorReturn says "Return to Vanguard"
+// in the language of msgs.
+//
+// Button on the WebAuthn connector fallback link.
+func (msgs Messages) TwoFactorWebAuthnConnectorReturn() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorReturn", nil)
+}
+
+// TwoFactorRetry says "Try again"
+// in the language the app shows.
+//
+// Link that requests a fresh Duo or WebAuthn challenge.
+func TwoFactorRetry() string {
+	return Catalog.Say("twoFactorRetry", nil)
+}
+
+// TwoFactorRetry says "Try again"
+// in the language of msgs.
+//
+// Link that requests a fresh Duo or WebAuthn challenge.
+func (msgs Messages) TwoFactorRetry() string {
+	return Catalog.Format(msgs.locale, "twoFactorRetry", nil)
+}
+
+// TwoFactorErrServerUnsupported says "This server does not support this verification method."
+// in the language the app shows.
+//
+// Error when the server cannot provide the chosen second factor.
+func TwoFactorErrServerUnsupported() string {
+	return Catalog.Say("twoFactorErrServerUnsupported", nil)
+}
+
+// TwoFactorErrServerUnsupported says "This server does not support this verification method."
+// in the language of msgs.
+//
+// Error when the server cannot provide the chosen second factor.
+func (msgs Messages) TwoFactorErrServerUnsupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrServerUnsupported", nil)
+}
+
+// TwoFactorErrNotConfigured says "This verification method is not set up for this account."
+// in the language the app shows.
+//
+// Error when the account has no configured key or Duo credentials.
+func TwoFactorErrNotConfigured() string {
+	return Catalog.Say("twoFactorErrNotConfigured", nil)
+}
+
+// TwoFactorErrNotConfigured says "This verification method is not set up for this account."
+// in the language of msgs.
+//
+// Error when the account has no configured key or Duo credentials.
+func (msgs Messages) TwoFactorErrNotConfigured() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNotConfigured", nil)
+}
+
+// TwoFactorErrNetwork says "Could not reach the server. Check your connection and try again."
+// in the language the app shows.
+//
+// Error when the second-step request failed before reaching the server.
+func TwoFactorErrNetwork() string {
+	return Catalog.Say("twoFactorErrNetwork", nil)
+}
+
+// TwoFactorErrNetwork says "Could not reach the server. Check your connection and try again."
+// in the language of msgs.
+//
+// Error when the second-step request failed before reaching the server.
+func (msgs Messages) TwoFactorErrNetwork() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNetwork", nil)
+}
+
+// TwoFactorErrNoSupported says "This account uses two-step verification methods this app does not support."
+// in the language the app shows.
+//
+// Message when every provider the server listed is unsupported by the app.
+func TwoFactorErrNoSupported() string {
+	return Catalog.Say("twoFactorErrNoSupported", nil)
+}
+
+// TwoFactorErrNoSupported says "This account uses two-step verification methods this app does not support."
+// in the language of msgs.
+//
+// Message when every provider the server listed is unsupported by the app.
+func (msgs Messages) TwoFactorErrNoSupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNoSupported", nil)
+}
+
 // DetailReadOnlyBadge says "Read-only"
 // in the language the app shows.
 //
