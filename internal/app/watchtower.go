@@ -14,7 +14,45 @@ import (
 	"vanguard/internal/security"
 	"vanguard/internal/vault"
 	"vanguard/locales"
+
+	"github.com/egoist/mygo/ui"
 )
+
+// watchtowerState holds the in-memory security Watchtower UI signals, HIBP
+// client, score cache, and background scan cancellation state.
+type watchtowerState struct {
+	wtActive         *ui.Signal[bool]
+	wtSelected       *ui.Signal[security.CheckKind]
+	wtAccount        *ui.Signal[string]
+	wtReturnCipher   *ui.Signal[string]
+	wtScanTick       *ui.Signal[int]
+	wtScanning       *ui.Signal[bool]
+	wtHIBPRev        *ui.Signal[int]
+	wtReports        *ui.Memo[[]wtAccountReport]
+	hibp             *security.HIBPClient
+	wtScores         *security.ItemScoreCache
+	hibpDialogMain   *ui.Signal[hibpDialogMode]
+	hibpDialogPrefs  *ui.Signal[hibpDialogMode]
+	quickSecurityRev *ui.Signal[int]
+	wtScanCancel     context.CancelFunc
+	wtScanTimer      func()
+	wtScanGen        uint64
+}
+
+func (s *watchtowerState) init() {
+	s.wtActive = ui.NewSignal(false)
+	s.wtSelected = ui.NewSignal[security.CheckKind]("")
+	s.wtAccount = ui.NewSignal("")
+	s.wtReturnCipher = ui.NewSignal("")
+	s.wtScanTick = ui.NewSignal(0)
+	s.wtScanning = ui.NewSignal(false)
+	s.wtHIBPRev = ui.NewSignal(0)
+	s.hibp = security.NewHIBPClient(security.HIBPOptions{UserAgent: "vanguard/" + appVersion})
+	s.wtScores = security.NewItemScoreCache()
+	s.hibpDialogMain = ui.NewSignal(hibpDialogClosed)
+	s.hibpDialogPrefs = ui.NewSignal(hibpDialogClosed)
+	s.quickSecurityRev = ui.NewSignal(0)
+}
 
 const (
 	// wtScanDebounce is how long a vault change waits before a background
@@ -773,17 +811,7 @@ func (a *app) wtVaultPeek(slotID string) vault.Vault {
 // wtWebVaultBase is the web vault origin for the account whose 2FA status is
 // shown, so "Turn on in web vault" opens the right server.
 func (a *app) wtWebVaultBase(slotID string) string {
-	if sl := a.slotByID(slotID); sl != nil {
-		if sl.Session != nil {
-			if base := sl.Session.WebVaultURL(); base != "" {
-				return base
-			}
-		}
-		if sl.Account.Server != "" {
-			return strings.TrimRight(sl.Account.Server, "/")
-		}
-	}
-	return a.sendWebVaultBase()
+	return strings.TrimRight(a.sendWebVaultBaseForSlot(a.slotByID(slotID)), "/")
 }
 
 func (a *app) openWatchtowerWebVault(slotID string) {

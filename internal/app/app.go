@@ -1,21 +1,14 @@
 package app
 
 import (
-	"context"
 	"log"
-	"reflect"
 	"sync"
 	"sync/atomic"
 	"time"
 	"vanguard/internal/autopaste"
-	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
-	"vanguard/internal/crypto"
-	"vanguard/internal/security"
-	"vanguard/internal/sshagent"
-	"vanguard/internal/vault"
-
 	"vanguard/internal/launcher"
+	"vanguard/internal/vault"
 
 	// The catalogs of the app's messages, registered with package i18n:
 	// their languages become the app's.
@@ -63,7 +56,10 @@ type app struct {
 
 	// Multi-account state: slots holds every signed-in account with its own
 	// session, decrypted vault, lock state, push socket, and unlock envelopes.
+	// fallbackSlot adapts slotless unit tests (which set a.session / a.vault
+	// directly) onto the same slot machinery without duplicating logic.
 	slots               []*accountSlot
+	fallbackSlot        *accountSlot
 	accountsRev         *ui.Signal[int]
 	activeAccountID     *ui.Signal[string]
 	mergedAccounts      *ui.Signal[bool]
@@ -78,42 +74,19 @@ type app struct {
 	targetAccountID     *ui.Signal[string]
 	launcherVault       *ui.Signal[vault.Vault]
 
-	// Account management (Preferences > Account > account detail and its
-	// centered dialogs). Sensitive inputs live here, not in view-local
-	// closures, so lock, dialog close and quit clear them reliably.
-	accountDetailID     *ui.Signal[string]
-	accountNotice       *ui.Signal[string]
-	accountDialogOpen   *ui.Signal[bool]
-	accountDialogKind   *ui.Signal[string]
-	accountDialogSlot   *ui.Signal[string]
-	accountBusy         *ui.Signal[bool]
-	accountErr          *ui.Signal[string]
-	accountDeleteStep   *ui.Signal[int]
-	accountEmailStep    *ui.Signal[int]
-	accountEmailSent    *ui.Signal[string]
-	acctCurrentPw       *ui.Signal[string]
-	acctNewPw           *ui.Signal[string]
-	acctConfirmPw       *ui.Signal[string]
-	acctShowCurrent     *ui.Signal[bool]
-	acctShowNew         *ui.Signal[bool]
-	acctShowConfirm     *ui.Signal[bool]
-	acctCurrentPwErr    *ui.Signal[string]
-	acctNewPwErr        *ui.Signal[string]
-	acctConfirmPwErr    *ui.Signal[string]
-	acctNewEmail        *ui.Signal[string]
-	acctConfirmEmail    *ui.Signal[string]
-	acctNewEmailErr     *ui.Signal[string]
-	acctConfirmEmailErr *ui.Signal[string]
-	acctEmailCode       *ui.Signal[string]
-	acctEmailCodeErr    *ui.Signal[string]
-	acctDeleteEmail     *ui.Signal[string]
-	acctDeleteEmailErr  *ui.Signal[string]
-	acctKDFType         *ui.Signal[int]
-	acctKDFIterations   *ui.Signal[string]
-	acctArgonMemory     *ui.Signal[string]
-	acctArgonIters      *ui.Signal[string]
-	acctArgonParallel   *ui.Signal[string]
-	acctKDFErr          *ui.Signal[string]
+	// Embedded domain state structs — each owns its signals, init, and reset
+	// methods in its respective file.
+	accountManageState
+	orgAdminState
+	sendsState
+	generatorUIState
+	portabilityState
+	twoFactorState
+	prefsState
+	sshAgentRuntime
+	watchtowerState
+	biometricState
+	pinState
 
 	// vaultFilter, scope, folder, collection and kind are the filter: the
 	// vault switcher (all, personal, or an organization), the rail scope,
@@ -142,56 +115,12 @@ type app struct {
 	// userMenuOpen shows the user's menu under their chip.
 	userMenuOpen *ui.Signal[bool]
 
-	// Organization management backend view: open says whether the vault view
-	// shows the management pages instead of the three columns; orgAdminOrgID
-	// is the managed organization and orgAdminPage the active page. Loading,
-	// error, forbidden, and data are signals so the view stays write-free.
-	orgAdminOpen            *ui.Signal[bool]
-	orgAdminOrgID           *ui.Signal[string]
-	orgAdminPage            *ui.Signal[orgAdminPage]
-	orgAdminLoading         *ui.Signal[bool]
-	orgAdminErr             *ui.Signal[string]
-	orgAdminForbidden       *ui.Signal[bool]
-	orgAdminData            *ui.Signal[*orgAdminData]
-	orgAdminMemberQuery     *ui.Signal[string]
-	orgAdminMemberStatus    *ui.Signal[string]
-	orgAdminMemberRole      *ui.Signal[string]
-	orgAdminGroupQuery      *ui.Signal[string]
-	orgAdminCollectionQuery *ui.Signal[string]
-	orgAdminInviteReq       *ui.Signal[*orgInviteRequest]
-	orgAdminMemberReq       *ui.Signal[*orgMemberRequest]
-	orgAdminGroupReq        *ui.Signal[*orgGroupRequest]
-	orgAdminAccessReq       *ui.Signal[*orgCollectionAccessRequest]
-	orgAdminDeleteReq       *ui.Signal[*orgDeleteRequest]
-	// orgAdminGen invalidates in-flight organization management loads when
-	// the organization changes, the view closes, or the vault locks.
-	orgAdminGen atomic.Uint64
-	// orgAdminSettingsBusy serializes organization settings saves so rapid
-	// edits can't overwrite each other or double-submit.
-	orgAdminSettingsBusy *ui.Signal[bool]
-
 	// selected is the chosen cipher's ID; selectedMany holds multi-selection.
 	selected       *ui.Signal[string]
 	selectedMany   *ui.Set[string]
 	shown          *ui.Memo[[]vault.Cipher]
 	chosenCipher   *ui.Memo[vault.Cipher]
 	dragOverTarget *ui.Signal[string]
-
-	// Send workspace state (filters, selection, dialogs, and local file store).
-	sendTypeFilter     *ui.Signal[vault.SendTypeFilter]
-	sendStatusFilter   *ui.Signal[vault.SendStatus]
-	sendSortBy         *ui.Signal[vault.SendSortBy]
-	sendQuery          *ui.Signal[string]
-	sendSearchOpen     *ui.Signal[bool]
-	sendTypeMenuOpen   *ui.Signal[bool]
-	sendSortMenuOpen   *ui.Signal[bool]
-	selectedSend       *ui.Signal[string]
-	shownSends         *ui.Memo[[]vault.Send]
-	chosenSend         *ui.Memo[vault.Send]
-	sendEditorReq      *ui.Signal[*sendEditorRequest]
-	sendPasswordPrompt *ui.Signal[*sendDownloadPrompt]
-	localSendFilesMu   sync.Mutex
-	localSendFiles     map[string][]byte
 
 	// expanded holds the folders whose subfolders show in the rail's tree;
 	// collapsedOrgs tracks organizations collapsed in the rail (expanded by
@@ -235,28 +164,6 @@ type app struct {
 	confirmMessage *ui.Signal[string]
 	confirmDo      func()
 
-	// Password generator: the main-window standalone page, the editor
-	// history modal, and the shared per-account encrypted history.
-	generatorOpen            *ui.Signal[bool]
-	generatorHistoryOpen     *ui.Signal[bool]
-	generatorHistoryModal    *ui.Signal[*generatorHistoryModalRequest]
-	generatorMain            *generatorState
-	generatorHistory         []generatorHistoryEntry
-	generatorHistoryRev      *ui.Signal[int]
-	generatorHistoryReadOnly bool
-	generatorRevealed        *ui.Set[string]
-
-	// Import / Export dialogs and background task state.
-	importOpen        *ui.Signal[bool]
-	exportOpen        *ui.Signal[bool]
-	exportBusy        *ui.Signal[bool]
-	importBusy        *ui.Signal[bool]
-	importProgress    *ui.Signal[bitwarden.ImportProgress]
-	importCancel      context.CancelFunc
-	exportKDFOverride crypto.KDFParams
-	openFileDialogFn  func(mygo.OpenDialogOptions) ([]string, error)
-	saveFileDialogFn  func(mygo.SaveDialogOptions) (string, error)
-
 	// In-memory attachment binaries for local/test vaults without a remote server.
 	localAttachmentsMu sync.Mutex
 	localAttachments   map[string][]byte
@@ -271,19 +178,11 @@ type app struct {
 	// goroutine may be reading it to post.
 	ctxP atomic.Pointer[ui.Context]
 
-	// syncing guards one sync at a time; syncPending coalesces a push that
-	// arrives while a sync is already in flight so a follow-up sync runs once
-	// it finishes. syncingSig, syncStatus and pushConnected are what the top
-	// bar shows.
-	syncing       atomic.Bool
-	syncPending   atomic.Bool
+	// syncingSig, syncStatus and pushConnected mirror the active slot's live
+	// sync/push status for the top bar.
 	syncingSig    *ui.Signal[bool]
 	syncStatus    *ui.Signal[string]
 	pushConnected *ui.Signal[bool]
-	// pushCancel and notifier are the live WebSocket notice listener.
-	pushCancel context.CancelFunc
-	notifier   *bitwarden.Notifier
-	syncTimer  func()
 
 	// loggingIn is true while the log-in or sign-up form waits on the
 	// server; unlocking is true while the unlock form derives keys and
@@ -292,21 +191,6 @@ type app struct {
 	loggingIn *ui.Signal[bool]
 	unlocking *ui.Signal[bool]
 	authErr   *ui.Signal[string]
-	// twoFactor is the pending two-step sign-in while the verification
-	// code screen shows (nil on the log-in form); twoFactorSending is true
-	// while an email code is being requested. twoFactorRemember is the
-	// "Remember this device" choice shared by the view and deep-link
-	// callbacks; twoFactorGen invalidates an in-flight sign-in or challenge
-	// once the pending flow is cancelled or replaced. twoFactorWaiter
-	// invalidates a stale browser wait (legacy Duo or timeout timer).
-	twoFactor         *ui.Signal[*twoFactorPending]
-	twoFactorSending  *ui.Signal[bool]
-	twoFactorRemember *ui.Signal[bool]
-	twoFactorGen      atomic.Uint64
-	twoFactorWaiter   atomic.Uint64
-	twoFactorMu       sync.Mutex
-	twoFactorTimer    *time.Timer
-	twoFactorCancel   context.CancelFunc
 	// ctxReady closes when the main view first installs its ui.Context, so
 	// a startup deep link can wait for the window before posting to it.
 	ctxReady chan struct{}
@@ -328,94 +212,6 @@ type app struct {
 	store        *persistStore
 	deviceID     string
 	lastSyncedAt time.Time
-
-	// prefs holds machine preferences and reactive mirrors for the
-	// standalone Preferences window.
-	prefs                Preferences
-	prefsTab             *ui.Signal[prefsTab]
-	prefsRecording       *ui.Signal[bool]
-	prefTheme            *ui.Signal[string]
-	prefLocale           *ui.Signal[string]
-	prefLaunchAtLogin    *ui.Signal[bool]
-	prefStartMinimized   *ui.Signal[bool]
-	prefAutoLock         *ui.Signal[string]
-	prefLockScreen       *ui.Signal[bool]
-	prefLockSleep        *ui.Signal[bool]
-	prefTouchID          *ui.Signal[bool]
-	prefPINUnlock        *ui.Signal[bool]
-	prefPINRequireMaster *ui.Signal[bool]
-	prefClipClear        *ui.Signal[string]
-	prefQuickEnabled     *ui.Signal[bool]
-	prefQuickShortcut    *ui.Signal[string]
-	prefWeakThreshold    *ui.Signal[int]
-	prefHIBPEnabled      *ui.Signal[bool]
-
-	// Read-only local SSH agent: its lifecycle, a race-free snapshot of the
-	// unlocked SSH keys (private key copies are dropped on lock/sign-out),
-	// and the authorization prompt shown in the main window.
-	sshAgent                 *sshagent.Server
-	sshAgentEndpointOverride string
-	sshMu                    sync.RWMutex
-	sshUnlocked              bool
-	sshMode                  string
-	sshKeys                  []sshagent.Identity
-	sshPromptReq             *ui.Signal[*sshPromptRequest]
-	sshPromptSem             chan struct{}
-	prefSSHAgentEnabled      *ui.Signal[bool]
-	prefSSHAgentMode         *ui.Signal[string]
-	prefSSHAgentEndpoint     *ui.Signal[string]
-	prefSSHAgentErr          *ui.Signal[string]
-
-	// Security watchtower state: whether the middle/right panes show the
-	// report and one check's detail, which account/check is open, the item
-	// an item detail was opened from, the daily recheck tick and the
-	// derived per-account reports (never persisted, cleared with the vault).
-	wtActive         *ui.Signal[bool]
-	wtSelected       *ui.Signal[security.CheckKind]
-	wtAccount        *ui.Signal[string]
-	wtReturnCipher   *ui.Signal[string]
-	wtScanTick       *ui.Signal[int]
-	wtScanning       *ui.Signal[bool]
-	wtHIBPRev        *ui.Signal[int]
-	wtReports        *ui.Memo[[]wtAccountReport]
-	hibp             *security.HIBPClient
-	wtScores         *security.ItemScoreCache
-	hibpDialogMain   *ui.Signal[hibpDialogMode]
-	hibpDialogPrefs  *ui.Signal[hibpDialogMode]
-	quickSecurityRev *ui.Signal[int]
-	wtScanCancel     context.CancelFunc
-	wtScanTimer      func()
-	wtScanGen        uint64
-
-	// Biometric (Touch ID) unlock state: primary hardware-backed Secure Enclave
-	// mode plus automatic in-memory session-only fallback.
-	bio                biounlock.Unlocker
-	bioStatus          biounlock.Status
-	bioMode            string // "", "hardware", "session"
-	bioSessionKey      sessionKeyVault
-	bioAutoPromptArmed bool
-	bioCancel          context.CancelFunc
-	bioAvailable       *ui.Signal[bool]
-	bioModeSig         *ui.Signal[string]
-	bioBusy            *ui.Signal[bool]
-	bioErr             *ui.Signal[string]
-	bioPrefsErr        *ui.Signal[string]
-	bioPrefsNotice     *ui.Signal[string]
-	bioCanUnlock       *ui.Signal[bool]
-
-	// PIN unlock state: default session-only in-memory Argon2id envelope plus
-	// optional persistent cold-start mode.
-	pinMode           string // "", "session", "persistent"
-	pinSessionKey     pinSessionVault
-	pinGen            atomic.Uint64
-	pinKDFOverride    crypto.PINKDFParams
-	pinModeSig        *ui.Signal[string]
-	pinBusy           *ui.Signal[bool]
-	pinErr            *ui.Signal[string]
-	pinPrefsErr       *ui.Signal[string]
-	pinCanUnlock      *ui.Signal[bool]
-	pinDialogOpen     *ui.Signal[bool]
-	pinDialogChanging *ui.Signal[bool]
 
 	// Auto-paste state for Quick Access (macOS Accessibility permission tracking).
 	paster         autopaste.Paster
@@ -473,41 +269,11 @@ func newApp() *app {
 		selectedMany:     ui.NewSet[string](),
 		dragOverTarget:   ui.NewSignal(""),
 
-		sendTypeFilter:     ui.NewSignal(vault.SendFilterAll),
-		sendStatusFilter:   ui.NewSignal(vault.SendStatusAll),
-		sendSortBy:         ui.NewSignal(vault.SendSortDefault),
-		sendQuery:          ui.NewSignal(""),
-		sendSearchOpen:     ui.NewSignal(false),
-		sendTypeMenuOpen:   ui.NewSignal(false),
-		sendSortMenuOpen:   ui.NewSignal(false),
-		selectedSend:       ui.NewSignal(""),
-		sendEditorReq:      ui.NewSignal[*sendEditorRequest](nil),
-		sendPasswordPrompt: ui.NewSignal[*sendDownloadPrompt](nil),
-
 		globalQuery:  ui.NewSignal(""),
 		globalOpen:   ui.NewSignal(false),
 		globalCursor: ui.NewSignal(0),
 		userMenuOpen: ui.NewSignal(false),
 		locked:       ui.NewSignal(false),
-
-		orgAdminOpen:            ui.NewSignal(false),
-		orgAdminOrgID:           ui.NewSignal(""),
-		orgAdminPage:            ui.NewSignal(orgAdminOverview),
-		orgAdminLoading:         ui.NewSignal(false),
-		orgAdminErr:             ui.NewSignal(""),
-		orgAdminForbidden:       ui.NewSignal(false),
-		orgAdminData:            ui.NewSignal[*orgAdminData](nil),
-		orgAdminMemberQuery:     ui.NewSignal(""),
-		orgAdminMemberStatus:    ui.NewSignal(""),
-		orgAdminMemberRole:      ui.NewSignal(""),
-		orgAdminGroupQuery:      ui.NewSignal(""),
-		orgAdminCollectionQuery: ui.NewSignal(""),
-		orgAdminInviteReq:       ui.NewSignal[*orgInviteRequest](nil),
-		orgAdminMemberReq:       ui.NewSignal[*orgMemberRequest](nil),
-		orgAdminGroupReq:        ui.NewSignal[*orgGroupRequest](nil),
-		orgAdminAccessReq:       ui.NewSignal[*orgCollectionAccessRequest](nil),
-		orgAdminDeleteReq:       ui.NewSignal[*orgDeleteRequest](nil),
-		orgAdminSettingsBusy:    ui.NewSignal(false),
 
 		newOpen:          ui.NewSignal(false),
 		editing:          ui.NewSignal[*vault.Cipher](nil),
@@ -522,21 +288,9 @@ func newApp() *app {
 		confirmTitle:     ui.NewSignal(""),
 		confirmMessage:   ui.NewSignal(""),
 
-		generatorOpen:         ui.NewSignal(false),
-		generatorHistoryOpen:  ui.NewSignal(false),
-		generatorHistoryModal: ui.NewSignal[*generatorHistoryModalRequest](nil),
-		generatorMain:         newGeneratorState(20),
-		generatorHistoryRev:   ui.NewSignal(0),
-		generatorRevealed:     ui.NewSet[string](),
-
-		importOpen:       ui.NewSignal(false),
-		exportOpen:       ui.NewSignal(false),
 		transportOpen:    ui.NewSignal(false),
 		transportRev:     ui.NewSignal(0),
 		serverTransports: map[string]bitwarden.TransportOptions{},
-		exportBusy:       ui.NewSignal(false),
-		importBusy:       ui.NewSignal(false),
-		importProgress:   ui.NewSignal(bitwarden.ImportProgress{}),
 
 		accountsRev:         ui.NewSignal(0),
 		activeAccountID:     ui.NewSignal(""),
@@ -551,40 +305,6 @@ func newApp() *app {
 		targetAccountID:     ui.NewSignal(""),
 		launcherVault:       ui.NewSignalFunc(vault.SeededVault(), sameVault),
 
-		accountDetailID:     ui.NewSignal(""),
-		accountNotice:       ui.NewSignal(""),
-		accountDialogOpen:   ui.NewSignal(false),
-		accountDialogKind:   ui.NewSignal(""),
-		accountDialogSlot:   ui.NewSignal(""),
-		accountBusy:         ui.NewSignal(false),
-		accountErr:          ui.NewSignal(""),
-		accountDeleteStep:   ui.NewSignal(0),
-		accountEmailStep:    ui.NewSignal(0),
-		accountEmailSent:    ui.NewSignal(""),
-		acctCurrentPw:       ui.NewSignal(""),
-		acctNewPw:           ui.NewSignal(""),
-		acctConfirmPw:       ui.NewSignal(""),
-		acctShowCurrent:     ui.NewSignal(false),
-		acctShowNew:         ui.NewSignal(false),
-		acctShowConfirm:     ui.NewSignal(false),
-		acctCurrentPwErr:    ui.NewSignal(""),
-		acctNewPwErr:        ui.NewSignal(""),
-		acctConfirmPwErr:    ui.NewSignal(""),
-		acctNewEmail:        ui.NewSignal(""),
-		acctConfirmEmail:    ui.NewSignal(""),
-		acctNewEmailErr:     ui.NewSignal(""),
-		acctConfirmEmailErr: ui.NewSignal(""),
-		acctEmailCode:       ui.NewSignal(""),
-		acctEmailCodeErr:    ui.NewSignal(""),
-		acctDeleteEmail:     ui.NewSignal(""),
-		acctDeleteEmailErr:  ui.NewSignal(""),
-		acctKDFType:         ui.NewSignal(0),
-		acctKDFIterations:   ui.NewSignal(""),
-		acctArgonMemory:     ui.NewSignal(""),
-		acctArgonIters:      ui.NewSignal(""),
-		acctArgonParallel:   ui.NewSignal(""),
-		acctKDFErr:          ui.NewSignal(""),
-
 		revealed:      map[string]*ui.Signal[bool]{},
 		expanded:      ui.NewSet[string](),
 		collapsedOrgs: ui.NewSet[string](),
@@ -592,74 +312,39 @@ func newApp() *app {
 		railWidth:     ui.NewSignal[float32](196),
 		listWidth:     ui.NewSignal[float32](266),
 
-		syncingSig:        ui.NewSignal(false),
-		syncStatus:        ui.NewSignal(""),
-		pushConnected:     ui.NewSignal(false),
-		loggingIn:         ui.NewSignal(false),
-		unlocking:         ui.NewSignal(false),
-		authErr:           ui.NewSignal(""),
-		twoFactor:         ui.NewSignal[*twoFactorPending](nil),
-		twoFactorSending:  ui.NewSignal(false),
-		twoFactorRemember: ui.NewSignal(false),
-		ctxReady:          make(chan struct{}),
-
-		prefs:                defaultPreferences(),
-		prefsTab:             ui.NewSignal(prefsGeneral),
-		prefsRecording:       ui.NewSignal(false),
-		prefTheme:            ui.NewSignal("system"),
-		prefLocale:           ui.NewSignal(""),
-		prefLaunchAtLogin:    ui.NewSignal(false),
-		prefStartMinimized:   ui.NewSignal(false),
-		prefAutoLock:         ui.NewSignal("15 minutes"),
-		prefLockScreen:       ui.NewSignal(true),
-		prefLockSleep:        ui.NewSignal(true),
-		prefTouchID:          ui.NewSignal(false),
-		prefPINUnlock:        ui.NewSignal(false),
-		prefPINRequireMaster: ui.NewSignal(true),
-		prefClipClear:        ui.NewSignal("30 seconds"),
-		prefQuickEnabled:     ui.NewSignal(true),
-		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
-		prefWeakThreshold:    ui.NewSignal(security.DefaultWeakThreshold),
-		prefHIBPEnabled:      ui.NewSignal(false),
-
-		sshPromptReq:         ui.NewSignal[*sshPromptRequest](nil),
-		sshPromptSem:         make(chan struct{}, 1),
-		prefSSHAgentEnabled:  ui.NewSignal(false),
-		prefSSHAgentMode:     ui.NewSignal(string(sshagent.ModeAsk)),
-		prefSSHAgentEndpoint: ui.NewSignal(""),
-		prefSSHAgentErr:      ui.NewSignal(""),
-
-		wtActive:         ui.NewSignal(false),
-		wtSelected:       ui.NewSignal[security.CheckKind](""),
-		wtAccount:        ui.NewSignal(""),
-		wtReturnCipher:   ui.NewSignal(""),
-		wtScanTick:       ui.NewSignal(0),
-		wtScanning:       ui.NewSignal(false),
-		wtHIBPRev:        ui.NewSignal(0),
-		hibp:             security.NewHIBPClient(security.HIBPOptions{UserAgent: "vanguard/" + appVersion}),
-		wtScores:         security.NewItemScoreCache(),
-		hibpDialogMain:   ui.NewSignal(hibpDialogClosed),
-		hibpDialogPrefs:  ui.NewSignal(hibpDialogClosed),
-		quickSecurityRev: ui.NewSignal(0),
-
-		bioAvailable:   ui.NewSignal(false),
-		bioModeSig:     ui.NewSignal(""),
-		bioBusy:        ui.NewSignal(false),
-		bioErr:         ui.NewSignal(""),
-		bioPrefsErr:    ui.NewSignal(""),
-		bioPrefsNotice: ui.NewSignal(""),
-		bioCanUnlock:   ui.NewSignal(false),
-
-		pinModeSig:        ui.NewSignal(""),
-		pinBusy:           ui.NewSignal(false),
-		pinErr:            ui.NewSignal(""),
-		pinPrefsErr:       ui.NewSignal(""),
-		pinCanUnlock:      ui.NewSignal(false),
-		pinDialogOpen:     ui.NewSignal(false),
-		pinDialogChanging: ui.NewSignal(false),
+		syncingSig:    ui.NewSignal(false),
+		syncStatus:    ui.NewSignal(""),
+		pushConnected: ui.NewSignal(false),
+		loggingIn:     ui.NewSignal(false),
+		unlocking:     ui.NewSignal(false),
+		authErr:       ui.NewSignal(""),
+		ctxReady:      make(chan struct{}),
 
 		pasteNeedsPerm: ui.NewSignal(false),
 		pasteHasPerm:   ui.NewSignal(false),
+	}
+	a.accountManageState.init()
+	a.orgAdminState.init()
+	a.sendsState.init()
+	a.generatorUIState.init()
+	a.portabilityState.init()
+	a.twoFactorState.init()
+	a.prefsState.init()
+	a.sshAgentRuntime.init()
+	a.watchtowerState.init()
+	a.biometricState.init()
+	a.pinState.init()
+	a.fallbackSlot = &accountSlot{
+		LegacyRoot:    true,
+		Vault:         a.vault,
+		Locked:        a.locked,
+		SyncingSig:    a.syncingSig,
+		SyncStatus:    a.syncStatus,
+		PushConnected: a.pushConnected,
+		BioCanUnlock:  a.bioCanUnlock,
+		BioModeSig:    a.bioModeSig,
+		PINCanUnlock:  a.pinCanUnlock,
+		PINModeSig:    a.pinModeSig,
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.displayVault()
@@ -732,81 +417,11 @@ func (a *app) inSendScope() bool {
 	return a.scope.Get() == vault.ScopeSend && a.folder.Get() == "" && a.collection.Get() == ""
 }
 
-// sameVault reports whether two vaults hold the same folders, organizations,
-// collections, and ciphers. The vault signal notifies on every write, and the
-// memos reading it decide what actually changed.
-func sameVault(x, y vault.Vault) bool {
-	if len(x.Folders) != len(y.Folders) ||
-		len(x.Organizations) != len(y.Organizations) ||
-		len(x.Collections) != len(y.Collections) ||
-		len(x.Ciphers) != len(y.Ciphers) ||
-		len(x.Sends) != len(y.Sends) {
-		return false
-	}
-	for i := range x.Folders {
-		if x.Folders[i] != y.Folders[i] {
-			return false
-		}
-	}
-	for i := range x.Organizations {
-		if x.Organizations[i] != y.Organizations[i] {
-			return false
-		}
-	}
-	for i := range x.Collections {
-		if x.Collections[i] != y.Collections[i] {
-			return false
-		}
-	}
-	for i := range x.Ciphers {
-		if !reflect.DeepEqual(x.Ciphers[i], y.Ciphers[i]) {
-			return false
-		}
-	}
-	for i := range x.Sends {
-		if !reflect.DeepEqual(x.Sends[i], y.Sends[i]) {
-			return false
-		}
-	}
-	return reflect.DeepEqual(x.Security, y.Security)
-}
-
-func sameSends(x, y []vault.Send) bool {
-	if len(x) != len(y) {
-		return false
-	}
-	for i := range x {
-		if !reflect.DeepEqual(x[i], y[i]) {
-			return false
-		}
-	}
-	return true
-}
-
-func sameSendValue(x, y vault.Send) bool {
-	return reflect.DeepEqual(x, y)
-}
-
-// sameCiphers reports whether two lists of ciphers are the same items with
-// the same contents: a cipher holds slices and pointers, so == does not
-// compare it.
-func sameCiphers(x, y []vault.Cipher) bool {
-	if len(x) != len(y) {
-		return false
-	}
-	for i := range x {
-		if !reflect.DeepEqual(x[i], y[i]) {
-			return false
-		}
-	}
-	return true
-}
-
-// sameCipherValue reports whether two ciphers are the same item with the
-// same contents, as sameCiphers compares one.
-func sameCipherValue(x, y vault.Cipher) bool {
-	return reflect.DeepEqual(x, y)
-}
+func sameVault(x, y vault.Vault) bool        { return vault.SameVault(x, y) }
+func sameSends(x, y []vault.Send) bool       { return vault.SameSends(x, y) }
+func sameSendValue(x, y vault.Send) bool     { return vault.SameSend(x, y) }
+func sameCiphers(x, y []vault.Cipher) bool   { return vault.SameCiphers(x, y) }
+func sameCipherValue(x, y vault.Cipher) bool { return vault.SameCipher(x, y) }
 
 func sameStringSlice(x, y []string) bool {
 	if len(x) != len(y) {

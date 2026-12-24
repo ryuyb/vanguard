@@ -185,6 +185,56 @@ func (a *app) findMatchingSlot(server, userID, email string) *accountSlot {
 	return nil
 }
 
+// slotOrFallback resolves sl to a concrete accountSlot: sl when provided,
+// otherwise the active slot, or the fallbackSlot adapter in slotless tests
+// (synced from top-level fields so tests mutating a.session directly work).
+func (a *app) slotOrFallback(sl *accountSlot) *accountSlot {
+	if sl != nil {
+		return sl
+	}
+	if act := a.activeSlot(); act != nil {
+		return act
+	}
+	fb := a.fallbackSlot
+	fb.Session = a.session
+	fb.Account = a.account
+	fb.User = a.user
+	fb.LastSyncedAt = a.lastSyncedAt
+	if a.bioMode != "" && fb.BioMode == "" {
+		fb.BioMode = a.bioMode
+	}
+	return fb
+}
+
+func (a *app) isFallbackSlot(sl *accountSlot) bool {
+	return sl != nil && sl == a.fallbackSlot
+}
+
+func (a *app) isActiveOrFallback(sl *accountSlot) bool {
+	return sl != nil && (sl == a.fallbackSlot || a.activeSlot() == sl)
+}
+
+func (a *app) slotSession(sl *accountSlot) *bitwarden.Session {
+	if sl != nil {
+		return sl.Session
+	}
+	if act := a.activeSlot(); act != nil {
+		return act.Session
+	}
+	return a.session
+}
+
+func (a *app) clearAllSessionKeys() {
+	if a.fallbackSlot != nil {
+		a.fallbackSlot.BioSessionKey.clear()
+		a.fallbackSlot.PINSessionKey.clear()
+	}
+	for _, sl := range a.slots {
+		sl.BioSessionKey.clear()
+		sl.PINSessionKey.clear()
+	}
+}
+
 // activeSlot returns the currently focused account slot (non-reactive).
 func (a *app) activeSlot() *accountSlot {
 	if a.activeAccountID != nil {
@@ -450,6 +500,63 @@ func (a *app) slotForCipherTracked(cipherID string) *accountSlot {
 	return nil
 }
 
+// slotForSend locates the unlocked accountSlot that owns sendID.
+func (a *app) slotForSend(sendID string) *accountSlot {
+	if len(a.slots) == 0 {
+		return nil
+	}
+	if sendID != "" {
+		for _, sl := range a.slots {
+			if !sl.Locked.Peek() && a.slotVaultPeek(sl).SendByID(sendID).ID != "" {
+				return sl
+			}
+		}
+	}
+	return a.activeSlot()
+}
+
+// slotForOrg locates the unlocked accountSlot that owns orgID.
+func (a *app) slotForOrg(orgID string) *accountSlot {
+	if len(a.slots) == 0 {
+		return nil
+	}
+	if orgID != "" {
+		for _, sl := range a.slots {
+			if !sl.Locked.Peek() {
+				if _, ok := a.slotVaultPeek(sl).OrganizationByID(orgID); ok {
+					return sl
+				}
+			}
+		}
+	}
+	return a.activeSlot()
+}
+
+type slotCipherGroup struct {
+	slot *accountSlot
+	ids  []string
+}
+
+// groupCipherIDsBySlot partitions ids by their owning unlocked accountSlot so
+// bulk actions in Merged View route each mutation to the right server session.
+func (a *app) groupCipherIDsBySlot(ids []string) []slotCipherGroup {
+	if len(a.slots) == 0 {
+		return []slotCipherGroup{{slot: nil, ids: ids}}
+	}
+	var groups []slotCipherGroup
+	idxBySlot := map[*accountSlot]int{}
+	for _, id := range ids {
+		sl := a.slotForCipher(id)
+		if i, ok := idxBySlot[sl]; ok {
+			groups[i].ids = append(groups[i].ids, id)
+		} else {
+			idxBySlot[sl] = len(groups)
+			groups = append(groups, slotCipherGroup{slot: sl, ids: []string{id}})
+		}
+	}
+	return groups
+}
+
 // targetWriteSlot returns the unlocked slot that new items / imports / exports
 // should target.
 func (a *app) targetWriteSlot() *accountSlot {
@@ -488,7 +595,6 @@ func (a *app) projectSlot(sl *accountSlot) {
 		a.bioMode = bioModeNone
 		a.bioModeSig.Set(bioModeNone)
 		a.pinCanUnlock.Set(false)
-		a.pinMode = pinModeNone
 		a.pinModeSig.Set(pinModeNone)
 		a.refreshLauncherVault()
 		a.refreshSSHAgentState()
@@ -518,7 +624,6 @@ func (a *app) projectSlot(sl *accountSlot) {
 	a.bioMode = sl.BioMode
 	a.bioModeSig.Set(sl.BioModeSig.Peek())
 	a.bioCanUnlock.Set(sl.BioCanUnlock.Peek())
-	a.pinMode = sl.PINMode
 	a.pinModeSig.Set(sl.PINModeSig.Peek())
 	a.pinCanUnlock.Set(sl.PINCanUnlock.Peek())
 	a.refreshLauncherVault()
@@ -529,7 +634,7 @@ func (a *app) projectSlot(sl *accountSlot) {
 // setSlotVault updates sl's vault signal and mirrors it to app.vault (if active)
 // and Quick Access.
 func (a *app) setSlotVault(sl *accountSlot, v vault.Vault) {
-	if sl == nil {
+	if sl == nil || a.isFallbackSlot(sl) {
 		prev := a.vault.Peek()
 		a.vault.Set(v)
 		a.refreshLauncherVault()
@@ -554,7 +659,7 @@ func (a *app) setSlotVault(sl *accountSlot, v vault.Vault) {
 // updateSlotVault applies fn to sl's vault (or a.vault in slotless tests),
 // mirrors to a.vault when sl is active, and refreshes Quick Access.
 func (a *app) updateSlotVault(sl *accountSlot, fn func(vault.Vault) vault.Vault) {
-	if sl == nil {
+	if sl == nil || a.isFallbackSlot(sl) {
 		prev := a.vault.Peek()
 		a.vault.Update(fn)
 		a.refreshLauncherVault()
@@ -564,14 +669,15 @@ func (a *app) updateSlotVault(sl *accountSlot, fn func(vault.Vault) vault.Vault)
 		}
 		return
 	}
-	prev := sl.Vault.Peek()
-	sl.Vault.Update(fn)
+	prev := a.slotVaultPeek(sl)
+	next := fn(prev)
+	sl.Vault.Set(next)
 	if a.activeSlot() == sl {
-		a.vault.Set(sl.Vault.Peek())
+		a.vault.Set(next)
 	}
 	a.refreshLauncherVault()
 	a.refreshSSHAgentState()
-	if !sameVault(prev, sl.Vault.Peek()) && !a.locked.Peek() && !sl.Locked.Peek() {
+	if !sameVault(prev, next) && !a.locked.Peek() && !sl.Locked.Peek() {
 		a.scheduleWatchtowerScan(wtScanDebounce, false)
 	}
 }

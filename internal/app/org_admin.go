@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/crypto"
@@ -14,6 +15,54 @@ import (
 
 	"github.com/egoist/mygo/ui"
 )
+
+// orgAdminState holds the organization management backend view state.
+type orgAdminState struct {
+	orgAdminOpen            *ui.Signal[bool]
+	orgAdminOrgID           *ui.Signal[string]
+	orgAdminPage            *ui.Signal[orgAdminPage]
+	orgAdminLoading         *ui.Signal[bool]
+	orgAdminErr             *ui.Signal[string]
+	orgAdminForbidden       *ui.Signal[bool]
+	orgAdminData            *ui.Signal[*orgAdminData]
+	orgAdminMemberQuery     *ui.Signal[string]
+	orgAdminMemberStatus    *ui.Signal[string]
+	orgAdminMemberRole      *ui.Signal[string]
+	orgAdminGroupQuery      *ui.Signal[string]
+	orgAdminCollectionQuery *ui.Signal[string]
+	orgAdminInviteReq       *ui.Signal[*orgInviteRequest]
+	orgAdminMemberReq       *ui.Signal[*orgMemberRequest]
+	orgAdminGroupReq        *ui.Signal[*orgGroupRequest]
+	orgAdminAccessReq       *ui.Signal[*orgCollectionAccessRequest]
+	orgAdminDeleteReq       *ui.Signal[*orgDeleteRequest]
+	// orgAdminGen invalidates in-flight organization management loads when
+	// the organization changes, the view closes, or the vault locks.
+	orgAdminGen atomic.Uint64
+	// orgAdminSettingsBusy serializes organization settings saves so rapid
+	// edits can't overwrite each other or double-submit.
+	orgAdminSettingsBusy *ui.Signal[bool]
+}
+
+func (s *orgAdminState) init() {
+	s.orgAdminOpen = ui.NewSignal(false)
+	s.orgAdminOrgID = ui.NewSignal("")
+	s.orgAdminPage = ui.NewSignal(orgAdminOverview)
+	s.orgAdminLoading = ui.NewSignal(false)
+	s.orgAdminErr = ui.NewSignal("")
+	s.orgAdminForbidden = ui.NewSignal(false)
+	s.orgAdminData = ui.NewSignal[*orgAdminData](nil)
+	s.orgAdminMemberQuery = ui.NewSignal("")
+	s.orgAdminMemberStatus = ui.NewSignal("")
+	s.orgAdminMemberRole = ui.NewSignal("")
+	s.orgAdminGroupQuery = ui.NewSignal("")
+	s.orgAdminCollectionQuery = ui.NewSignal("")
+	s.orgAdminInviteReq = ui.NewSignal[*orgInviteRequest](nil)
+	s.orgAdminMemberReq = ui.NewSignal[*orgMemberRequest](nil)
+	s.orgAdminGroupReq = ui.NewSignal[*orgGroupRequest](nil)
+	s.orgAdminAccessReq = ui.NewSignal[*orgCollectionAccessRequest](nil)
+	s.orgAdminDeleteReq = ui.NewSignal[*orgDeleteRequest](nil)
+	s.orgAdminSettingsBusy = ui.NewSignal(false)
+}
 
 // orgAdminPage is the organization management backend's active page.
 type orgAdminPage int

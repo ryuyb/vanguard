@@ -84,43 +84,44 @@ func (a *app) moveCiphersToFolder(ids []string, folderID string) {
 	if len(ids) == 0 {
 		return
 	}
-	v := a.vault.Peek()
-	var targets []vault.Cipher
-	for _, id := range ids {
-		c := v.ByID(id)
-		if c.ID != "" && !c.Deleted() && c.FolderID != folderID {
-			targets = append(targets, c)
+	for _, grp := range a.groupCipherIDsBySlot(ids) {
+		sl := grp.slot
+		v := a.slotVaultPeek(sl)
+		var targets []vault.Cipher
+		for _, id := range grp.ids {
+			c := v.ByID(id)
+			if c.ID != "" && !c.Deleted() && c.FolderID != folderID {
+				targets = append(targets, c)
+			}
 		}
-	}
-	if len(targets) == 0 {
-		return
-	}
-	targetIDs := make([]string, len(targets))
-	for i, c := range targets {
-		targetIDs[i] = c.ID
-	}
-	if a.session != nil {
-		if !a.ensureSessionReady() {
-			return
+		if len(targets) == 0 {
+			continue
 		}
-		sess := a.session
-		if len(targets) == 1 {
-			c := targets[0]
-			a.vault.Update(func(v vault.Vault) vault.Vault { return v.MoveCiphers(targetIDs, folderID) })
-			runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
-				return sess.PartialCipher(ctx, c.ID, folderID, c.Favorite)
-			}, func(stored vault.Cipher) {
-				a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+		targetIDs := make([]string, len(targets))
+		for i, c := range targets {
+			targetIDs[i] = c.ID
+		}
+		if sess := a.slotSession(sl); sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
+				continue
+			}
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.MoveCiphers(targetIDs, folderID) })
+			if len(targets) == 1 {
+				c := targets[0]
+				runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
+					return sess.PartialCipher(ctx, c.ID, folderID, c.Favorite)
+				}, func(stored vault.Cipher) {
+					a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+				})
+				continue
+			}
+			runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
+				return sess.MoveCiphers(ctx, targetIDs, folderID)
 			})
-			return
+			continue
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.MoveCiphers(targetIDs, folderID) })
-		runRemoteVoid(a, func(ctx context.Context) error {
-			return sess.MoveCiphers(ctx, targetIDs, folderID)
-		})
-		return
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.MoveCiphers(targetIDs, folderID) })
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.MoveCiphers(targetIDs, folderID) })
 }
 
 // setFavoriteMany sets the favorite flag on all ciphers in ids.
@@ -133,57 +134,59 @@ func (a *app) setFavoriteMany(ids []string, on bool) {
 	if len(ids) == 0 {
 		return
 	}
-	v := a.vault.Peek()
-	var targets []vault.Cipher
-	for _, id := range ids {
-		c := v.ByID(id)
-		if c.ID != "" && !c.Deleted() && c.Favorite != on {
-			targets = append(targets, c)
-		}
-	}
-	if len(targets) == 0 {
-		return
-	}
-	targetIDs := make([]string, len(targets))
-	for i, c := range targets {
-		targetIDs[i] = c.ID
-	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetFavoriteMany(targetIDs, on) })
-	if a.session != nil {
-		if !a.ensureSessionReady() {
-			return
-		}
-		sess := a.session
-		go func() {
-			ctx := context.Background()
-			if err := sess.EnsureToken(ctx); err != nil {
-				a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
-				return
+	for _, grp := range a.groupCipherIDsBySlot(ids) {
+		sl := grp.slot
+		v := a.slotVaultPeek(sl)
+		var targets []vault.Cipher
+		for _, id := range grp.ids {
+			c := v.ByID(id)
+			if c.ID != "" && !c.Deleted() && c.Favorite != on {
+				targets = append(targets, c)
 			}
-			var updated []vault.Cipher
-			var failErr error
-			for _, c := range targets {
-				stored, err := sess.PartialCipher(ctx, c.ID, c.FolderID, on)
-				if err != nil {
-					failErr = err
-					continue
-				}
-				updated = append(updated, stored)
+		}
+		if len(targets) == 0 {
+			continue
+		}
+		targetIDs := make([]string, len(targets))
+		for i, c := range targets {
+			targetIDs[i] = c.ID
+		}
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.SetFavoriteMany(targetIDs, on) })
+		if sess := a.slotSession(sl); sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
+				continue
 			}
-			a.post(func() {
-				if len(updated) > 0 {
-					a.vault.Update(func(v vault.Vault) vault.Vault {
-						for _, st := range updated {
-							v = v.Upsert(st)
-						}
-						return v
-					})
+			go func(sl *accountSlot, sess *bitwarden.Session, targets []vault.Cipher) {
+				ctx := context.Background()
+				if err := sess.EnsureToken(ctx); err != nil {
+					a.post(func() { a.toast(locales.ToastServerError(), bitwarden.ErrorMessage(err), "error") })
+					return
 				}
-				if failErr != nil {
-					a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(failErr), "error")
+				var updated []vault.Cipher
+				var failErr error
+				for _, c := range targets {
+					stored, err := sess.PartialCipher(ctx, c.ID, c.FolderID, on)
+					if err != nil {
+						failErr = err
+						continue
+					}
+					updated = append(updated, stored)
 				}
-			})
-		}()
+				a.post(func() {
+					if len(updated) > 0 {
+						a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
+							for _, st := range updated {
+								v = v.Upsert(st)
+							}
+							return v
+						})
+					}
+					if failErr != nil {
+						a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(failErr), "error")
+					}
+				})
+			}(sl, sess, targets)
+		}
 	}
 }
 
@@ -203,24 +206,25 @@ func (a *app) trashMany(ids []string, to bool) {
 		return
 	}
 	if len(ids) == 1 {
-		if c := a.vault.Peek().ByID(ids[0]); c.ID != "" {
+		if c := a.displayVaultPeek().ByID(ids[0]); c.ID != "" {
 			a.TrashCipher(c, to)
 			a.clearMultiSelection()
 		}
 		return
 	}
-	if a.session != nil {
-		if !a.ensureSessionReady() {
-			return
+	for _, grp := range a.groupCipherIDsBySlot(ids) {
+		sl := grp.slot
+		cp := append([]string(nil), grp.ids...)
+		if sess := a.slotSession(sl); sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
+				continue
+			}
+			runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
+				return sess.TrashCiphers(ctx, cp, to)
+			})
 		}
-		sess := a.session
-		cp := append([]string(nil), ids...)
-		runRemoteVoid(a, func(ctx context.Context) error {
-			return sess.TrashCiphers(ctx, cp, to)
-		})
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.TrashMany(cp, to) })
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.TrashMany(ids, to) })
-	a.refreshSSHAgentState()
 	a.clearMultiSelection()
 	a.selected.Set("")
 }
@@ -236,24 +240,27 @@ func (a *app) deleteManyForever(ids []string) {
 		return
 	}
 	if len(ids) == 1 {
-		if c := a.vault.Peek().ByID(ids[0]); c.ID != "" {
+		if c := a.displayVaultPeek().ByID(ids[0]); c.ID != "" {
 			a.deleteForever(c)
 		}
 		return
 	}
-	cp := append([]string(nil), ids...)
-	a.ask(locales.BulkDeleteTitle(len(cp)), locales.BulkDeleteMessage(len(cp)), func() {
-		if a.session != nil {
-			if !a.ensureSessionReady() {
-				return
+	groups := a.groupCipherIDsBySlot(ids)
+	total := len(ids)
+	a.ask(locales.BulkDeleteTitle(total), locales.BulkDeleteMessage(total), func() {
+		for _, grp := range groups {
+			sl := grp.slot
+			cp := append([]string(nil), grp.ids...)
+			if sess := a.slotSession(sl); sess != nil {
+				if !a.ensureSlotSessionReady(sl) {
+					continue
+				}
+				runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
+					return sess.DeleteCiphers(ctx, cp)
+				})
 			}
-			sess := a.session
-			runRemoteVoid(a, func(ctx context.Context) error {
-				return sess.DeleteCiphers(ctx, cp)
-			})
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.RemoveMany(cp) })
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveMany(cp) })
-		a.refreshSSHAgentState()
 		a.clearMultiSelection()
 		a.selected.Set("")
 	})
@@ -262,44 +269,60 @@ func (a *app) deleteManyForever(ids []string) {
 // emptyTrash prompts for confirmation and permanently deletes every trashed
 // cipher in the current vault scope that the user has permission to delete.
 func (a *app) emptyTrash() {
-	v := a.vault.Peek()
 	vf := a.vaultFilter.Peek()
-	var ids []string
-	skippedPerm := false
-	for _, c := range v.Ciphers {
-		if !c.Deleted() || c.ReadOnly() {
-			continue
-		}
-		if vf == vault.VaultPersonal && c.IsOrg() {
-			continue
-		}
-		if vf != "" && vf != vault.VaultPersonal && c.OrganizationID != vf {
-			continue
-		}
-		if !c.CanDeleteIn(v) {
-			skippedPerm = true
-			continue
-		}
-		ids = append(ids, c.ID)
+	var targetSlots []*accountSlot
+	if a.isMergedViewPeek() {
+		targetSlots = a.unlockedSlotsPeek()
+	} else {
+		targetSlots = []*accountSlot{a.activeSlot()}
 	}
-	if len(ids) == 0 {
+	var groups []slotCipherGroup
+	total := 0
+	skippedPerm := false
+	for _, sl := range targetSlots {
+		v := a.slotVaultPeek(sl)
+		var ids []string
+		for _, c := range v.Ciphers {
+			if !c.Deleted() || c.ReadOnly() {
+				continue
+			}
+			if vf == vault.VaultPersonal && c.IsOrg() {
+				continue
+			}
+			if vf != "" && vf != vault.VaultPersonal && c.OrganizationID != vf {
+				continue
+			}
+			if !c.CanDeleteIn(v) {
+				skippedPerm = true
+				continue
+			}
+			ids = append(ids, c.ID)
+		}
+		if len(ids) > 0 {
+			groups = append(groups, slotCipherGroup{slot: sl, ids: ids})
+			total += len(ids)
+		}
+	}
+	if total == 0 {
 		if skippedPerm {
 			a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
 		}
 		return
 	}
-	a.ask(locales.TrashEmptyTitle(), locales.TrashEmptyMessage(len(ids)), func() {
-		if a.session != nil {
-			if !a.ensureSessionReady() {
-				return
+	a.ask(locales.TrashEmptyTitle(), locales.TrashEmptyMessage(total), func() {
+		for _, grp := range groups {
+			sl := grp.slot
+			cp := grp.ids
+			if sess := a.slotSession(sl); sess != nil {
+				if !a.ensureSlotSessionReady(sl) {
+					continue
+				}
+				runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
+					return sess.DeleteCiphers(ctx, cp)
+				})
 			}
-			sess := a.session
-			runRemoteVoid(a, func(ctx context.Context) error {
-				return sess.DeleteCiphers(ctx, ids)
-			})
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.RemoveMany(cp) })
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveMany(ids) })
-		a.refreshSSHAgentState()
 		a.clearMultiSelection()
 		a.selected.Set("")
 	})
@@ -339,7 +362,7 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
 		return
 	}
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	allTrashed := true
 	anyNotFav := false
 	anyPersonal := false

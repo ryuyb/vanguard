@@ -15,7 +15,35 @@ import (
 	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
 	"vanguard/locales"
+
+	"github.com/egoist/mygo/ui"
 )
+
+// biometricState holds Touch ID / Secure Enclave unlock state and UI signals.
+type biometricState struct {
+	bio                biounlock.Unlocker
+	bioStatus          biounlock.Status
+	bioMode            string // "", "hardware", "session"
+	bioAutoPromptArmed bool
+	bioCancel          context.CancelFunc
+	bioAvailable       *ui.Signal[bool]
+	bioModeSig         *ui.Signal[string]
+	bioBusy            *ui.Signal[bool]
+	bioErr             *ui.Signal[string]
+	bioPrefsErr        *ui.Signal[string]
+	bioPrefsNotice     *ui.Signal[string]
+	bioCanUnlock       *ui.Signal[bool]
+}
+
+func (s *biometricState) init() {
+	s.bioAvailable = ui.NewSignal(false)
+	s.bioModeSig = ui.NewSignal("")
+	s.bioBusy = ui.NewSignal(false)
+	s.bioErr = ui.NewSignal("")
+	s.bioPrefsErr = ui.NewSignal("")
+	s.bioPrefsNotice = ui.NewSignal("")
+	s.bioCanUnlock = ui.NewSignal(false)
+}
 
 const (
 	bioModeNone     = ""
@@ -207,60 +235,20 @@ func (a *app) slotStoreKey(sl *accountSlot) (string, bool) {
 }
 
 func (a *app) slotBioKey(sl *accountSlot) *sessionKeyVault {
-	if sl != nil {
-		return &sl.BioSessionKey
-	}
-	return &a.bioSessionKey
+	return &a.slotOrFallback(sl).BioSessionKey
 }
 
 // refreshBiometricState derives bioMode and bioCanUnlock from current
 // preferences, persisted touchid.json, and in-memory session-only key state.
 func (a *app) refreshBiometricState() {
-	if sl := a.activeSlot(); sl != nil {
-		a.refreshSlotBiometricState(sl)
-		return
-	}
-	avail := a.bio != nil && (a.bioStatus.Available || a.bioStatus.UnavailableCode == "lockout")
-	if !avail || !a.prefs.TouchIDUnlock || a.session == nil {
-		if !a.prefs.TouchIDUnlock {
-			a.bioMode = bioModeNone
-			a.bioModeSig.Set(bioModeNone)
-		}
-		a.bioCanUnlock.Set(false)
-		return
-	}
-
-	userID, server, encHash := touchIDBinding(a.session)
-	hasHW := a.bioStatus.HardwareBacked && a.hasMatchingTouchIDEnrollmentFor(nil, userID, server, encHash)
-	if hasHW {
-		a.bioMode = bioModeHardware
-		a.bioModeSig.Set(bioModeHardware)
-		a.bioCanUnlock.Set(true)
-		return
-	}
-
-	if a.bioMode == bioModeSession || !a.bioStatus.HardwareBacked {
-		a.bioMode = bioModeSession
-		a.bioModeSig.Set(bioModeSession)
-		a.bioCanUnlock.Set(a.bioSessionKey.hasMatch(userID, server, encHash))
-		return
-	}
-
-	// Touch ID preference is on and hardware is available, but no valid
-	// enrollment matches this account/key (e.g. key rotated or file deleted).
-	a.bioMode = bioModeNone
-	a.bioModeSig.Set(bioModeNone)
-	a.bioCanUnlock.Set(false)
+	a.refreshSlotBiometricState(a.slotOrFallback(nil))
 }
 
 func (a *app) refreshSlotBiometricState(sl *accountSlot) {
-	if sl == nil {
-		a.refreshBiometricState()
-		return
-	}
+	sl = a.slotOrFallback(sl)
 	avail := a.bio != nil && (a.bioStatus.Available || a.bioStatus.UnavailableCode == "lockout")
 	syncActive := func() {
-		if a.activeSlot() == sl {
+		if a.isActiveOrFallback(sl) {
 			a.bioMode = sl.BioMode
 			a.bioModeSig.Set(sl.BioModeSig.Peek())
 			a.bioCanUnlock.Set(sl.BioCanUnlock.Peek())
@@ -300,6 +288,44 @@ func (a *app) refreshSlotBiometricState(sl *accountSlot) {
 	syncActive()
 }
 
+// unsealUserKeyWithTouchID verifies Touch ID and unseals the 64-byte user key
+// via Route A (hardware Secure Enclave envelope) or Route B (in-memory session
+// key). Safe to call off the UI thread with captured slot metadata.
+func (a *app) unsealUserKeyWithTouchID(ctx context.Context, mode, slotID string, slotLegacy bool, bioKey *sessionKeyVault, sess *bitwarden.Session, reason string) ([]byte, error) {
+	userID, server, encHash := touchIDBinding(sess)
+	info := touchIDInfo(userID, server)
+	aad := touchIDAAD(userID, server, encHash)
+	switch mode {
+	case bioModeHardware:
+		if a.store == nil {
+			return nil, biounlock.ErrInvalidEnrollment
+		}
+		env, err := a.store.loadTouchIDFor(slotID, slotLegacy)
+		if err != nil {
+			return nil, biounlock.ErrInvalidEnrollment
+		}
+		if env.Version != touchIDVersion || env.UserID != userID || env.Server != server || env.EncryptedUserKeyHash != encHash {
+			return nil, biounlock.ErrInvalidEnrollment
+		}
+		blob := biounlock.Blob{
+			SEBlob:             env.SEBlob,
+			EphemeralPublicKey: env.EphemeralPublicKey,
+			Salt:               env.Salt,
+			Nonce:              env.Nonce,
+			Ciphertext:         env.Ciphertext,
+			Tag:                env.Tag,
+		}
+		return a.bio.Unlock(ctx, blob, info, aad, reason)
+	case bioModeSession:
+		if err := a.bio.Authenticate(ctx, reason); err != nil {
+			return nil, err
+		}
+		return bioKey.open(userID, server, encHash)
+	default:
+		return nil, biounlock.ErrInvalidEnrollment
+	}
+}
+
 func (a *app) hasMatchingTouchIDEnrollmentFor(sl *accountSlot, userID, server, encHash string) bool {
 	if a.store == nil || userID == "" {
 		return false
@@ -335,12 +361,8 @@ func (a *app) cancelBiometricPrompt() {
 	}
 }
 
-// sealSessionKeyForLock preserves an in-memory sealed copy of userKey before
-// DropKeys runs when Touch ID is active in session-only fallback mode.
-func (a *app) sealSessionKeyForLock() {
-	a.sealSlotSessionKeyForLock(a.activeSlot())
-}
-
+// sealSlotSessionKeyForLock preserves an in-memory sealed copy of userKey
+// before DropKeys runs when Touch ID is active in session-only fallback mode.
 func (a *app) sealSlotSessionKeyForLock(sl *accountSlot) {
 	sess := a.session
 	bioMode := a.bioMode
@@ -366,16 +388,6 @@ func (a *app) sealSlotSessionKeyForLock(sl *accountSlot) {
 	if err := a.slotBioKey(sl).seal(userID, server, encHash, userKey); err != nil {
 		log.Printf("sealing session key for Touch ID fallback: %v", err)
 	}
-}
-
-// onVaultLocked cancels any in-flight Touch ID prompt and refreshes unlock
-// readiness after a lock transition. Auto-prompt is not armed here: locking is
-// an explicit request to stay locked, so only a cold start prompts Touch ID.
-func (a *app) onVaultLocked() {
-	a.cancelBiometricPrompt()
-	a.bioAutoPromptArmed = false
-	a.bioErr.Set("")
-	a.refreshBiometricState()
 }
 
 // clearBiometricsOnSignOut forgets persisted and in-memory biometric unlock
@@ -436,11 +448,8 @@ func (a *app) maybeAutoPromptTouchID() {
 // triggerBiometricUnlock starts an asynchronous Touch ID unlock using Route A
 // (hardware Secure Enclave envelope) or Route B (in-memory session fallback).
 func (a *app) triggerBiometricUnlock() {
-	sl := a.activeSlot()
-	sess := a.session
-	if sl != nil {
-		sess = sl.Session
-	}
+	sl := a.slotOrFallback(nil)
+	sess := sl.Session
 	if sess == nil || a.bio == nil || !a.canBiometricUnlock() || a.unlocking.Peek() {
 		return
 	}
@@ -450,52 +459,13 @@ func (a *app) triggerBiometricUnlock() {
 	a.unlocking.Set(true)
 	a.bioErr.Set("")
 
-	mode := a.bioMode
+	mode := sl.BioMode
 	slotID, slotLegacy := a.slotStoreKey(sl)
 	bioKey := a.slotBioKey(sl)
 	reason := locales.AuthTouchIDPromptUnlock()
-	userID, server, encHash := touchIDBinding(sess)
-	info := touchIDInfo(userID, server)
-	aad := touchIDAAD(userID, server, encHash)
 
 	go func() {
-		var (
-			userKey []byte
-			err     error
-		)
-		switch mode {
-		case bioModeHardware:
-			if a.store == nil {
-				err = biounlock.ErrInvalidEnrollment
-				break
-			}
-			var env touchIDEnrollment
-			env, err = a.store.loadTouchIDFor(slotID, slotLegacy)
-			if err != nil {
-				err = biounlock.ErrInvalidEnrollment
-				break
-			}
-			if env.Version != touchIDVersion || env.UserID != userID || env.Server != server || env.EncryptedUserKeyHash != encHash {
-				err = biounlock.ErrInvalidEnrollment
-				break
-			}
-			blob := biounlock.Blob{
-				SEBlob:             env.SEBlob,
-				EphemeralPublicKey: env.EphemeralPublicKey,
-				Salt:               env.Salt,
-				Nonce:              env.Nonce,
-				Ciphertext:         env.Ciphertext,
-				Tag:                env.Tag,
-			}
-			userKey, err = a.bio.Unlock(ctx, blob, info, aad, reason)
-		case bioModeSession:
-			if err = a.bio.Authenticate(ctx, reason); err == nil {
-				userKey, err = bioKey.open(userID, server, encHash)
-			}
-		default:
-			err = biounlock.ErrInvalidEnrollment
-		}
-
+		userKey, err := a.unsealUserKeyWithTouchID(ctx, mode, slotID, slotLegacy, bioKey, sess, reason)
 		if err != nil {
 			a.post(func() {
 				a.bioCancel = nil
@@ -531,7 +501,7 @@ func (a *app) triggerBiometricUnlock() {
 			}
 			a.bioErr.Set("")
 			bioKey.clear()
-			a.finishRemoteUnlock(sess, cached, syncedAt, hasCache)
+			a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, hasCache)
 		})
 	}()
 }
@@ -584,7 +554,7 @@ func (a *app) setTouchIDPreference(on bool) {
 	a.bioPrefsNotice.Set("")
 
 	if !on {
-		sl := a.activeSlot()
+		sl := a.slotOrFallback(nil)
 		a.cancelBiometricPrompt()
 		a.slotBioKey(sl).clear()
 		if a.store != nil {
@@ -595,11 +565,9 @@ func (a *app) setTouchIDPreference(on bool) {
 		}
 		a.prefs.TouchIDUnlock = false
 		a.prefTouchID.Set(false)
-		if sl != nil {
-			sl.BioMode = bioModeNone
-			sl.BioModeSig.Set(bioModeNone)
-			sl.BioCanUnlock.Set(false)
-		}
+		sl.BioMode = bioModeNone
+		sl.BioModeSig.Set(bioModeNone)
+		sl.BioCanUnlock.Set(false)
 		a.bioMode = bioModeNone
 		a.bioModeSig.Set(bioModeNone)
 		a.bioCanUnlock.Set(false)
@@ -639,7 +607,7 @@ func (a *app) setTouchIDPreference(on bool) {
 	a.bioCancel = cancel
 	a.bioBusy.Set(true)
 
-	sl := a.activeSlot()
+	sl := a.slotOrFallback(nil)
 	slotID, slotLegacy := a.slotStoreKey(sl)
 	userID, server, encHash := touchIDBinding(sess)
 	info := touchIDInfo(userID, server)

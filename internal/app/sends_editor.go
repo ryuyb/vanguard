@@ -236,40 +236,7 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 
 		// Type picker (Text | File) when creating
 		if !editing {
-			sendTypePill := s.Of(
-				s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
-				s.Radius(7), s.Background(cCardBg),
-				s.BorderWidth(0.5), s.BorderColor(cCardBorder),
-				s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.08)}),
-				ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: sendTypePickPillMatch{}}),
-			)
-			ui.Row().Style(typeTrack).Children(func() {
-				tab := func(t vault.SendType, label string, icon *ui.SVG, tint s.Color) {
-					chosen := func() bool { return kind.Get() == t }
-					ui.Row().Style(s.Dynamic(func() s.Attr {
-						if chosen() {
-							return s.Of(typePickOn, s.Grow(1), s.Basis(0))
-						}
-						return s.Of(typePick, s.Grow(1), s.Basis(0))
-					})).Role(ui.RoleTab).Label(label).Focusable().OnClick(func() {
-						kind.Set(t)
-						errMsg.Set("")
-					}).Children(func() {
-						ui.Show(chosen, func() {
-							ui.Box().Style(sendTypePill)
-						})
-						ui.Icon(icon).Style(s.Width(13), s.Height(13), s.TextColor(func() s.Color {
-							if chosen() {
-								return tint
-							}
-							return cTextMuted
-						}), s.NoShrink(true))
-						ui.Text(label)
-					})
-				}
-				tab(vault.SendTypeText, locales.SendTypeText(), theme.NoteIcon, cAccent)
-				tab(vault.SendTypeFile, locales.SendTypeFile(), paperclipSVG, cTeal)
-			})
+			sendEditorTypePicker(kind, errMsg)
 		}
 
 		// Scrollable form body
@@ -290,70 +257,8 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 					})
 
 					ui.Show(func() bool { return kind.Get() == vault.SendTypeFile }, func() {
-						ui.Column().Style(s.Gap(8)).Children(func() {
-							if editing {
-								ui.Row().Style(
-									s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-									s.Padding(9, 12), s.Radius(9), s.Background(cCardBg),
-									s.BorderWidth(1), s.BorderColor(cCardBorder),
-								).Children(func() {
-									ui.Icon(paperclipSVG).Style(s.Width(15), s.Height(15), s.TextColor(cTeal), s.NoShrink(true))
-									ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
-										ui.Text(func() string { return stagedFileName.Get() }).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
-										ui.Text(locales.SendEditorFileImmutable()).Style(dlgHint)
-									})
-								})
-							} else {
-								ui.Row().Style(
-									s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
-									s.Padding(10, 12), s.Radius(9), s.Background(cCardBg),
-									s.BorderWidth(1), s.BorderColor(cInputBorder),
-								).Children(func() {
-									ui.Box().Style(
-										s.Width(32), s.Height(32), s.Radius(8), s.NoShrink(true),
-										s.Align(s.Center), s.Justify(s.Center), s.Background(cTealSoft),
-									).Children(func() {
-										ui.Icon(paperclipSVG).Style(s.Width(15), s.Height(15), s.TextColor(cTeal))
-									})
-									ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1), s.MinWidth(0)).Children(func() {
-										ui.Text(func() string {
-											if fn := stagedFileName.Get(); fn != "" {
-												return fn
-											}
-											return locales.SendEditorChooseFile()
-										}).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
-										ui.Text(func() string {
-											if sz := stagedFileSize.Get(); sz != "" {
-												return sz
-											}
-											return locales.SendEditorFileHint()
-										}).Style(dlgHint, s.SingleLine(true))
-									})
-									ui.Row().Style(heroButton, s.NoShrink(true)).Role(ui.RoleButton).Label(locales.SendEditorChooseFile()).Focusable().
-										OnClick(func() {
-											errMsg.Set("")
-											a.pickSendFile(func(fn string, data []byte, pickErr string) {
-												if pickErr != "" {
-													errMsg.Set(pickErr)
-													return
-												}
-												stagedFileBytes = data
-												stagedFileName.Set(fn)
-												stagedFileSize.Set(formatByteSize(len(data)))
-												if strings.TrimSpace(name.Peek()) == "" {
-													name.Set(fn)
-												}
-											})
-										}).Children(func() {
-										ui.Text(func() string {
-											if stagedFileName.Get() != "" {
-												return locales.SendEditorChangeFile()
-											}
-											return locales.SendEditorChooseFile()
-										})
-									})
-								})
-							}
+						a.sendEditorFileSection(editing, name, stagedFileName, stagedFileSize, errMsg, func(data []byte) {
+							stagedFileBytes = data
 						})
 					})
 				})
@@ -374,94 +279,7 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 				})
 
 				// Section 3: Collapsible Security & options
-				ui.Column().Style(dlgSection, s.Padding(0), s.Gap(0), s.Overflow(s.Clip)).Children(func() {
-					ui.Row().Style(
-						s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
-						s.Padding(11, 14), s.Hover(s.Background(cHoverBg.Alpha(0.6))),
-						s.Cursor(s.CursorPointer), uiColorFast,
-					).Role(ui.RoleButton).Label(locales.SendEditorOptionsToggle()).Focusable().OnClick(func() {
-						optionsOpen.Set(!optionsOpen.Peek())
-					}).Children(func() {
-						ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7)).Children(func() {
-							ui.Icon(lockSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
-							ui.Text(locales.SendEditorOptionsToggle()).Style(s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
-						})
-						ui.Icon(chevronSVG).Style(
-							s.Width(12), s.Height(12), s.TextColor(cTextMuted),
-							s.Rotate(func() float32 {
-								if optionsOpen.Get() {
-									return 180
-								}
-								return 0
-							}),
-							ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Pose: true}),
-						)
-					})
-
-					ui.Show(optionsOpen.Get, func() {
-						ui.Column().Style(s.Padding(12, 14, 14, 14), s.Gap(11), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider)).Children(func() {
-							ui.Row().Style(dlgRow).Children(func() {
-								ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-									pwPlaceholder := locales.SendEditorPasswordPlaceholder()
-									if editing && orig.HasPassword {
-										pwPlaceholder = locales.SendEditorPasswordKeepPlaceholder()
-									}
-									ui.Field(locales.SendEditorPasswordLabel(), func() {
-										ui.Box().Style(s.Width(s.Fill)).Children(func() {
-											ui.TextInput(password).
-												Placeholder(pwPlaceholder).
-												Password(func() bool { return !showPassword.Get() }).
-												Style(dlgInputMono, s.PaddingRight(96))
-											ui.Row().Style(s.Position(s.Absolute), s.Right(4), s.Top(0), s.Bottom(0), s.Align(s.Center), s.Gap(3)).Children(func() {
-												ui.Row().Style(dlgGenBtn).Role(ui.RoleButton).Label(locales.EditorGeneratePassword()).Focusable().
-													OnClick(func() {
-														a.generateIntoEditor(gen, password, showPassword)
-													}).Children(func() {
-													ui.Text(locales.EditorGenerate())
-												})
-												ui.Box().Style(
-													s.Width(24), s.Height(24), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
-													s.TextColor(cTextMuted), s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
-												).Role(ui.RoleButton).Label(func() string { return eyeLabel(showPassword) }).Focusable().
-													OnClick(func() { showPassword.Set(!showPassword.Peek()) }).Children(func() {
-													ui.Icon(func() *ui.SVG {
-														if showPassword.Get() {
-															return eyeOffSVG
-														}
-														return eyeSVG
-													}).Style(s.Width(13), s.Height(13))
-												})
-											})
-										})
-									})
-								})
-								ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
-									ui.Field(locales.SendEditorExpirationLabel(), func() {
-										ui.SelectNamed(expPreset, expOptions, expOptionLabel).Label(locales.SendEditorExpirationLabel()).Style(dlgSelect)
-									})
-								})
-							})
-							a.strengthMeter(password)
-							a.generatorEditorFooterRow(gen)
-							a.generatorHistoryLauncher(func() {
-								a.openGeneratorHistoryModal(func(e generatorHistoryEntry) {
-									password.Set(e.Value)
-									showPassword.Set(true)
-									gen.current.Set(crypto.GeneratedPassword{Value: e.Value, Algorithm: e.Algorithm, Bits: e.Bits, Config: e.Config})
-									gen.currentID.Set(e.ID)
-									gen.draftID.Set("")
-									gen.revealed.Set(true)
-								})
-							}, true)
-							a.generatorOptions(gen, true, false)
-							a.textField(locales.SendEditorNotesLabel(), notes, locales.SendEditorNotesPlaceholder(), false)
-							ui.Checkbox(hideEmail, locales.SendEditorHideEmail()).Style(s.FontSize(12), s.TextColor(cTextSecondary))
-							if editing {
-								ui.Checkbox(disabled, locales.SendEditorDisable()).Style(s.FontSize(12), s.TextColor(cTextSecondary))
-							}
-						})
-					})
-				})
+				a.sendEditorOptionsSection(editing, orig.HasPassword, optionsOpen, gen, password, showPassword, expPreset, expOptions, expOptionLabel, notes, hideEmail, disabled)
 
 				ui.Show(func() bool { return errMsg.Get() != "" }, func() {
 					ui.Text(func() string { return errMsg.Get() }).Style(dlgError, s.Wrap(true))
@@ -490,6 +308,217 @@ func (a *app) sendEditorDialog(panel ui.Element, req *sendEditorRequest) {
 					}
 					return locales.SendEditorCreateButton()
 				}).Style(dlgSave).Disabled(busy.Get).OnClick(submit)
+			})
+		})
+	})
+}
+
+func sendEditorTypePicker(kind *ui.Signal[vault.SendType], errMsg *ui.Signal[string]) {
+	sendTypePill := s.Of(
+		s.Position(s.Absolute), s.Top(0), s.Right(0), s.Bottom(0), s.Left(0),
+		s.Radius(7), s.Background(cCardBg),
+		s.BorderWidth(0.5), s.BorderColor(cCardBorder),
+		s.Shadow(s.BoxShadow{Y: 1, Blur: 3, Color: s.RGBA(15, 23, 42, 0.08)}),
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: sendTypePickPillMatch{}}),
+	)
+	ui.Row().Style(typeTrack).Children(func() {
+		tab := func(t vault.SendType, label string, icon *ui.SVG, tint s.Color) {
+			chosen := func() bool { return kind.Get() == t }
+			ui.Row().Style(s.Dynamic(func() s.Attr {
+				if chosen() {
+					return s.Of(typePickOn, s.Grow(1), s.Basis(0))
+				}
+				return s.Of(typePick, s.Grow(1), s.Basis(0))
+			})).Role(ui.RoleTab).Label(label).Focusable().OnClick(func() {
+				kind.Set(t)
+				errMsg.Set("")
+			}).Children(func() {
+				ui.Show(chosen, func() {
+					ui.Box().Style(sendTypePill)
+				})
+				ui.Icon(icon).Style(s.Width(13), s.Height(13), s.TextColor(func() s.Color {
+					if chosen() {
+						return tint
+					}
+					return cTextMuted
+				}), s.NoShrink(true))
+				ui.Text(label)
+			})
+		}
+		tab(vault.SendTypeText, locales.SendTypeText(), theme.NoteIcon, cAccent)
+		tab(vault.SendTypeFile, locales.SendTypeFile(), paperclipSVG, cTeal)
+	})
+}
+
+func (a *app) sendEditorFileSection(
+	editing bool,
+	name, stagedFileName, stagedFileSize, errMsg *ui.Signal[string],
+	onBytes func([]byte),
+) {
+	ui.Column().Style(s.Gap(8)).Children(func() {
+		if editing {
+			ui.Row().Style(
+				s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+				s.Padding(9, 12), s.Radius(9), s.Background(cCardBg),
+				s.BorderWidth(1), s.BorderColor(cCardBorder),
+			).Children(func() {
+				ui.Icon(paperclipSVG).Style(s.Width(15), s.Height(15), s.TextColor(cTeal), s.NoShrink(true))
+				ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
+					ui.Text(func() string { return stagedFileName.Get() }).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+					ui.Text(locales.SendEditorFileImmutable()).Style(dlgHint)
+				})
+			})
+			return
+		}
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
+			s.Padding(10, 12), s.Radius(9), s.Background(cCardBg),
+			s.BorderWidth(1), s.BorderColor(cInputBorder),
+		).Children(func() {
+			ui.Box().Style(
+				s.Width(32), s.Height(32), s.Radius(8), s.NoShrink(true),
+				s.Align(s.Center), s.Justify(s.Center), s.Background(cTealSoft),
+			).Children(func() {
+				ui.Icon(paperclipSVG).Style(s.Width(15), s.Height(15), s.TextColor(cTeal))
+			})
+			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1), s.MinWidth(0)).Children(func() {
+				ui.Text(func() string {
+					if fn := stagedFileName.Get(); fn != "" {
+						return fn
+					}
+					return locales.SendEditorChooseFile()
+				}).Style(s.FontSize(13), s.FontWeight(s.Medium), s.TextColor(cTextPrimary), s.SingleLine(true))
+				ui.Text(func() string {
+					if sz := stagedFileSize.Get(); sz != "" {
+						return sz
+					}
+					return locales.SendEditorFileHint()
+				}).Style(dlgHint, s.SingleLine(true))
+			})
+			ui.Row().Style(heroButton, s.NoShrink(true)).Role(ui.RoleButton).Label(locales.SendEditorChooseFile()).Focusable().
+				OnClick(func() {
+					errMsg.Set("")
+					a.pickSendFile(func(fn string, data []byte, pickErr string) {
+						if pickErr != "" {
+							errMsg.Set(pickErr)
+							return
+						}
+						onBytes(data)
+						stagedFileName.Set(fn)
+						stagedFileSize.Set(formatByteSize(len(data)))
+						if strings.TrimSpace(name.Peek()) == "" {
+							name.Set(fn)
+						}
+					})
+				}).Children(func() {
+				ui.Text(func() string {
+					if stagedFileName.Get() != "" {
+						return locales.SendEditorChangeFile()
+					}
+					return locales.SendEditorChooseFile()
+				})
+			})
+		})
+	})
+}
+
+func (a *app) sendEditorOptionsSection(
+	editing, hasExistingPassword bool,
+	optionsOpen *ui.Signal[bool],
+	gen *generatorState,
+	password *ui.Signal[string],
+	showPassword *ui.Signal[bool],
+	expPreset *ui.Signal[string],
+	expOptions func() []string,
+	expOptionLabel func(string) string,
+	notes *ui.Signal[string],
+	hideEmail, disabled *ui.Signal[bool],
+) {
+	ui.Column().Style(dlgSection, s.Padding(0), s.Gap(0), s.Overflow(s.Clip)).Children(func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+			s.Padding(11, 14), s.Hover(s.Background(cHoverBg.Alpha(0.6))),
+			s.Cursor(s.CursorPointer), uiColorFast,
+		).Role(ui.RoleButton).Label(locales.SendEditorOptionsToggle()).Focusable().OnClick(func() {
+			optionsOpen.Set(!optionsOpen.Peek())
+		}).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(7)).Children(func() {
+				ui.Icon(lockSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextMuted), s.NoShrink(true))
+				ui.Text(locales.SendEditorOptionsToggle()).Style(s.FontSize(12.5), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
+			})
+			ui.Icon(chevronSVG).Style(
+				s.Width(12), s.Height(12), s.TextColor(cTextMuted),
+				s.Rotate(func() float32 {
+					if optionsOpen.Get() {
+						return 180
+					}
+					return 0
+				}),
+				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 150 * time.Millisecond}, Pose: true}),
+			)
+		})
+
+		ui.Show(optionsOpen.Get, func() {
+			ui.Column().Style(s.Padding(12, 14, 14, 14), s.Gap(11), s.BorderWidth(1, 0, 0, 0), s.BorderColor(cDivider)).Children(func() {
+				ui.Row().Style(dlgRow).Children(func() {
+					ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+						pwPlaceholder := locales.SendEditorPasswordPlaceholder()
+						if editing && hasExistingPassword {
+							pwPlaceholder = locales.SendEditorPasswordKeepPlaceholder()
+						}
+						ui.Field(locales.SendEditorPasswordLabel(), func() {
+							ui.Box().Style(s.Width(s.Fill)).Children(func() {
+								ui.TextInput(password).
+									Placeholder(pwPlaceholder).
+									Password(func() bool { return !showPassword.Get() }).
+									Style(dlgInputMono, s.PaddingRight(96))
+								ui.Row().Style(s.Position(s.Absolute), s.Right(4), s.Top(0), s.Bottom(0), s.Align(s.Center), s.Gap(3)).Children(func() {
+									ui.Row().Style(dlgGenBtn).Role(ui.RoleButton).Label(locales.EditorGeneratePassword()).Focusable().
+										OnClick(func() {
+											a.generateIntoEditor(gen, password, showPassword)
+										}).Children(func() {
+										ui.Text(locales.EditorGenerate())
+									})
+									ui.Box().Style(
+										s.Width(24), s.Height(24), s.Align(s.Center), s.Justify(s.Center), s.Radius(6),
+										s.TextColor(cTextMuted), s.Hover(s.Background(cHoverBg), s.TextColor(cTextPrimary)),
+									).Role(ui.RoleButton).Label(func() string { return eyeLabel(showPassword) }).Focusable().
+										OnClick(func() { showPassword.Set(!showPassword.Peek()) }).Children(func() {
+										ui.Icon(func() *ui.SVG {
+											if showPassword.Get() {
+												return eyeOffSVG
+											}
+											return eyeSVG
+										}).Style(s.Width(13), s.Height(13))
+									})
+								})
+							})
+						})
+					})
+					ui.Box().Style(s.Grow(1), s.Basis(0)).Children(func() {
+						ui.Field(locales.SendEditorExpirationLabel(), func() {
+							ui.SelectNamed(expPreset, expOptions, expOptionLabel).Label(locales.SendEditorExpirationLabel()).Style(dlgSelect)
+						})
+					})
+				})
+				a.strengthMeter(password)
+				a.generatorEditorFooterRow(gen)
+				a.generatorHistoryLauncher(func() {
+					a.openGeneratorHistoryModal(func(e generatorHistoryEntry) {
+						password.Set(e.Value)
+						showPassword.Set(true)
+						gen.current.Set(crypto.GeneratedPassword{Value: e.Value, Algorithm: e.Algorithm, Bits: e.Bits, Config: e.Config})
+						gen.currentID.Set(e.ID)
+						gen.draftID.Set("")
+						gen.revealed.Set(true)
+					})
+				}, true)
+				a.generatorOptions(gen, true, false)
+				a.textField(locales.SendEditorNotesLabel(), notes, locales.SendEditorNotesPlaceholder(), false)
+				ui.Checkbox(hideEmail, locales.SendEditorHideEmail()).Style(s.FontSize(12), s.TextColor(cTextSecondary))
+				if editing {
+					ui.Checkbox(disabled, locales.SendEditorDisable()).Style(s.FontSize(12), s.TextColor(cTextSecondary))
+				}
 			})
 		})
 	})

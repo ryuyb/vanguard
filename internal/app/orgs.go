@@ -47,19 +47,19 @@ func (a *app) renameCollection(col vault.Collection) {
 // removeCollection asks for confirmation and deletes col from its organization.
 func (a *app) removeCollection(col vault.Collection) {
 	a.ask(locales.CollectionDeleteTitle(col.Name), locales.CollectionDeleteMessage(), func() {
+		sl := a.slotForOrg(col.OrganizationID)
 		applyLocal := func() {
-			a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveCollection(col.ID) })
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.RemoveCollection(col.ID) })
 			if a.collection.Peek() == col.ID {
 				a.collection.Set("")
 			}
 			a.expandedCols.Delete(col.ID)
 		}
-		if a.session != nil {
-			if !a.ensureSessionReady() {
+		if sess := a.slotSession(sl); sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
 				return
 			}
-			sess := a.session
-			runRemoteVoid(a, func(ctx context.Context) error {
+			runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
 				return sess.DeleteCollection(ctx, col.OrganizationID, col.ID)
 			})
 		}
@@ -225,22 +225,22 @@ func (a *app) assignCollectionsDialog(panel ui.Element, c vault.Cipher) {
 }
 
 func (a *app) commitAssignCollections(c vault.Cipher, collectionIDs []string) {
-	if a.session != nil {
-		if !a.ensureSessionReady() {
+	sl := a.slotForCipher(c.ID)
+	if sess := a.slotSession(sl); sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
 			return
 		}
-		sess := a.session
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetCipherCollections(c.ID, collectionIDs) })
-		runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.SetCipherCollections(c.ID, collectionIDs) })
+		runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 			return sess.UpdateCipherCollections(ctx, c.ID, collectionIDs)
 		}, func(stored vault.Cipher) {
 			if stored.ID != "" && stored.Name != "" {
-				a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+				a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 			}
 		})
 		return
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault { return v.SetCipherCollections(c.ID, collectionIDs) })
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.SetCipherCollections(c.ID, collectionIDs) })
 }
 
 // shareDialogView moves one or more personal ciphers into an organization.
@@ -349,7 +349,8 @@ func (a *app) shareDialogView(panel ui.Element, req *shareRequest) {
 }
 
 func (a *app) commitShare(cipherIDs []string, orgID string, collectionIDs []string) {
-	v := a.vault.Peek()
+	sl := a.slotForOrg(orgID)
+	v := a.slotVaultPeek(sl)
 	var targets []vault.Cipher
 	for _, id := range cipherIDs {
 		c := v.ByID(id)
@@ -361,17 +362,16 @@ func (a *app) commitShare(cipherIDs []string, orgID string, collectionIDs []stri
 		return
 	}
 
-	if a.session != nil {
-		if !a.ensureSessionReady() {
+	if sess := a.slotSession(sl); sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
 			return
 		}
-		sess := a.session
 		if len(targets) == 1 {
 			c := targets[0]
-			runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+			runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 				return sess.ShareCipher(ctx, c, orgID, collectionIDs)
 			}, func(stored vault.Cipher) {
-				a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+				a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 				a.clearMultiSelection()
 			})
 			return
@@ -394,14 +394,14 @@ func (a *app) commitShare(cipherIDs []string, orgID string, collectionIDs []stri
 			}
 			a.post(func() {
 				a.clearMultiSelection()
-				a.beginSyncQuiet()
+				a.beginSlotSyncWith(sl, true)
 			})
 		}()
 		return
 	}
 
 	// Local/test vault fallback.
-	a.vault.Update(func(v vault.Vault) vault.Vault {
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 		for _, c := range targets {
 			c.OrganizationID = orgID
 			c.CollectionIDs = slices.Clone(collectionIDs)
@@ -480,16 +480,16 @@ func (a *app) collectionEditor(panel ui.Element, req *collectionRequest) {
 }
 
 func (a *app) commitCollection(req *collectionRequest, path string) {
-	if a.session != nil {
-		if !a.ensureSessionReady() {
+	sl := a.slotForOrg(req.OrgID)
+	if sess := a.slotSession(sl); sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
 			return
 		}
-		sess := a.session
 		if req.ID != "" {
-			runRemote(a, func(ctx context.Context) (vault.Collection, error) {
+			runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Collection, error) {
 				return sess.UpdateCollection(ctx, req.OrgID, req.ID, path)
 			}, func(col vault.Collection) {
-				a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertCollection(col) })
+				a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.UpsertCollection(col) })
 				a.reloadOrgAdminIfOpen(req.OrgID)
 			})
 			return
@@ -498,11 +498,11 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 		// "Team/Ops" is one collection unless Team exists too: the missing
 		// levels are made above it first, as folders do.
 		levels := vault.FolderSegments(path)
-		runRemote(a, func(ctx context.Context) ([]vault.Collection, error) {
+		runRemoteForSlot(a, sl, func(ctx context.Context) ([]vault.Collection, error) {
 			var made []vault.Collection
 			for i := range levels {
 				p := strings.Join(levels[:i+1], "/")
-				if _, ok := a.vault.Peek().CollectionByPath(req.OrgID, p); ok {
+				if _, ok := a.slotVaultPeek(sl).CollectionByPath(req.OrgID, p); ok {
 					continue
 				}
 				col, err := sess.CreateCollection(ctx, req.OrgID, p)
@@ -513,7 +513,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 			}
 			return made, nil
 		}, func(made []vault.Collection) {
-			a.vault.Update(func(v vault.Vault) vault.Vault {
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 				for _, col := range made {
 					v = v.UpsertCollection(col)
 				}
@@ -521,12 +521,12 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 			})
 			for _, col := range made {
 				if parent := vault.FolderParent(col.Name); parent != "" {
-					if p, ok := a.vault.Peek().CollectionByPath(col.OrganizationID, parent); ok {
+					if p, ok := a.slotVaultPeek(sl).CollectionByPath(col.OrganizationID, parent); ok {
 						a.expandedCols.Add(p.ID)
 					}
 				}
 			}
-			a.beginSyncQuiet()
+			a.beginSlotSyncWith(sl, true)
 			a.reloadOrgAdminIfOpen(req.OrgID)
 		})
 		return
@@ -534,7 +534,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 
 	// Local/test vault fallback.
 	if req.ID != "" {
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			if col, ok := v.CollectionByID(req.ID); ok {
 				col.Name = path
 				return v.UpsertCollection(col)
@@ -545,7 +545,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 		return
 	}
 	levels := vault.FolderSegments(path)
-	a.vault.Update(func(v vault.Vault) vault.Vault {
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 		for i := range levels {
 			p := strings.Join(levels[:i+1], "/")
 			if _, exists := v.CollectionByPath(req.OrgID, p); exists {
@@ -561,7 +561,7 @@ func (a *app) commitCollection(req *collectionRequest, path string) {
 		return v
 	})
 	if parent := vault.FolderParent(path); parent != "" {
-		if p, ok := a.vault.Peek().CollectionByPath(req.OrgID, parent); ok {
+		if p, ok := a.slotVaultPeek(sl).CollectionByPath(req.OrgID, parent); ok {
 			a.expandedCols.Add(p.ID)
 		}
 	}

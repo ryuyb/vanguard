@@ -13,6 +13,40 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// generatorUIState holds the main-window generator page, editor history modal,
+// and per-account encrypted generator history.
+type generatorUIState struct {
+	generatorOpen            *ui.Signal[bool]
+	generatorHistoryOpen     *ui.Signal[bool]
+	generatorHistoryModal    *ui.Signal[*generatorHistoryModalRequest]
+	generatorMain            *generatorState
+	generatorHistory         []generatorHistoryEntry
+	generatorHistoryRev      *ui.Signal[int]
+	generatorHistoryReadOnly bool
+	generatorRevealed        *ui.Set[string]
+}
+
+func (s *generatorUIState) init() {
+	s.generatorOpen = ui.NewSignal(false)
+	s.generatorHistoryOpen = ui.NewSignal(false)
+	s.generatorHistoryModal = ui.NewSignal[*generatorHistoryModalRequest](nil)
+	s.generatorMain = newGeneratorState(20)
+	s.generatorHistoryRev = ui.NewSignal(0)
+	s.generatorRevealed = ui.NewSet[string]()
+}
+
+func (s *generatorUIState) closeTransientOnLock() {
+	if s.generatorHistoryModal != nil {
+		s.generatorHistoryModal.Set(nil)
+	}
+	if s.generatorHistoryOpen != nil {
+		s.generatorHistoryOpen.Set(false)
+	}
+	if s.generatorRevealed != nil {
+		s.generatorRevealed.Clear()
+	}
+}
+
 // generatorState is the option and result state of one generator surface:
 // the main-window standalone page, Create Login, or Create Send. Each surface
 // owns its own signals; history is shared through the app.

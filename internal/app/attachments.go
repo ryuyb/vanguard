@@ -64,11 +64,12 @@ func (a *app) clearLocalAttachments() {
 // fetchAttachmentBytes retrieves the decrypted plaintext bytes of att either
 // from the remote server or from the local in-memory store (test/offline mode).
 func (a *app) fetchAttachmentBytes(ctx context.Context, cipherID string, att vault.Attachment) ([]byte, error) {
-	if a.session != nil {
-		if err := a.session.EnsureToken(ctx); err != nil {
+	sl := a.slotForCipher(cipherID)
+	if sess := a.slotSession(sl); sess != nil {
+		if err := sess.EnsureToken(ctx); err != nil {
 			return nil, err
 		}
-		return a.session.DownloadAttachment(ctx, cipherID, att)
+		return sess.DownloadAttachment(ctx, cipherID, att)
 	}
 	b, ok := a.getLocalAttachment(cipherID, att.ID)
 	if !ok {
@@ -173,10 +174,12 @@ func (a *app) attachFileToCipher(c vault.Cipher) {
 }
 
 func (a *app) uploadAttachmentNow(cipherID, fileName string, data []byte) {
-	if !a.canEditCipher(a.vault.Peek().ByID(cipherID)) {
+	sl := a.slotForCipher(cipherID)
+	if !a.canEditCipher(a.slotVaultPeek(sl).ByID(cipherID)) {
 		return
 	}
-	if a.session == nil {
+	sess := a.slotSession(sl)
+	if sess == nil {
 		attID := crypto.RandomID()
 		a.setLocalAttachment(cipherID, attID, data)
 		att := vault.Attachment{
@@ -185,7 +188,7 @@ func (a *app) uploadAttachmentNow(cipherID, fileName string, data []byte) {
 			Size:     int64(len(data)),
 			SizeName: formatByteSize(len(data)),
 		}
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			cur := v.ByID(cipherID)
 			if cur.ID == "" {
 				return v
@@ -197,14 +200,13 @@ func (a *app) uploadAttachmentNow(cipherID, fileName string, data []byte) {
 		return
 	}
 
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
-	sess := a.session
-	runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+	runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 		return sess.UploadAttachment(ctx, cipherID, fileName, data)
 	}, func(stored vault.Cipher) {
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		a.toast(locales.AttachmentToastUploadedTitle(), locales.AttachmentToastUploadedBody(fileName), "success")
 	})
 }
@@ -217,9 +219,11 @@ func (a *app) confirmDeleteAttachment(c vault.Cipher, att vault.Attachment) {
 }
 
 func (a *app) deleteAttachmentNow(cipherID string, att vault.Attachment) {
-	if a.session == nil {
+	sl := a.slotForCipher(cipherID)
+	sess := a.slotSession(sl)
+	if sess == nil {
 		a.deleteLocalAttachment(cipherID, att.ID)
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			cur := v.ByID(cipherID)
 			if cur.ID == "" {
 				return v
@@ -233,10 +237,9 @@ func (a *app) deleteAttachmentNow(cipherID string, att vault.Attachment) {
 		return
 	}
 
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
-	sess := a.session
 	go func() {
 		ctx := context.Background()
 		if err := sess.EnsureToken(ctx); err != nil {
@@ -248,7 +251,7 @@ func (a *app) deleteAttachmentNow(cipherID string, att vault.Attachment) {
 			return
 		}
 		a.post(func() {
-			a.vault.Update(func(v vault.Vault) vault.Vault {
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 				cur := v.ByID(cipherID)
 				if cur.ID == "" {
 					return v
@@ -266,7 +269,14 @@ func (a *app) deleteAttachmentNow(cipherID string, att vault.Attachment) {
 // commitWithAttachments saves c (creating or updating) and then applies any
 // staged attachment additions and removals from the item editor.
 func (a *app) commitWithAttachments(c vault.Cipher, existing bool, additions []pendingAttachment, removedIDs []string) vault.Cipher {
-	if a.session == nil {
+	var sl *accountSlot
+	if existing {
+		sl = a.slotForCipher(c.ID)
+	} else {
+		sl = a.targetWriteSlot()
+	}
+	sess := a.slotSession(sl)
+	if sess == nil {
 		stored := a.commit(c, existing)
 		if len(additions) == 0 && len(removedIDs) == 0 {
 			return stored
@@ -293,15 +303,14 @@ func (a *app) commitWithAttachments(c vault.Cipher, existing bool, additions []p
 			})
 		}
 		stored.Attachments = atts
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Put(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Put(stored) })
 		return stored
 	}
 
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return c
 	}
-	sess := a.session
-	runRemote(a, func(ctx context.Context) (vault.Cipher, error) {
+	runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
 		var stored vault.Cipher
 		var err error
 		if existing {
@@ -329,9 +338,12 @@ func (a *app) commitWithAttachments(c vault.Cipher, existing bool, additions []p
 		}
 		return stored, nil
 	}, func(stored vault.Cipher) {
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
 		if !existing {
 			a.selected.Set(stored.ID)
+			if sl != nil {
+				a.selectedAccount.Set(sl.ID)
+			}
 			a.showNew(stored)
 		}
 		a.editing.Set(nil)

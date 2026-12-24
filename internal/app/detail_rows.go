@@ -5,6 +5,7 @@ import (
 	"time"
 	"unicode/utf8"
 	"vanguard/internal/crypto"
+	"vanguard/internal/uikit"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -851,44 +852,9 @@ func oneTimeCode(secret string) string {
 	return crypto.TOTPCode(secret, time.Now())
 }
 
-func groupDigits(number string, size int) string {
-	var parts []string
-	for len(number) > size {
-		parts = append(parts, number[:size])
-		number = number[size:]
-	}
-	parts = append(parts, number)
-	return strings.Join(parts, " ")
-}
-
-func joinNames(parts ...string) string {
-	var kept []string
-	for _, p := range parts {
-		if strings.TrimSpace(p) != "" {
-			kept = append(kept, strings.TrimSpace(p))
-		}
-	}
-	return strings.Join(kept, " ")
-}
-
-func joinComma(parts ...string) string {
-	var kept []string
-	for _, p := range parts {
-		if strings.TrimSpace(p) != "" {
-			kept = append(kept, strings.TrimSpace(p))
-		}
-	}
-	return strings.Join(kept, ", ")
-}
-
-func joinLines(lines ...string) string {
-	var kept []string
-	for _, l := range lines {
-		if strings.TrimSpace(l) != "" {
-			kept = append(kept, strings.TrimSpace(l))
-		}
-	}
-	return strings.Join(kept, "\n")
-}
+func groupDigits(number string, size int) string { return uikit.GroupDigits(number, size) }
+func joinNames(parts ...string) string           { return uikit.JoinNames(parts...) }
+func joinComma(parts ...string) string           { return uikit.JoinComma(parts...) }
+func joinLines(lines ...string) string           { return uikit.JoinLines(lines...) }
 
 func utf8RuneCount(str string) int { return utf8.RuneCountInString(str) }

@@ -3,38 +3,13 @@ package app
 import (
 	"fmt"
 	"math"
-	"time"
-	"vanguard/internal/crypto"
+	"vanguard/internal/uikit"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
-// otpTicker is the signal of seconds left in the current code's period.
-// The second changes on a timer the window paces: After runs it on the
-// main thread, and it re-arms itself until the row goes, which is what
-// its cleanup says. Frames do not drive it, so a window that paints no
-// frames still counts down.
-func otpTicker(period int) *ui.Signal[int] {
-	if period <= 0 {
-		period = 30
-	}
-	tick := ui.NewSignal(secondsLeft(period))
-	keep := ui.NewSignal(true)
-	ui.OnCleanup(func() { keep.Set(false) })
-	var step func()
-	step = func() {
-		if !keep.Peek() {
-			return
-		}
-		if n := secondsLeft(period); n != tick.Peek() {
-			tick.Set(n)
-		}
-		ui.Current().After(time.Until(nextSecond()), step)
-	}
-	step()
-	return tick
-}
+func otpTicker(period int) *ui.Signal[int] { return uikit.OTPTicker(period) }
 
 // otpDial draws the code's countdown: a small ring that empties as the
 // code's time runs out, with the seconds left inside it. The ring turns
@@ -56,12 +31,6 @@ func otpDial(tick *ui.Signal[int], period int) {
 			s.TextColor(func() s.Color { return otpColor(tick.Get(), period) }),
 		)
 	})
-}
-
-// nextSecond is when the next second of the wall clock falls, so that the
-// dial turns as the code's clock does rather than drifting from it.
-func nextSecond() time.Time {
-	return time.Now().Truncate(time.Second).Add(time.Second)
 }
 
 // otpColor is the ring's color for a code with left seconds left: the
@@ -112,9 +81,4 @@ func otpArc(p *ui.Painter, r ui.Rect, left, period int) {
 		}
 	}
 	p.StrokePath(&arc, width, otpColor(left, period))
-}
-
-// secondsLeft is how many seconds the current code has left.
-func secondsLeft(period int) int {
-	return crypto.TOTPSecondsLeft(period, time.Now())
 }

@@ -11,12 +11,35 @@ import (
 	"time"
 
 	"vanguard/internal/bitwarden"
+	"vanguard/internal/crypto"
 	"vanguard/internal/portability"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
 )
+
+// portabilityState holds Import / Export dialog and background task state.
+type portabilityState struct {
+	importOpen        *ui.Signal[bool]
+	exportOpen        *ui.Signal[bool]
+	exportBusy        *ui.Signal[bool]
+	importBusy        *ui.Signal[bool]
+	importProgress    *ui.Signal[bitwarden.ImportProgress]
+	importCancel      context.CancelFunc
+	exportKDFOverride crypto.KDFParams
+	openFileDialogFn  func(mygo.OpenDialogOptions) ([]string, error)
+	saveFileDialogFn  func(mygo.SaveDialogOptions) (string, error)
+}
+
+func (s *portabilityState) init() {
+	s.importOpen = ui.NewSignal(false)
+	s.exportOpen = ui.NewSignal(false)
+	s.exportBusy = ui.NewSignal(false)
+	s.importBusy = ui.NewSignal(false)
+	s.importProgress = ui.NewSignal(bitwarden.ImportProgress{})
+}
 
 func (a *app) canUsePortability() bool {
 	return a.screen.Peek() == screenVault && a.hasAnyUnlockedAccountPeek()
@@ -83,29 +106,28 @@ func (a *app) saveFileDialog(opts mygo.SaveDialogOptions) (string, error) {
 	return mygo.Dialog.Save(opts)
 }
 
-func (a *app) verifyExportMasterPassword(password string) error {
-	if a.session != nil {
-		return a.session.VerifyMasterPassword(password)
-	}
-	if password != a.account.MasterPassword {
-		return errors.New("incorrect master password")
-	}
-	return nil
-}
-
-// performExport verifies the master password, serializes the vault, prompts for
-// a save location via the native save dialog, and writes the file atomically
-// with 0600 permissions.
 func (a *app) performExport(format portability.Format, filePassword, masterPassword string, onDone func(errMsg string)) {
 	if a.exportBusy.Peek() || !a.canUsePortability() {
 		return
 	}
-	v := a.vault.Peek()
+	sl := a.slotOrFallback(a.targetWriteSlot())
+	sess := sl.Session
+	expectedPw := sl.Account.MasterPassword
+	if a.isActiveOrFallback(sl) && a.account.MasterPassword != "" {
+		expectedPw = a.account.MasterPassword
+	}
+	v := a.slotVaultPeek(sl)
 	kdf := a.exportKDFOverride
 	a.exportBusy.Set(true)
 
 	go func() {
-		if err := a.verifyExportMasterPassword(masterPassword); err != nil {
+		var verifyErr error
+		if sess != nil {
+			verifyErr = sess.VerifyMasterPassword(masterPassword)
+		} else if masterPassword != expectedPw {
+			verifyErr = errors.New("incorrect master password")
+		}
+		if verifyErr != nil {
 			a.post(func() {
 				a.exportBusy.Set(false)
 				if onDone != nil {
@@ -248,7 +270,7 @@ func (a *app) pickImportFile(onPicked func(filename string, data []byte, errMsg 
 // parseImportFileAsync parses raw import bytes off the UI thread so Argon2id
 // or PBKDF2 key derivation does not stall the window.
 func (a *app) parseImportFileAsync(filename string, data []byte, format portability.Format, password string, onResult func(*portability.ImportBundle, error)) {
-	sess := a.session
+	sess := a.slotSession(a.targetWriteSlot())
 	var decFn func(string) (string, error)
 	if sess != nil && !sess.Locked() {
 		decFn = sess.Dec
@@ -271,17 +293,19 @@ func (a *app) executeImport(plan portability.ImportPlan, onDone func(errMsg stri
 		return
 	}
 
+	sl := a.targetWriteSlot()
+	sess := a.slotSession(sl)
+
 	// Local in-memory vault (headless/unit test mode without a server session).
-	if a.session == nil {
+	if sess == nil {
 		var imported, skipped int
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			merged, imp, sk := portability.ApplyImportLocalWithAttachments(v, plan, func(cipherID, attID string, data []byte) {
 				a.setLocalAttachment(cipherID, attID, data)
 			})
 			imported, skipped = imp, sk
 			return merged
 		})
-		a.refreshSSHAgentState()
 		a.importOpen.Set(false)
 		if onDone != nil {
 			onDone("")
@@ -290,7 +314,6 @@ func (a *app) executeImport(plan portability.ImportPlan, onDone func(errMsg stri
 		return
 	}
 
-	sess := a.session
 	if sess.Locked() || !sess.HasTokens() {
 		if onDone != nil {
 			onDone(locales.ImportErrOffline())
@@ -298,7 +321,7 @@ func (a *app) executeImport(plan portability.ImportPlan, onDone func(errMsg stri
 		return
 	}
 
-	existingFolders := append([]vault.Folder(nil), a.vault.Peek().Folders...)
+	existingFolders := append([]vault.Folder(nil), a.slotVaultPeek(sl).Folders...)
 	plannedItems := portability.PlannedItems(plan)
 	entries := make([]bitwarden.ImportItemEntry, len(plannedItems))
 	for i, it := range plannedItems {
@@ -374,15 +397,25 @@ func (a *app) executeImport(plan portability.ImportPlan, onDone func(errMsg stri
 		a.post(func() {
 			a.importCancel = nil
 			a.importBusy.Set(false)
-			if a.session != sess || a.locked.Peek() {
+			target := a.slotOrFallback(sl)
+			curSess := target.Session
+			if a.isFallbackSlot(target) {
+				curSess = a.session
+			}
+			if curSess != sess || target.Locked.Peek() {
 				return
 			}
 			if syncErr == nil {
-				a.lastSyncedAt = now
-				a.applySyncedVault(syncedVault)
-				a.syncStatus.Set(locales.SyncSynced(clock(now)))
+				target.LastSyncedAt = now
+				a.applySyncedVaultToSlot(target, syncedVault)
+				status := locales.SyncSynced(clock(now))
+				target.SyncStatus.Set(status)
+				if a.isActiveOrFallback(target) {
+					a.lastSyncedAt = now
+					a.syncStatus.Set(status)
+				}
 			} else {
-				a.beginSyncQuiet()
+				a.beginSlotSyncWith(target, true)
 			}
 			a.importOpen.Set(false)
 			if onDone != nil {

@@ -89,58 +89,18 @@ func (e *passkeyAutoFillEnv) unlockLocked(ctx context.Context, reason string, sl
 	if a.bio == nil {
 		return autofill.ErrAuthUnavailable
 	}
-	if sl != nil {
-		a.refreshSlotBiometricState(sl)
-	} else {
-		a.refreshBiometricState()
-	}
+	sl = a.slotOrFallback(sl)
+	a.refreshSlotBiometricState(sl)
 	if !a.canBiometricUnlock() {
 		return autofill.ErrAuthUnavailable
 	}
-	sess := a.session
-	if sl != nil {
-		sess = sl.Session
-	}
+	sess := sl.Session
 	if sess == nil {
 		return autofill.ErrAuthUnavailable
 	}
-	mode := a.bioMode
-	if sl != nil {
-		mode = sl.BioMode
-	}
-	userID, server, encHash := touchIDBinding(sess)
-	info := touchIDInfo(userID, server)
-	aad := touchIDAAD(userID, server, encHash)
-	var userKey []byte
-	var err error
-	switch mode {
-	case bioModeHardware:
-		if a.store == nil {
-			err = biounlock.ErrInvalidEnrollment
-			break
-		}
-		slotID, legacy := a.slotStoreKey(sl)
-		env, loadErr := a.store.loadTouchIDFor(slotID, legacy)
-		if loadErr != nil {
-			err = biounlock.ErrInvalidEnrollment
-			break
-		}
-		if env.Version != touchIDVersion || env.UserID != userID || env.Server != server || env.EncryptedUserKeyHash != encHash {
-			err = biounlock.ErrInvalidEnrollment
-			break
-		}
-		blob := biounlock.Blob{
-			SEBlob: env.SEBlob, EphemeralPublicKey: env.EphemeralPublicKey,
-			Salt: env.Salt, Nonce: env.Nonce, Ciphertext: env.Ciphertext, Tag: env.Tag,
-		}
-		userKey, err = a.bio.Unlock(ctx, blob, info, aad, reason)
-	case bioModeSession:
-		if err = a.bio.Authenticate(ctx, reason); err == nil {
-			userKey, err = a.slotBioKey(sl).open(userID, server, encHash)
-		}
-	default:
-		err = biounlock.ErrInvalidEnrollment
-	}
+	slotID, slotLegacy := a.slotStoreKey(sl)
+	bioKey := a.slotBioKey(sl)
+	userKey, err := a.unsealUserKeyWithTouchID(ctx, sl.BioMode, slotID, slotLegacy, bioKey, sess, reason)
 	if err != nil {
 		return mapBioAuthError(err)
 	}
@@ -149,14 +109,14 @@ func (e *passkeyAutoFillEnv) unlockLocked(ctx context.Context, reason string, sl
 		return autofill.ErrAuthFailed
 	}
 	cached, syncedAt, hasCache := a.loadCachedVaultForSlot(sl, sess)
-	a.slotBioKey(sl).clear()
+	bioKey.clear()
 	if !hasCache {
 		// Nothing decrypted is on disk to read passkeys from; keep the vault
 		// locked so the app's normal unlock/sync path can populate it.
 		sess.DropKeys()
 		return autofill.ErrAuthUnavailable
 	}
-	a.finishRemoteUnlock(sess, cached, syncedAt, true)
+	a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, true)
 	return nil
 }
 

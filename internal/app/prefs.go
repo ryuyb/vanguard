@@ -18,6 +18,50 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// prefsState holds machine preferences and reactive mirrors for the standalone
+// Preferences window.
+type prefsState struct {
+	prefs                Preferences
+	prefsTab             *ui.Signal[prefsTab]
+	prefsRecording       *ui.Signal[bool]
+	prefTheme            *ui.Signal[string]
+	prefLocale           *ui.Signal[string]
+	prefLaunchAtLogin    *ui.Signal[bool]
+	prefStartMinimized   *ui.Signal[bool]
+	prefAutoLock         *ui.Signal[string]
+	prefLockScreen       *ui.Signal[bool]
+	prefLockSleep        *ui.Signal[bool]
+	prefTouchID          *ui.Signal[bool]
+	prefPINUnlock        *ui.Signal[bool]
+	prefPINRequireMaster *ui.Signal[bool]
+	prefClipClear        *ui.Signal[string]
+	prefQuickEnabled     *ui.Signal[bool]
+	prefQuickShortcut    *ui.Signal[string]
+	prefWeakThreshold    *ui.Signal[int]
+	prefHIBPEnabled      *ui.Signal[bool]
+}
+
+func (s *prefsState) init() {
+	s.prefs = defaultPreferences()
+	s.prefsTab = ui.NewSignal(prefsGeneral)
+	s.prefsRecording = ui.NewSignal(false)
+	s.prefTheme = ui.NewSignal("system")
+	s.prefLocale = ui.NewSignal("")
+	s.prefLaunchAtLogin = ui.NewSignal(false)
+	s.prefStartMinimized = ui.NewSignal(false)
+	s.prefAutoLock = ui.NewSignal("15 minutes")
+	s.prefLockScreen = ui.NewSignal(true)
+	s.prefLockSleep = ui.NewSignal(true)
+	s.prefTouchID = ui.NewSignal(false)
+	s.prefPINUnlock = ui.NewSignal(false)
+	s.prefPINRequireMaster = ui.NewSignal(true)
+	s.prefClipClear = ui.NewSignal("30 seconds")
+	s.prefQuickEnabled = ui.NewSignal(true)
+	s.prefQuickShortcut = ui.NewSignal(launcher.Shortcut)
+	s.prefWeakThreshold = ui.NewSignal(security.DefaultWeakThreshold)
+	s.prefHIBPEnabled = ui.NewSignal(false)
+}
+
 // Preferences holds the local machine preferences persisted in state.json
 // alongside (and preserved across) account sign-outs.
 type Preferences struct {

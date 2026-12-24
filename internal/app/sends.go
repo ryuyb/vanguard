@@ -7,6 +7,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"vanguard/internal/bitwarden"
@@ -16,7 +17,57 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/ui"
 )
+
+// sendsState holds the Send workspace's filters, selection, dialogs, and local
+// file store.
+type sendsState struct {
+	sendTypeFilter     *ui.Signal[vault.SendTypeFilter]
+	sendStatusFilter   *ui.Signal[vault.SendStatus]
+	sendSortBy         *ui.Signal[vault.SendSortBy]
+	sendQuery          *ui.Signal[string]
+	sendSearchOpen     *ui.Signal[bool]
+	sendTypeMenuOpen   *ui.Signal[bool]
+	sendSortMenuOpen   *ui.Signal[bool]
+	selectedSend       *ui.Signal[string]
+	shownSends         *ui.Memo[[]vault.Send]
+	chosenSend         *ui.Memo[vault.Send]
+	sendEditorReq      *ui.Signal[*sendEditorRequest]
+	sendPasswordPrompt *ui.Signal[*sendDownloadPrompt]
+	localSendFilesMu   sync.Mutex
+	localSendFiles     map[string][]byte
+}
+
+func (s *sendsState) init() {
+	s.sendTypeFilter = ui.NewSignal(vault.SendFilterAll)
+	s.sendStatusFilter = ui.NewSignal(vault.SendStatusAll)
+	s.sendSortBy = ui.NewSignal(vault.SendSortDefault)
+	s.sendQuery = ui.NewSignal("")
+	s.sendSearchOpen = ui.NewSignal(false)
+	s.sendTypeMenuOpen = ui.NewSignal(false)
+	s.sendSortMenuOpen = ui.NewSignal(false)
+	s.selectedSend = ui.NewSignal("")
+	s.sendEditorReq = ui.NewSignal[*sendEditorRequest](nil)
+	s.sendPasswordPrompt = ui.NewSignal[*sendDownloadPrompt](nil)
+}
+
+func (s *sendsState) closeTransientOnLock() {
+	s.sendSearchOpen.Set(false)
+	s.sendTypeMenuOpen.Set(false)
+	s.sendSortMenuOpen.Set(false)
+	s.sendEditorReq.Set(nil)
+	s.sendPasswordPrompt.Set(nil)
+}
+
+func (s *sendsState) resetSendsView() {
+	s.sendTypeFilter.Set(vault.SendFilterAll)
+	s.sendStatusFilter.Set(vault.SendStatusAll)
+	s.sendSortBy.Set(vault.SendSortDefault)
+	s.sendQuery.Set("")
+	s.selectedSend.Set("")
+	s.closeTransientOnLock()
+}
 
 type sendEditorRequest struct {
 	Editing         bool
@@ -67,21 +118,23 @@ func (a *app) clearLocalSendFiles() {
 	a.localSendFilesMu.Unlock()
 }
 
-// sendWebVaultBase returns the web vault origin used to build shareable Send links.
-func (a *app) sendWebVaultBase() string {
-	if a.session != nil {
-		if base := a.session.WebVaultURL(); base != "" {
+// sendWebVaultBaseForSlot returns the web vault origin used to build shareable
+// Send links for sl.
+func (a *app) sendWebVaultBaseForSlot(sl *accountSlot) string {
+	sl = a.slotOrFallback(sl)
+	if sl.Session != nil {
+		if base := sl.Session.WebVaultURL(); base != "" {
 			return base
 		}
 	}
-	if a.account.Server != "" {
-		return a.account.Server
+	if sl.Account.Server != "" {
+		return sl.Account.Server
 	}
 	return a.serverAddr()
 }
 
 func (a *app) sendShareURL(s vault.Send) string {
-	return s.ShareURL(a.sendWebVaultBase())
+	return s.ShareURL(a.sendWebVaultBaseForSlot(a.slotForSend(s.ID)))
 }
 
 func (a *app) copySendLink(s vault.Send) {
@@ -119,7 +172,7 @@ func (a *app) selectSendScope() {
 	a.collection.Set("")
 	a.clearMultiSelection()
 	a.selected.Set("")
-	if cur := a.selectedSend.Peek(); cur == "" || a.vault.Peek().SendByID(cur).ID == "" {
+	if cur := a.selectedSend.Peek(); cur == "" || a.displayVaultPeek().SendByID(cur).ID == "" {
 		if list := a.shownSends.Peek(); len(list) > 0 {
 			a.selectedSend.Set(list[0].ID)
 		}
@@ -147,20 +200,26 @@ func (a *app) showSend(s vault.Send) {
 }
 
 func (a *app) saveSend(send vault.Send, existing bool, fileName string, fileData []byte, password string, copyAfterSave bool, onDone func(errMsg string)) {
-	if a.session == nil {
-		a.saveLocalSend(send, existing, fileName, fileData, password, copyAfterSave)
+	var sl *accountSlot
+	if existing {
+		sl = a.slotForSend(send.ID)
+	} else {
+		sl = a.targetWriteSlot()
+	}
+	sess := a.slotSession(sl)
+	if sess == nil {
+		a.saveLocalSend(sl, send, existing, fileName, fileData, password, copyAfterSave)
 		if onDone != nil {
 			onDone("")
 		}
 		return
 	}
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		if onDone != nil {
 			onDone(locales.ToastSessionExpiredBody())
 		}
 		return
 	}
-	sess := a.session
 	go func() {
 		ctx := context.Background()
 		if err := sess.EnsureToken(ctx); err != nil {
@@ -188,14 +247,14 @@ func (a *app) saveSend(send vault.Send, existing bool, fileName string, fileData
 				}
 				return
 			}
-			a.vault.Update(func(v vault.Vault) vault.Vault {
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 				return v.UpsertSend(stored)
 			})
 			a.sendEditorReq.Set(nil)
 			a.showSend(stored)
 			switch {
 			case !existing && copyAfterSave:
-				if link := a.sendShareURL(stored); link != "" {
+				if link := stored.ShareURL(a.sendWebVaultBaseForSlot(sl)); link != "" {
 					a.copyText(link)
 					a.toast(locales.SendToastCreatedTitle(), locales.SendToastCreatedCopiedBody(), "success")
 				} else {
@@ -213,7 +272,7 @@ func (a *app) saveSend(send vault.Send, existing bool, fileName string, fileData
 	}()
 }
 
-func (a *app) saveLocalSend(send vault.Send, existing bool, fileName string, fileData []byte, password string, copyAfterSave bool) {
+func (a *app) saveLocalSend(sl *accountSlot, send vault.Send, existing bool, fileName string, fileData []byte, password string, copyAfterSave bool) {
 	if !existing {
 		key, err := crypto.NewSendKey()
 		if err == nil {
@@ -237,14 +296,14 @@ func (a *app) saveLocalSend(send vault.Send, existing bool, fileName string, fil
 			send.Text = nil
 		}
 		var stored vault.Send
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			v, stored = v.AddSend(send)
 			return v
 		})
 		a.sendEditorReq.Set(nil)
 		a.showSend(stored)
 		if copyAfterSave {
-			if link := a.sendShareURL(stored); link != "" {
+			if link := stored.ShareURL(a.sendWebVaultBaseForSlot(sl)); link != "" {
 				a.copyText(link)
 				a.toast(locales.SendToastCreatedTitle(), locales.SendToastCreatedCopiedBody(), "success")
 				return
@@ -257,7 +316,7 @@ func (a *app) saveLocalSend(send vault.Send, existing bool, fileName string, fil
 	if password != "" {
 		send.HasPassword = true
 	}
-	a.vault.Update(func(v vault.Vault) vault.Vault {
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 		return v.PutSend(send)
 	})
 	a.sendEditorReq.Set(nil)
@@ -265,10 +324,12 @@ func (a *app) saveLocalSend(send vault.Send, existing bool, fileName string, fil
 }
 
 func (a *app) toggleSendDisabled(s vault.Send) {
+	sl := a.slotForSend(s.ID)
+	sess := a.slotSession(sl)
 	next := s
 	next.Disabled = !s.Disabled
-	if a.session == nil {
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+	if sess == nil {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			return v.PutSend(next)
 		})
 		if next.Disabled {
@@ -278,14 +339,13 @@ func (a *app) toggleSendDisabled(s vault.Send) {
 		}
 		return
 	}
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
-	sess := a.session
-	runRemote(a, func(ctx context.Context) (vault.Send, error) {
+	runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Send, error) {
 		return sess.UpdateSend(ctx, next, "")
 	}, func(stored vault.Send) {
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertSend(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.UpsertSend(stored) })
 		if stored.Disabled {
 			a.toast(locales.SendToastUpdatedTitle(), locales.SendToastDisabled(), "success")
 		} else {
@@ -298,23 +358,24 @@ func (a *app) removeSendPassword(s vault.Send) {
 	if !s.HasPassword {
 		return
 	}
-	if a.session == nil {
+	sl := a.slotForSend(s.ID)
+	sess := a.slotSession(sl)
+	if sess == nil {
 		next := s
 		next.HasPassword = false
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			return v.PutSend(next)
 		})
 		a.toast(locales.SendToastUpdatedTitle(), locales.SendToastPasswordRemoved(), "success")
 		return
 	}
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
-	sess := a.session
-	runRemote(a, func(ctx context.Context) (vault.Send, error) {
+	runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Send, error) {
 		return sess.RemoveSendPassword(ctx, s.ID)
 	}, func(stored vault.Send) {
-		a.vault.Update(func(v vault.Vault) vault.Vault { return v.UpsertSend(stored) })
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.UpsertSend(stored) })
 		a.toast(locales.SendToastUpdatedTitle(), locales.SendToastPasswordRemoved(), "success")
 	})
 }
@@ -328,9 +389,11 @@ func (a *app) confirmDeleteSend(s vault.Send) {
 }
 
 func (a *app) deleteSend(s vault.Send) {
-	if a.session == nil {
+	sl := a.slotForSend(s.ID)
+	sess := a.slotSession(sl)
+	if sess == nil {
 		a.deleteLocalSendFile(s.ID)
-		a.vault.Update(func(v vault.Vault) vault.Vault {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 			return v.RemoveSend(s.ID)
 		})
 		if a.selectedSend.Peek() == s.ID {
@@ -339,14 +402,13 @@ func (a *app) deleteSend(s vault.Send) {
 		a.toast(locales.SendToastDeletedTitle(), s.Name, "success")
 		return
 	}
-	if !a.ensureSessionReady() {
+	if !a.ensureSlotSessionReady(sl) {
 		return
 	}
-	sess := a.session
-	runRemoteVoid(a, func(ctx context.Context) error {
+	runRemoteVoidForSlot(a, sl, func(ctx context.Context) error {
 		return sess.DeleteSend(ctx, s.ID)
 	})
-	a.vault.Update(func(v vault.Vault) vault.Vault {
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
 		return v.RemoveSend(s.ID)
 	})
 	if a.selectedSend.Peek() == s.ID {
@@ -385,7 +447,8 @@ func (a *app) downloadSendFile(s vault.Send) {
 	if !a.canUsePortability() || s.File == nil {
 		return
 	}
-	if a.session != nil && s.HasPassword {
+	sl := a.slotForSend(s.ID)
+	if a.slotSession(sl) != nil && s.HasPassword {
 		a.sendPasswordPrompt.Set(&sendDownloadPrompt{Send: s})
 		return
 	}
@@ -393,11 +456,13 @@ func (a *app) downloadSendFile(s vault.Send) {
 }
 
 func (a *app) downloadSendFileWithPassword(s vault.Send, password string, onResult func(errMsg string)) {
+	sl := a.slotForSend(s.ID)
+	sess := a.slotSession(sl)
 	go func() {
 		var plain []byte
 		var err error
-		if a.session != nil {
-			plain, err = a.session.DownloadSendFile(context.Background(), s, password)
+		if sess != nil {
+			plain, err = sess.DownloadSendFile(context.Background(), s, password)
 		} else {
 			var ok bool
 			plain, ok = a.getLocalSendFile(s.ID)
@@ -450,8 +515,8 @@ func (a *app) downloadSendFileWithPassword(s vault.Send, password string, onResu
 		base := filepath.Base(savePath)
 		a.post(func() {
 			a.toast(locales.SendToastDownloadedTitle(), locales.SendToastDownloadedBody(base), "success")
-			if a.session != nil {
-				a.beginSyncQuiet()
+			if sess != nil {
+				a.beginSlotSyncWith(sl, true)
 			}
 		})
 	}()

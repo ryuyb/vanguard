@@ -8,7 +8,7 @@ import (
 // readOnlyCount returns how many ciphers in ids cannot be modified because
 // their type is unsupported by this version.
 func (a *app) readOnlyCount(ids []string) int {
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	n := 0
 	for _, id := range ids {
 		if c := v.ByID(id); c.ID != "" && c.ReadOnly() {
@@ -22,7 +22,7 @@ func (a *app) readOnlyCount(ids []string) int {
 // changed (everything except unsupported newer cipher types; read-only org
 // items ARE allowed to be favorited or placed into personal folders).
 func (a *app) personalMetaIDs(ids []string) (out []string, skipped bool) {
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	for _, id := range ids {
 		c := v.ByID(id)
 		if c.ID == "" {
@@ -40,7 +40,7 @@ func (a *app) personalMetaIDs(ids []string) (out []string, skipped bool) {
 // deletableIDs keeps IDs that the current user has permission to trash or
 // permanently delete.
 func (a *app) deletableIDs(ids []string) (out []string, skippedReadOnly, skippedPerm bool) {
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	for _, id := range ids {
 		c := v.ByID(id)
 		if c.ID == "" {
@@ -50,7 +50,7 @@ func (a *app) deletableIDs(ids []string) (out []string, skippedReadOnly, skipped
 			skippedReadOnly = true
 			continue
 		}
-		if !c.CanDeleteIn(v) {
+		if !c.CanDeleteIn(a.slotVaultPeek(a.slotForCipher(id))) {
 			skippedPerm = true
 			continue
 		}
@@ -61,7 +61,7 @@ func (a *app) deletableIDs(ids []string) (out []string, skippedReadOnly, skipped
 
 // restorableIDs keeps IDs that the current user has permission to restore.
 func (a *app) restorableIDs(ids []string) (out []string, skippedReadOnly, skippedPerm bool) {
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	for _, id := range ids {
 		c := v.ByID(id)
 		if c.ID == "" {
@@ -71,7 +71,7 @@ func (a *app) restorableIDs(ids []string) (out []string, skippedReadOnly, skippe
 			skippedReadOnly = true
 			continue
 		}
-		if !c.CanRestoreIn(v) {
+		if !c.CanRestoreIn(a.slotVaultPeek(a.slotForCipher(id))) {
 			skippedPerm = true
 			continue
 		}
@@ -105,7 +105,7 @@ func (a *app) canDeleteCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
 		return a.refuseReadOnly()
 	}
-	if !c.CanDeleteIn(a.vault.Peek()) {
+	if !c.CanDeleteIn(a.slotVaultPeek(a.slotForCipher(c.ID))) {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
 		return false
 	}
@@ -117,7 +117,7 @@ func (a *app) canRestoreCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
 		return a.refuseReadOnly()
 	}
-	if !c.CanRestoreIn(a.vault.Peek()) {
+	if !c.CanRestoreIn(a.slotVaultPeek(a.slotForCipher(c.ID))) {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
 		return false
 	}

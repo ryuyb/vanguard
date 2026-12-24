@@ -16,6 +16,81 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// accountManageState holds the Preferences > Account detail and dialog signals.
+// Sensitive inputs live here, not in view-local closures, so lock, dialog close
+// and quit clear them reliably.
+type accountManageState struct {
+	accountDetailID     *ui.Signal[string]
+	accountNotice       *ui.Signal[string]
+	accountDialogOpen   *ui.Signal[bool]
+	accountDialogKind   *ui.Signal[string]
+	accountDialogSlot   *ui.Signal[string]
+	accountBusy         *ui.Signal[bool]
+	accountErr          *ui.Signal[string]
+	accountDeleteStep   *ui.Signal[int]
+	accountEmailStep    *ui.Signal[int]
+	accountEmailSent    *ui.Signal[string]
+	acctCurrentPw       *ui.Signal[string]
+	acctNewPw           *ui.Signal[string]
+	acctConfirmPw       *ui.Signal[string]
+	acctShowCurrent     *ui.Signal[bool]
+	acctShowNew         *ui.Signal[bool]
+	acctShowConfirm     *ui.Signal[bool]
+	acctCurrentPwErr    *ui.Signal[string]
+	acctNewPwErr        *ui.Signal[string]
+	acctConfirmPwErr    *ui.Signal[string]
+	acctNewEmail        *ui.Signal[string]
+	acctConfirmEmail    *ui.Signal[string]
+	acctNewEmailErr     *ui.Signal[string]
+	acctConfirmEmailErr *ui.Signal[string]
+	acctEmailCode       *ui.Signal[string]
+	acctEmailCodeErr    *ui.Signal[string]
+	acctDeleteEmail     *ui.Signal[string]
+	acctDeleteEmailErr  *ui.Signal[string]
+	acctKDFType         *ui.Signal[int]
+	acctKDFIterations   *ui.Signal[string]
+	acctArgonMemory     *ui.Signal[string]
+	acctArgonIters      *ui.Signal[string]
+	acctArgonParallel   *ui.Signal[string]
+	acctKDFErr          *ui.Signal[string]
+}
+
+func (s *accountManageState) init() {
+	s.accountDetailID = ui.NewSignal("")
+	s.accountNotice = ui.NewSignal("")
+	s.accountDialogOpen = ui.NewSignal(false)
+	s.accountDialogKind = ui.NewSignal("")
+	s.accountDialogSlot = ui.NewSignal("")
+	s.accountBusy = ui.NewSignal(false)
+	s.accountErr = ui.NewSignal("")
+	s.accountDeleteStep = ui.NewSignal(0)
+	s.accountEmailStep = ui.NewSignal(0)
+	s.accountEmailSent = ui.NewSignal("")
+	s.acctCurrentPw = ui.NewSignal("")
+	s.acctNewPw = ui.NewSignal("")
+	s.acctConfirmPw = ui.NewSignal("")
+	s.acctShowCurrent = ui.NewSignal(false)
+	s.acctShowNew = ui.NewSignal(false)
+	s.acctShowConfirm = ui.NewSignal(false)
+	s.acctCurrentPwErr = ui.NewSignal("")
+	s.acctNewPwErr = ui.NewSignal("")
+	s.acctConfirmPwErr = ui.NewSignal("")
+	s.acctNewEmail = ui.NewSignal("")
+	s.acctConfirmEmail = ui.NewSignal("")
+	s.acctNewEmailErr = ui.NewSignal("")
+	s.acctConfirmEmailErr = ui.NewSignal("")
+	s.acctEmailCode = ui.NewSignal("")
+	s.acctEmailCodeErr = ui.NewSignal("")
+	s.acctDeleteEmail = ui.NewSignal("")
+	s.acctDeleteEmailErr = ui.NewSignal("")
+	s.acctKDFType = ui.NewSignal(0)
+	s.acctKDFIterations = ui.NewSignal("")
+	s.acctArgonMemory = ui.NewSignal("")
+	s.acctArgonIters = ui.NewSignal("")
+	s.acctArgonParallel = ui.NewSignal("")
+	s.acctKDFErr = ui.NewSignal("")
+}
+
 // Account management dialog kinds.
 const (
 	acctDialogNone     = ""

@@ -3,59 +3,16 @@ package app
 import (
 	"fmt"
 	"strings"
+	"vanguard/internal/uikit"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 )
 
 // The vault package keeps the names of a cipher's type in English: it holds
-// no language. The window translates them here, where it shows them.
+// no language. The window translates them via internal/uikit.
 
-// typeGroupLabel is a cipher type as the type filter names it: a group of
-// items, as "Logins".
-func typeGroupLabel(t vault.CipherType) string {
-	switch t {
-	case vault.TypeLogin:
-		return locales.TypeLogins()
-	case vault.TypeNote:
-		return locales.TypeSecureNotes()
-	case vault.TypeCard:
-		return locales.TypeCards()
-	case vault.TypeIdentity:
-		return locales.TypeIdentities()
-	case vault.TypeSSHKey:
-		return locales.TypeSSHKeys()
-	case vault.TypeBankAccount:
-		return locales.TypeBankAccounts()
-	case vault.TypeDriversLicense:
-		return locales.TypeDriversLicenses()
-	case vault.TypePassport:
-		return locales.TypePassports()
-	}
-	return locales.TypeItems()
-}
-
-// typeNounLabel is a cipher type as one item's line names it: "Login".
-func typeNounLabel(t vault.CipherType) string {
-	switch t {
-	case vault.TypeLogin:
-		return locales.TypeNounLogin()
-	case vault.TypeNote:
-		return locales.TypeNounNote()
-	case vault.TypeCard:
-		return locales.TypeNounCard()
-	case vault.TypeIdentity:
-		return locales.TypeNounIdentity()
-	case vault.TypeSSHKey:
-		return locales.TypeNounSSHKey()
-	case vault.TypeBankAccount:
-		return locales.TypeNounBankAccount()
-	case vault.TypeDriversLicense:
-		return locales.TypeNounDriversLicense()
-	case vault.TypePassport:
-		return locales.TypeNounPassport()
-	}
-	return locales.TypeNounItem()
-}
+func typeGroupLabel(t vault.CipherType) string { return uikit.TypeGroupLabel(t) }
+func typeNounLabel(t vault.CipherType) string  { return uikit.TypeNounLabel(t) }
 
 // lowerNounLabel is typeNounLabel as a sentence writes it: "a new login".
 func lowerNounLabel(t vault.CipherType) string {

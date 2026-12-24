@@ -304,29 +304,439 @@ func parse1PUX(data []byte) (*ImportBundle, error) {
 	return bundle, nil
 }
 
-func convert1PUXItem(row int, it onepuxItem, filesByDocID map[string]*zip.File) (vault.Cipher, []ImportAttachment, []ImportWarning) {
-	var warnings []ImportWarning
-	var atts []ImportAttachment
-	extractDoc := func(docID, fileName string) bool {
-		if docID == "" || filesByDocID == nil {
-			return false
+type onepuxConverter struct {
+	row          int
+	it           onepuxItem
+	filesByDocID map[string]*zip.File
+	base         vault.Cipher
+	atts         []ImportAttachment
+	warnings     []ImportWarning
+}
+
+func (c *onepuxConverter) extractDoc(docID, fileName string) bool {
+	if docID == "" || c.filesByDocID == nil {
+		return false
+	}
+	zf, ok := c.filesByDocID[docID]
+	if !ok {
+		return false
+	}
+	b, err := readZipEntryBounded(zf, MaxImportFileBytes)
+	if err != nil {
+		return false
+	}
+	if strings.TrimSpace(fileName) == "" {
+		fileName = path.Base(zf.Name)
+		if idx := strings.Index(fileName, "__"); idx > 0 && idx+2 < len(fileName) {
+			fileName = fileName[idx+2:]
 		}
-		zf, ok := filesByDocID[docID]
-		if !ok {
-			return false
+	}
+	c.atts = append(c.atts, ImportAttachment{FileName: fileName, Data: b})
+	return true
+}
+
+func (c *onepuxConverter) warnMissingAttachment(title string) {
+	c.warnings = append(c.warnings, ImportWarning{
+		Row:      c.row,
+		ItemName: c.base.Name,
+		Message:  fmt.Sprintf("Attachment %q was not found in .1pux archive", title),
+	})
+}
+
+func (c *onepuxConverter) tryExtractFieldFile(f onepuxSectionField, warnMissing bool) {
+	if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
+		if !c.extractDoc(docID, fn) && warnMissing {
+			c.warnMissingAttachment(f.Title)
 		}
-		b, err := readZipEntryBounded(zf, MaxImportFileBytes)
-		if err != nil {
-			return false
-		}
-		if strings.TrimSpace(fileName) == "" {
-			fileName = path.Base(zf.Name)
-			if idx := strings.Index(fileName, "__"); idx > 0 && idx+2 < len(fileName) {
-				fileName = fileName[idx+2:]
+	}
+}
+
+func (c *onepuxConverter) convertLogin() {
+	c.base.Type = vault.TypeLogin
+	l := &vault.Login{}
+	if c.it.Details.Password != "" {
+		l.Password = c.it.Details.Password
+	}
+	for _, lf := range c.it.Details.LoginFields {
+		switch strings.ToLower(lf.Designation) {
+		case "username":
+			if l.Username == "" {
+				l.Username = lf.Value
+			}
+		case "password":
+			if l.Password == "" {
+				l.Password = lf.Value
+			}
+		default:
+			if lf.Value != "" && (lf.Name != "" || lf.ID != "") {
+				ft := vault.FieldText
+				if strings.EqualFold(lf.FieldType, "P") {
+					ft = vault.FieldHidden
+				}
+				name := lf.Name
+				if name == "" {
+					name = lf.ID
+				}
+				c.base.Fields = append(c.base.Fields, vault.Field{Name: name, Value: lf.Value, Type: ft})
 			}
 		}
-		atts = append(atts, ImportAttachment{FileName: fileName, Data: b})
-		return true
+	}
+	seenURI := map[string]bool{}
+	addURI := func(u string) {
+		u = strings.TrimSpace(u)
+		if u == "" || seenURI[u] {
+			return
+		}
+		seenURI[u] = true
+		l.URIs = append(l.URIs, vault.LoginURI{URI: u})
+	}
+	addURI(c.it.Overview.URL)
+	for _, u := range c.it.Overview.URLs {
+		addURI(u.URL)
+	}
+
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				c.tryExtractFieldFile(f, true)
+				continue
+			}
+			if kind == "totp" && l.TOTP == "" {
+				l.TOTP = val
+				continue
+			}
+			c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+		}
+	}
+	var firstURI string
+	if len(l.URIs) > 0 {
+		firstURI = l.URIs[0].URI
+	}
+	c.base.Name = fallbackItemName(c.base.Name, firstURI, l.Username)
+	c.base.Login = l
+}
+
+func (c *onepuxConverter) convertCard() {
+	c.base.Type = vault.TypeCard
+	card := &vault.Card{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				continue
+			}
+			switch strings.ToLower(f.ID) {
+			case "cardholder":
+				card.CardholderName = val
+			case "type":
+				card.Brand = val
+			case "ccnum":
+				card.Number = val
+			case "cvv":
+				card.Code = val
+			case "expiry":
+				m, y := split1PUXMonthYear(val)
+				card.ExpMonth, card.ExpYear = m, y
+			default:
+				switch kind {
+				case "creditCardNumber":
+					if card.Number == "" {
+						card.Number = val
+					}
+				case "creditCardType":
+					if card.Brand == "" {
+						card.Brand = val
+					}
+				case "monthYear":
+					if card.ExpYear == "" {
+						card.ExpMonth, card.ExpYear = split1PUXMonthYear(val)
+					}
+				default:
+					c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+				}
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", card.CardholderName)
+	c.base.Card = card
+}
+
+func (c *onepuxConverter) convertIdentity() {
+	c.base.Type = vault.TypeIdentity
+	id := &vault.Identity{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			if addr, ok := decode1PUXAddress(f.Value); ok {
+				if id.Address1 == "" {
+					id.Address1 = addr.Street
+				}
+				if id.City == "" {
+					id.City = addr.City
+				}
+				if id.State == "" {
+					id.State = addr.State
+				}
+				if id.PostalCode == "" {
+					id.PostalCode = addr.Zip
+				}
+				if id.Country == "" {
+					id.Country = addr.Country
+				}
+				continue
+			}
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				continue
+			}
+			switch strings.ToLower(f.ID) {
+			case "firstname":
+				id.FirstName = val
+			case "initial", "middlename":
+				id.MiddleName = val
+			case "lastname":
+				id.LastName = val
+			case "company":
+				id.Company = val
+			case "email":
+				id.Email = val
+			case "defphone", "cellphone", "homephone", "busphone":
+				if id.Phone == "" {
+					id.Phone = val
+				}
+			case "username":
+				id.Username = val
+			case "number":
+				switch title := strings.ToLower(f.Title); {
+				case strings.Contains(title, "passport"):
+					id.PassportNumber = val
+				case strings.Contains(title, "license"):
+					id.LicenseNumber = val
+				default:
+					c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+				}
+			case "ssn", "socialsecuritynumber":
+				id.SSN = val
+			default:
+				c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", strings.TrimSpace(id.FirstName+" "+id.LastName))
+	c.base.Identity = id
+}
+
+func (c *onepuxConverter) convertSSHKey() {
+	c.base.Type = vault.TypeSSHKey
+	sk := &vault.SSHKey{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			if keyObj, ok := decode1PUXSSHKey(f.Value); ok {
+				if sk.PrivateKey == "" {
+					sk.PrivateKey = keyObj.PrivateKey
+				}
+				if sk.PublicKey == "" {
+					sk.PublicKey = keyObj.PublicKey
+				}
+				if sk.KeyFingerprint == "" {
+					sk.KeyFingerprint = keyObj.Fingerprint
+				}
+				continue
+			}
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				continue
+			}
+			switch strings.ToLower(f.ID) {
+			case "private_key":
+				sk.PrivateKey = val
+			case "public_key":
+				sk.PublicKey = val
+			case "fingerprint":
+				sk.KeyFingerprint = val
+			default:
+				c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", "")
+	c.base.SSHKey = sk
+}
+
+func (c *onepuxConverter) convertBankAccount() {
+	c.base.Type = vault.TypeBankAccount
+	b := &vault.BankAccount{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				c.tryExtractFieldFile(f, true)
+				continue
+			}
+			switch strings.ToLower(strings.TrimSpace(f.ID)) {
+			case "bankname":
+				b.BankName = val
+			case "owner":
+				b.NameOnAccount = val
+			case "accounttype":
+				b.AccountType = normalize1PUXBankAccountType(val)
+			case "accountno":
+				b.AccountNumber = val
+			case "routingno":
+				b.RoutingNumber = val
+			case "swift":
+				b.SwiftCode = val
+			case "iban":
+				b.IBAN = val
+			case "telephonepin":
+				b.PIN = val
+			case "branchphone":
+				b.BankContactPhone = val
+			default:
+				c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+				c.warnings = append(c.warnings, ImportWarning{
+					Row: c.row, ItemName: c.base.Name,
+					Message: fmt.Sprintf("Unsupported 1Password bank account field %q was kept as a custom field", f.Title),
+				})
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", b.NameOnAccount)
+	c.base.BankAccount = b
+}
+
+func (c *onepuxConverter) convertDriversLicense() {
+	c.base.Type = vault.TypeDriversLicense
+	d := &vault.DriversLicense{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				c.tryExtractFieldFile(f, true)
+				continue
+			}
+			switch strings.ToLower(strings.TrimSpace(f.ID)) {
+			case "fullname":
+				d.FirstName, d.MiddleName, d.LastName = split1PUXPersonName(val)
+			case "number":
+				d.LicenseNumber = val
+			case "birthdate":
+				d.DateOfBirth = format1PUXDate(val, kind)
+			case "class":
+				d.LicenseClass = val
+			case "country":
+				d.IssuingCountry = val
+			case "state":
+				d.IssuingState = val
+			case "issue_date":
+				d.IssueDate = format1PUXDate(val, kind)
+			case "expiry_date":
+				d.ExpirationDate = format1PUXDate(val, kind)
+			case "issuing_authority":
+				d.IssuingAuthority = val
+			default:
+				c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+				c.warnings = append(c.warnings, ImportWarning{
+					Row: c.row, ItemName: c.base.Name,
+					Message: fmt.Sprintf("Unsupported 1Password driver's license field %q was kept as a custom field", f.Title),
+				})
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", strings.TrimSpace(d.FirstName+" "+d.LastName))
+	c.base.DriversLicense = d
+}
+
+func (c *onepuxConverter) convertPassport() {
+	c.base.Type = vault.TypePassport
+	p := &vault.Passport{}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				c.tryExtractFieldFile(f, true)
+				continue
+			}
+			switch strings.ToLower(strings.TrimSpace(f.ID)) {
+			case "type":
+				p.PassportType = val
+			case "issuing_country":
+				p.IssuingCountry = val
+			case "number":
+				p.PassportNumber = val
+			case "fullname":
+				first, middle, last := split1PUXPersonName(val)
+				p.GivenName = strings.TrimSpace(first + " " + middle)
+				p.Surname = last
+			case "sex":
+				p.Sex = val
+			case "nationality":
+				p.Nationality = val
+			case "issuing_authority":
+				p.IssuingAuthority = val
+			case "birthdate":
+				p.DateOfBirth = format1PUXDate(val, kind)
+			case "birthplace":
+				p.BirthPlace = val
+			case "issue_date":
+				p.IssueDate = format1PUXDate(val, kind)
+			case "expiry_date":
+				p.ExpirationDate = format1PUXDate(val, kind)
+			default:
+				c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+				c.warnings = append(c.warnings, ImportWarning{
+					Row: c.row, ItemName: c.base.Name,
+					Message: fmt.Sprintf("Unsupported 1Password passport field %q was kept as a custom field", f.Title),
+				})
+			}
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", strings.TrimSpace(p.GivenName+" "+p.Surname))
+	c.base.Passport = p
+}
+
+func (c *onepuxConverter) convertFallbackNote() {
+	c.base.Type = vault.TypeNote
+	if c.it.CategoryUUID != opCatSecureNote && c.it.CategoryUUID != "" {
+		if c.it.CategoryUUID == opCatDocument || c.it.Details.Document != nil {
+			if len(c.atts) == 0 {
+				c.warnings = append(c.warnings, ImportWarning{
+					Row:      c.row,
+					ItemName: c.base.Name,
+					Message:  "Document item imported as secure note (no attached file found)",
+				})
+			}
+		} else {
+			c.warnings = append(c.warnings, ImportWarning{
+				Row:      c.row,
+				ItemName: c.base.Name,
+				Message:  fmt.Sprintf("1Password category %s converted to secure note", c.it.CategoryUUID),
+			})
+		}
+	}
+	for _, sec := range c.it.Details.Sections {
+		for _, f := range sec.Fields {
+			val, kind, ok := decode1PUXFieldValue(f.Value)
+			if !ok {
+				c.tryExtractFieldFile(f, false)
+				continue
+			}
+			c.base.Fields = append(c.base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+		}
+	}
+	c.base.Name = fallbackItemName(c.base.Name, "", "")
+}
+
+func convert1PUXItem(row int, it onepuxItem, filesByDocID map[string]*zip.File) (vault.Cipher, []ImportAttachment, []ImportWarning) {
+	c := &onepuxConverter{
+		row:          row,
+		it:           it,
+		filesByDocID: filesByDocID,
+		base: vault.Cipher{
+			Name:     strings.TrimSpace(it.Overview.Title),
+			Notes:    it.Details.NotesPlain,
+			Favorite: it.FavIndex > 0,
+		},
 	}
 	if it.Details.Document != nil && len(*it.Details.Document) > 0 {
 		var docMeta struct {
@@ -334,418 +744,30 @@ func convert1PUXItem(row int, it onepuxItem, filesByDocID map[string]*zip.File) 
 			FileName   string `json:"fileName"`
 		}
 		if json.Unmarshal(*it.Details.Document, &docMeta) == nil && docMeta.DocumentID != "" {
-			extractDoc(docMeta.DocumentID, docMeta.FileName)
+			c.extractDoc(docMeta.DocumentID, docMeta.FileName)
 		}
-	}
-
-	base := vault.Cipher{
-		Name:     strings.TrimSpace(it.Overview.Title),
-		Notes:    it.Details.NotesPlain,
-		Favorite: it.FavIndex > 0,
 	}
 
 	switch it.CategoryUUID {
 	case opCatLogin, opCatPassword:
-		base.Type = vault.TypeLogin
-		l := &vault.Login{}
-		if it.Details.Password != "" {
-			l.Password = it.Details.Password
-		}
-		for _, lf := range it.Details.LoginFields {
-			switch strings.ToLower(lf.Designation) {
-			case "username":
-				if l.Username == "" {
-					l.Username = lf.Value
-				}
-			case "password":
-				if l.Password == "" {
-					l.Password = lf.Value
-				}
-			default:
-				if lf.Value != "" && (lf.Name != "" || lf.ID != "") {
-					ft := vault.FieldText
-					if strings.EqualFold(lf.FieldType, "P") {
-						ft = vault.FieldHidden
-					}
-					name := lf.Name
-					if name == "" {
-						name = lf.ID
-					}
-					base.Fields = append(base.Fields, vault.Field{Name: name, Value: lf.Value, Type: ft})
-				}
-			}
-		}
-		seenURI := map[string]bool{}
-		addURI := func(u string) {
-			u = strings.TrimSpace(u)
-			if u == "" || seenURI[u] {
-				return
-			}
-			seenURI[u] = true
-			l.URIs = append(l.URIs, vault.LoginURI{URI: u})
-		}
-		addURI(it.Overview.URL)
-		for _, u := range it.Overview.URLs {
-			addURI(u.URL)
-		}
-
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
-						if !extractDoc(docID, fn) {
-							warnings = append(warnings, ImportWarning{
-								Row:      row,
-								ItemName: base.Name,
-								Message:  fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
-							})
-						}
-					}
-					continue
-				}
-				if kind == "totp" && l.TOTP == "" {
-					l.TOTP = val
-					continue
-				}
-				base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-			}
-		}
-		var firstURI string
-		if len(l.URIs) > 0 {
-			firstURI = l.URIs[0].URI
-		}
-		base.Name = fallbackItemName(base.Name, firstURI, l.Username)
-		base.Login = l
-
+		c.convertLogin()
 	case opCatCreditCard:
-		base.Type = vault.TypeCard
-		card := &vault.Card{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					continue
-				}
-				switch strings.ToLower(f.ID) {
-				case "cardholder":
-					card.CardholderName = val
-				case "type":
-					card.Brand = val
-				case "ccnum":
-					card.Number = val
-				case "cvv":
-					card.Code = val
-				case "expiry":
-					m, y := split1PUXMonthYear(val)
-					card.ExpMonth, card.ExpYear = m, y
-				default:
-					switch kind {
-					case "creditCardNumber":
-						if card.Number == "" {
-							card.Number = val
-						}
-					case "creditCardType":
-						if card.Brand == "" {
-							card.Brand = val
-						}
-					case "monthYear":
-						if card.ExpYear == "" {
-							card.ExpMonth, card.ExpYear = split1PUXMonthYear(val)
-						}
-					default:
-						base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-					}
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", card.CardholderName)
-		base.Card = card
-
+		c.convertCard()
 	case opCatIdentity:
-		base.Type = vault.TypeIdentity
-		id := &vault.Identity{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				if addr, ok := decode1PUXAddress(f.Value); ok {
-					if id.Address1 == "" {
-						id.Address1 = addr.Street
-					}
-					if id.City == "" {
-						id.City = addr.City
-					}
-					if id.State == "" {
-						id.State = addr.State
-					}
-					if id.PostalCode == "" {
-						id.PostalCode = addr.Zip
-					}
-					if id.Country == "" {
-						id.Country = addr.Country
-					}
-					continue
-				}
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					continue
-				}
-				switch strings.ToLower(f.ID) {
-				case "firstname":
-					id.FirstName = val
-				case "initial", "middlename":
-					id.MiddleName = val
-				case "lastname":
-					id.LastName = val
-				case "company":
-					id.Company = val
-				case "email":
-					id.Email = val
-				case "defphone", "cellphone", "homephone", "busphone":
-					if id.Phone == "" {
-						id.Phone = val
-					}
-				case "username":
-					id.Username = val
-				case "number":
-					switch title := strings.ToLower(f.Title); {
-					case strings.Contains(title, "passport"):
-						id.PassportNumber = val
-					case strings.Contains(title, "license"):
-						id.LicenseNumber = val
-					default:
-						base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-					}
-				case "ssn", "socialsecuritynumber":
-					id.SSN = val
-				default:
-					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", strings.TrimSpace(id.FirstName+" "+id.LastName))
-		base.Identity = id
-
+		c.convertIdentity()
 	case opCatSSHKey:
-		base.Type = vault.TypeSSHKey
-		sk := &vault.SSHKey{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				if keyObj, ok := decode1PUXSSHKey(f.Value); ok {
-					if sk.PrivateKey == "" {
-						sk.PrivateKey = keyObj.PrivateKey
-					}
-					if sk.PublicKey == "" {
-						sk.PublicKey = keyObj.PublicKey
-					}
-					if sk.KeyFingerprint == "" {
-						sk.KeyFingerprint = keyObj.Fingerprint
-					}
-					continue
-				}
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					continue
-				}
-				switch strings.ToLower(f.ID) {
-				case "private_key":
-					sk.PrivateKey = val
-				case "public_key":
-					sk.PublicKey = val
-				case "fingerprint":
-					sk.KeyFingerprint = val
-				default:
-					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", "")
-		base.SSHKey = sk
-
+		c.convertSSHKey()
 	case opCatBankAccount:
-		base.Type = vault.TypeBankAccount
-		b := &vault.BankAccount{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
-						if !extractDoc(docID, fn) {
-							warnings = append(warnings, ImportWarning{
-								Row: row, ItemName: base.Name,
-								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
-							})
-						}
-					}
-					continue
-				}
-				switch strings.ToLower(strings.TrimSpace(f.ID)) {
-				case "bankname":
-					b.BankName = val
-				case "owner":
-					b.NameOnAccount = val
-				case "accounttype":
-					b.AccountType = normalize1PUXBankAccountType(val)
-				case "accountno":
-					b.AccountNumber = val
-				case "routingno":
-					b.RoutingNumber = val
-				case "swift":
-					b.SwiftCode = val
-				case "iban":
-					b.IBAN = val
-				case "telephonepin":
-					b.PIN = val
-				case "branchphone":
-					b.BankContactPhone = val
-				default:
-					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-					warnings = append(warnings, ImportWarning{
-						Row: row, ItemName: base.Name,
-						Message: fmt.Sprintf("Unsupported 1Password bank account field %q was kept as a custom field", f.Title),
-					})
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", b.NameOnAccount)
-		base.BankAccount = b
-
+		c.convertBankAccount()
 	case opCatDriversLicense:
-		base.Type = vault.TypeDriversLicense
-		d := &vault.DriversLicense{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
-						if !extractDoc(docID, fn) {
-							warnings = append(warnings, ImportWarning{
-								Row: row, ItemName: base.Name,
-								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
-							})
-						}
-					}
-					continue
-				}
-				switch strings.ToLower(strings.TrimSpace(f.ID)) {
-				case "fullname":
-					d.FirstName, d.MiddleName, d.LastName = split1PUXPersonName(val)
-				case "number":
-					d.LicenseNumber = val
-				case "birthdate":
-					d.DateOfBirth = format1PUXDate(val, kind)
-				case "class":
-					d.LicenseClass = val
-				case "country":
-					d.IssuingCountry = val
-				case "state":
-					d.IssuingState = val
-				case "issue_date":
-					d.IssueDate = format1PUXDate(val, kind)
-				case "expiry_date":
-					d.ExpirationDate = format1PUXDate(val, kind)
-				case "issuing_authority":
-					d.IssuingAuthority = val
-				default:
-					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-					warnings = append(warnings, ImportWarning{
-						Row: row, ItemName: base.Name,
-						Message: fmt.Sprintf("Unsupported 1Password driver's license field %q was kept as a custom field", f.Title),
-					})
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", strings.TrimSpace(d.FirstName+" "+d.LastName))
-		base.DriversLicense = d
-
+		c.convertDriversLicense()
 	case opCatPassport:
-		base.Type = vault.TypePassport
-		p := &vault.Passport{}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
-						if !extractDoc(docID, fn) {
-							warnings = append(warnings, ImportWarning{
-								Row: row, ItemName: base.Name,
-								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
-							})
-						}
-					}
-					continue
-				}
-				switch strings.ToLower(strings.TrimSpace(f.ID)) {
-				case "type":
-					p.PassportType = val
-				case "issuing_country":
-					p.IssuingCountry = val
-				case "number":
-					p.PassportNumber = val
-				case "fullname":
-					first, middle, last := split1PUXPersonName(val)
-					p.GivenName = strings.TrimSpace(first + " " + middle)
-					p.Surname = last
-				case "sex":
-					p.Sex = val
-				case "nationality":
-					p.Nationality = val
-				case "issuing_authority":
-					p.IssuingAuthority = val
-				case "birthdate":
-					p.DateOfBirth = format1PUXDate(val, kind)
-				case "birthplace":
-					p.BirthPlace = val
-				case "issue_date":
-					p.IssueDate = format1PUXDate(val, kind)
-				case "expiry_date":
-					p.ExpirationDate = format1PUXDate(val, kind)
-				default:
-					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-					warnings = append(warnings, ImportWarning{
-						Row: row, ItemName: base.Name,
-						Message: fmt.Sprintf("Unsupported 1Password passport field %q was kept as a custom field", f.Title),
-					})
-				}
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", strings.TrimSpace(p.GivenName+" "+p.Surname))
-		base.Passport = p
-
+		c.convertPassport()
 	default:
-		base.Type = vault.TypeNote
-		if it.CategoryUUID != opCatSecureNote && it.CategoryUUID != "" {
-			if it.CategoryUUID == opCatDocument || it.Details.Document != nil {
-				if len(atts) == 0 {
-					warnings = append(warnings, ImportWarning{
-						Row:      row,
-						ItemName: base.Name,
-						Message:  "Document item imported as secure note (no attached file found)",
-					})
-				}
-			} else {
-				warnings = append(warnings, ImportWarning{
-					Row:      row,
-					ItemName: base.Name,
-					Message:  fmt.Sprintf("1Password category %s converted to secure note", it.CategoryUUID),
-				})
-			}
-		}
-		for _, sec := range it.Details.Sections {
-			for _, f := range sec.Fields {
-				val, kind, ok := decode1PUXFieldValue(f.Value)
-				if !ok {
-					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
-						extractDoc(docID, fn)
-					}
-					continue
-				}
-				base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
-			}
-		}
-		base.Name = fallbackItemName(base.Name, "", "")
+		c.convertFallbackNote()
 	}
 
-	return base, atts, warnings
+	return c.base, c.atts, c.warnings
 }
 
 func make1PUXCustomField(title, id, val, kind string) vault.Field {

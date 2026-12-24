@@ -14,6 +14,32 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// sshAgentRuntime holds the read-only local SSH agent lifecycle, key snapshot,
+// and authorization prompt state.
+type sshAgentRuntime struct {
+	sshAgent                 *sshagent.Server
+	sshAgentEndpointOverride string
+	sshMu                    sync.RWMutex
+	sshUnlocked              bool
+	sshMode                  string
+	sshKeys                  []sshagent.Identity
+	sshPromptReq             *ui.Signal[*sshPromptRequest]
+	sshPromptSem             chan struct{}
+	prefSSHAgentEnabled      *ui.Signal[bool]
+	prefSSHAgentMode         *ui.Signal[string]
+	prefSSHAgentEndpoint     *ui.Signal[string]
+	prefSSHAgentErr          *ui.Signal[string]
+}
+
+func (s *sshAgentRuntime) init() {
+	s.sshPromptReq = ui.NewSignal[*sshPromptRequest](nil)
+	s.sshPromptSem = make(chan struct{}, 1)
+	s.prefSSHAgentEnabled = ui.NewSignal(false)
+	s.prefSSHAgentMode = ui.NewSignal(string(sshagent.ModeAsk))
+	s.prefSSHAgentEndpoint = ui.NewSignal("")
+	s.prefSSHAgentErr = ui.NewSignal("")
+}
+
 // sshPromptRequest is one pending sign request shown in the main window's
 // modal. The authorization goroutine waits on decision; resolve is
 // idempotent so a click, Escape, lock and timeout can all race safely.
