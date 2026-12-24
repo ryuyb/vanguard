@@ -5638,5 +5638,233 @@
       "org": { "type": "String", "example": "Acme Studio" },
       "role": { "type": "String", "example": "Owner" }
     }
+  },
+
+  "typeBankAccounts": "Bank accounts",
+  "@typeBankAccounts": {
+    "description": "The name of the bank account type, as the type filter shows it."
+  },
+  "typeDriversLicenses": "Driver's licenses",
+  "@typeDriversLicenses": {
+    "description": "The name of the driver's license type, as the type filter shows it."
+  },
+  "typePassports": "Passports",
+  "@typePassports": {
+    "description": "The name of the passport type, as the type filter shows it."
+  },
+  "typeNounBankAccount": "Bank account",
+  "@typeNounBankAccount": {
+    "description": "One bank account, as the detail header and the item form name it."
+  },
+  "typeNounDriversLicense": "Driver's license",
+  "@typeNounDriversLicense": {
+    "description": "One driver's license, as the detail header and the item form name it."
+  },
+  "typeNounPassport": "Passport",
+  "@typeNounPassport": {
+    "description": "One passport, as the detail header and the item form name it."
+  },
+
+  "fieldBankName": "Bank name",
+  "@fieldBankName": {
+    "description": "The label of the bank name row and field of a bank account."
+  },
+  "fieldNameOnAccount": "Name on account",
+  "@fieldNameOnAccount": {
+    "description": "The label of the name-on-account row and field of a bank account."
+  },
+  "fieldBankAccountType": "Account type",
+  "@fieldBankAccountType": {
+    "description": "The label of the account type row and field of a bank account."
+  },
+  "fieldAccountNumber": "Account number",
+  "@fieldAccountNumber": {
+    "description": "The label of the account number row and field of a bank account."
+  },
+  "fieldRoutingNumber": "Routing number",
+  "@fieldRoutingNumber": {
+    "description": "The label of the routing number row and field of a bank account."
+  },
+  "fieldBranchNumber": "Branch number",
+  "@fieldBranchNumber": {
+    "description": "The label of the branch number row and field of a bank account."
+  },
+  "fieldPIN": "PIN",
+  "@fieldPIN": {
+    "description": "The label of the PIN row and field of a bank account."
+  },
+  "fieldSwiftCode": "SWIFT code",
+  "@fieldSwiftCode": {
+    "description": "The label of the SWIFT code row and field of a bank account."
+  },
+  "fieldIBAN": "IBAN",
+  "@fieldIBAN": {
+    "description": "The label of the IBAN row and field of a bank account."
+  },
+  "fieldBankContactPhone": "Bank phone",
+  "@fieldBankContactPhone": {
+    "description": "The label of the bank contact phone row and field of a bank account."
+  },
+  "fieldFirstName": "First name",
+  "@fieldFirstName": {
+    "description": "The label of the first name row and field of a driver's license."
+  },
+  "fieldMiddleName": "Middle name",
+  "@fieldMiddleName": {
+    "description": "The label of the middle name row and field of a driver's license."
+  },
+  "fieldLastName": "Last name",
+  "@fieldLastName": {
+    "description": "The label of the last name row and field of a driver's license."
+  },
+  "fieldDateOfBirth": "Date of birth",
+  "@fieldDateOfBirth": {
+    "description": "The label of the date of birth row and field of a driver's license or passport."
+  },
+  "fieldIssuingCountry": "Issuing country",
+  "@fieldIssuingCountry": {
+    "description": "The label of the issuing country row and field."
+  },
+  "fieldIssuingState": "Issuing state",
+  "@fieldIssuingState": {
+    "description": "The label of the issuing state row and field of a driver's license."
+  },
+  "fieldIssuingAuthority": "Issuing authority",
+  "@fieldIssuingAuthority": {
+    "description": "The label of the issuing authority row and field."
+  },
+  "fieldIssueDate": "Issue date",
+  "@fieldIssueDate": {
+    "description": "The label of the issue date row and field."
+  },
+  "fieldExpirationDate": "Expiration date",
+  "@fieldExpirationDate": {
+    "description": "The label of the expiration date row and field."
+  },
+  "fieldLicenseClass": "License class",
+  "@fieldLicenseClass": {
+    "description": "The label of the license class row and field of a driver's license."
+  },
+  "fieldGivenName": "Given name",
+  "@fieldGivenName": {
+    "description": "The label of the given name row and field of a passport."
+  },
+  "fieldSurname": "Surname",
+  "@fieldSurname": {
+    "description": "The label of the surname row and field of a passport."
+  },
+  "fieldSex": "Sex",
+  "@fieldSex": {
+    "description": "The label of the sex row and field of a passport."
+  },
+  "fieldBirthPlace": "Place of birth",
+  "@fieldBirthPlace": {
+    "description": "The label of the place of birth row and field of a passport."
+  },
+  "fieldNationality": "Nationality",
+  "@fieldNationality": {
+    "description": "The label of the nationality row and field of a passport."
+  },
+  "fieldPassportType": "Passport type",
+  "@fieldPassportType": {
+    "description": "The label of the passport type row and field of a passport."
+  },
+  "fieldNationalIDNumber": "National ID number",
+  "@fieldNationalIDNumber": {
+    "description": "The label of the national identification number row and field of a passport."
+  },
+
+  "editorSectionBankAccount": "BANK ACCOUNT DETAILS",
+  "@editorSectionBankAccount": {
+    "description": "The heading over a bank account's editable fields."
+  },
+  "editorSectionDriversLicense": "DRIVER'S LICENSE DETAILS",
+  "@editorSectionDriversLicense": {
+    "description": "The heading over a driver's license's editable fields."
+  },
+  "editorSectionPassport": "PASSPORT DETAILS",
+  "@editorSectionPassport": {
+    "description": "The heading over a passport's editable fields."
+  },
+
+  "editorBankNamePlaceholder": "Bank name",
+  "@editorBankNamePlaceholder": {
+    "description": "Placeholder in a bank account's bank name field."
+  },
+  "editorNameOnAccountPlaceholder": "Name on account",
+  "@editorNameOnAccountPlaceholder": {
+    "description": "Placeholder in a bank account's name on account field."
+  },
+  "editorAccountTypePlaceholder": "Checking, savings…",
+  "@editorAccountTypePlaceholder": {
+    "description": "Placeholder in a bank account's account type field."
+  },
+  "editorAccountNumberPlaceholder": "Account number",
+  "@editorAccountNumberPlaceholder": {
+    "description": "Placeholder in a bank account's account number field."
+  },
+  "editorRoutingNumberPlaceholder": "Routing number",
+  "@editorRoutingNumberPlaceholder": {
+    "description": "Placeholder in a bank account's routing number field."
+  },
+  "editorBranchNumberPlaceholder": "Branch number",
+  "@editorBranchNumberPlaceholder": {
+    "description": "Placeholder in a bank account's branch number field."
+  },
+  "editorBankPINPlaceholder": "PIN",
+  "@editorBankPINPlaceholder": {
+    "description": "Placeholder in a bank account's PIN field."
+  },
+  "editorSwiftCodePlaceholder": "SWIFT / BIC",
+  "@editorSwiftCodePlaceholder": {
+    "description": "Placeholder in a bank account's SWIFT code field."
+  },
+  "editorIBANPlaceholder": "IBAN",
+  "@editorIBANPlaceholder": {
+    "description": "Placeholder in a bank account's IBAN field."
+  },
+  "editorBankContactPhonePlaceholder": "Bank phone",
+  "@editorBankContactPhonePlaceholder": {
+    "description": "Placeholder in a bank account's contact phone field."
+  },
+  "editorDatePlaceholder": "YYYY-MM-DD",
+  "@editorDatePlaceholder": {
+    "description": "Placeholder in a date field of a driver's license or passport."
+  },
+  "editorIssuingCountryPlaceholder": "Issuing country",
+  "@editorIssuingCountryPlaceholder": {
+    "description": "Placeholder in an issuing country field."
+  },
+  "editorIssuingStatePlaceholder": "Issuing state",
+  "@editorIssuingStatePlaceholder": {
+    "description": "Placeholder in a driver's license's issuing state field."
+  },
+  "editorIssuingAuthorityPlaceholder": "Issuing authority",
+  "@editorIssuingAuthorityPlaceholder": {
+    "description": "Placeholder in an issuing authority field."
+  },
+  "editorLicenseClassPlaceholder": "License class",
+  "@editorLicenseClassPlaceholder": {
+    "description": "Placeholder in a driver's license's class field."
+  },
+  "editorSexPlaceholder": "Sex",
+  "@editorSexPlaceholder": {
+    "description": "Placeholder in a passport's sex field."
+  },
+  "editorBirthPlacePlaceholder": "Place of birth",
+  "@editorBirthPlacePlaceholder": {
+    "description": "Placeholder in a passport's place of birth field."
+  },
+  "editorNationalityPlaceholder": "Nationality",
+  "@editorNationalityPlaceholder": {
+    "description": "Placeholder in a passport's nationality field."
+  },
+  "editorPassportTypePlaceholder": "Passport type",
+  "@editorPassportTypePlaceholder": {
+    "description": "Placeholder in a passport's type field."
+  },
+  "editorNationalIDPlaceholder": "National ID number",
+  "@editorNationalIDPlaceholder": {
+    "description": "Placeholder in a passport's national identification number field."
   }
 }

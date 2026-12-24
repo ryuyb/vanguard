@@ -58,6 +58,33 @@ func TestCipherWireRoundTrip(t *testing.T) {
 			Type: vault.TypeSSHKey, Name: "SSH",
 			SSHKey: &vault.SSHKey{PrivateKey: "PRIV", PublicKey: "ssh-ed25519 AAAA", KeyFingerprint: "SHA256:abc"},
 		},
+		{
+			Type: vault.TypeBankAccount, Name: "Bank",
+			BankAccount: &vault.BankAccount{
+				BankName: "Alma Credit Union", NameOnAccount: "Avery Chen", AccountType: "checking",
+				AccountNumber: "192837465", RoutingNumber: "111000999", BranchNumber: "0042",
+				PIN: "4821", SwiftCode: "ALMACUS33", IBAN: "DE12 123456", BankContactPhone: "+86 10 5555 0100",
+			},
+		},
+		{
+			Type: vault.TypeDriversLicense, Name: "License",
+			DriversLicense: &vault.DriversLicense{
+				FirstName: "Avery", MiddleName: "M", LastName: "Chen", DateOfBirth: "1990-01-02",
+				LicenseNumber: "D12345678", IssuingCountry: "China", IssuingState: "Beijing",
+				IssueDate: "2024-01-01", ExpirationDate: "2034-01-01",
+				IssuingAuthority: "Beijing Traffic Bureau", LicenseClass: "C1",
+			},
+		},
+		{
+			Type: vault.TypePassport, Name: "Passport",
+			Passport: &vault.Passport{
+				Surname: "Chen", GivenName: "Avery", DateOfBirth: "1990-01-02", Sex: "F",
+				BirthPlace: "Beijing", Nationality: "China", IssuingCountry: "China",
+				PassportNumber: "P12345678", PassportType: "Regular",
+				NationalIdentificationNumber: "11010119900102000X",
+				IssuingAuthority:             "Beijing Exit-Entry", IssueDate: "2020-01-01", ExpirationDate: "2030-01-01",
+			},
+		},
 		{Type: vault.TypeNote, Name: "Note", Notes: "the note text"},
 	}
 	for _, want := range cases {
@@ -120,6 +147,31 @@ func TestCipherWireRoundTrip(t *testing.T) {
 		case vault.TypeSSHKey:
 			if *got.SSHKey != *want.SSHKey {
 				t.Errorf("ssh = %+v", got.SSHKey)
+			}
+		case vault.TypeBankAccount:
+			if got.BankAccount == nil || *got.BankAccount != *want.BankAccount {
+				t.Errorf("bank account = %+v", got.BankAccount)
+			}
+			for _, secret := range []string{"192837465", "4821", "ALMACUS33", "DE12 123456"} {
+				if strings.Contains(string(raw), secret) {
+					t.Errorf("bank account secret %q leaked on wire", secret)
+				}
+			}
+		case vault.TypeDriversLicense:
+			if got.DriversLicense == nil || *got.DriversLicense != *want.DriversLicense {
+				t.Errorf("driver's license = %+v", got.DriversLicense)
+			}
+			if strings.Contains(string(raw), "D12345678") {
+				t.Error("license number leaked on wire")
+			}
+		case vault.TypePassport:
+			if got.Passport == nil || *got.Passport != *want.Passport {
+				t.Errorf("passport = %+v", got.Passport)
+			}
+			for _, secret := range []string{"P12345678", "11010119900102000X"} {
+				if strings.Contains(string(raw), secret) {
+					t.Errorf("passport secret %q leaked on wire", secret)
+				}
 			}
 		}
 	}

@@ -24,6 +24,12 @@ func typeNounLabel(t vault.CipherType) string {
 		return locales.TypeNounIdentity()
 	case vault.TypeSSHKey:
 		return locales.TypeNounSSHKey()
+	case vault.TypeBankAccount:
+		return locales.TypeNounBankAccount()
+	case vault.TypeDriversLicense:
+		return locales.TypeNounDriversLicense()
+	case vault.TypePassport:
+		return locales.TypeNounPassport()
 	}
 	return locales.TypeNounItem()
 }

@@ -21,6 +21,9 @@ var categoryKinds = []vault.CipherType{
 	vault.TypeNote,
 	vault.TypeIdentity,
 	vault.TypeSSHKey,
+	vault.TypeBankAccount,
+	vault.TypeDriversLicense,
+	vault.TypePassport,
 }
 
 // categoryLabel is a type as the category dropdown names it.

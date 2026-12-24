@@ -194,7 +194,7 @@ func cipherFingerprint(c vault.Cipher) string {
 			h.Write([]byte{0})
 		}
 	}
-	//nolint:gosec // G115: cipher types are 1-5, so '0'+type is a single digit
+	//nolint:gosec // G115: cipher types are 1-8, so '0'+type is a single digit
 	write(string(rune('0'+int(c.Type))), strings.ToLower(strings.TrimSpace(c.Name)))
 	switch c.Type {
 	case vault.TypeLogin:
@@ -219,6 +219,23 @@ func cipherFingerprint(c vault.Cipher) string {
 	case vault.TypeSSHKey:
 		if c.SSHKey != nil {
 			write(c.SSHKey.PrivateKey, c.SSHKey.PublicKey, c.SSHKey.KeyFingerprint)
+		}
+	case vault.TypeBankAccount:
+		if b := c.BankAccount; b != nil {
+			write(b.BankName, b.NameOnAccount, b.AccountType, b.AccountNumber, b.RoutingNumber,
+				b.BranchNumber, b.PIN, b.SwiftCode, b.IBAN, b.BankContactPhone)
+		}
+	case vault.TypeDriversLicense:
+		if d := c.DriversLicense; d != nil {
+			write(d.FirstName, d.MiddleName, d.LastName, d.DateOfBirth, d.LicenseNumber,
+				d.IssuingCountry, d.IssuingState, d.IssueDate, d.ExpirationDate,
+				d.IssuingAuthority, d.LicenseClass)
+		}
+	case vault.TypePassport:
+		if p := c.Passport; p != nil {
+			write(p.Surname, p.GivenName, p.DateOfBirth, p.Sex, p.BirthPlace, p.Nationality,
+				p.IssuingCountry, p.PassportNumber, p.PassportType, p.NationalIdentificationNumber,
+				p.IssuingAuthority, p.IssueDate, p.ExpirationDate)
 		}
 	}
 	return hex.EncodeToString(h.Sum(nil))

@@ -255,6 +255,12 @@ func matchCipherType(t CipherType, val string) bool {
 		return t == TypeIdentity
 	case "ssh", "sshkey", "sshkeys", "5":
 		return t == TypeSSHKey
+	case "bank", "bankaccount", "bankaccounts", "6":
+		return t == TypeBankAccount
+	case "license", "licence", "driverslicense", "driverlicense", "7":
+		return t == TypeDriversLicense
+	case "passport", "passports", "8":
+		return t == TypePassport
 	}
 	return false
 }

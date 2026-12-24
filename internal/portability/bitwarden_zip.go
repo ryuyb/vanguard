@@ -151,8 +151,7 @@ func parseBitwardenZIP(data []byte) (*ImportBundle, error) {
 			continue
 		}
 		ct := vault.CipherType(it.Type)
-		switch ct {
-		case vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey:
+		if ct.Supported() {
 			keptDocItems = append(keptDocItems, it)
 		}
 	}

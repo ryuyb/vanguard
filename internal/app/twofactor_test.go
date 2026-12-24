@@ -168,11 +168,11 @@ func TestTwoFactorEmailProviderSendsCode(t *testing.T) {
 // refuse it with an explanation.
 func TestReadOnlyItemIsNotEditable(t *testing.T) {
 	a := openVault()
-	bank := vault.Cipher{ID: "bank", Type: vault.CipherType(6), Name: "Bank account"}
+	future := vault.Cipher{ID: "future", Type: vault.CipherType(9), Name: "Future item"}
 	a.vault.Update(func(v vault.Vault) vault.Vault {
-		return v.Upsert(bank)
+		return v.Upsert(future)
 	})
-	a.selected.Set("bank")
+	a.selected.Set("future")
 	var toasts []string
 	a.toastFn = func(title, description, kind string) { toasts = append(toasts, description) }
 	tt := ui.NewTester(a.view, 1080, 680)
@@ -187,7 +187,7 @@ func TestReadOnlyItemIsNotEditable(t *testing.T) {
 		t.Fatal("Edit item control is clickable on a read-only item")
 	}
 
-	c := a.vault.Peek().ByID("bank")
+	c := a.vault.Peek().ByID("future")
 	a.editCipher(c)
 	if a.editing.Peek() != nil {
 		t.Fatal("edit dialog opened for a read-only item")
@@ -196,7 +196,7 @@ func TestReadOnlyItemIsNotEditable(t *testing.T) {
 	if len(toasts) == 0 {
 		t.Fatal("trashing a read-only item did not explain itself")
 	}
-	if a.vault.Peek().ByID("bank").Deleted() {
+	if a.vault.Peek().ByID("future").Deleted() {
 		t.Fatal("read-only item was trashed")
 	}
 	a.deleteForever(c)

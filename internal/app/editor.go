@@ -122,7 +122,7 @@ var (
 	// chosen one raised on the track.
 	typeTrack = s.Of(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(2),
-		s.Padding(3), s.Radius(10), s.Background(cInputBg),
+		s.Wrap(true), s.Padding(3), s.Radius(10), s.Background(cInputBg),
 		s.BorderWidth(1), s.BorderColor(cCardBorder),
 	)
 	typePick = s.Of(
