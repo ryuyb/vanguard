@@ -1,7 +1,7 @@
 {
   "name": "vanguard",
   "identifier": "com.ryuyb.vanguard",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "out": "build",
   "urlSchemes": ["bitwarden"],
   "i18n": { "dir": "locales", "source": "en" },

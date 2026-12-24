@@ -4,6 +4,28 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
+## [0.6.1] - 2026-12-24
+
+- Website icons: an opt-in switch in Preferences › General shows logos for
+  login items by asking the server's icon endpoint for the saved domains.
+  Off by default; fetched icons are cached in memory and on disk under
+  hashed filenames and are dropped when locking, disabling the switch,
+  clearing the offline cache, or signing out all accounts.
+- Archive: items can now be archived and unarchived from the detail pane
+  and bulk actions; archived items are hidden from lists, Quick Access and
+  AutoFill, and appear under their own Archive rail entry. Servers that do
+  not support archiving report it instead of failing silently.
+- Timeout action: Preferences › Security now lets a timeout lock the vault
+  (default) or log out — globally or per account. Logging out clears local
+  keys, tokens, PIN, Touch ID and cached vault data without deleting the
+  account on the server or affecting other signed-in accounts.
+- Sign-in now handles new-device email verification and passwordless
+  "Log in with device": an unrecognized device must finish the emailed
+  code before the vault opens, and a requesting device can be approved on
+  another unlocked one after local re-verification.
+- Security: bumped golang.org/x/net to v0.65.0 to fix GO-2026-7051
+  (excessive CPU in IDNA processing).
+
 ## [0.6.0] - 2026-12-24
 
 - Preferences › Security can now hide the security checkup where it is not
