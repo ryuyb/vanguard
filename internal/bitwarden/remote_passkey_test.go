@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 	"vanguard/internal/passkey"
@@ -106,6 +107,86 @@ func TestRemotePasskeyRoundTrip(t *testing.T) {
 	}
 	if p := synced.ByID(stored.ID).Login.Passkeys; len(p) != 0 {
 		t.Fatalf("passkeys after clear = %+v", p)
+	}
+}
+
+// Vaultwarden 1.30.5 upper-cases the first letter of every nested JSON key.
+// Simulate that server in a unit test so the create/update passkey path is
+// covered without needing the container.
+func TestPasskeyServerPascalCaseRoundTrip(t *testing.T) {
+	s := encSession(t, "user-1")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/api/config":
+			_, _ = w.Write([]byte(`{"environment":{"api":"` + "http://" + r.Host + `/api"}}`))
+		case (r.Method == http.MethodPost && r.URL.Path == "/api/ciphers") || (r.Method == http.MethodPut && r.URL.Path == "/api/ciphers/c-1"):
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+				return
+			}
+			body["id"] = "c-1"
+			body["revisionDate"] = FormatWireTime(time.Now())
+			body["creationDate"] = FormatWireTime(time.Now())
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(upcaseJSONKeys(body))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	s.API = NewClient(srv.URL)
+	s.API.SetTokens("access", "refresh")
+
+	reg, err := passkey.Create(passkey.CreateOptions{
+		RPID: "example.com", Origin: "https://example.com",
+		Challenge: bytes.Repeat([]byte{9}, 32), UserName: "avery", UserVerified: true, Discoverable: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := vault.Cipher{Type: vault.TypeLogin, Name: "Site", Login: &vault.Login{
+		Username: "avery", Passkeys: []vault.Passkey{reg.Passkey},
+	}}
+	stored, err := s.CreateCipher(context.Background(), c)
+	if err != nil {
+		t.Fatalf("CreateCipher against PascalCase server: %v", err)
+	}
+	if len(stored.Login.Passkeys) != 1 || stored.Login.Passkeys[0].CredentialID != reg.Passkey.CredentialID ||
+		stored.Login.Passkeys[0].KeyValue != reg.Passkey.KeyValue || stored.Login.Passkeys[0].RpID != "example.com" {
+		t.Fatalf("created passkeys = %+v", stored.Login.Passkeys)
+	}
+	stored.Login.Passkeys[0].UserName = "renamed"
+	updated, err := s.UpdateCipher(context.Background(), stored)
+	if err != nil {
+		t.Fatalf("UpdateCipher against PascalCase server: %v", err)
+	}
+	if len(updated.Login.Passkeys) != 1 || updated.Login.Passkeys[0].UserName != "renamed" ||
+		updated.Login.Passkeys[0].KeyValue != reg.Passkey.KeyValue {
+		t.Fatalf("updated passkeys = %+v", updated.Login.Passkeys)
+	}
+}
+
+func upcaseJSONKeys(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		out := make(map[string]any, len(x))
+		for k, val := range x {
+			if k == "" {
+				out[k] = upcaseJSONKeys(val)
+				continue
+			}
+			out[strings.ToUpper(k[:1])+k[1:]] = upcaseJSONKeys(val)
+		}
+		return out
+	case []any:
+		out := make([]any, len(x))
+		for i, item := range x {
+			out[i] = upcaseJSONKeys(item)
+		}
+		return out
+	default:
+		return v
 	}
 }
 

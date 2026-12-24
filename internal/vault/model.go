@@ -133,6 +133,11 @@ type Login struct {
 	// Fido2 is the encrypted fido2Credentials array as the server keeps it:
 	// carried back on save so another client's passkeys survive an edit.
 	Fido2 json.RawMessage
+	// UnreadablePasskeys holds credential objects from fido2Credentials that
+	// could not be decoded (for example a corrupt encrypted field from another
+	// client). They stay raw and are written back unchanged so one bad
+	// credential never fails sync or loses the other credentials.
+	UnreadablePasskeys []json.RawMessage
 }
 
 // Passkey is one WebAuthn credential a login holds, in the shape Bitwarden

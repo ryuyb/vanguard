@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"vanguard/internal/vault"
@@ -17,9 +18,9 @@ import (
 var ErrPasskeyNotSupported = errors.New("the server did not keep the passkey data")
 
 // looksEncrypted reports whether s has the shape of a Bitwarden EncString
-// ("2.<base64>"). Older local fixtures and the seeded vault carry legacy
-// plaintext values, which are read as-is for compatibility; anything that
-// looks encrypted must decrypt or the read fails rather than showing the
+// ("2.<base64>"). Older local fixtures carry legacy plaintext metadata,
+// which is read as-is for compatibility; anything that looks encrypted must
+// decrypt or the credential is kept raw as unreadable rather than exposing
 // ciphertext as a passkey field.
 func looksEncrypted(s string) bool {
 	return len(s) >= 2 && s[1] == '.' && s[0] >= '0' && s[0] <= '9'
@@ -35,7 +36,7 @@ func decPasskeyField(kp keyPair, s string) (string, error) {
 	return kp.dec(s)
 }
 
-func decPasskeyFieldRaw(kp keyPair, raw json.RawMessage) (string, bool, error) {
+func decPasskeyFieldRaw(kp keyPair, raw json.RawMessage, requireEncrypted bool) (string, bool, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return "", false, nil
 	}
@@ -52,6 +53,9 @@ func decPasskeyFieldRaw(kp keyPair, raw json.RawMessage) (string, bool, error) {
 		}
 		return "", false, err
 	}
+	if requireEncrypted && s != "" && !looksEncrypted(s) {
+		return "", false, errors.New("private key is not encrypted")
+	}
 	v, err := decPasskeyField(kp, s)
 	if err != nil {
 		return "", false, err
@@ -59,105 +63,156 @@ func decPasskeyFieldRaw(kp keyPair, raw json.RawMessage) (string, bool, error) {
 	return v, true, nil
 }
 
-// decryptPasskeys turns the wire fido2Credentials array into vault passkeys.
-// Every known field is an EncString under the cipher key, except creationDate
-// which the server keeps in clear. Each credential's raw JSON is kept so
-// fields this version does not know survive a later save.
-func decryptPasskeys(kp keyPair, raw json.RawMessage) ([]vault.Passkey, error) {
+// rawField finds a key in a passkey's JSON object. Vaultwarden 1.30.5
+// upper-cases the first letter of every nested key ("RpId",
+// "CredentialId"), while newer servers and Bitwarden use lower camel case,
+// so lookups match case-insensitively.
+func rawField(item map[string]json.RawMessage, key string) (json.RawMessage, bool) {
+	if raw, ok := item[key]; ok {
+		return raw, true
+	}
+	for k, raw := range item {
+		if strings.EqualFold(k, key) {
+			return raw, true
+		}
+	}
+	return nil, false
+}
+
+func deleteFold(obj map[string]json.RawMessage, key string) {
+	for k := range obj {
+		if strings.EqualFold(k, key) {
+			delete(obj, k)
+		}
+	}
+}
+
+// decryptPasskeys turns the wire fido2Credentials array into vault passkeys
+// and raw entries that could not be decoded. Every known field is an
+// EncString under the cipher key, except creationDate which the server keeps
+// in clear. Each credential's raw JSON is kept so fields this version does
+// not know survive a later save. A credential whose fields fail to decrypt
+// is kept raw as unreadable instead of failing the whole cipher or sync.
+func decryptPasskeys(kp keyPair, raw json.RawMessage) ([]vault.Passkey, []json.RawMessage, error) {
 	if len(raw) == 0 || string(raw) == "null" {
-		return nil, nil
+		return nil, nil, nil
 	}
-	var items []map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &items); err != nil {
-		return nil, fmt.Errorf("passkey credentials: %w", err)
+	var rawItems []json.RawMessage
+	if err := json.Unmarshal(raw, &rawItems); err != nil {
+		return nil, nil, fmt.Errorf("passkey credentials: %w", err)
 	}
-	out := make([]vault.Passkey, 0, len(items))
-	for i, item := range items {
-		if item == nil {
+	var out []vault.Passkey
+	var unreadable []json.RawMessage
+	for _, rawItem := range rawItems {
+		if len(rawItem) == 0 || string(rawItem) == "null" {
 			continue
 		}
-		get := func(key string) (string, bool, error) {
-			return decPasskeyFieldRaw(kp, item[key])
+		var item map[string]json.RawMessage
+		if err := json.Unmarshal(rawItem, &item); err != nil || item == nil {
+			unreadable = append(unreadable, append(json.RawMessage(nil), rawItem...))
+			continue
 		}
-		var p vault.Passkey
-		var err error
-		if p.CredentialID, _, err = get("credentialId"); err != nil {
-			return nil, fmt.Errorf("passkey %d credentialId: %w", i, err)
-		}
-		if p.KeyType, _, err = get("keyType"); err != nil {
-			return nil, fmt.Errorf("passkey %d keyType: %w", i, err)
-		}
-		if p.KeyAlgorithm, _, err = get("keyAlgorithm"); err != nil {
-			return nil, fmt.Errorf("passkey %d keyAlgorithm: %w", i, err)
-		}
-		if p.KeyCurve, _, err = get("keyCurve"); err != nil {
-			return nil, fmt.Errorf("passkey %d keyCurve: %w", i, err)
-		}
-		if p.KeyValue, _, err = get("keyValue"); err != nil {
-			return nil, fmt.Errorf("passkey %d keyValue: %w", i, err)
-		}
-		if p.RpID, _, err = get("rpId"); err != nil {
-			return nil, fmt.Errorf("passkey %d rpId: %w", i, err)
-		}
-		if p.RpName, _, err = get("rpName"); err != nil {
-			return nil, fmt.Errorf("passkey %d rpName: %w", i, err)
-		}
-		if p.UserHandle, _, err = get("userHandle"); err != nil {
-			return nil, fmt.Errorf("passkey %d userHandle: %w", i, err)
-		}
-		if p.UserName, _, err = get("userName"); err != nil {
-			return nil, fmt.Errorf("passkey %d userName: %w", i, err)
-		}
-		if p.UserDisplayName, _, err = get("userDisplayName"); err != nil {
-			return nil, fmt.Errorf("passkey %d userDisplayName: %w", i, err)
-		}
-		counter, _, err := get("counter")
+		p, err := decryptOnePasskey(kp, item)
 		if err != nil {
-			return nil, fmt.Errorf("passkey %d counter: %w", i, err)
+			// One corrupt credential must not hide the item's other fields.
+			unreadable = append(unreadable, append(json.RawMessage(nil), rawItem...))
+			continue
 		}
-		if counter != "" {
-			n, err := strconv.ParseUint(strings.TrimSpace(counter), 10, 32)
-			if err != nil {
-				return nil, fmt.Errorf("passkey %d counter: %w", i, err)
-			}
-			p.Counter = uint32(n)
+		if p.CredentialID == "" && p.KeyValue == "" && p.RpID == "" && p.UserName == "" && p.CreatedAt.IsZero() {
+			// Nothing recognizable: preserve it as an unreadable credential.
+			unreadable = append(unreadable, append(json.RawMessage(nil), rawItem...))
+			continue
 		}
-		discoverable, _, err := get("discoverable")
-		if err != nil {
-			return nil, fmt.Errorf("passkey %d discoverable: %w", i, err)
-		}
-		if discoverable != "" {
-			p.Discoverable, _ = strconv.ParseBool(strings.TrimSpace(discoverable))
-		}
-		created, _, err := get("creationDate")
-		if err != nil {
-			return nil, fmt.Errorf("passkey %d creationDate: %w", i, err)
-		}
-		p.CreatedAt = webauthn.ParseTime(created)
-		if rawItem, err := json.Marshal(item); err == nil {
-			p.Raw = rawItem
-		}
+		p.Raw = append(json.RawMessage(nil), rawItem...)
 		out = append(out, p)
 	}
-	return out, nil
+	return out, unreadable, nil
+}
+
+func decryptOnePasskey(kp keyPair, item map[string]json.RawMessage) (vault.Passkey, error) {
+	get := func(key string, encrypted bool) (string, error) {
+		raw, _ := rawField(item, key)
+		v, _, err := decPasskeyFieldRaw(kp, raw, encrypted)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", key, err)
+		}
+		return v, nil
+	}
+	var p vault.Passkey
+	var err error
+	if p.CredentialID, err = get("credentialId", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.KeyType, err = get("keyType", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.KeyAlgorithm, err = get("keyAlgorithm", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.KeyCurve, err = get("keyCurve", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.KeyValue, err = get("keyValue", true); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.RpID, err = get("rpId", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.RpName, err = get("rpName", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.UserHandle, err = get("userHandle", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.UserName, err = get("userName", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	if p.UserDisplayName, err = get("userDisplayName", false); err != nil {
+		return vault.Passkey{}, err
+	}
+	counter, err := get("counter", false)
+	if err != nil {
+		return vault.Passkey{}, err
+	}
+	if counter != "" {
+		n, err := strconv.ParseUint(strings.TrimSpace(counter), 10, 32)
+		if err != nil {
+			return vault.Passkey{}, fmt.Errorf("counter: %w", err)
+		}
+		p.Counter = uint32(n)
+	}
+	discoverable, err := get("discoverable", false)
+	if err != nil {
+		return vault.Passkey{}, err
+	}
+	if discoverable != "" {
+		p.Discoverable, _ = strconv.ParseBool(strings.TrimSpace(discoverable))
+	}
+	created, err := get("creationDate", false)
+	if err != nil {
+		return vault.Passkey{}, err
+	}
+	p.CreatedAt = webauthn.ParseTime(created)
+	return p, nil
 }
 
 // encryptPasskeys turns vault passkeys back into the encrypted
 // fido2Credentials array. Unknown keys in each credential's raw object are
-// kept; known fields are re-encrypted under the cipher key. When the login
-// had passkeys and they were all deleted, an explicit empty array is written
-// so the deletion reaches the server.
-func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.RawMessage, error) {
-	if len(passkeys) == 0 {
+// kept; known fields are re-encrypted under the cipher key. Unreadable raw
+// entries are passed through unchanged. When the login had passkeys and they
+// were all deleted, an explicit empty array is written so the deletion
+// reaches the server.
+func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, unreadable []json.RawMessage, hadRaw bool) (json.RawMessage, error) {
+	if len(passkeys) == 0 && len(unreadable) == 0 {
 		if hadRaw {
 			return json.RawMessage("[]"), nil
 		}
 		return nil, nil
 	}
-	items := make([]json.RawMessage, 0, len(passkeys))
-	enc := func(key string, obj map[string]json.RawMessage, value string, omitEmpty bool) error {
-		if value == "" && omitEmpty {
-			delete(obj, key)
+	items := make([]json.RawMessage, 0, len(passkeys)+len(unreadable))
+	setEnc := func(obj map[string]json.RawMessage, key, value string, omit bool) error {
+		deleteFold(obj, key)
+		if value == "" && omit {
 			return nil
 		}
 		e, err := kp.encStr(value)
@@ -171,9 +226,9 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.Ra
 		obj[key] = raw
 		return nil
 	}
-	plain := func(obj map[string]json.RawMessage, key, value string) error {
-		if value == "" {
-			delete(obj, key)
+	setPlain := func(obj map[string]json.RawMessage, key, value string, omit bool) error {
+		deleteFold(obj, key)
+		if value == "" && omit {
 			return nil
 		}
 		raw, err := json.Marshal(value)
@@ -184,6 +239,42 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.Ra
 		return nil
 	}
 	for i, p := range passkeys {
+		// Legacy/partial credentials without a private key or ID are
+		// preserved raw when the server gave us one, so upgrading does not
+		// make the login unsaveable.
+		if p.CredentialID == "" || p.KeyValue == "" {
+			if len(p.Raw) > 0 {
+				items = append(items, append(json.RawMessage(nil), p.Raw...))
+				continue
+			}
+			obj := map[string]json.RawMessage{}
+			meta := []struct {
+				key, value string
+				omit       bool
+			}{
+				{"rpId", p.RpID, true}, {"rpName", p.RpName, true},
+				{"userName", p.UserName, true}, {"userDisplayName", p.UserDisplayName, true},
+			}
+			for _, pair := range meta {
+				if err := setEnc(obj, pair.key, pair.value, pair.omit); err != nil {
+					return nil, fmt.Errorf("legacy passkey %d %s: %w", i, pair.key, err)
+				}
+			}
+			created := ""
+			if !p.CreatedAt.IsZero() {
+				created = webauthn.TimeFormat(p.CreatedAt)
+			}
+			if err := setPlain(obj, "creationDate", created, true); err != nil {
+				return nil, err
+			}
+			item, err := json.Marshal(obj)
+			if err != nil {
+				return nil, err
+			}
+			items = append(items, item)
+			continue
+		}
+
 		obj := map[string]json.RawMessage{}
 		if len(p.Raw) > 0 {
 			if err := json.Unmarshal(p.Raw, &obj); err != nil {
@@ -202,14 +293,8 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.Ra
 		if keyCurve == "" {
 			keyCurve = "P-256"
 		}
-		if p.CredentialID == "" {
-			return nil, fmt.Errorf("passkey %d has no credential ID", i)
-		}
 		if p.RpID == "" {
 			return nil, fmt.Errorf("passkey %d has no relying party ID", i)
-		}
-		if p.KeyValue == "" {
-			return nil, fmt.Errorf("passkey %d has no private key", i)
 		}
 		pairs := []struct {
 			key   string
@@ -230,23 +315,20 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.Ra
 			{"discoverable", strconv.FormatBool(p.Discoverable), false},
 		}
 		for _, pair := range pairs {
-			if err := enc(pair.key, obj, pair.value, pair.omit); err != nil {
+			if err := setEnc(obj, pair.key, pair.value, pair.omit); err != nil {
 				return nil, fmt.Errorf("passkey %d %s: %w", i, pair.key, err)
 			}
 		}
 		created := ""
 		if !p.CreatedAt.IsZero() {
 			created = webauthn.TimeFormat(p.CreatedAt)
-		} else if existing, ok := obj["creationDate"]; ok {
+		} else if existing, ok := rawField(obj, "creationDate"); ok {
 			var s string
 			if json.Unmarshal(existing, &s) == nil {
 				created = s
 			}
 		}
-		if created == "" {
-			created = webauthn.TimeFormat(p.CreatedAt)
-		}
-		if err := plain(obj, "creationDate", created); err != nil {
+		if err := setPlain(obj, "creationDate", created, false); err != nil {
 			return nil, err
 		}
 		item, err := json.Marshal(obj)
@@ -255,28 +337,92 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, hadRaw bool) (json.Ra
 		}
 		items = append(items, item)
 	}
-	raw, err := json.Marshal(items)
+	for _, raw := range unreadable {
+		if len(raw) == 0 {
+			continue
+		}
+		items = append(items, append(json.RawMessage(nil), raw...))
+	}
+	out, err := json.Marshal(items)
 	if err != nil {
 		return nil, err
 	}
-	return raw, nil
+	return out, nil
 }
 
-func passkeysKept(sent, got []vault.Passkey) bool {
-	if len(sent) == 0 {
-		return true
-	}
-	if len(got) == 0 {
+func jsonSemanticEqual(a, b json.RawMessage) bool {
+	var va, vb any
+	if json.Unmarshal(a, &va) != nil || json.Unmarshal(b, &vb) != nil {
 		return false
 	}
-	sentIDs := make(map[string]bool, len(sent))
-	for _, p := range sent {
-		sentIDs[p.CredentialID] = true
-	}
-	for _, p := range got {
-		if sentIDs[p.CredentialID] {
-			delete(sentIDs, p.CredentialID)
+	return reflect.DeepEqual(va, vb)
+}
+
+// passkeysKept reports whether the server kept every passkey we sent: full
+// credentials by ID and private-key value, legacy metadata credentials by
+// fields, and unreadable raw entries by JSON content. Duplicates are matched
+// one-to-one so the server cannot collapse two credentials into one.
+func passkeysKept(sent, got []vault.Passkey, sentUnreadable, gotUnreadable []json.RawMessage) bool {
+	remainingGot := append([]vault.Passkey(nil), got...)
+	// Match full credentials by ID and private-key value.
+	for _, s := range sent {
+		if s.CredentialID == "" || s.KeyValue == "" {
+			continue
+		}
+		found := false
+		for i, g := range remainingGot {
+			if g.CredentialID == s.CredentialID && g.KeyValue == s.KeyValue {
+				remainingGot = append(remainingGot[:i], remainingGot[i+1:]...)
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
 		}
 	}
-	return len(sentIDs) == 0
+	// Match legacy metadata credentials (no key material) one-to-one.
+	for _, s := range sent {
+		if s.CredentialID != "" && s.KeyValue != "" {
+			continue
+		}
+		found := false
+		for i, g := range remainingGot {
+			if g.CredentialID == "" && g.KeyValue == "" && g.RpID == s.RpID && g.UserName == s.UserName &&
+				g.CreatedAt.Equal(s.CreatedAt) {
+				remainingGot = append(remainingGot[:i], remainingGot[i+1:]...)
+				found = true
+				break
+			}
+		}
+		if !found && len(s.Raw) > 0 {
+			for i, g := range remainingGot {
+				if len(g.Raw) > 0 && jsonSemanticEqual(s.Raw, g.Raw) {
+					remainingGot = append(remainingGot[:i], remainingGot[i+1:]...)
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	// Unreadable raw entries must survive semantically; extra credentials
+	// written by another client are allowed and kept.
+	avail := append([]json.RawMessage(nil), gotUnreadable...)
+	for _, s := range sentUnreadable {
+		found := false
+		for i, g := range avail {
+			if jsonSemanticEqual(s, g) {
+				avail = append(avail[:i], avail[i+1:]...)
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
 }
