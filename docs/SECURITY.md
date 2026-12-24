@@ -99,20 +99,34 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   base64url PKCS#8). WebAuthn registration and assertion logic in
   `internal/webauthn` validates the relying party ID against the origin,
   challenge, client-data type, user presence/verification flags, user handle,
-  allowed/excluded credential lists, and the signature counter (advancing it
-  only when it was non-zero). Credential IDs from other clients (`b64.`
-  prefix) and unknown per-credential server fields are preserved. If a server
-  accepts a cipher write but drops the passkeys from its answer, the save is
-  reported as unsupported instead of silently losing them; a stale edit
-  triggers the same conflict toast and resync as any other edit. Deleting a
-  passkey needs the confirmation dialog and writes an explicit empty array so
-  the deletion syncs. macOS AutoFill requests are handled by
+  allowed/excluded credential lists, and the signature counter. A counter of
+  zero stays zero (Bitwarden's synced-passkey behavior, so RP-side clone
+  detection is only enforced once a non-zero counter exists); a non-zero
+  counter advances on every assertion, is verified to increase, and is
+  persisted before the assertion is returned. Credential IDs from other
+  clients (`b64.` prefix), unknown per-credential server fields, legacy
+  metadata-only passkeys, and Vaultwarden 1.30.5's PascalCase keys are
+  preserved. A credential whose fields fail to decrypt is kept raw as
+  unreadable instead of failing the cipher or sync; a plaintext private key
+  from the wire is never trusted. If a server accepts a cipher write but
+  drops the passkeys from its answer, the app says the item was saved but its
+  passkey data was dropped (other changes are on the server), and resyncs; a
+  stale edit triggers the same conflict toast and resync as any other edit.
+  Deleting a passkey needs the confirmation dialog and writes an explicit
+  empty array so the deletion syncs. macOS AutoFill requests are handled by
   `internal/passkey/autofill`: a locked vault is unlocked with local
   authorization (Touch ID) before any passkey is read; discovery offers only
   discoverable credentials for the exact relying party; assertions check the
   allowed list and user handle and enforce required user verification and
-  reprompt logins. The no-interaction path never authorizes, never decrypts a
-  locked vault, and returns `userInteractionRequired` instead.
+  reprompt logins; assertions for the same credential are serialized so
+  concurrent requests cannot reuse a signature counter. A recent local
+  authorization is reused for at most two minutes and only for the same
+  relying party (a list→assert flow); reprompt-marked items always authorize
+  afresh. The no-interaction path never authorizes, never decrypts a locked
+  vault, and returns `userInteractionRequired` instead. The XPC listener pins
+  the extension's signed bundle identifier with
+  `setCodeSigningRequirement`, so only the signed AutoFill extension can call
+  it.
 - **Edits patch the server's own JSON**: the wire cipher is kept exactly as
   the server sent it (`vault.Cipher.Raw`), and an edit is applied onto that
   object — so fields this version does not model (a per-item `key`, a newer

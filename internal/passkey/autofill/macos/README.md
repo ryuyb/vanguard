@@ -1,9 +1,14 @@
 # Vanguard macOS Passkey AutoFill
 
-This package is the macOS Credential Provider side of Vanguard's passkeys. It
-adds Vanguard to **System Settings › Passwords › Password Options › AutoFill
-Passwords and Passkeys** and answers WebAuthn registration and assertion
-requests from Safari and other apps.
+This package is the source of the macOS Credential Provider side of
+Vanguard's passkeys. When embedded, it adds Vanguard to **System Settings ›
+Passwords › Password Options › AutoFill Passwords and Passkeys** and answers
+WebAuthn registration and assertion requests from Safari and other apps.
+
+**Status:** MyGo's build does not yet embed macOS app-extension bundles and
+the main app does not yet start the XPC listener, so this package is not
+registered with the system until those wiring steps are completed (tracked
+as a follow-up to this feature).
 
 ## Architecture
 
@@ -46,7 +51,12 @@ enable the AutoFill capability in the app and extension entitlements, and
 register `PasskeyAutoFillXPCListener` in the main app with a handler that
 encodes/decodes `PasskeyIdentity`, `PasskeyRegistrationRequest`,
 `PasskeyAssertionRequest`, and their responses, delegating to
-`internal/passkey/autofill.Service`.
+`internal/passkey/autofill.Service`. Set the listener's
+`codeSigningRequirement` (and `defaultExtensionBundleID`) to the extension's
+actual signed bundle identifier; by default it accepts only
+`com.ryuyb.vanguard.passkey-autofill` signed by Apple's anchor. A mismatched
+or unsigned client connection is rejected by Foundation before any exported
+method runs.
 
 On macOS 14+, the main app can also publish passkey identities with
 `ASCredentialIdentityStore.shared.replaceCredentialIdentities` using

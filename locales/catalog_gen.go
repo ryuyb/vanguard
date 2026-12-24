@@ -3026,20 +3026,36 @@ func (msgs Messages) PasskeyErrNameTooLong() string {
 	return Catalog.Format(msgs.locale, "passkeyErrNameTooLong", nil)
 }
 
-// PasskeyErrServerUnsupported says "The server didn't keep the passkey data. Nothing was silently removed; update the server and try again."
+// PasskeyErrServerUnsupported says "The item was saved, but the server did not keep its passkey data. Your other changes are on the server; update the se…"
 // in the language the app shows.
 //
-// Toast when the server omits passkeys after a save.
+// Toast body when the server accepts a cipher write but drops its passkeys.
 func PasskeyErrServerUnsupported() string {
 	return Catalog.Say("passkeyErrServerUnsupported", nil)
 }
 
-// PasskeyErrServerUnsupported says "The server didn't keep the passkey data. Nothing was silently removed; update the server and try again."
+// PasskeyErrServerUnsupported says "The item was saved, but the server did not keep its passkey data. Your other changes are on the server; update the se…"
 // in the language of msgs.
 //
-// Toast when the server omits passkeys after a save.
+// Toast body when the server accepts a cipher write but drops its passkeys.
 func (msgs Messages) PasskeyErrServerUnsupported() string {
 	return Catalog.Format(msgs.locale, "passkeyErrServerUnsupported", nil)
+}
+
+// ToastPasskeyServerDroppedTitle says "Item saved without passkeys"
+// in the language the app shows.
+//
+// Toast title when the server saved an item but dropped its passkeys.
+func ToastPasskeyServerDroppedTitle() string {
+	return Catalog.Say("toastPasskeyServerDroppedTitle", nil)
+}
+
+// ToastPasskeyServerDroppedTitle says "Item saved without passkeys"
+// in the language of msgs.
+//
+// Toast title when the server saved an item but dropped its passkeys.
+func (msgs Messages) ToastPasskeyServerDroppedTitle() string {
+	return Catalog.Format(msgs.locale, "toastPasskeyServerDroppedTitle", nil)
 }
 
 // PasskeyErrNotFound says "This passkey no longer exists on the item. It has been refreshed."

@@ -828,9 +828,13 @@
   "@passkeyErrNameTooLong": {
     "description": "Error when a passkey label exceeds 256 characters."
   },
-  "passkeyErrServerUnsupported": "The server didn't keep the passkey data. Nothing was silently removed; update the server and try again.",
+  "passkeyErrServerUnsupported": "The item was saved, but the server did not keep its passkey data. Your other changes are on the server; update the server and add the passkey again.",
   "@passkeyErrServerUnsupported": {
-    "description": "Toast when the server omits passkeys after a save."
+    "description": "Toast body when the server accepts a cipher write but drops its passkeys."
+  },
+  "toastPasskeyServerDroppedTitle": "Item saved without passkeys",
+  "@toastPasskeyServerDroppedTitle": {
+    "description": "Toast title when the server saved an item but dropped its passkeys."
   },
   "passkeyErrNotFound": "This passkey no longer exists on the item. It has been refreshed.",
   "@passkeyErrNotFound": {

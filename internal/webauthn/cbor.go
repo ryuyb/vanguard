@@ -1,6 +1,7 @@
 package webauthn
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -15,6 +16,28 @@ import (
 // something surprising.
 
 var errCBORTruncated = errors.New("webauthn: truncated CBOR data")
+
+const maxCBORDepth = 32
+
+func cborKeyEqual(a, b any) bool {
+	switch ka := a.(type) {
+	case int64:
+		kb, ok := b.(int64)
+		return ok && ka == kb
+	case string:
+		kb, ok := b.(string)
+		return ok && ka == kb
+	case bool:
+		kb, ok := b.(bool)
+		return ok && ka == kb
+	case nil:
+		return b == nil
+	case []byte:
+		kb, ok := b.([]byte)
+		return ok && bytes.Equal(ka, kb)
+	}
+	return false
+}
 
 // cborMap keeps map entries in encoded order (or insertion order), which
 // lets COSE keys be written in CTAP2 canonical order.
@@ -73,6 +96,13 @@ type cborReader struct {
 }
 
 func (r *cborReader) value() (any, error) {
+	return r.valueDepth(0)
+}
+
+func (r *cborReader) valueDepth(depth int) (any, error) {
+	if depth > maxCBORDepth {
+		return nil, errors.New("webauthn: CBOR nesting is too deep")
+	}
 	if r.pos >= len(r.data) {
 		return nil, errCBORTruncated
 	}
@@ -118,7 +148,7 @@ func (r *cborReader) value() (any, error) {
 		}
 		arr := make([]any, 0, length)
 		for range length {
-			v, err := r.value()
+			v, err := r.valueDepth(depth + 1)
 			if err != nil {
 				return nil, err
 			}
@@ -132,19 +162,24 @@ func (r *cborReader) value() (any, error) {
 		}
 		m := cborMap{entries: make([]cborEntry, 0, length)}
 		for range length {
-			k, err := r.value()
+			k, err := r.valueDepth(depth + 1)
 			if err != nil {
 				return nil, err
 			}
-			v, err := r.value()
+			for _, e := range m.entries {
+				if cborKeyEqual(e.key, k) {
+					return nil, errors.New("webauthn: duplicate CBOR map key")
+				}
+			}
+			v, err := r.valueDepth(depth + 1)
 			if err != nil {
 				return nil, err
 			}
 			m.entries = append(m.entries, cborEntry{key: k, value: v})
 		}
 		return m, nil
-	case 6: // tag: read the tagged value and drop the tag
-		return r.value()
+	case 6: // tags are not used by the WebAuthn data we parse
+		return nil, errors.New("webauthn: CBOR tags are not supported")
 	case 7: // simple values / floats
 		switch additional {
 		case 20:

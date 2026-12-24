@@ -144,11 +144,14 @@ type Service struct {
 	env Environment
 	now func() time.Time
 	// authGrace avoids prompting twice when the system lists credentials and
-	// then asks for the selected one in two separate calls. Reprompt-marked
-	// items always authorize afresh.
-	authGrace time.Duration
-	mu        sync.Mutex
-	lastAuth  time.Time
+	// then asks for the selected one in two separate calls. It is scoped to
+	// one relying party, so authorization for one site never satisfies
+	// another; reprompt-marked items always authorize afresh.
+	authGrace     time.Duration
+	mu            sync.Mutex
+	lastAuth      time.Time
+	lastAuthScope string
+	credLocks     map[string]*sync.Mutex
 }
 
 // NewService builds an AutoFill service for env.
@@ -168,7 +171,7 @@ func (s *Service) ListCandidates(ctx context.Context, req AssertionRequest) ([]E
 		return nil, fmt.Errorf("%w: client data hash must be SHA-256", ErrInvalidRequest)
 	}
 	req.RPID = rpID
-	if _, err := s.ensureAuthorized(ctx, "Use a passkey", UserVerificationDiscouraged, false); err != nil {
+	if _, err := s.ensureAuthorized(ctx, "Use a passkey", rpID, UserVerificationDiscouraged, false); err != nil {
 		return nil, err
 	}
 	logins, err := s.env.Logins(ctx)
@@ -190,7 +193,7 @@ func (s *Service) Register(ctx context.Context, req RegistrationRequest) (Regist
 		return RegistrationResponse{}, fmt.Errorf("%w: client data hash must be SHA-256", ErrInvalidRequest)
 	}
 	pref := normalizeUV(req.UserVerification)
-	userVerified, err := s.ensureAuthorized(ctx, "Create a passkey for "+rpID, pref, false)
+	userVerified, err := s.ensureAuthorized(ctx, "Create a passkey for "+rpID, rpID, pref, false)
 	if err != nil {
 		return RegistrationResponse{}, err
 	}
@@ -359,8 +362,8 @@ func (s *Service) Assert(ctx context.Context, req AssertionRequest) (AssertionRe
 	}
 	req.RPID = rpID
 	pref := normalizeUV(req.UserVerification)
-	wasRecent := !s.env.Locked() && s.recentlyAuthorized()
-	userVerified, err := s.ensureAuthorized(ctx, "Use a passkey for "+rpID, pref, false)
+	wasRecent := !s.env.Locked() && s.recentlyAuthorized(rpID)
+	userVerified, err := s.ensureAuthorized(ctx, "Use a passkey for "+rpID, rpID, pref, false)
 	if err != nil {
 		return AssertionResponse{}, err
 	}
@@ -387,7 +390,7 @@ func (s *Service) Assert(ctx context.Context, req AssertionRequest) (AssertionRe
 		}
 	}
 	if entry.RequireUserVerification && !freshAuth {
-		verified, err := s.ensureAuthorized(ctx, "Verify to use this passkey", UserVerificationRequired, true)
+		verified, err := s.ensureAuthorized(ctx, "Verify to use this passkey", rpID, UserVerificationRequired, true)
 		if err != nil {
 			return AssertionResponse{}, err
 		}
@@ -400,6 +403,24 @@ func (s *Service) Assert(ctx context.Context, req AssertionRequest) (AssertionRe
 }
 
 func (s *Service) finishAssertion(ctx context.Context, entry Entry, req AssertionRequest, userVerified bool) (AssertionResponse, error) {
+	// Serialize assertions for the same credential and re-read its latest
+	// counter under the lock, so two concurrent requests cannot sign the same
+	// signature counter and lose an update.
+	lock := s.credentialLock(entry.CipherID + "\x00" + entry.Passkey.CredentialID)
+	lock.Lock()
+	defer lock.Unlock()
+	logins, err := s.env.Logins(ctx)
+	if err != nil {
+		return AssertionResponse{}, err
+	}
+	fresh, ok := findEntry(logins, entry.CipherID, entry.Passkey.CredentialID)
+	if !ok {
+		return AssertionResponse{}, webauthn.ErrCredentialNotFound
+	}
+	entry = fresh
+	if entry.RequireUserVerification && !userVerified {
+		return AssertionResponse{}, ErrUserInteractionRequired
+	}
 	opts := webauthn.AssertionOptions{
 		RPID:             req.RPID,
 		RequireUV:        normalizeUV(req.UserVerification) == UserVerificationRequired,
@@ -407,13 +428,10 @@ func (s *Service) finishAssertion(ctx context.Context, entry Entry, req Assertio
 		UserHandle:       req.UserHandle,
 	}
 	p := entry.Passkey.Clone()
-	var assertion webauthn.Assertion
-	var counter uint32
-	var err error
 	if opts.RequireUV && !userVerified {
 		return AssertionResponse{}, webauthn.ErrUserVerificationRequired
 	}
-	assertion, counter, err = passkey.SignAssertionHash(p, req.RPID, req.ClientDataHash, opts, userVerified)
+	assertion, counter, err := passkey.SignAssertionHash(p, req.RPID, req.ClientDataHash, opts, userVerified)
 	if err != nil {
 		return AssertionResponse{}, err
 	}
@@ -432,13 +450,49 @@ func (s *Service) finishAssertion(ctx context.Context, entry Entry, req Assertio
 	}, nil
 }
 
+func findEntry(logins []Login, cipherID, credentialID string) (Entry, bool) {
+	for _, login := range logins {
+		if login.Deleted || login.CipherID != cipherID {
+			continue
+		}
+		for _, p := range login.Passkeys {
+			if p.CredentialID == credentialID {
+				return Entry{
+					CipherID:                login.CipherID,
+					CipherName:              login.Name,
+					UserName:                p.UserName,
+					Passkey:                 p.Clone(),
+					RequireUserVerification: login.RequireUserVerification,
+				}, true
+			}
+		}
+	}
+	return Entry{}, false
+}
+
+func (s *Service) credentialLock(key string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.credLocks == nil {
+		s.credLocks = make(map[string]*sync.Mutex)
+	}
+	m := s.credLocks[key]
+	if m == nil {
+		m = &sync.Mutex{}
+		s.credLocks[key] = m
+	}
+	return m
+}
+
 // ensureAuthorized performs local authorization when required and returns
 // whether the user was verified. It unlocks a locked vault before any
-// decryption and always prefers the caller's explicit preference.
-func (s *Service) ensureAuthorized(ctx context.Context, reason string, pref UserVerification, force bool) (bool, error) {
+// decryption and always prefers the caller's explicit preference. Cached
+// authorization is scoped to scope (the relying party ID) so one site never
+// inherits another site's verification.
+func (s *Service) ensureAuthorized(ctx context.Context, reason, scope string, pref UserVerification, force bool) (bool, error) {
 	locked := s.env.Locked()
 	if locked {
-		if err := s.authorize(ctx, reason); err != nil {
+		if err := s.authorize(ctx, reason, scope); err != nil {
 			return false, err
 		}
 		if s.env.Locked() {
@@ -447,7 +501,7 @@ func (s *Service) ensureAuthorized(ctx context.Context, reason string, pref User
 		return true, nil
 	}
 	if force {
-		if err := s.authorize(ctx, reason); err != nil {
+		if err := s.authorize(ctx, reason, scope); err != nil {
 			if errors.Is(err, ErrAuthUnavailable) {
 				return false, webauthn.ErrUserVerificationRequired
 			}
@@ -457,10 +511,10 @@ func (s *Service) ensureAuthorized(ctx context.Context, reason string, pref User
 	}
 	switch pref {
 	case UserVerificationRequired:
-		if s.recentlyAuthorized() {
+		if s.recentlyAuthorized(scope) {
 			return true, nil
 		}
-		if err := s.authorize(ctx, reason); err != nil {
+		if err := s.authorize(ctx, reason, scope); err != nil {
 			if errors.Is(err, ErrUserCanceled) {
 				return false, err
 			}
@@ -471,10 +525,10 @@ func (s *Service) ensureAuthorized(ctx context.Context, reason string, pref User
 		}
 		return true, nil
 	case UserVerificationPreferred:
-		if s.recentlyAuthorized() {
+		if s.recentlyAuthorized(scope) {
 			return true, nil
 		}
-		if err := s.authorize(ctx, reason); err != nil {
+		if err := s.authorize(ctx, reason, scope); err != nil {
 			if errors.Is(err, ErrUserCanceled) {
 				return false, err
 			}
@@ -489,11 +543,12 @@ func (s *Service) ensureAuthorized(ctx context.Context, reason string, pref User
 	}
 }
 
-func (s *Service) authorize(ctx context.Context, reason string) error {
+func (s *Service) authorize(ctx context.Context, reason, scope string) error {
 	err := s.env.Authorize(ctx, reason)
 	if err == nil {
 		s.mu.Lock()
 		s.lastAuth = s.now()
+		s.lastAuthScope = scope
 		s.mu.Unlock()
 		return nil
 	}
@@ -506,10 +561,10 @@ func (s *Service) authorize(ctx context.Context, reason string) error {
 	return fmt.Errorf("%w: %w", ErrAuthFailed, err)
 }
 
-func (s *Service) recentlyAuthorized() bool {
+func (s *Service) recentlyAuthorized(scope string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.lastAuth.IsZero() {
+	if s.lastAuth.IsZero() || scope == "" || s.lastAuthScope != scope {
 		return false
 	}
 	return s.now().Sub(s.lastAuth) <= s.authGrace && s.now().Sub(s.lastAuth) >= 0

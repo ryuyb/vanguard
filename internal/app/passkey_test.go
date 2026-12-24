@@ -424,6 +424,22 @@ func TestPasskeyErrorsAreLocalizedWithoutSecrets(t *testing.T) {
 	}
 }
 
+func TestPasskeyServerDroppedToastSaysItemWasSaved(t *testing.T) {
+	a := newApp()
+	var title, body string
+	a.toastFn = func(t1, t2, _ string) { title, body = t1, t2 }
+	a.reportWriteErrorForSlot(nil, bitwarden.ErrPasskeyNotSupported)
+	if title != locales.ToastPasskeyServerDroppedTitle() {
+		t.Fatalf("toast title = %q, want %q", title, locales.ToastPasskeyServerDroppedTitle())
+	}
+	if body != locales.PasskeyErrServerUnsupported() {
+		t.Fatalf("toast body = %q", body)
+	}
+	if !strings.Contains(body, "saved") {
+		t.Fatalf("dropped-passkey toast must say the item was saved: %q", body)
+	}
+}
+
 // Creating a passkey needs an editable login whose secrets are visible.
 func TestPasskeyPermissions(t *testing.T) {
 	org := vault.Cipher{ID: "org-1", Type: vault.TypeLogin, Name: "Org", OrganizationID: "o1", Edit: true, ViewPassword: false,

@@ -467,6 +467,28 @@ func TestAuthDataRPIDHashAndFlags(t *testing.T) {
 	}
 }
 
+func TestCBORRejectsDepthTagsAndDuplicateKeys(t *testing.T) {
+	deep := make([]byte, 0, 41)
+	for range 40 {
+		deep = append(deep, 0x81) // array(1)
+	}
+	deep = append(deep, 0x00)
+	if _, err := decodeCBORAll(deep); err == nil || !strings.Contains(err.Error(), "too deep") {
+		t.Fatalf("deep nesting err = %v", err)
+	}
+	if _, err := decodeCBORAll([]byte{0xc0, 0x00}); err == nil || !strings.Contains(err.Error(), "tag") {
+		t.Fatalf("tag err = %v", err)
+	}
+	// {"a": 1, "a": 2}
+	if _, err := decodeCBORAll([]byte{0xa2, 0x61, 'a', 0x01, 0x61, 'a', 0x02}); err == nil || !strings.Contains(err.Error(), "duplicate") {
+		t.Fatalf("duplicate string key err = %v", err)
+	}
+	// {1: 1, 1: 2}
+	if _, err := decodeCBORAll([]byte{0xa2, 0x01, 0x01, 0x01, 0x02}); err == nil || !strings.Contains(err.Error(), "duplicate") {
+		t.Fatalf("duplicate int key err = %v", err)
+	}
+}
+
 func TestTimeHelpers(t *testing.T) {
 	ts := time.Date(2026, 12, 24, 1, 2, 3, 456_000_000, time.UTC)
 	s := TimeFormat(ts)

@@ -5,7 +5,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 	"vanguard/internal/passkey"
@@ -14,6 +16,7 @@ import (
 )
 
 type fakeEnv struct {
+	mu            sync.Mutex
 	locked        bool
 	authorizeErr  error
 	logins        []Login
@@ -26,9 +29,15 @@ type fakeEnv struct {
 	counters      []uint32
 }
 
-func (f *fakeEnv) Locked() bool { return f.locked }
+func (f *fakeEnv) Locked() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.locked
+}
 
 func (f *fakeEnv) Authorize(context.Context, string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.events = append(f.events, "authorize")
 	if f.authorizeErr != nil {
 		return f.authorizeErr
@@ -40,14 +49,26 @@ func (f *fakeEnv) Authorize(context.Context, string) error {
 }
 
 func (f *fakeEnv) Logins(context.Context) ([]Login, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.events = append(f.events, "logins")
 	if f.locked {
 		f.loginsLocked = true
 	}
-	return f.logins, nil
+	out := make([]Login, len(f.logins))
+	for i := range f.logins {
+		out[i] = f.logins[i]
+		out[i].Passkeys = make([]vault.Passkey, len(f.logins[i].Passkeys))
+		for j := range f.logins[i].Passkeys {
+			out[i].Passkeys[j] = f.logins[i].Passkeys[j].Clone()
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeEnv) SavePasskey(_ context.Context, cipherID string, p vault.Passkey) (vault.Passkey, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.saveErr != nil {
 		return vault.Passkey{}, f.saveErr
 	}
@@ -57,6 +78,8 @@ func (f *fakeEnv) SavePasskey(_ context.Context, cipherID string, p vault.Passke
 }
 
 func (f *fakeEnv) UpdatePasskeyCounter(_ context.Context, _ string, p vault.Passkey, counter uint32) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.counterErr != nil {
 		return f.counterErr
 	}
@@ -215,8 +238,13 @@ func TestAssertionWithoutUI(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unlocked without UI: %v", err)
 	}
-	if len(env.events) != 1 || env.events[0] != "logins" {
-		t.Fatalf("events = %v, want only logins", env.events)
+	if len(env.events) < 1 {
+		t.Fatalf("events = %v, want logins", env.events)
+	}
+	for _, e := range env.events {
+		if e != "logins" {
+			t.Fatalf("unlocked silent assertion called %q: %v", e, env.events)
+		}
 	}
 	if len(resp.Signature) == 0 {
 		t.Fatal("missing signature")
@@ -317,7 +345,13 @@ func TestRepromptRequiresFreshAuthorization(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("Assert with reprompt: %v", err)
 	}
-	if len(env.events) < 2 || env.events[len(env.events)-1] != "authorize" {
+	authorized := 0
+	for _, e := range env.events {
+		if e == "authorize" {
+			authorized++
+		}
+	}
+	if authorized != 1 || env.events[0] != "logins" {
 		t.Fatalf("reprompt did not force fresh authorization: %v", env.events)
 	}
 }
@@ -509,6 +543,106 @@ func TestCounterPersistedBeforeReturningAssertion(t *testing.T) {
 		AllowCredentials: [][]byte{mustParseID(t, p.CredentialID)},
 	}); err == nil {
 		t.Fatal("assertion returned although counter update failed")
+	}
+}
+
+func TestAuthorizationGraceIsScopedToRelyingParty(t *testing.T) {
+	p1, _ := makePasskey(t, "example.com", "one", true)
+	p2, _ := makePasskey(t, "other.example.org", "two", true)
+	env := &fakeEnv{logins: []Login{
+		{CipherID: "c-1", Name: "One", Passkeys: []vault.Passkey{p1}},
+		{CipherID: "c-2", Name: "Two", Passkeys: []vault.Passkey{p2}},
+	}}
+	svc := NewService(env)
+	h1, _ := clientDataHashFor(t, "https://example.com")
+	if _, err := svc.Assert(context.Background(), AssertionRequest{
+		RPID: "example.com", ClientDataHash: h1, UserVerification: UserVerificationRequired,
+		AllowCredentials: [][]byte{mustParseID(t, p1.CredentialID)},
+	}); err != nil {
+		t.Fatalf("first rp Assert: %v", err)
+	}
+	env.mu.Lock()
+	eventsAfterFirst := append([]string(nil), env.events...)
+	env.mu.Unlock()
+	if countEvents(eventsAfterFirst, "authorize") != 1 {
+		t.Fatalf("first authorization events = %v", eventsAfterFirst)
+	}
+	h2, _ := clientDataHashFor(t, "https://other.example.org")
+	// A second assertion for the first rp reuses that rp's own recent
+	// authorization rather than prompting again.
+	if _, err := svc.Assert(context.Background(), AssertionRequest{
+		RPID: "example.com", ClientDataHash: h1, UserVerification: UserVerificationRequired,
+		AllowCredentials: [][]byte{mustParseID(t, p1.CredentialID)},
+	}); err != nil {
+		t.Fatalf("repeat first rp Assert: %v", err)
+	}
+	env.mu.Lock()
+	eventsAfterRepeat := append([]string(nil), env.events...)
+	env.mu.Unlock()
+	if countEvents(eventsAfterRepeat, "authorize") != 1 {
+		t.Fatalf("same-rp flow prompted again: %v", eventsAfterRepeat)
+	}
+	if _, err := svc.Assert(context.Background(), AssertionRequest{
+		RPID: "other.example.org", ClientDataHash: h2, UserVerification: UserVerificationRequired,
+		AllowCredentials: [][]byte{mustParseID(t, p2.CredentialID)},
+	}); err != nil {
+		t.Fatalf("second rp Assert: %v", err)
+	}
+	env.mu.Lock()
+	eventsAfterSecond := append([]string(nil), env.events...)
+	env.mu.Unlock()
+	if countEvents(eventsAfterSecond, "authorize") != 2 {
+		t.Fatalf("authorization for one rp satisfied another: %v", eventsAfterSecond)
+	}
+}
+
+func countEvents(events []string, want string) int {
+	n := 0
+	for _, e := range events {
+		if e == want {
+			n++
+		}
+	}
+	return n
+}
+
+func TestConcurrentAssertionsAdvanceCounterSerially(t *testing.T) {
+	p, _ := makePasskey(t, "example.com", "avery", true)
+	p.Counter = 4
+	env := &fakeEnv{logins: []Login{{CipherID: "c-1", Passkeys: []vault.Passkey{p}}}}
+	svc := NewService(env)
+	hash, _ := clientDataHashFor(t, "https://example.com")
+	req := AssertionRequest{
+		RPID: "example.com", ClientDataHash: hash, UserVerification: UserVerificationDiscouraged,
+		AllowCredentials: [][]byte{mustParseID(t, p.CredentialID)},
+	}
+	var wg sync.WaitGroup
+	results := make([]AssertionResponse, 2)
+	errs := make([]error, 2)
+	for i := range 2 {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			results[i], errs[i] = svc.Assert(context.Background(), req)
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("Assert %d: %v", i, err)
+		}
+	}
+	counters := []int{int(results[0].AuthenticatorData[36]), int(results[1].AuthenticatorData[36])}
+	slices.Sort(counters)
+	if counters[0] != 5 || counters[1] != 6 {
+		t.Fatalf("concurrent assertion counters = %v, want [5 6]", counters)
+	}
+	env.mu.Lock()
+	saved := append([]uint32(nil), env.counters...)
+	env.mu.Unlock()
+	slices.Sort(saved)
+	if len(saved) != 2 || saved[0] != 5 || saved[1] != 6 {
+		t.Fatalf("persisted counters = %v, want [5 6]", saved)
 	}
 }
 

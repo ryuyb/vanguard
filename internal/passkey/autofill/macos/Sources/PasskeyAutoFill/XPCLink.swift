@@ -125,6 +125,15 @@ public final class PasskeyAutoFillXPCClient: NSObject, PasskeyAutoFillHost, @unc
 /// encodes the result. It answers only on the signed app's Mach service and
 /// never exposes vault decryption to the extension process.
 public final class PasskeyAutoFillXPCListener: NSObject, NSXPCListenerDelegate, PasskeyAutoFillXPCProtocol, @unchecked Sendable {
+    /// The AutoFill extension's bundle identifier. Override when the extension
+    /// is embedded under a different identifier.
+    public static let defaultExtensionBundleID = "com.ryuyb.vanguard.passkey-autofill"
+    /// Only the signed Vanguard AutoFill extension may connect. Without this
+    /// requirement any local process that knows the Mach service name could
+    /// enumerate identities and request assertions within the auth grace.
+    public static let defaultCodeSigningRequirement =
+        "anchor apple generic and identifier \"\(defaultExtensionBundleID)\""
+
     /// `(operation, payload)` where operation is "listIdentities", "register"
     /// or "assert"; the handler returns the JSON-encoded response or throws a
     /// `PasskeyAutoFillError`.
@@ -132,11 +141,15 @@ public final class PasskeyAutoFillXPCListener: NSObject, NSXPCListenerDelegate, 
 
     private let serviceName: String
     private let handler: Handler
+    private let codeSigningRequirement: String
     private var listener: NSXPCListener?
     private let encoder = JSONEncoder()
 
-    public init(serviceName: String = PasskeyAutoFillXPCClient.defaultServiceName, handler: @escaping Handler) {
+    public init(serviceName: String = PasskeyAutoFillXPCClient.defaultServiceName,
+                codeSigningRequirement: String = PasskeyAutoFillXPCListener.defaultCodeSigningRequirement,
+                handler: @escaping Handler) {
         self.serviceName = serviceName
+        self.codeSigningRequirement = codeSigningRequirement
         self.handler = handler
         super.init()
     }
@@ -154,6 +167,10 @@ public final class PasskeyAutoFillXPCListener: NSObject, NSXPCListenerDelegate, 
     }
 
     public func listener(_ listener: NSXPCListener, shouldAcceptNewConnection newConnection: NSXPCConnection) -> Bool {
+        // Reject every peer that does not carry the extension's signed team
+        // and bundle identifier. The requirement is checked by Foundation
+        // before any exported method can run.
+        newConnection.setCodeSigningRequirement(codeSigningRequirement)
         newConnection.exportedInterface = NSXPCInterface(with: PasskeyAutoFillXPCProtocol.self)
         newConnection.exportedObject = self
         newConnection.resume()

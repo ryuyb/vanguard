@@ -772,7 +772,7 @@ func (a *app) reportWriteErrorForSlot(sl *accountSlot, err error) {
 		return
 	}
 	if errors.Is(err, bitwarden.ErrPasskeyNotSupported) {
-		a.toast(locales.ToastCouldNotSave(), locales.PasskeyErrServerUnsupported(), "error")
+		a.toast(locales.ToastPasskeyServerDroppedTitle(), locales.PasskeyErrServerUnsupported(), "error")
 		if sl != nil {
 			a.beginSlotSyncWith(sl, true)
 		} else {

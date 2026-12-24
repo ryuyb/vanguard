@@ -149,6 +149,14 @@ final class PasskeyAutoFillServiceTests: XCTestCase {
         }
     }
 
+    func testXPCListenerPinsExtensionCodeSigningRequirement() {
+        let requirement = PasskeyAutoFillXPCListener.defaultCodeSigningRequirement
+        XCTAssertTrue(requirement.contains("anchor apple generic"))
+        XCTAssertTrue(requirement.contains("identifier \"\(PasskeyAutoFillXPCListener.defaultExtensionBundleID)\""))
+        let listener = PasskeyAutoFillXPCListener { _, _ in Data() }
+        XCTAssertNotNil(listener)
+    }
+
     func testErrorCodeMappingFromGo() {
         XCTAssertEqual(PasskeyAutoFillError.from(code: "userCanceled"), .userCanceled)
         XCTAssertEqual(PasskeyAutoFillError.from(code: "userInteractionRequired"), .userInteractionRequired)
