@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -933,9 +934,7 @@ func mergeWireObject(existing any, data map[string]any) map[string]any {
 		return data
 	}
 	out := make(map[string]any, len(obj)+len(data))
-	for k, v := range obj {
-		out[k] = v
-	}
+	maps.Copy(out, obj)
 	for k, v := range data {
 		for existingKey := range out {
 			if strings.EqualFold(existingKey, k) {
