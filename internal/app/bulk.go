@@ -220,6 +220,7 @@ func (a *app) trashMany(ids []string, to bool) {
 		})
 	}
 	a.vault.Update(func(v vault.Vault) vault.Vault { return v.TrashMany(ids, to) })
+	a.refreshSSHAgentState()
 	a.clearMultiSelection()
 	a.selected.Set("")
 }
@@ -252,6 +253,7 @@ func (a *app) deleteManyForever(ids []string) {
 			})
 		}
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveMany(cp) })
+		a.refreshSSHAgentState()
 		a.clearMultiSelection()
 		a.selected.Set("")
 	})
@@ -297,6 +299,7 @@ func (a *app) emptyTrash() {
 			})
 		}
 		a.vault.Update(func(v vault.Vault) vault.Vault { return v.RemoveMany(ids) })
+		a.refreshSSHAgentState()
 		a.clearMultiSelection()
 		a.selected.Set("")
 	})

@@ -22108,6 +22108,390 @@ func (msgs Messages) OrgAdminSubtitle(org string, role string) string {
 	return Catalog.Format(msgs.locale, "orgAdminSubtitle", map[string]any{"org": org, "role": role})
 }
 
+// PrefsSectionSSHAgent says "SSH agent"
+// in the language the app shows.
+//
+// Section heading in Security preferences for the local SSH agent.
+func PrefsSectionSSHAgent() string {
+	return Catalog.Say("prefsSectionSSHAgent", nil)
+}
+
+// PrefsSectionSSHAgent says "SSH agent"
+// in the language of msgs.
+//
+// Section heading in Security preferences for the local SSH agent.
+func (msgs Messages) PrefsSectionSSHAgent() string {
+	return Catalog.Format(msgs.locale, "prefsSectionSSHAgent", nil)
+}
+
+// PrefsSSHAgent says "Local SSH agent"
+// in the language the app shows.
+//
+// Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys.
+func PrefsSSHAgent() string {
+	return Catalog.Say("prefsSSHAgent", nil)
+}
+
+// PrefsSSHAgent says "Local SSH agent"
+// in the language of msgs.
+//
+// Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys.
+func (msgs Messages) PrefsSSHAgent() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgent", nil)
+}
+
+// PrefsSSHAgentDesc says "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on."
+// in the language the app shows.
+//
+// Description under the local SSH agent switch.
+func PrefsSSHAgentDesc() string {
+	return Catalog.Say("prefsSSHAgentDesc", nil)
+}
+
+// PrefsSSHAgentDesc says "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on."
+// in the language of msgs.
+//
+// Description under the local SSH agent switch.
+func (msgs Messages) PrefsSSHAgentDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentDesc", nil)
+}
+
+// PrefsSSHAgentMode says "Authorization"
+// in the language the app shows.
+//
+// Label of the SSH agent authorization mode picker.
+func PrefsSSHAgentMode() string {
+	return Catalog.Say("prefsSSHAgentMode", nil)
+}
+
+// PrefsSSHAgentMode says "Authorization"
+// in the language of msgs.
+//
+// Label of the SSH agent authorization mode picker.
+func (msgs Messages) PrefsSSHAgentMode() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentMode", nil)
+}
+
+// PrefsSSHAgentModeDesc says "Choose whether each signature asks first or follows the vault lock state."
+// in the language the app shows.
+//
+// Description under the SSH agent authorization mode picker.
+func PrefsSSHAgentModeDesc() string {
+	return Catalog.Say("prefsSSHAgentModeDesc", nil)
+}
+
+// PrefsSSHAgentModeDesc says "Choose whether each signature asks first or follows the vault lock state."
+// in the language of msgs.
+//
+// Description under the SSH agent authorization mode picker.
+func (msgs Messages) PrefsSSHAgentModeDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeDesc", nil)
+}
+
+// PrefsSSHAgentModeAsk says "Ask every time"
+// in the language the app shows.
+//
+// SSH agent mode that asks before every signature.
+func PrefsSSHAgentModeAsk() string {
+	return Catalog.Say("prefsSSHAgentModeAsk", nil)
+}
+
+// PrefsSSHAgentModeAsk says "Ask every time"
+// in the language of msgs.
+//
+// SSH agent mode that asks before every signature.
+func (msgs Messages) PrefsSSHAgentModeAsk() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeAsk", nil)
+}
+
+// PrefsSSHAgentModeVault says "Follow vault lock"
+// in the language the app shows.
+//
+// SSH agent mode that signs while the vault is unlocked without asking.
+func PrefsSSHAgentModeVault() string {
+	return Catalog.Say("prefsSSHAgentModeVault", nil)
+}
+
+// PrefsSSHAgentModeVault says "Follow vault lock"
+// in the language of msgs.
+//
+// SSH agent mode that signs while the vault is unlocked without asking.
+func (msgs Messages) PrefsSSHAgentModeVault() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeVault", nil)
+}
+
+// PrefsSSHAgentAskNote says "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after …"
+// in the language the app shows.
+//
+// Note shown when the SSH agent asks for every signature.
+func PrefsSSHAgentAskNote() string {
+	return Catalog.Say("prefsSSHAgentAskNote", nil)
+}
+
+// PrefsSSHAgentAskNote says "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after …"
+// in the language of msgs.
+//
+// Note shown when the SSH agent asks for every signature.
+func (msgs Messages) PrefsSSHAgentAskNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentAskNote", nil)
+}
+
+// PrefsSSHAgentVaultNote says "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking."
+// in the language the app shows.
+//
+// Warning shown when the SSH agent follows the vault lock state.
+func PrefsSSHAgentVaultNote() string {
+	return Catalog.Say("prefsSSHAgentVaultNote", nil)
+}
+
+// PrefsSSHAgentVaultNote says "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking."
+// in the language of msgs.
+//
+// Warning shown when the SSH agent follows the vault lock state.
+func (msgs Messages) PrefsSSHAgentVaultNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentVaultNote", nil)
+}
+
+// PrefsSSHAgentEndpoint says "Endpoint"
+// in the language the app shows.
+//
+// Label of the SSH agent endpoint row.
+func PrefsSSHAgentEndpoint() string {
+	return Catalog.Say("prefsSSHAgentEndpoint", nil)
+}
+
+// PrefsSSHAgentEndpoint says "Endpoint"
+// in the language of msgs.
+//
+// Label of the SSH agent endpoint row.
+func (msgs Messages) PrefsSSHAgentEndpoint() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentEndpoint", nil)
+}
+
+// PrefsSSHAgentEndpointDesc says "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients."
+// in the language the app shows.
+//
+// Description of the SSH agent endpoint row.
+func PrefsSSHAgentEndpointDesc() string {
+	return Catalog.Say("prefsSSHAgentEndpointDesc", nil)
+}
+
+// PrefsSSHAgentEndpointDesc says "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients."
+// in the language of msgs.
+//
+// Description of the SSH agent endpoint row.
+func (msgs Messages) PrefsSSHAgentEndpointDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentEndpointDesc", nil)
+}
+
+// PrefsSSHAgentCopyEndpoint says "Copy path"
+// in the language the app shows.
+//
+// Button that copies the SSH agent endpoint path.
+func PrefsSSHAgentCopyEndpoint() string {
+	return Catalog.Say("prefsSSHAgentCopyEndpoint", nil)
+}
+
+// PrefsSSHAgentCopyEndpoint says "Copy path"
+// in the language of msgs.
+//
+// Button that copies the SSH agent endpoint path.
+func (msgs Messages) PrefsSSHAgentCopyEndpoint() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentCopyEndpoint", nil)
+}
+
+// PrefsSSHAgentNote says "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling remov…"
+// in the language the app shows.
+//
+// Safety note at the bottom of the SSH agent preferences section.
+func PrefsSSHAgentNote() string {
+	return Catalog.Say("prefsSSHAgentNote", nil)
+}
+
+// PrefsSSHAgentNote says "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling remov…"
+// in the language of msgs.
+//
+// Safety note at the bottom of the SSH agent preferences section.
+func (msgs Messages) PrefsSSHAgentNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentNote", nil)
+}
+
+// PrefsSSHAgentStartErr says "Couldn't start the SSH agent: {error}"
+// in the language the app shows.
+//
+// Inline error shown when the SSH agent endpoint could not be started.
+func PrefsSSHAgentStartErr(error string) string {
+	return Catalog.Say("prefsSSHAgentStartErr", map[string]any{"error": error})
+}
+
+// PrefsSSHAgentStartErr says "Couldn't start the SSH agent: {error}"
+// in the language of msgs.
+//
+// Inline error shown when the SSH agent endpoint could not be started.
+func (msgs Messages) PrefsSSHAgentStartErr(error string) string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentStartErr", map[string]any{"error": error})
+}
+
+// SshAgentPromptTitle says "SSH signature request"
+// in the language the app shows.
+//
+// Title of the dialog asking the user to allow an SSH signature.
+func SshAgentPromptTitle() string {
+	return Catalog.Say("sshAgentPromptTitle", nil)
+}
+
+// SshAgentPromptTitle says "SSH signature request"
+// in the language of msgs.
+//
+// Title of the dialog asking the user to allow an SSH signature.
+func (msgs Messages) SshAgentPromptTitle() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptTitle", nil)
+}
+
+// SshAgentPromptSubtitle says "An application wants to sign data with a key from your vault."
+// in the language the app shows.
+//
+// Subtitle of the SSH signature request dialog.
+func SshAgentPromptSubtitle() string {
+	return Catalog.Say("sshAgentPromptSubtitle", nil)
+}
+
+// SshAgentPromptSubtitle says "An application wants to sign data with a key from your vault."
+// in the language of msgs.
+//
+// Subtitle of the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptSubtitle() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptSubtitle", nil)
+}
+
+// SshAgentPromptKey says "Key"
+// in the language the app shows.
+//
+// Label of the key name row in the SSH signature request dialog.
+func SshAgentPromptKey() string {
+	return Catalog.Say("sshAgentPromptKey", nil)
+}
+
+// SshAgentPromptKey says "Key"
+// in the language of msgs.
+//
+// Label of the key name row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptKey() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptKey", nil)
+}
+
+// SshAgentPromptAccount says "Account"
+// in the language the app shows.
+//
+// Label of the account row in the SSH signature request dialog.
+func SshAgentPromptAccount() string {
+	return Catalog.Say("sshAgentPromptAccount", nil)
+}
+
+// SshAgentPromptAccount says "Account"
+// in the language of msgs.
+//
+// Label of the account row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptAccount() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptAccount", nil)
+}
+
+// SshAgentPromptFingerprint says "Fingerprint"
+// in the language the app shows.
+//
+// Label of the key fingerprint row in the SSH signature request dialog.
+func SshAgentPromptFingerprint() string {
+	return Catalog.Say("sshAgentPromptFingerprint", nil)
+}
+
+// SshAgentPromptFingerprint says "Fingerprint"
+// in the language of msgs.
+//
+// Label of the key fingerprint row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptFingerprint() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptFingerprint", nil)
+}
+
+// SshAgentPromptRequest says "Request"
+// in the language the app shows.
+//
+// Label of the request summary row in the SSH signature request dialog.
+func SshAgentPromptRequest() string {
+	return Catalog.Say("sshAgentPromptRequest", nil)
+}
+
+// SshAgentPromptRequest says "Request"
+// in the language of msgs.
+//
+// Label of the request summary row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptRequest() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptRequest", nil)
+}
+
+// SshAgentPromptRequestValue says "{algorithm} · {bytes} bytes · SHA-256 {digest}"
+// in the language the app shows.
+//
+// Summary of an SSH sign request: algorithm, data size and digest prefix.
+func SshAgentPromptRequestValue(algorithm string, bytes int, digest string) string {
+	return Catalog.Say("sshAgentPromptRequestValue", map[string]any{"algorithm": algorithm, "bytes": bytes, "digest": digest})
+}
+
+// SshAgentPromptRequestValue says "{algorithm} · {bytes} bytes · SHA-256 {digest}"
+// in the language of msgs.
+//
+// Summary of an SSH sign request: algorithm, data size and digest prefix.
+func (msgs Messages) SshAgentPromptRequestValue(algorithm string, bytes int, digest string) string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptRequestValue", map[string]any{"algorithm": algorithm, "bytes": bytes, "digest": digest})
+}
+
+// SshAgentPromptHint says "Allow only if you started this request. It is refused automatically after 60 seconds."
+// in the language the app shows.
+//
+// Hint under the SSH signature request details.
+func SshAgentPromptHint() string {
+	return Catalog.Say("sshAgentPromptHint", nil)
+}
+
+// SshAgentPromptHint says "Allow only if you started this request. It is refused automatically after 60 seconds."
+// in the language of msgs.
+//
+// Hint under the SSH signature request details.
+func (msgs Messages) SshAgentPromptHint() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptHint", nil)
+}
+
+// SshAgentPromptAllow says "Allow"
+// in the language the app shows.
+//
+// Button that allows an SSH signature.
+func SshAgentPromptAllow() string {
+	return Catalog.Say("sshAgentPromptAllow", nil)
+}
+
+// SshAgentPromptAllow says "Allow"
+// in the language of msgs.
+//
+// Button that allows an SSH signature.
+func (msgs Messages) SshAgentPromptAllow() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptAllow", nil)
+}
+
+// SshAgentPromptDeny says "Deny"
+// in the language the app shows.
+//
+// Button that refuses an SSH signature.
+func SshAgentPromptDeny() string {
+	return Catalog.Say("sshAgentPromptDeny", nil)
+}
+
+// SshAgentPromptDeny says "Deny"
+// in the language of msgs.
+//
+// Button that refuses an SSH signature.
+func (msgs Messages) SshAgentPromptDeny() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptDeny", nil)
+}
+
 // TypeBankAccounts says "Bank accounts"
 // in the language the app shows.
 //

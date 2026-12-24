@@ -5639,7 +5639,110 @@
       "role": { "type": "String", "example": "Owner" }
     }
   },
-
+    "prefsSectionSSHAgent": "SSH agent",
+  "@prefsSectionSSHAgent": {
+    "description": "Section heading in Security preferences for the local SSH agent."
+  },
+    "prefsSSHAgent": "Local SSH agent",
+  "@prefsSSHAgent": {
+    "description": "Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys."
+  },
+    "prefsSSHAgentDesc": "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on.",
+  "@prefsSSHAgentDesc": {
+    "description": "Description under the local SSH agent switch."
+  },
+    "prefsSSHAgentMode": "Authorization",
+  "@prefsSSHAgentMode": {
+    "description": "Label of the SSH agent authorization mode picker."
+  },
+    "prefsSSHAgentModeDesc": "Choose whether each signature asks first or follows the vault lock state.",
+  "@prefsSSHAgentModeDesc": {
+    "description": "Description under the SSH agent authorization mode picker."
+  },
+    "prefsSSHAgentModeAsk": "Ask every time",
+  "@prefsSSHAgentModeAsk": {
+    "description": "SSH agent mode that asks before every signature."
+  },
+    "prefsSSHAgentModeVault": "Follow vault lock",
+  "@prefsSSHAgentModeVault": {
+    "description": "SSH agent mode that signs while the vault is unlocked without asking."
+  },
+    "prefsSSHAgentAskNote": "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after 60 seconds.",
+  "@prefsSSHAgentAskNote": {
+    "description": "Note shown when the SSH agent asks for every signature."
+  },
+    "prefsSSHAgentVaultNote": "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking.",
+  "@prefsSSHAgentVaultNote": {
+    "description": "Warning shown when the SSH agent follows the vault lock state."
+  },
+    "prefsSSHAgentEndpoint": "Endpoint",
+  "@prefsSSHAgentEndpoint": {
+    "description": "Label of the SSH agent endpoint row."
+  },
+    "prefsSSHAgentEndpointDesc": "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients.",
+  "@prefsSSHAgentEndpointDesc": {
+    "description": "Description of the SSH agent endpoint row."
+  },
+    "prefsSSHAgentCopyEndpoint": "Copy path",
+  "@prefsSSHAgentCopyEndpoint": {
+    "description": "Button that copies the SSH agent endpoint path."
+  },
+    "prefsSSHAgentNote": "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling removes the endpoint, and locking clears key material from memory.",
+  "@prefsSSHAgentNote": {
+    "description": "Safety note at the bottom of the SSH agent preferences section."
+  },
+    "prefsSSHAgentStartErr": "Couldn't start the SSH agent: {error}",
+  "@prefsSSHAgentStartErr": {
+    "description": "Inline error shown when the SSH agent endpoint could not be started.",
+    "placeholders": {
+      "error": { "type": "String", "example": "Address already in use" }
+    }
+  },
+    "sshAgentPromptTitle": "SSH signature request",
+  "@sshAgentPromptTitle": {
+    "description": "Title of the dialog asking the user to allow an SSH signature."
+  },
+    "sshAgentPromptSubtitle": "An application wants to sign data with a key from your vault.",
+  "@sshAgentPromptSubtitle": {
+    "description": "Subtitle of the SSH signature request dialog."
+  },
+    "sshAgentPromptKey": "Key",
+  "@sshAgentPromptKey": {
+    "description": "Label of the key name row in the SSH signature request dialog."
+  },
+    "sshAgentPromptAccount": "Account",
+  "@sshAgentPromptAccount": {
+    "description": "Label of the account row in the SSH signature request dialog."
+  },
+    "sshAgentPromptFingerprint": "Fingerprint",
+  "@sshAgentPromptFingerprint": {
+    "description": "Label of the key fingerprint row in the SSH signature request dialog."
+  },
+    "sshAgentPromptRequest": "Request",
+  "@sshAgentPromptRequest": {
+    "description": "Label of the request summary row in the SSH signature request dialog."
+  },
+    "sshAgentPromptRequestValue": "{algorithm} · {bytes} bytes · SHA-256 {digest}",
+  "@sshAgentPromptRequestValue": {
+    "description": "Summary of an SSH sign request: algorithm, data size and digest prefix.",
+    "placeholders": {
+      "algorithm": { "type": "String", "example": "ssh-ed25519" },
+      "bytes": { "type": "int", "example": "32" },
+      "digest": { "type": "String", "example": "1a2b3c4d5e6f7081" }
+    }
+  },
+    "sshAgentPromptHint": "Allow only if you started this request. It is refused automatically after 60 seconds.",
+  "@sshAgentPromptHint": {
+    "description": "Hint under the SSH signature request details."
+  },
+    "sshAgentPromptAllow": "Allow",
+  "@sshAgentPromptAllow": {
+    "description": "Button that allows an SSH signature."
+  },
+    "sshAgentPromptDeny": "Deny",
+  "@sshAgentPromptDeny": {
+    "description": "Button that refuses an SSH signature."
+  },
   "typeBankAccounts": "Bank accounts",
   "@typeBankAccounts": {
     "description": "The name of the bank account type, as the type filter shows it."

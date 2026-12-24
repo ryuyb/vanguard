@@ -12,6 +12,7 @@ import (
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/crypto"
 	"vanguard/internal/security"
+	"vanguard/internal/sshagent"
 	"vanguard/internal/vault"
 
 	"vanguard/internal/launcher"
@@ -331,6 +332,22 @@ type app struct {
 	prefWeakThreshold    *ui.Signal[int]
 	prefHIBPEnabled      *ui.Signal[bool]
 
+	// Read-only local SSH agent: its lifecycle, a race-free snapshot of the
+	// unlocked SSH keys (private key copies are dropped on lock/sign-out),
+	// and the authorization prompt shown in the main window.
+	sshAgent                 *sshagent.Server
+	sshAgentEndpointOverride string
+	sshMu                    sync.RWMutex
+	sshUnlocked              bool
+	sshMode                  string
+	sshKeys                  []sshagent.Identity
+	sshPromptReq             *ui.Signal[*sshPromptRequest]
+	sshPromptSem             chan struct{}
+	prefSSHAgentEnabled      *ui.Signal[bool]
+	prefSSHAgentMode         *ui.Signal[string]
+	prefSSHAgentEndpoint     *ui.Signal[string]
+	prefSSHAgentErr          *ui.Signal[string]
+
 	// Security watchtower state: whether the middle/right panes show the
 	// report and one check's detail, which account/check is open, the item
 	// an item detail was opened from, the daily recheck tick and the
@@ -583,6 +600,13 @@ func newApp() *app {
 		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
 		prefWeakThreshold:    ui.NewSignal(security.DefaultWeakThreshold),
 		prefHIBPEnabled:      ui.NewSignal(false),
+
+		sshPromptReq:         ui.NewSignal[*sshPromptRequest](nil),
+		sshPromptSem:         make(chan struct{}, 1),
+		prefSSHAgentEnabled:  ui.NewSignal(false),
+		prefSSHAgentMode:     ui.NewSignal(string(sshagent.ModeAsk)),
+		prefSSHAgentEndpoint: ui.NewSignal(""),
+		prefSSHAgentErr:      ui.NewSignal(""),
 
 		wtActive:         ui.NewSignal(false),
 		wtSelected:       ui.NewSignal[security.CheckKind](""),

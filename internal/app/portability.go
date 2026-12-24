@@ -281,6 +281,7 @@ func (a *app) executeImport(plan portability.ImportPlan, onDone func(errMsg stri
 			imported, skipped = imp, sk
 			return merged
 		})
+		a.refreshSSHAgentState()
 		a.importOpen.Set(false)
 		if onDone != nil {
 			onDone("")
