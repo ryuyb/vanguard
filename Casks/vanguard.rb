@@ -4,9 +4,9 @@
 cask "vanguard" do
   arch arm: "arm64", intel: "amd64"
 
-  version "0.5.0"
-  sha256 arm:   "eba78d45995f2f0e203706336464681fb3182f6e4c6a8b2131d457d1c329fba7",
-         intel: "1f2299947b2dbace418615fdac5a8561f9b238a2441ef9bd5823680b363d541d"
+  version "0.6.0"
+  sha256 arm:   "218705d31d2dd56e7010889906b1582904efa2f3e9efe153776ec8400f6c35bc",
+         intel: "a22fff492081e873a5ab5f6c9b5a3e53e10f60af7fb02c9bbdabd7145be64ad7"
 
   url "https://github.com/ryuyb/vanguard/releases/download/v#{version}/vanguard-#{version}-#{arch}.dmg"
   name "Vanguard"
@@ -24,8 +24,8 @@ cask "vanguard" do
 
   caveats do
     <<~EOS
-      vanguard is ad-hoc signed and not notarized yet. If macOS blocks the
-      first launch, clear the quarantine flag:
+      vanguard is self-signed and not notarized with Apple yet. If macOS blocks
+      the first launch, clear the quarantine flag:
 
         xattr -dr com.apple.quarantine "#{appdir}/vanguard.app"
     EOS
