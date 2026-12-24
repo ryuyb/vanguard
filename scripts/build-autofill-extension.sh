@@ -8,14 +8,26 @@
 # explicit NSExtensionMain entry point.
 #
 # Environment:
-#   MACOS_SIGNING_IDENTITY  codesign identity; ad hoc ("-") when unset.
+#   MACOS_SIGNING_IDENTITY  codesign identity; auto-detects "Vanguard Self-Signed"
+#                           when present in the keychain, else ad hoc ("-").
+#   MACOS_SIGNING_KEYCHAIN  optional keychain path passed to codesign/security.
 
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 SRC="$ROOT/internal/passkey/autofill/macos"
 OUT="$ROOT/build/PasskeyAutoFill.appex"
-IDENTITY=${MACOS_SIGNING_IDENTITY:--}
+DEFAULT_IDENTITY="Vanguard Self-Signed"
+
+if [ -n "${MACOS_SIGNING_IDENTITY:-}" ]; then
+	IDENTITY=$MACOS_SIGNING_IDENTITY
+elif [ -n "${MACOS_SIGNING_KEYCHAIN:-}" ] && security find-identity -v -p codesigning "$MACOS_SIGNING_KEYCHAIN" 2>/dev/null | grep -Fq "\"$DEFAULT_IDENTITY\""; then
+	IDENTITY=$DEFAULT_IDENTITY
+elif security find-identity -v -p codesigning 2>/dev/null | grep -Fq "\"$DEFAULT_IDENTITY\""; then
+	IDENTITY=$DEFAULT_IDENTITY
+else
+	IDENTITY=-
+fi
 
 VERSION=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/mygo.json" | head -n 1)
 : "${VERSION:?could not read version from mygo.json}"
@@ -48,8 +60,19 @@ mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$TMP/PasskeyAutoFill" "$OUT/Contents/MacOS/PasskeyAutoFill"
 sed "s/__VERSION__/$VERSION/g" "$SRC/Info.plist" > "$OUT/Contents/Info.plist"
 
-codesign --force --sign "$IDENTITY" \
-	--entitlements "$SRC/PasskeyAutoFill.entitlements" \
-	"$OUT"
+set -- --force --sign "$IDENTITY" --entitlements "$SRC/PasskeyAutoFill.entitlements"
+if [ -n "${MACOS_SIGNING_KEYCHAIN:-}" ] && [ "$IDENTITY" != "-" ]; then
+	set -- "$@" --keychain "$MACOS_SIGNING_KEYCHAIN"
+fi
+case "$IDENTITY" in
+-) ;;
+"Developer ID Application:"*)
+	set -- "$@" --options runtime --timestamp
+	;;
+*)
+	set -- "$@" --timestamp=none
+	;;
+esac
+codesign "$@" "$OUT"
 
 echo "built $OUT ($(lipo -info "$OUT/Contents/MacOS/PasskeyAutoFill" | sed 's/.*: //'), $VERSION, signed $IDENTITY)"

@@ -63,8 +63,8 @@ cask "vanguard" do
 
   caveats do
     <<~EOS
-      vanguard is ad-hoc signed and not notarized yet. If macOS blocks the
-      first launch, clear the quarantine flag:
+      vanguard is self-signed and not notarized with Apple yet. If macOS blocks
+      the first launch, clear the quarantine flag:
 
         xattr -dr com.apple.quarantine "#{appdir}/vanguard.app"
     EOS
