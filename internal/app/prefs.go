@@ -26,6 +26,7 @@ type prefsState struct {
 	prefsRecording         *ui.Signal[bool]
 	prefTheme              *ui.Signal[string]
 	prefLocale             *ui.Signal[string]
+	prefShowWebsiteIcons   *ui.Signal[bool]
 	prefLaunchAtLogin      *ui.Signal[bool]
 	prefStartMinimized     *ui.Signal[bool]
 	prefAutoLock           *ui.Signal[string]
@@ -49,6 +50,7 @@ func (s *prefsState) init() {
 	s.prefsRecording = ui.NewSignal(false)
 	s.prefTheme = ui.NewSignal("system")
 	s.prefLocale = ui.NewSignal("")
+	s.prefShowWebsiteIcons = ui.NewSignal(false)
 	s.prefLaunchAtLogin = ui.NewSignal(false)
 	s.prefStartMinimized = ui.NewSignal(false)
 	s.prefAutoLock = ui.NewSignal("15 minutes")
@@ -70,6 +72,7 @@ func (s *prefsState) init() {
 // alongside (and preserved across) account sign-outs.
 type Preferences struct {
 	Theme                     string `json:"theme"`                     // "system", "light", "dark"
+	ShowWebsiteIcons          bool   `json:"showWebsiteIcons"`          // fetch and show website logos for logins (off by default)
 	StartMinimized            bool   `json:"startMinimized"`            // hide main window when launched at login
 	AutoLockMinutes           int    `json:"autoLockMinutes"`           // 0 = never
 	LockOnScreenLock          bool   `json:"lockOnScreenLock"`          // lock when the OS screen locks
@@ -263,6 +266,9 @@ func (a *app) syncPrefsSignals() {
 		return
 	}
 	a.prefTheme.Set(a.prefs.Theme)
+	if a.prefShowWebsiteIcons != nil {
+		a.prefShowWebsiteIcons.Set(a.prefs.ShowWebsiteIcons)
+	}
 	a.prefStartMinimized.Set(a.prefs.StartMinimized)
 	a.prefAutoLock.Set(labelForInt(autoLockOptions, a.prefs.AutoLockMinutes))
 	a.prefLockScreen.Set(a.prefs.LockOnScreenLock)
@@ -378,6 +384,22 @@ func (a *app) setThemePreference(theme string) {
 	a.prefs.Theme = theme
 	a.prefTheme.Set(theme)
 	a.applyThemePreference()
+	a.savePreferences()
+}
+
+func (a *app) setShowWebsiteIconsPreference(on bool) {
+	if a.prefs.ShowWebsiteIcons == on && (a.prefShowWebsiteIcons == nil || a.prefShowWebsiteIcons.Peek() == on) {
+		return
+	}
+	a.prefs.ShowWebsiteIcons = on
+	if a.prefShowWebsiteIcons != nil {
+		a.prefShowWebsiteIcons.Set(on)
+	}
+	if !on {
+		a.clearWebsiteIconsAll()
+	} else {
+		a.bumpWebsiteIconsRev()
+	}
 	a.savePreferences()
 }
 

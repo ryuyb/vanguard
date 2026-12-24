@@ -137,6 +137,7 @@ func (p *persistStore) vaultCachePath() string { return filepath.Join(p.dir, "va
 func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "recent-apps.json") }
 func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
 func (p *persistStore) pinPath() string        { return filepath.Join(p.dir, "pin.json") }
+func (p *persistStore) iconCacheDir() string   { return filepath.Join(p.dir, "icon-cache") }
 
 func (p *persistStore) generatorHistoryPath() string {
 	return filepath.Join(p.dir, "generator-history.json")
@@ -325,6 +326,15 @@ func (p *persistStore) removeRecent() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if err := os.Remove(p.recentPath()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) removeIconCache() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.RemoveAll(p.iconCacheDir()); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
 	return nil

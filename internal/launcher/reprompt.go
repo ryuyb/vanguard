@@ -101,7 +101,7 @@ func (l *Launcher) repromptPage(c vault.Cipher) {
 				OnClick(l.cancelReprompt).Children(func() {
 				ui.Icon(chevronLeftIcon).Style(s.Width(15), s.Height(15))
 			})
-			theme.CipherTile(c, 34, 9, 17, 14, false)
+			l.cipherTile(c, 34, 9, 17, 14)
 			ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 				ui.Text(locales.RepromptTitle()).Style(detailTitle)
 				ui.Text(locales.QaRepromptHint(c.Name)).Style(detailSub)

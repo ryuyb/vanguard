@@ -453,7 +453,7 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 		}
 		a.itemMenu(c, m)
 	}).Children(func() {
-		cipherTile(c, 32, 8, 15, 13, false)
+		a.cipherTile(c, 32, 8, 15, 13, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4)).Children(func() {
 				ui.Text(c.Name).Style(rowName, s.Grow(1), s.Basis(0))

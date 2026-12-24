@@ -357,6 +357,20 @@ func (a *app) prefsGeneralTab() {
 				}
 			})
 		})
+		prefsSettingRow(false, locales.PrefsWebsiteIcons(), locales.PrefsWebsiteIconsDesc(), func() {
+			sw := ui.NewSignal(a.prefShowWebsiteIcons.Peek())
+			ui.Watch(a.prefShowWebsiteIcons.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v != prev {
+					a.setShowWebsiteIconsPreference(v)
+				}
+			})
+			ui.Switch(sw, "").Label(locales.PrefsWebsiteIcons())
+		})
 	})
 
 	// The language row offers the system's language and each language the

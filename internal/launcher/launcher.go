@@ -110,6 +110,12 @@ type Launcher struct {
 	OpenSecurityItem func(cipherID string)
 	OnShow           func()
 
+	// Optional website icon hooks: when enabled in Preferences, WebsiteIcon
+	// resolves a login cipher's cached website logo and WebsiteIconRev bumps
+	// whenever icons arrive or the preference toggles.
+	WebsiteIconRev *ui.Signal[int]
+	WebsiteIcon    func(c vault.Cipher) ui.ImageSource
+
 	repromptItem       *ui.Signal[*vault.Cipher]
 	repromptAction     func()
 	repromptInput      *ui.Signal[string]

@@ -852,6 +852,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	}
 
 	if len(a.slots) == 0 {
+		a.clearWebsiteIconsAll()
 		a.clearLocalAttachments()
 		a.clearLocalSendFiles()
 		a.mergedAccounts.Set(false)

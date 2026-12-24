@@ -31,6 +31,7 @@ type Endpoints struct {
 	Identity      string `json:"identity"`
 	Notifications string `json:"notifications"`
 	Vault         string `json:"vault,omitempty"`
+	Icons         string `json:"icons,omitempty"`
 }
 
 func defaultEndpoints(server string) Endpoints {
@@ -39,6 +40,7 @@ func defaultEndpoints(server string) Endpoints {
 		Identity:      server + "/identity",
 		Notifications: server + "/notifications",
 		Vault:         server,
+		Icons:         server + "/icons",
 	}
 }
 
@@ -151,8 +153,25 @@ func (c *Client) currentRefresh() string {
 // DeviceID is the stable identifier this client sends on login.
 func (c *Client) DeviceID() string { return c.deviceID }
 
-// Endpoints are the API, identity, and notifications URLs the client calls.
-func (c *Client) Endpoints() Endpoints { return c.ep }
+// Endpoints are the API, identity, notifications, vault, and icons URLs the
+// client calls.
+func (c *Client) Endpoints() Endpoints {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.ep
+}
+
+func (c *Client) iconsBaseURL() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.ep.Icons != "" {
+		return c.ep.Icons
+	}
+	if c.server != "" {
+		return strings.TrimRight(c.server, "/") + "/icons"
+	}
+	return ""
+}
 
 func NewClient(server string) *Client {
 	return NewClientWith(server, "", Endpoints{})
@@ -210,6 +229,9 @@ func NewClientWith(server, deviceID string, ep Endpoints) *Client {
 	if ep.Vault == "" {
 		ep.Vault = def.Vault
 	}
+	if ep.Icons == "" {
+		ep.Icons = def.Icons
+	}
 	if deviceID == "" {
 		deviceID = crypto.RandomID()
 	}
@@ -243,11 +265,13 @@ func (c *Client) initEndpoints(ctx context.Context) {
 			Identity      string `json:"identity"`
 			Notifications string `json:"notifications"`
 			Vault         string `json:"vault"`
+			Icons         string `json:"icons"`
 		} `json:"environment"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&cfg) != nil {
 		return
 	}
+	c.mu.Lock()
 	c.serverVersion = cfg.Version
 	if cfg.Environment.API != "" {
 		c.ep.API = strings.TrimRight(cfg.Environment.API, "/")
@@ -261,6 +285,10 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	if cfg.Environment.Vault != "" {
 		c.ep.Vault = strings.TrimRight(cfg.Environment.Vault, "/")
 	}
+	if cfg.Environment.Icons != "" {
+		c.ep.Icons = strings.TrimRight(cfg.Environment.Icons, "/")
+	}
+	c.mu.Unlock()
 }
 
 // supportsImportFolderIDs reports whether POST /api/ciphers/import reuses an
@@ -269,8 +297,14 @@ func (c *Client) initEndpoints(ctx context.Context) {
 // duplicate folder for every one sent, so an import there cannot place a
 // cipher into a folder that already exists. A server that did not name a
 // version is assumed current.
+func (c *Client) currentServerVersion() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.serverVersion
+}
+
 func (c *Client) supportsImportFolderIDs() bool {
-	parts, ok := parseAPIVersion(c.serverVersion)
+	parts, ok := parseAPIVersion(c.currentServerVersion())
 	if !ok {
 		return true
 	}
@@ -281,7 +315,10 @@ func (c *Client) supportsImportFolderIDs() bool {
 // not known yet (for example after restoring a locked session offline), so
 // version-dependent request shapes are chosen correctly.
 func (c *Client) ensureAPIVersion(ctx context.Context) {
-	if c.serverVersion != "" {
+	c.mu.Lock()
+	known := c.serverVersion != ""
+	c.mu.Unlock()
+	if known {
 		return
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.server+"/api/config", nil)
@@ -297,10 +334,20 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 		return
 	}
 	var cfg struct {
-		Version string `json:"version"`
+		Version     string `json:"version"`
+		Environment struct {
+			Icons string `json:"icons"`
+		} `json:"environment"`
 	}
-	if json.NewDecoder(resp.Body).Decode(&cfg) == nil && cfg.Version != "" {
-		c.serverVersion = cfg.Version
+	if json.NewDecoder(resp.Body).Decode(&cfg) == nil {
+		c.mu.Lock()
+		if cfg.Version != "" {
+			c.serverVersion = cfg.Version
+		}
+		if cfg.Environment.Icons != "" {
+			c.ep.Icons = strings.TrimRight(cfg.Environment.Icons, "/")
+		}
+		c.mu.Unlock()
 	}
 }
 
@@ -309,7 +356,7 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 // 1.35.0 (API 2025.12.0) added it; older servers (1.30.5, API 2023.9.1)
 // want flat fields. A server that did not name a version is assumed current.
 func (c *Client) supportsAccountKeyWrapping() bool {
-	parts, ok := parseAPIVersion(c.serverVersion)
+	parts, ok := parseAPIVersion(c.currentServerVersion())
 	if !ok {
 		return true
 	}
@@ -321,7 +368,7 @@ func (c *Client) supportsAccountKeyWrapping() bool {
 // Vaultwarden 1.37.5 (API 2026.6.0) does; 1.30.5 (API 2023.9.1) answers
 // "Invalid type". A server that did not name a version is assumed current.
 func (c *Client) supportsNewCipherTypes() bool {
-	parts, ok := parseAPIVersion(c.serverVersion)
+	parts, ok := parseAPIVersion(c.currentServerVersion())
 	if !ok {
 		return true
 	}

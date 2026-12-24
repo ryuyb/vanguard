@@ -487,6 +487,9 @@ func (a *app) clearPersistedSlot(sl *accountSlot) {
 		if err := a.store.removeRecent(); err != nil {
 			log.Printf("removing recent items: %v", err)
 		}
+		if err := a.store.removeIconCache(); err != nil {
+			log.Printf("removing icon cache: %v", err)
+		}
 	}
 	a.persistAllAccounts()
 }
@@ -511,6 +514,9 @@ func (a *app) clearPersistedSession() {
 	}
 	if err := a.store.removeGeneratorHistory(); err != nil {
 		log.Printf("removing generator history: %v", err)
+	}
+	if err := a.store.removeIconCache(); err != nil {
+		log.Printf("removing icon cache: %v", err)
 	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.DeviceID = a.deviceID
@@ -544,6 +550,7 @@ func (a *app) savePreferences() {
 // clearVaultCache deletes the local offline vault cache file for the active
 // account (or all accounts when in merged view); the next sync rebuilds it.
 func (a *app) clearVaultCache() error {
+	a.clearWebsiteIconsAll()
 	if a.store == nil {
 		return nil
 	}

@@ -1,6 +1,8 @@
 package launcher
 
 import (
+	"image"
+	"image/color"
 	"testing"
 
 	"vanguard/internal/vault"
@@ -55,5 +57,49 @@ func TestPanelShowsVaultItems(t *testing.T) {
 	}
 	if lt.HasText("GitHub") {
 		t.Errorf("a locked vault still lists items: %q", lt.Texts())
+	}
+}
+
+func TestPanelWebsiteIconHookUpdatesCleanly(t *testing.T) {
+	v := ui.NewSignalFunc(testVault(), func(a, b vault.Vault) bool { return false })
+	l := New(v, func() bool { return true }, func(vault.Cipher) {})
+	rev := ui.NewSignal(0)
+	var icon ui.ImageSource
+	l.WebsiteIconRev = rev
+	l.WebsiteIcon = func(c vault.Cipher) ui.ImageSource {
+		if c.ID == "1" {
+			return icon
+		}
+		return nil
+	}
+
+	tt := ui.NewTester(l.view, 680, 320)
+	tt.Frame()
+	if got := tt.Untracked(); len(got) != 0 {
+		t.Fatalf("untracked reads before icon = %v", got)
+	}
+
+	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
+	img.SetRGBA(0, 0, color.RGBA{R: 36, G: 87, B: 214, A: 255})
+	icon = ui.NewBitmap(img)
+	rev.Set(1)
+	tt.Frame()
+	if got := tt.Untracked(); len(got) != 0 {
+		t.Fatalf("untracked reads with icon = %v", got)
+	}
+
+	// Open detail page for the login item with a website icon.
+	tt.Key(0, ui.KeyRight)
+	tt.Frame()
+	if got := tt.Untracked(); len(got) != 0 {
+		t.Fatalf("untracked reads on detail page = %v", got)
+	}
+
+	// Clearing the icon falls back to monogram cleanly.
+	icon = nil
+	rev.Set(2)
+	tt.Frame()
+	if got := tt.Untracked(); len(got) != 0 {
+		t.Fatalf("untracked reads after clearing icon = %v", got)
 	}
 }

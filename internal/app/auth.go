@@ -217,6 +217,8 @@ func (a *app) lockSlot(sl *accountSlot) {
 	}
 	if a.hasAnyUnlockedAccountPeek() {
 		a.scheduleWatchtowerScan(0, false)
+	} else {
+		a.resetWebsiteIconsMemory()
 	}
 	a.refreshSSHAgentState()
 	a.syncFileMenuState()
@@ -235,6 +237,7 @@ func (a *app) lockAll() {
 	}
 	a.closeTransientUIOnLock()
 	a.clearGeneratorHistoryOnLock()
+	a.resetWebsiteIconsMemory()
 	for _, sl := range a.slots {
 		a.stopSlotPush(sl)
 		sl.SyncPending.Store(false)
@@ -358,6 +361,7 @@ func (a *app) signOut() {
 	a.lastSyncedAt = time.Time{}
 	a.clearGeneratorHistoryOnLock()
 	a.clearPersistedSession()
+	a.clearWebsiteIconsAll()
 	a.clearLocalAttachments()
 	a.clearLocalSendFiles()
 	a.locked.Set(false)

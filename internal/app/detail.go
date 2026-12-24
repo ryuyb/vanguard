@@ -141,7 +141,7 @@ func (a *app) readOnlyBanner(c vault.Cipher) {
 // item actions (favorite, edit, more).
 func (a *app) hero(c vault.Cipher) {
 	ui.Row().Style(hero).Children(func() {
-		cipherTile(c, 50, 13, 24, 21, true)
+		a.cipherTile(c, 50, 13, 24, 21, true)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
 				ui.Text(c.Name).Style(heroTitle)

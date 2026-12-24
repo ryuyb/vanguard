@@ -134,6 +134,16 @@ func LoginBadgeColors(name string) (bg, fg s.Color) {
 // CipherTile renders a cipher's list or header icon tile: logins use a crisp
 // monogram for instant scannability; other types use their tinted type icon.
 func CipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {
+	CipherTileWithIcon(c, nil, size, radius, iconSz, fontSz, hero)
+}
+
+// CipherTileWithIcon renders a cipher tile using icon when c is a login and
+// icon is non-nil, falling back to CipherTile otherwise.
+func CipherTileWithIcon(c vault.Cipher, icon ui.ImageSource, size, radius, iconSz, fontSz float32, hero bool) {
+	if c.Type == vault.TypeLogin && icon != nil {
+		CipherTileWithIconFunc(c, func() ui.ImageSource { return icon }, size, radius, iconSz, fontSz, hero)
+		return
+	}
 	if c.Type == vault.TypeLogin {
 		bg, fg := LoginBadgeColors(c.Name)
 		if hero {
@@ -157,6 +167,29 @@ func CipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool)
 		s.Align(s.Center), s.Justify(s.Center), s.Background(fg.Alpha(0.13)),
 	).Children(func() {
 		ui.Icon(TypeIcon(c.Type)).Style(s.Width(iconSz), s.Height(iconSz), s.TextColor(fg))
+	})
+}
+
+// CipherTileWithIconFunc renders a login tile backed by a reactive website
+// logo image source on a light neutral plate so dark transparent favicons
+// stay legible in both light and dark appearances.
+func CipherTileWithIconFunc(c vault.Cipher, icon func() ui.ImageSource, size, radius, iconSz, fontSz float32, hero bool) {
+	if c.Type != vault.TypeLogin || icon == nil {
+		CipherTile(c, size, radius, iconSz, fontSz, hero)
+		return
+	}
+	pad := max(float32(3), size*0.16)
+	imgSz := max(size-2*pad, 14)
+	imgRadius := max(radius-pad*0.5, 2)
+	ui.Box().Style(
+		s.Width(size), s.Height(size), s.Radius(radius), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center), s.Overflow(s.Clip),
+		s.Background(s.LightDark(s.Hex("#FFFFFF"), s.Hex("#F3F4F6"))),
+		s.BorderWidth(0.5), s.BorderColor(s.LightDark(s.RGBA(15, 23, 42, 0.08), s.RGBA(255, 255, 255, 0.14))),
+	).Children(func() {
+		ui.Image(icon).Fit(ui.Contain).Style(
+			s.Width(imgSz), s.Height(imgSz), s.Radius(imgRadius),
+		)
 	})
 }
 

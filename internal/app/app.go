@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"log"
 	"sync"
 	"sync/atomic"
@@ -169,6 +170,12 @@ type app struct {
 	localAttachmentsMu sync.Mutex
 	localAttachments   map[string][]byte
 
+	// Website icons cache (memory + hashed disk cache) and revision signal for
+	// reactive tile updates across the main window and Quick Access.
+	websiteIcons    *websiteIconManager
+	websiteIconsRev *ui.Signal[int]
+	iconFetchFn     func(ctx context.Context, host string) ([]byte, error)
+
 	// session is the connection to the Vaultwarden server: its keys and
 	// client. nil while the app runs on the seeded local vault (the
 	// tests) or after signing out.
@@ -323,7 +330,17 @@ func newApp() *app {
 
 		pasteNeedsPerm: ui.NewSignal(false),
 		pasteHasPerm:   ui.NewSignal(false),
+
+		websiteIconsRev: ui.NewSignal(0),
 	}
+	a.websiteIcons = newWebsiteIconManager(func() string {
+		if a.store == nil {
+			return ""
+		}
+		return a.store.iconCacheDir()
+	}, func() {
+		a.post(a.bumpWebsiteIconsRev)
+	})
 	a.accountManageState.init()
 	a.orgAdminState.init()
 	a.sendsState.init()

@@ -1387,6 +1387,14 @@
   "@prefsThemeDark": {
     "description": "The dark theme."
   },
+  "prefsWebsiteIcons": "Website icons",
+  "@prefsWebsiteIcons": {
+    "description": "The title and accessible name of the switch that enables fetching website logos for login items."
+  },
+  "prefsWebsiteIconsDesc": "Show website logos for login items by requesting saved domains from your server's icon service and caching them locally.",
+  "@prefsWebsiteIconsDesc": {
+    "description": "The description of the website icons switch, noting that saved domains are sent to the server's icon endpoint and cached locally."
+  },
   "prefsLanguage": "Language",
   "@prefsLanguage": {
     "description": "The title of the language setting."

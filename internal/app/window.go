@@ -246,6 +246,8 @@ func (a *app) ready() {
 	a.quick.OpenSecurity = a.openWatchtowerFromQuick
 	a.quick.ItemSecurity = a.quickSecurityHint
 	a.quick.OpenSecurityItem = a.openWatchtowerCipherFromQuick
+	a.quick.WebsiteIconRev = a.websiteIconsRev
+	a.quick.WebsiteIcon = a.websiteIconSourceFor
 	a.quick.OnShow = a.quickAccessOpened
 	a.quick.ReadyWith(a.prefs.QuickAccessEnabled, a.prefs.QuickAccessShortcut)
 	a.startSecurityMonitors()

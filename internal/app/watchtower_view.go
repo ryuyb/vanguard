@@ -886,7 +886,7 @@ func (a *app) wtItemRow(slotID string, c vault.Cipher, first bool, score int, sh
 	}
 	ui.Row().Style(style).Role(ui.RoleButton).Label(c.Name).Focusable().
 		OnClick(func() { a.openWatchtowerCipher(slotID, c.ID) }).Children(func() {
-		cipherTile(c, 26, 7, 13, 11.5, false)
+		a.cipherTile(c, 26, 7, 13, 11.5, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 			ui.Text(c.Name).Style(wtCheckName)
 			ui.Text(wtItemSubtitle(c, a.wtVaultPeek(slotID))).Style(wtCheckSub)

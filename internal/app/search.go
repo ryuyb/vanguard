@@ -289,7 +289,7 @@ func (a *app) globalResultRow(it globalSearchItem, showBadge bool) {
 		return globalResult
 	})).Role(ui.RoleButton).Label(c.Name).Focusable().
 		OnClick(func() { a.chooseGlobalItem(it) }).Children(func() {
-		cipherTile(c, 26, 7, 13, 11.5, false)
+		a.cipherTile(c, 26, 7, 13, 11.5, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(1)).Children(func() {
 			ui.Text(c.Name).Style(globalResultName)
 			ui.Text(func() string {

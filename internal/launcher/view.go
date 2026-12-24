@@ -416,10 +416,30 @@ func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 	})
 }
 
-// tile draws the cipher's monogram or tinted type tile, matching the main
-// window's list.
+// tile draws the cipher's website logo (when enabled and cached), monogram, or
+// tinted type tile, matching the main window's list.
 func (l *Launcher) tile(c vault.Cipher) {
-	theme.CipherTile(c, 30, 8, 15, 12.5, false)
+	l.cipherTile(c, 30, 8, 15, 12.5)
+}
+
+func (l *Launcher) cipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32) {
+	if c.Type != vault.TypeLogin || l.WebsiteIcon == nil {
+		theme.CipherTile(c, size, radius, iconSz, fontSz, false)
+		return
+	}
+	lookup := func() ui.ImageSource {
+		if l.WebsiteIconRev != nil {
+			l.WebsiteIconRev.Get()
+		}
+		return l.WebsiteIcon(c)
+	}
+	ui.Show(func() bool {
+		return lookup() != nil
+	}, func() {
+		theme.CipherTileWithIconFunc(c, lookup, size, radius, iconSz, fontSz, false)
+	}, func() {
+		theme.CipherTile(c, size, radius, iconSz, fontSz, false)
+	})
 }
 
 // subtitle is the line under the item's name: its username for a login,

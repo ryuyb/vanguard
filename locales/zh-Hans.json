@@ -332,6 +332,8 @@
   "prefsThemeSystem": "跟随系统",
   "prefsThemeLight": "浅色",
   "prefsThemeDark": "深色",
+  "prefsWebsiteIcons": "网站图标",
+  "prefsWebsiteIconsDesc": "通过服务器图标接口获取已保存登录条目的网站 Logo，并在本地缓存。",
   "prefsLanguage": "语言",
   "prefsLanguageDesc": "选择 {app} 与快速访问显示文本所用的语言。",
   "prefsLanguageSystem": "跟随系统",

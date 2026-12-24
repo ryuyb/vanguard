@@ -5146,6 +5146,42 @@ func (msgs Messages) PrefsThemeDark() string {
 	return Catalog.Format(msgs.locale, "prefsThemeDark", nil)
 }
 
+// PrefsWebsiteIcons says "Website icons"
+// in the language the app shows.
+//
+// The title and accessible name of the switch that enables fetching website
+// logos for login items.
+func PrefsWebsiteIcons() string {
+	return Catalog.Say("prefsWebsiteIcons", nil)
+}
+
+// PrefsWebsiteIcons says "Website icons"
+// in the language of msgs.
+//
+// The title and accessible name of the switch that enables fetching website
+// logos for login items.
+func (msgs Messages) PrefsWebsiteIcons() string {
+	return Catalog.Format(msgs.locale, "prefsWebsiteIcons", nil)
+}
+
+// PrefsWebsiteIconsDesc says "Show website logos for login items by requesting saved domains from your server's icon service and caching them locally."
+// in the language the app shows.
+//
+// The description of the website icons switch, noting that saved domains
+// are sent to the server's icon endpoint and cached locally.
+func PrefsWebsiteIconsDesc() string {
+	return Catalog.Say("prefsWebsiteIconsDesc", nil)
+}
+
+// PrefsWebsiteIconsDesc says "Show website logos for login items by requesting saved domains from your server's icon service and caching them locally."
+// in the language of msgs.
+//
+// The description of the website icons switch, noting that saved domains
+// are sent to the server's icon endpoint and cached locally.
+func (msgs Messages) PrefsWebsiteIconsDesc() string {
+	return Catalog.Format(msgs.locale, "prefsWebsiteIconsDesc", nil)
+}
+
 // PrefsLanguage says "Language"
 // in the language the app shows.
 //

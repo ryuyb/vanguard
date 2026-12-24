@@ -55,8 +55,20 @@ var (
 	cOrgSoft     = theme.OrgSoft
 )
 
-func cipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {
-	theme.CipherTile(c, size, radius, iconSz, fontSz, hero)
+func (a *app) cipherTile(c vault.Cipher, size, radius, iconSz, fontSz float32, hero bool) {
+	if c.Type != vault.TypeLogin {
+		theme.CipherTile(c, size, radius, iconSz, fontSz, hero)
+		return
+	}
+	ui.Show(func() bool {
+		return a.websiteIconSourceFor(c) != nil
+	}, func() {
+		theme.CipherTileWithIconFunc(c, func() ui.ImageSource {
+			return a.websiteIconSourceFor(c)
+		}, size, radius, iconSz, fontSz, hero)
+	}, func() {
+		theme.CipherTile(c, size, radius, iconSz, fontSz, hero)
+	})
 }
 
 var (

@@ -32,6 +32,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Every credential field (credential ID, private key, relying party, user handle, username, counter, discoverable flag) is encrypted with the vault key; only `creationDate` is clear. The PKCS#8 private key is decoded into memory only while signing, cleared immediately, and never logged, copied to the clipboard, or written to unencrypted files. The macOS AutoFill extension never receives private keys: it asks the main app over XPC, which authorizes the user before decrypting a locked vault. |
 | SSH agent key material | Memory only while the vault is unlocked and the agent is enabled | Private keys are copied from unlocked vault items into a snapshot guarded by a mutex; locking, signing out or disabling the agent clears and replaces the snapshot. Each signature parses a signer for that request only and discards it. Never written to disk, logged, or shown in prompts. The agent endpoint is a Unix socket (`0600` in a `0700` current-user directory) or a current-user-only Windows named pipe. |
 | Breach-check prefix cache | Memory only, while unlocked | Five-character SHA-1 prefixes of vault passwords and the suffix→count rows returned by Have I Been Pwned, kept in an LRU of at most 256 prefixes for 24 hours. Cleared on lock, sign-out or when breach checks are turned off; never logged and never written to disk. |
+| Website icon cache | `icon-cache/` (`0700` dir, `0600` files, under `PathUserData`) and in-memory LRU (up to 256 icons) | Opt-in and **off by default** (**Preferences › General › Website icons**). Stores raw fetched favicons on disk under SHA-256 hashed filenames (no plaintext domain names in filenames) with a 30-day TTL and 500-file / 32 MiB cap. Locking drops in-memory icons and cancels in-flight downloads; turning the switch off, clearing the offline cache, or signing out all accounts deletes the disk cache as well. |
 
 Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
 macOS, `$XDG_CONFIG_HOME/vanguard` or `~/.config/vanguard` on Linux, and the
@@ -213,8 +214,21 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   is verified against the Ed25519 signature in `mygo.json`'s
   `updates.publicKey` before it is installed. See
   [docs/design/auto-update-release.md](design/auto-update-release.md).
+- **Website icons**: opt-in and **off by default** (**Preferences ›
+  General › Website icons**). When enabled, the client extracts public
+  hostnames from login item URIs (skipping non-web schemes, `localhost`,
+  `.local`/`.internal`/`.lan` names and raw IP addresses) and requests
+  `GET {icons}/{hostname}/icon.png` from the server's configured icons
+  endpoint (`environment.icons` from `/api/config`, defaulting to
+  `<server>/icons`). Requests carry no `Authorization` header, and
+  reverse-proxy headers are sent only when the icons host matches the
+  server host. Fetched icons are cached in memory and on disk under
+  SHA-256 hashed filenames (`0600`) inside `icon-cache/`; disabling the
+  switch, clearing the offline cache, or signing out all accounts deletes
+  both caches immediately.
 - **No telemetry**: the app makes no network requests except to the server
-  the user entered (API, identity, notifications hub), when the user asks,
+  the user entered (API, identity, notifications hub, and — when Website
+  icons is enabled — its configured icons endpoint), when the user asks,
   the update channel, and — only after explicit opt-in in Preferences —
   Have I Been Pwned's range API for breach checks (see above). Weak- and
   reused-password checks never leave the device.

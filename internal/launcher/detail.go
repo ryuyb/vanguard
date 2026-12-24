@@ -535,7 +535,7 @@ func (l *Launcher) detailHeader(c vault.Cipher) {
 			OnClick(l.back).Children(func() {
 			ui.Icon(chevronLeftIcon).Style(s.Width(15), s.Height(15))
 		})
-		theme.CipherTile(c, 34, 9, 17, 14, false)
+		l.cipherTile(c, 34, 9, 17, 14)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Text(c.Name).Style(detailTitle)
 			ui.Text(describeCipher(c, l.vault.Peek())).Style(detailSub)
