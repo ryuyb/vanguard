@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -925,14 +924,25 @@ func takeRawObject(body map[string]any, key string) any {
 
 // mergeWireObject puts data's keys into the type's existing wire object
 // when one came with the raw cipher, keeping any keys this version does not
-// model; without an existing object (a new item) it is data itself.
+// model; without an existing object (a new item) it is data itself. Keys
+// match case-insensitively so a PascalCase object from Vaultwarden 1.30.5
+// cannot leave both "Fido2Credentials" and "fido2Credentials" in one body.
 func mergeWireObject(existing any, data map[string]any) map[string]any {
 	obj, ok := existing.(map[string]any)
 	if !ok {
 		return data
 	}
 	out := make(map[string]any, len(obj)+len(data))
-	maps.Copy(out, obj)
-	maps.Copy(out, data)
+	for k, v := range obj {
+		out[k] = v
+	}
+	for k, v := range data {
+		for existingKey := range out {
+			if strings.EqualFold(existingKey, k) {
+				delete(out, existingKey)
+			}
+		}
+		out[k] = v
+	}
 	return out
 }
