@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"vanguard/internal/crypto"
@@ -103,6 +104,31 @@ func (s *Session) UnsealTokens(enc string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.unsealTokensLocked(enc)
+}
+
+// SealTwoFactorToken encrypts the server-issued trusted-device token with
+// the unlocked user key for state.json. It returns empty when the server
+// did not issue one (for example when it disabled remember-device or the
+// sign-in did not ask to remember this device).
+func (s *Session) SealTwoFactorToken() (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	token := strings.TrimSpace(s.TwoFactorToken)
+	if token == "" {
+		return "", nil
+	}
+	if s.locked() {
+		return "", errors.New("session is locked")
+	}
+	return crypto.EncryptString(token, s.encKey, s.macKey)
+}
+
+// ClearTwoFactorToken drops the plaintext trusted-device token once the
+// app has sealed it for persistence.
+func (s *Session) ClearTwoFactorToken() {
+	s.mu.Lock()
+	s.TwoFactorToken = ""
+	s.mu.Unlock()
 }
 
 func (s *Session) unsealTokensLocked(enc string) error {

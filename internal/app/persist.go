@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -75,25 +76,39 @@ type persistedState struct {
 	// sign-out and are kept while the same server address is used.
 	Transport        *bitwarden.TransportOptions           `json:"transport,omitempty"`
 	ServerTransports map[string]bitwarden.TransportOptions `json:"serverTransports,omitempty"`
+	// TrustedDevices keeps the sealed "Remember this device" tokens by
+	// server and email, so a device the server trusts stays trusted across
+	// a sign-out. Each token is sealed with that account's user key; the
+	// wrapped user key needed to unseal it with the master password is stored
+	// beside it, just as in the account entries.
+	TrustedDevices []persistedTrustedDevice `json:"trustedDevices,omitempty"`
+}
+
+type persistedTrustedDevice struct {
+	Server           string `json:"server"`
+	Email            string `json:"email"`
+	EncryptedToken   string `json:"encryptedToken"`
+	EncryptedUserKey string `json:"encryptedUserKey"`
 }
 
 type persistedAccount struct {
-	ID                  string              `json:"id,omitempty"`
-	LegacyRoot          bool                `json:"legacyRoot,omitempty"`
-	Label               string              `json:"label,omitempty"`
-	ColorIndex          int                 `json:"colorIndex,omitempty"`
-	Server              string              `json:"server"`
-	Endpoints           bitwarden.Endpoints `json:"endpoints"`
-	Email               string              `json:"email"`
-	UserID              string              `json:"userId"`
-	Name                string              `json:"name,omitempty"`
-	Hint                string              `json:"hint,omitempty"`
-	KDF                 crypto.KDFParams    `json:"kdf"`
-	EncryptedUserKey    string              `json:"encryptedUserKey"`
-	KeyBindingHash      string              `json:"keyBindingHash,omitempty"`
-	EncryptedPrivateKey string              `json:"encryptedPrivateKey,omitempty"`
-	EncryptedTokens     string              `json:"encryptedTokens,omitempty"`
-	SyncedAt            time.Time           `json:"syncedAt,omitzero"`
+	ID                      string              `json:"id,omitempty"`
+	LegacyRoot              bool                `json:"legacyRoot,omitempty"`
+	Label                   string              `json:"label,omitempty"`
+	ColorIndex              int                 `json:"colorIndex,omitempty"`
+	Server                  string              `json:"server"`
+	Endpoints               bitwarden.Endpoints `json:"endpoints"`
+	Email                   string              `json:"email"`
+	UserID                  string              `json:"userId"`
+	Name                    string              `json:"name,omitempty"`
+	Hint                    string              `json:"hint,omitempty"`
+	KDF                     crypto.KDFParams    `json:"kdf"`
+	EncryptedUserKey        string              `json:"encryptedUserKey"`
+	KeyBindingHash          string              `json:"keyBindingHash,omitempty"`
+	EncryptedPrivateKey     string              `json:"encryptedPrivateKey,omitempty"`
+	EncryptedTokens         string              `json:"encryptedTokens,omitempty"`
+	EncryptedTwoFactorToken string              `json:"encryptedTwoFactorToken,omitempty"`
+	SyncedAt                time.Time           `json:"syncedAt,omitzero"`
 }
 
 // persistStore serializes atomic reads and writes to the app's user-data
@@ -574,22 +589,170 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		syncedAt = time.Now().UTC()
 	}
 	return persistedAccount{
-		ID:                  sl.ID,
-		LegacyRoot:          sl.LegacyRoot,
-		Label:               sl.Account.Label,
-		ColorIndex:          sl.ColorIndex,
-		Server:              server,
-		Endpoints:           endpoints,
-		Email:               email,
-		UserID:              userID,
-		Name:                sl.Account.Name,
-		Hint:                sl.Account.Hint,
-		KDF:                 kdf,
-		EncryptedUserKey:    encUserKey,
-		KeyBindingHash:      bindingHash,
-		EncryptedPrivateKey: encPrivateKey,
-		EncryptedTokens:     sealed,
-		SyncedAt:            syncedAt,
+		ID:                      sl.ID,
+		LegacyRoot:              sl.LegacyRoot,
+		Label:                   sl.Account.Label,
+		ColorIndex:              sl.ColorIndex,
+		Server:                  server,
+		Endpoints:               endpoints,
+		Email:                   email,
+		UserID:                  userID,
+		Name:                    sl.Account.Name,
+		Hint:                    sl.Account.Hint,
+		KDF:                     kdf,
+		EncryptedUserKey:        encUserKey,
+		KeyBindingHash:          bindingHash,
+		EncryptedPrivateKey:     encPrivateKey,
+		EncryptedTokens:         sealed,
+		EncryptedTwoFactorToken: sl.EncryptedTwoFactorToken,
+		SyncedAt:                syncedAt,
+	}
+}
+
+// deviceTrustForSignIn returns the sealed trusted-device token saved for
+// this server and email, if any, so a sign-in can present it before the
+// server asks for a second step.
+func (a *app) deviceTrustForSignIn(server, email string) (bitwarden.DeviceTrust, bool) {
+	sl := a.findMatchingSlot(server, "", email)
+	if sl != nil && sl.EncryptedTwoFactorToken != "" && sl.Session != nil && sl.Session.EncryptedUserKey != "" {
+		return bitwarden.DeviceTrust{
+			EncryptedToken:   sl.EncryptedTwoFactorToken,
+			EncryptedUserKey: sl.Session.EncryptedUserKey,
+		}, true
+	}
+	return a.loadTrustedDevice(server, email)
+}
+
+// deviceTrustKey normalizes the server and email that key a trusted-device
+// token.
+func deviceTrustKey(server, email string) (string, string) {
+	return normalizeServerKey(server), strings.ToLower(strings.TrimSpace(email))
+}
+
+func (a *app) saveTrustedDevice(server, email, sealed, encryptedUserKey string) {
+	if a.store == nil || sealed == "" || encryptedUserKey == "" {
+		return
+	}
+	serverKey, emailKey := deviceTrustKey(server, email)
+	if err := a.store.updateState(func(st *persistedState) {
+		for i := range st.TrustedDevices {
+			if normalized, normalizedEmail := deviceTrustKey(st.TrustedDevices[i].Server, st.TrustedDevices[i].Email); normalized == serverKey && normalizedEmail == emailKey {
+				st.TrustedDevices[i] = persistedTrustedDevice{
+					Server:           serverKey,
+					Email:            emailKey,
+					EncryptedToken:   sealed,
+					EncryptedUserKey: encryptedUserKey,
+				}
+				return
+			}
+		}
+		st.TrustedDevices = append(st.TrustedDevices, persistedTrustedDevice{
+			Server:           serverKey,
+			Email:            emailKey,
+			EncryptedToken:   sealed,
+			EncryptedUserKey: encryptedUserKey,
+		})
+	}); err != nil {
+		log.Printf("saving trusted device: %v", err)
+	}
+}
+
+func (a *app) removeTrustedDevice(server, email string) {
+	if a.store == nil {
+		return
+	}
+	serverKey, emailKey := deviceTrustKey(server, email)
+	if err := a.store.updateState(func(st *persistedState) {
+		kept := st.TrustedDevices[:0]
+		for _, d := range st.TrustedDevices {
+			if normalized, normalizedEmail := deviceTrustKey(d.Server, d.Email); normalized == serverKey && normalizedEmail == emailKey {
+				continue
+			}
+			kept = append(kept, d)
+		}
+		st.TrustedDevices = kept
+	}); err != nil {
+		log.Printf("removing trusted device: %v", err)
+	}
+}
+
+func (a *app) loadTrustedDevice(server, email string) (bitwarden.DeviceTrust, bool) {
+	if a.store == nil {
+		return bitwarden.DeviceTrust{}, false
+	}
+	st, err := a.store.loadState()
+	if err != nil {
+		return bitwarden.DeviceTrust{}, false
+	}
+	serverKey, emailKey := deviceTrustKey(server, email)
+	for _, d := range st.TrustedDevices {
+		if normalized, normalizedEmail := deviceTrustKey(d.Server, d.Email); normalized == serverKey && normalizedEmail == emailKey {
+			if d.EncryptedToken == "" || d.EncryptedUserKey == "" {
+				return bitwarden.DeviceTrust{}, false
+			}
+			return bitwarden.DeviceTrust{EncryptedToken: d.EncryptedToken, EncryptedUserKey: d.EncryptedUserKey}, true
+		}
+	}
+	return bitwarden.DeviceTrust{}, false
+}
+
+// adoptDeviceTokenAfterLogin stores or clears the trusted-device token
+// after a successful sign-in. remember is the user's "Remember this
+// device" choice; usedTrust says the sign-in presented an existing token.
+// Only a token the server actually returned is persisted, sealed with the
+// user key; when the server did not issue one nothing extra is stored.
+func (a *app) adoptDeviceTokenAfterLogin(sess *bitwarden.Session, remember, usedTrust bool) {
+	if sess == nil {
+		return
+	}
+	sl := a.slotForSession(sess)
+	sealed, err := sess.SealTwoFactorToken()
+	if err != nil {
+		sealed = ""
+	}
+	sess.ClearTwoFactorToken()
+	switch {
+	case sealed != "" && (remember || usedTrust):
+		if sl != nil {
+			sl.EncryptedTwoFactorToken = sealed
+		}
+		a.saveTrustedDevice(sess.Server(), sess.Email, sealed, sess.EncryptedUserKey)
+	case usedTrust:
+		// The server accepted the existing trusted device without
+		// issuing a fresh token (current Vaultwarden), or refreshed it
+		// without returning one; the saved token remains valid.
+		if sl != nil && sl.EncryptedTwoFactorToken == "" {
+			if trust, ok := a.loadTrustedDevice(sess.Server(), sess.Email); ok {
+				sl.EncryptedTwoFactorToken = trust.EncryptedToken
+			}
+		}
+		if sl != nil && sl.EncryptedTwoFactorToken != "" {
+			a.saveTrustedDevice(sess.Server(), sess.Email, sl.EncryptedTwoFactorToken, sess.EncryptedUserKey)
+		}
+	default:
+		// Remember was not chosen, or the server did not issue a token:
+		// nothing extra is persisted.
+		if sl != nil {
+			sl.EncryptedTwoFactorToken = ""
+		}
+		a.removeTrustedDevice(sess.Server(), sess.Email)
+	}
+	if sl != nil && a.store != nil {
+		a.persistSlotSession(sl)
+	}
+}
+
+// clearDeviceTrust forgets the saved trusted-device token for an account
+// after the server rejected it and answered a fresh challenge.
+func (a *app) clearDeviceTrust(server, email string) {
+	a.removeTrustedDevice(server, email)
+	sl := a.findMatchingSlot(server, "", email)
+	if sl == nil || sl.EncryptedTwoFactorToken == "" {
+		return
+	}
+	sl.EncryptedTwoFactorToken = ""
+	if a.store != nil {
+		a.persistSlotSession(sl)
 	}
 }
 
@@ -937,12 +1100,20 @@ func (a *app) restorePersisted() bool {
 			Server: acc.Server,
 			Label:  acc.Label,
 		}, sess, vault.Vault{}, true, acc.LegacyRoot || (migratedV1 && idx == 0), colorIdx)
+		sl.EncryptedTwoFactorToken = acc.EncryptedTwoFactorToken
 		sl.LastSyncedAt = acc.SyncedAt
 		a.wireSlotSessionPersistence(sl)
 		a.slots = append(a.slots, sl)
 	}
 	if len(a.slots) == 0 {
 		return false
+	}
+	for _, sl := range a.slots {
+		if sl.EncryptedTwoFactorToken == "" {
+			if trust, ok := a.loadTrustedDevice(sl.Account.Server, sl.Account.Email); ok {
+				sl.EncryptedTwoFactorToken = trust.EncryptedToken
+			}
+		}
 	}
 
 	active := a.slotByID(st.ActiveAccountID)

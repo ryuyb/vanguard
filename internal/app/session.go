@@ -35,7 +35,12 @@ func (a *app) toast(title, description, kind string) {
 }
 
 // setCtx records the window's context (the view's), for post and after.
-func (a *app) setCtx(ctx *ui.Context) { a.ctxP.Store(ctx) }
+func (a *app) setCtx(ctx *ui.Context) {
+	a.ctxP.Store(ctx)
+	if a.ctxReady != nil {
+		a.ctxOnce.Do(func() { close(a.ctxReady) })
+	}
+}
 
 // windowCtx returns the window's context, or nil without a window.
 func (a *app) windowCtx() *ui.Context { return a.ctxP.Load() }
@@ -826,24 +831,29 @@ func (a *app) remoteSignIn(email, password, server string) {
 	deviceID := a.ensureDeviceID()
 	ctx := context.Background()
 	tr := a.transportForServer(server)
+	trust, usedTrust := a.deviceTrustForSignIn(server, email)
 	go func() {
-		sess, err := bitwarden.OpenSessionWithTransport(ctx, server, email, password, deviceID, tr)
+		sess, err := bitwarden.OpenSessionWithTransportAndDeviceTrust(ctx, server, email, password, deviceID, tr, trust)
 		if err != nil {
 			if ch, isTwoFactor := bitwarden.IsTwoFactorChallenge(err); isTwoFactor {
 				a.post(func() {
 					a.loggingIn.Set(false)
+					if usedTrust {
+						a.clearDeviceTrust(server, email)
+					}
 					a.beginTwoFactor(email, password, server, ch)
 				})
 				return
 			}
 			a.post(func() {
 				a.loggingIn.Set(false)
-				a.authErr.Set(friendlyAuthError(err))
+				a.authErr.Set(twoFactorLoginError(err))
 			})
 			return
 		}
 		v, err := sess.Sync(ctx)
 		if err != nil {
+			sess.ClearTwoFactorToken()
 			a.post(func() {
 				a.loggingIn.Set(false)
 				a.authErr.Set(friendlyAuthError(err))
@@ -855,6 +865,7 @@ func (a *app) remoteSignIn(email, password, server string) {
 			a.authErr.Set("")
 			a.rememberEmailAndServer(email, server)
 			a.openRemoteSession(sess, v)
+			a.adoptDeviceTokenAfterLogin(sess, false, usedTrust)
 		})
 	}()
 }

@@ -115,12 +115,30 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   data stays intact on the server and in the raw cache snapshot. Bulk actions
   skip it with a note.
 - **Two-step sign-in**: when the token endpoint answers `invalid_grant` with
-  `TwoFactorProviders`, the app asks for the code: authenticator app (TOTP),
-  emailed code (requested from `/api/two-factor/send-email-login`), or a
-  recovery code. Other providers (Duo, YubiKey, WebAuthn) are listed but
-  not completed by this app. "Remember this device" asks the server to
-  remember the device instead of remembering a code locally; the code and
-  the master password are never stored.
+  `TwoFactorProviders`, the app offers the enabled providers it supports:
+  authenticator app (TOTP), emailed code (requested from
+  `/api/two-factor/send-email-login`), recovery code, YubiKey OTP, Duo and
+  WebAuthn. Only providers listed by the server are offered. YubiKey OTPs
+  are validated as 44-character modhex locally before submission. Duo and
+  WebAuthn are completed only through trusted system entry points: Duo
+  opens its HTTPS prompt in the system browser (newer servers send a
+  trusted `api-*.duosecurity.com`/`duofederal.com` `AuthUrl`; older servers
+  get a one-shot 127.0.0.1 page that frames Duo's own prompt), and WebAuthn
+  opens the server-hosted `webauthn-connector.html` page so the platform
+  authenticator sees the server's RP ID. The browser returns results through
+  `bitwarden://duo-callback` or `bitwarden://webauthn-callback`, which are
+  accepted only for a prompt the app opened and has not timed out or
+  cancelled; both providers also accept a manually pasted callback or code
+  as a fallback when the system hands the scheme elsewhere. No page is
+  embedded in the app and no master password or vault credential enters it.
+  "Remember this device" sends the server's `TwoFactorToken` back only in
+  request forms when present; the app seals it with the account's user key
+  in `state.json` (`encryptedTwoFactorToken` and the `trustedDevices` list
+  keyed by server and email) and sends it as the remembered device on later
+  sign-ins, including after signing out. It is cleared when the server
+  challenges again or when "Remember this device" is not chosen. Codes,
+  Duo tokens, WebAuthn assertions and the remembered token are never logged
+  or written in plaintext, and the master password is never stored.
 - **Security watchtower and breach monitoring**: weak-password
   scoring, reused-password grouping and the account's
   two-step-login status are evaluated on this device from decrypted data
@@ -236,8 +254,11 @@ This section records what is not yet done, so the gaps are explicit:
 
 - No organization/vault-share support: organization ciphers are skipped
   during sync and cannot be decrypted.
-- Two-step sign-in completes the authenticator app, email and recovery-code
-  providers; Duo, YubiKey and WebAuthn two-step login are not supported.
+- Two-step sign-in completes the authenticator app, email, recovery-code,
+  YubiKey OTP, Duo and WebAuthn providers. U2F (provider 4) and
+  organization-only Duo (provider 6) are not supported; legacy Duo uses a
+  one-shot loopback browser page because older servers only send the Duo Web
+  host and signature.
 - Passkeys are shown but not created or used; there is no browser
   extension, AutoFill credential provider, CLI, or SSH agent.
 - The app is ad hoc signed and not notarized, so Gatekeeper requires
