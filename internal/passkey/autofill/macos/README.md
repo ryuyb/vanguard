@@ -5,10 +5,14 @@ Vanguard's passkeys. When embedded, it adds Vanguard to **System Settings ›
 Passwords › Password Options › AutoFill Passwords and Passkeys** and answers
 WebAuthn registration and assertion requests from Safari and other apps.
 
-**Status:** MyGo's build does not yet embed macOS app-extension bundles and
-the main app does not yet start the XPC listener, so this package is not
-registered with the system until those wiring steps are completed (tracked
-as a follow-up to this feature).
+**Status:** implemented. `scripts/build-autofill-extension.sh` builds this
+package as `build/PasskeyAutoFill.appex` (a universal binary; `mygo build`
+embeds it through `mygo.json` `macos.extensions`), and the main app runs the
+XPC listener from `internal/passkey/autofill/xpc` (`startPasskeyAutoFillXPC`
+in `internal/app`). The one system-side step that still needs an Apple
+Developer account is the provisioning profile authorizing the
+`autofill-credential-provider` entitlement: until that is in place macOS
+does not list Vanguard under AutoFill in System Settings.
 
 ## Architecture
 
@@ -44,19 +48,22 @@ forwards only the assertion/attestation fields the system requires.
 
 ## Building and embedding
 
-MyGo does not build macOS app-extension bundles itself. Add this package to
-the macOS app project as an embedded **App Extension** (pointing
-`NSExtensionPrincipalClass` at `PasskeyAutoFill.CredentialProviderViewController`),
-enable the AutoFill capability in the app and extension entitlements, and
-register `PasskeyAutoFillXPCListener` in the main app with a handler that
-encodes/decodes `PasskeyIdentity`, `PasskeyRegistrationRequest`,
-`PasskeyAssertionRequest`, and their responses, delegating to
-`internal/passkey/autofill.Service`. Set the listener's
-`codeSigningRequirement` (and `defaultExtensionBundleID`) to the extension's
-actual signed bundle identifier; by default it accepts only
-`com.ryuyb.vanguard.passkey-autofill` signed by Apple's anchor. A mismatched
-or unsigned client connection is rejected by Foundation before any exported
-method runs.
+`scripts/build-autofill-extension.sh` compiles this package with `swiftc`
+(arm64 + x86_64, `NSExtensionMain` as the entry point from `Entry/main.swift`),
+assembles `build/PasskeyAutoFill.appex`, and signs it: ad hoc (`-`) when
+`MACOS_SIGNING_IDENTITY` is unset, otherwise with that identity. `mygo build`
+embeds it through `mygo.json` `macos.extensions`, and `release.yml` builds it
+before the macOS build step. The extension is not built into `mygo dev`.
+
+The main app side is `internal/passkey/autofill/xpc` (native module: Swift
+`NSXPCListener` + Go handler) and `internal/app/passkey_autofill_xpc.go`,
+which starts the listener in `ready()` and stops it on quit. The host pins
+the extension with the designated requirement of the `.appex` embedded in the
+running app (`SecCodeCopyDesignatedRequirement`): for a Developer ID build
+that is Apple's anchor, the team and `com.ryuyb.vanguard.passkey-autofill`;
+for an ad-hoc build it is the cdhash of that exact build, so another local
+process cannot connect. A mismatched or unsigned client connection is
+rejected by Foundation before any exported method runs.
 
 On macOS 14+, the main app can also publish passkey identities with
 `ASCredentialIdentityStore.shared.replaceCredentialIdentities` using

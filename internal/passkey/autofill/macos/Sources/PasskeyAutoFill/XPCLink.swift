@@ -9,6 +9,7 @@ import Foundation
     func listIdentities(rpID: String, reply: @escaping (Data?, NSError?) -> Void)
     func register(request: Data, reply: @escaping (Data?, NSError?) -> Void)
     func assert(request: Data, reply: @escaping (Data?, NSError?) -> Void)
+    func assertWithoutUI(request: Data, reply: @escaping (Data?, NSError?) -> Void)
 }
 
 private let passkeyXPCErrorDomain = "com.ryuyb.vanguard.passkey-autofill"
@@ -118,6 +119,14 @@ public final class PasskeyAutoFillXPCClient: NSObject, PasskeyAutoFillHost, @unc
         }
         return try decoder.decode(PasskeyAssertionResponse.self, from: data)
     }
+
+    public func assertWithoutUI(_ request: PasskeyAssertionRequest) async throws -> PasskeyAssertionResponse {
+        let payload = try encoder.encode(request)
+        let data = try await call { proxy, reply in
+            proxy.assertWithoutUI(request: payload, reply: reply)
+        }
+        return try decoder.decode(PasskeyAssertionResponse.self, from: data)
+    }
 }
 
 /// Main-app-side listener. The Go native bridge constructs it with a handler
@@ -201,5 +210,9 @@ public final class PasskeyAutoFillXPCListener: NSObject, NSXPCListenerDelegate, 
 
     public func assert(request: Data, reply: @escaping (Data?, NSError?) -> Void) {
         respond("assert", payload: request, reply: reply)
+    }
+
+    public func assertWithoutUI(request: Data, reply: @escaping (Data?, NSError?) -> Void) {
+        respond("assertWithoutUI", payload: request, reply: reply)
     }
 }

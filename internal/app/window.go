@@ -155,6 +155,7 @@ func (a *app) ready() {
 		}
 	}
 	a.initBiometrics()
+	a.startPasskeyAutoFillXPC()
 	if a.paster == nil {
 		a.paster = autopaste.New()
 	}
@@ -360,6 +361,7 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.clearAllSessionKeys()
 		a.closeAccountDialogForLock()
 		a.stopSSHAgent()
+		a.stopPasskeyAutoFillXPC()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})

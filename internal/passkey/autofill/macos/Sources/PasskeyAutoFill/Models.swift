@@ -23,18 +23,18 @@ public enum PasskeyAutoFillError: Error, Equatable, Sendable {
     public var asExtensionError: NSError {
         switch self {
         case .userCanceled:
-            return ASExtensionError(.userCanceled)
+            return ASExtensionError(.userCanceled) as NSError
         case .userInteractionRequired:
-            return ASExtensionError(.userInteractionRequired)
+            return ASExtensionError(.userInteractionRequired) as NSError
         case .credentialNotFound:
-            return ASExtensionError(.credentialIdentityNotFound)
+            return ASExtensionError(.credentialIdentityNotFound) as NSError
         case .excludedCredential:
             if #available(macOS 15.0, *) {
-                return ASExtensionError(.matchedExcludedCredential)
+                return ASExtensionError(.matchedExcludedCredential) as NSError
             }
-            return ASExtensionError(.failed)
+            return ASExtensionError(.failed) as NSError
         case .notSupported, .invalidRequest, .failed:
-            return ASExtensionError(.failed)
+            return ASExtensionError(.failed) as NSError
         }
     }
 
@@ -165,6 +165,10 @@ public protocol PasskeyAutoFillHost: Sendable {
     func listIdentities(rpID: String) async throws -> [PasskeyIdentity]
     func register(_ request: PasskeyRegistrationRequest) async throws -> PasskeyRegistrationResponse
     func assert(_ request: PasskeyAssertionRequest) async throws -> PasskeyAssertionResponse
+    /// The silent system path: must not prompt and must not read a locked
+    /// vault. A host that cannot answer silently reports
+    /// `.userInteractionRequired`.
+    func assertWithoutUI(_ request: PasskeyAssertionRequest) async throws -> PasskeyAssertionResponse
 }
 
 /// The extension's policy layer. It enforces the relying-party and
@@ -212,7 +216,14 @@ public final class PasskeyAutoFillService: @unchecked Sendable {
         if request.userVerification == .required {
             throw PasskeyAutoFillError.userInteractionRequired
         }
-        return try await assert(request)
+        guard !request.rpID.isEmpty, request.clientDataHash.count == 32 else {
+            throw PasskeyAutoFillError.invalidRequest
+        }
+        if let wanted = request.credentialID, !request.allowCredentials.isEmpty,
+           !request.allowCredentials.contains(wanted) {
+            throw PasskeyAutoFillError.credentialNotFound
+        }
+        return try await host.assertWithoutUI(request)
     }
 
     public static func userVerification(

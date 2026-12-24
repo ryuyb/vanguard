@@ -37,6 +37,10 @@ private final class FakeHost: PasskeyAutoFillHost, @unchecked Sendable {
             signature: Data([10, 11])
         )
     }
+
+    func assertWithoutUI(_ request: PasskeyAssertionRequest) async throws -> PasskeyAssertionResponse {
+        try await assert(request)
+    }
 }
 
 final class PasskeyAutoFillServiceTests: XCTestCase {

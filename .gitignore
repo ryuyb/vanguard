@@ -8,3 +8,6 @@ mygo_windows_*.syso
 
 # A clone's own lefthook overrides (lefthook.yml merges it in).
 lefthook-local.yml
+
+# Swift package build caches of the macOS native modules tested locally.
+internal/passkey/autofill/macos/.build/

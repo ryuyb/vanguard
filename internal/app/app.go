@@ -84,6 +84,7 @@ type app struct {
 	twoFactorState
 	prefsState
 	sshAgentRuntime
+	passkeyAutoFillRuntime
 	watchtowerState
 	biometricState
 	pinState
@@ -331,6 +332,7 @@ func newApp() *app {
 	a.twoFactorState.init()
 	a.prefsState.init()
 	a.sshAgentRuntime.init()
+	a.passkeyAutoFillRuntime.init()
 	a.watchtowerState.init()
 	a.biometricState.init()
 	a.pinState.init()

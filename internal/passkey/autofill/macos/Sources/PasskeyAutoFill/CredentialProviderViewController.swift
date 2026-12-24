@@ -31,7 +31,7 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
         requestParameters: ASPasskeyCredentialRequestParameters
     ) {
         let rpID = requestParameters.relyingPartyIdentifier.lowercased()
-        let allowedIDs = Set(requestParameters.allowedCredentials.map(\.credentialID))
+        let allowedIDs = Set(requestParameters.allowedCredentials)
         let verification = PasskeyAutoFillService.userVerification(requestParameters.userVerificationPreference)
         let clientDataHash = requestParameters.clientDataHash
 
@@ -40,7 +40,7 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
                 let identities = try await service.listIdentities(rpID: rpID)
                     .filter { allowedIDs.isEmpty || allowedIDs.contains($0.credentialID) }
                 guard !identities.isEmpty else {
-                    cancel(.credentialNotFound)
+                    cancel(PasskeyAutoFillError.credentialNotFound)
                     return
                 }
                 let identity: PasskeyIdentity
@@ -49,7 +49,7 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
                 } else if let picked = chooseIdentity(identities) {
                     identity = picked
                 } else {
-                    cancel(.userCanceled)
+                    cancel(PasskeyAutoFillError.userCanceled)
                     return
                 }
                 let request = PasskeyAssertionRequest(
@@ -97,7 +97,7 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
                 // when a locked vault or required user verification needs UI.
                 cancel(error)
             } catch {
-                cancel(.failed)
+                cancel(PasskeyAutoFillError.failed)
             }
         }
     }
@@ -136,6 +136,10 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
             extensionContext.cancelRequest(withError: ASExtensionError(.failed))
             return
         }
+        var excluded: [Data] = []
+        if #available(macOS 15.0, *) {
+            excluded = request.excludedCredentials?.map(\.credentialID) ?? []
+        }
         let registration = PasskeyRegistrationRequest(
             rpID: identity.relyingPartyIdentifier.lowercased(),
             clientDataHash: request.clientDataHash,
@@ -145,13 +149,13 @@ public final class CredentialProviderViewController: ASCredentialProviderViewCon
             userDisplayName: identity.userName,
             userHandle: identity.userHandle,
             supportedAlgorithms: request.supportedAlgorithms.map { Int64($0.rawValue) },
-            excludedCredentials: request.excludedCredentials?.map(\.credentialID) ?? [],
+            excludedCredentials: excluded,
             userVerification: PasskeyAutoFillService.userVerification(request.userVerificationPreference)
         )
         Task { @MainActor in
             do {
                 let response = try await service.register(registration)
-                extensionContext.completeRegistrationRequest(using: ASPasskeyRegistrationCredential(
+                await extensionContext.completeRegistrationRequest(using: ASPasskeyRegistrationCredential(
                     relyingParty: response.rpID,
                     clientDataHash: response.clientDataHash,
                     credentialID: response.credentialID,

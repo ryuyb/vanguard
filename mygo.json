@@ -7,6 +7,9 @@
   "i18n": { "dir": "locales", "source": "en" },
   "ios": { "minimumSystemVersion": "17.0" },
   "android": { "minSdk": 26 },
+  "macos": {
+    "extensions": [{ "path": "build/PasskeyAutoFill.appex" }]
+  },
   "updates": {
     "publicKey": "uCzC3Y/P8arsIWLXW9PfXHjYoAbHOV+EiuiGUJ2OdQ8=",
     "github": "ryuyb/vanguard",

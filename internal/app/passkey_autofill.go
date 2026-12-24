@@ -4,15 +4,18 @@ import (
 	"context"
 	"errors"
 	"vanguard/internal/biounlock"
+	"vanguard/internal/bitwarden"
 	"vanguard/internal/passkey"
 	"vanguard/internal/passkey/autofill"
 	"vanguard/internal/vault"
+
+	"github.com/egoist/mygo"
 )
 
 // passkeyAutoFillEnv adapts the app's active account to the AutoFill
-// credential-provider service. Calls are expected on the window thread (the
-// native macOS bridge marshals extension requests there), because Authorize
-// may update UI signals when Touch ID unlocks a locked vault.
+// credential-provider service. The native XPC bridge calls it from a
+// background thread, so the paths that write UI signals (unlocking a locked
+// vault, saving a passkey) hop to the window thread with runOnMain and wait.
 type passkeyAutoFillEnv struct {
 	a *app
 	// authorizeFn overrides local authorization in tests.
@@ -21,6 +24,17 @@ type passkeyAutoFillEnv struct {
 
 func (a *app) passkeyAutoFillEnv() *passkeyAutoFillEnv {
 	return &passkeyAutoFillEnv{a: a}
+}
+
+// runOnMain runs fn on the window thread and waits for it to finish. Without
+// a running app event loop (a test, where a Tester stands in for the window)
+// the caller's goroutine runs fn in place.
+func (a *app) runOnMain(fn func()) {
+	if a.windowCtx() == nil || !mygo.App.IsReady() {
+		fn()
+		return
+	}
+	mygo.RunOnMain(fn)
 }
 
 func (e *passkeyAutoFillEnv) activeVault() (vault.Vault, *accountSlot, error) {
@@ -61,17 +75,24 @@ func (e *passkeyAutoFillEnv) Authorize(ctx context.Context, reason string) error
 		return e.authorizeFn(ctx, reason)
 	}
 	a := e.a
-	sl := a.activeSlot()
-	if e.Locked() {
-		return e.unlockLocked(ctx, reason, sl)
-	}
 	if a.bio == nil {
 		return autofill.ErrAuthUnavailable
 	}
-	if sl != nil {
-		a.refreshSlotBiometricState(sl)
-	} else {
-		a.refreshBiometricState()
+	var sl *accountSlot
+	var locked bool
+	a.runOnMain(func() {
+		sl = a.activeSlot()
+		locked = e.Locked()
+		if !locked {
+			if sl != nil {
+				a.refreshSlotBiometricState(sl)
+			} else {
+				a.refreshBiometricState()
+			}
+		}
+	})
+	if locked {
+		return e.unlockLocked(ctx, reason, sl)
 	}
 	if err := a.bio.Authenticate(ctx, reason); err != nil {
 		return mapBioAuthError(err)
@@ -89,18 +110,28 @@ func (e *passkeyAutoFillEnv) unlockLocked(ctx context.Context, reason string, sl
 	if a.bio == nil {
 		return autofill.ErrAuthUnavailable
 	}
-	sl = a.slotOrFallback(sl)
-	a.refreshSlotBiometricState(sl)
-	if !a.canBiometricUnlock() {
+	// Read the slot state and refresh biometric signals on the window thread.
+	var sess *bitwarden.Session
+	var mode, slotID string
+	var slotLegacy bool
+	var bioKey *sessionKeyVault
+	var unavailable bool
+	a.runOnMain(func() {
+		sl = a.slotOrFallback(sl)
+		a.refreshSlotBiometricState(sl)
+		if !a.canBiometricUnlock() || sl.Session == nil {
+			unavailable = true
+			return
+		}
+		sess = sl.Session
+		mode = sl.BioMode
+		slotID, slotLegacy = a.slotStoreKey(sl)
+		bioKey = a.slotBioKey(sl)
+	})
+	if unavailable {
 		return autofill.ErrAuthUnavailable
 	}
-	sess := sl.Session
-	if sess == nil {
-		return autofill.ErrAuthUnavailable
-	}
-	slotID, slotLegacy := a.slotStoreKey(sl)
-	bioKey := a.slotBioKey(sl)
-	userKey, err := a.unsealUserKeyWithTouchID(ctx, sl.BioMode, slotID, slotLegacy, bioKey, sess, reason)
+	userKey, err := a.unsealUserKeyWithTouchID(ctx, mode, slotID, slotLegacy, bioKey, sess, reason)
 	if err != nil {
 		return mapBioAuthError(err)
 	}
@@ -116,7 +147,7 @@ func (e *passkeyAutoFillEnv) unlockLocked(ctx context.Context, reason string, sl
 		sess.DropKeys()
 		return autofill.ErrAuthUnavailable
 	}
-	a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, true)
+	a.runOnMain(func() { a.finishRemoteUnlockSlot(sl, sess, cached, syncedAt, true) })
 	return nil
 }
 
@@ -194,23 +225,37 @@ func (e *passkeyAutoFillEnv) UpdatePasskeyCounter(ctx context.Context, cipherID 
 // saveCipher writes the updated login to the active account: through the
 // session when online, otherwise to the local vault. It is synchronous so
 // the AutoFill service can report the saved passkey back to the system.
+// The vault signals it writes are only updated on the window thread; the
+// network call (UpdateCipher) runs off it.
 func (e *passkeyAutoFillEnv) saveCipher(updated vault.Cipher) (vault.Cipher, error) {
 	a := e.a
-	sl := a.activeSlot()
-	sess := a.session
-	if sl != nil {
-		sess = sl.Session
-	}
+	var (
+		sl       *accountSlot
+		sess     *bitwarden.Session
+		locked   bool
+		stored   vault.Cipher
+		localErr error
+	)
+	a.runOnMain(func() {
+		sl = a.activeSlot()
+		sess = a.session
+		if sl != nil {
+			sess = sl.Session
+		}
+		if sess == nil {
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
+				v = v.Put(updated)
+				stored = v.ByID(updated.ID)
+				return v
+			})
+			return
+		}
+		locked = sess.Locked()
+	})
 	if sess == nil {
-		var stored vault.Cipher
-		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
-			v = v.Put(updated)
-			stored = v.ByID(updated.ID)
-			return v
-		})
-		return stored, nil
+		return stored, localErr
 	}
-	if sess.Locked() {
+	if locked {
 		return vault.Cipher{}, autofill.ErrUserInteractionRequired
 	}
 	ctx := context.Background()
@@ -221,7 +266,9 @@ func (e *passkeyAutoFillEnv) saveCipher(updated vault.Cipher) (vault.Cipher, err
 	if err != nil {
 		return vault.Cipher{}, err
 	}
-	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+	a.runOnMain(func() {
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+	})
 	return stored, nil
 }
 
