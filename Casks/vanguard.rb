@@ -4,9 +4,9 @@
 cask "vanguard" do
   arch arm: "arm64", intel: "amd64"
 
-  version "0.3.0"
-  sha256 arm:   "bfb5ea01fcc052debd6e69cbb40dbc5b9b8c27d5ac851ce947b383ca472b5c89",
-         intel: "12dded79a7c5dd2e74adc8599eb96e4e00e8b5e2e4b7ba67f7dd6fe953dcf482"
+  version "0.5.0"
+  sha256 arm:   "eba78d45995f2f0e203706336464681fb3182f6e4c6a8b2131d457d1c329fba7",
+         intel: "1f2299947b2dbace418615fdac5a8561f9b238a2441ef9bd5823680b363d541d"
 
   url "https://github.com/ryuyb/vanguard/releases/download/v#{version}/vanguard-#{version}-#{arch}.dmg"
   name "Vanguard"
