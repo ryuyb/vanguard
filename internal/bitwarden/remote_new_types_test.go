@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"strconv"
 	"testing"
 
 	"vanguard/internal/vault"
@@ -83,7 +85,31 @@ func TestRemoteNewCipherTypes(t *testing.T) {
 	sess, _ := e2eAccount(t, server)
 	sess.API.ensureAPIVersion(ctx)
 
-	if !sess.API.supportsNewCipherTypes() {
+	// Decide the expected branch from the server's reported API version,
+	// independently of supportsNewCipherTypes, so a bug in that gate cannot
+	// silently route the 1.37.5 job through the old-server branch.
+	parts, ok := parseAPIVersion(sess.API.serverVersion)
+	if !ok {
+		t.Fatalf("server reported no usable API version: %q", sess.API.serverVersion)
+	}
+	serverSupportsNewTypes := parts[0] > 2026 || (parts[0] == 2026 && parts[1] >= 6)
+	if raw := os.Getenv("VANGUARD_E2E_EXPECT_NEW_TYPES"); raw != "" {
+		want, err := strconv.ParseBool(raw)
+		if err != nil {
+			t.Fatalf("VANGUARD_E2E_EXPECT_NEW_TYPES = %q: %v", raw, err)
+		}
+		if serverSupportsNewTypes != want {
+			t.Fatalf("server %s reports API %s (supports new types = %v), matrix expects %v",
+				server, sess.API.serverVersion, serverSupportsNewTypes, want)
+		}
+	}
+	if got := sess.API.supportsNewCipherTypes(); got != serverSupportsNewTypes {
+		t.Fatalf("supportsNewCipherTypes() = %v for server API %s, want %v",
+			got, sess.API.serverVersion, serverSupportsNewTypes)
+	}
+	t.Logf("server API %s, new types supported = %v", sess.API.serverVersion, serverSupportsNewTypes)
+
+	if !serverSupportsNewTypes {
 		// Old server (1.30.5): the client refuses every new type before any
 		// request, and the vault stays free of corrupt items.
 		for _, c := range e2eNewTypeCiphers() {

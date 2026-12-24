@@ -803,6 +803,9 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 					return nil, ErrAccountKeyMismatch
 				}
 			}
+			// Carry the source payload's keys so unknown-field warnings still
+			// fire for account-key-encrypted exports.
+			dst.raw = src.raw
 			out.BankAccount = dst
 		}
 		if it.DriversLicense != nil {
@@ -822,6 +825,7 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 					return nil, ErrAccountKeyMismatch
 				}
 			}
+			dst.raw = src.raw
 			out.DriversLicense = dst
 		}
 		if it.Passport != nil {
@@ -843,6 +847,7 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 					return nil, ErrAccountKeyMismatch
 				}
 			}
+			dst.raw = src.raw
 			out.Passport = dst
 		}
 		plainDoc.Items = append(plainDoc.Items, out)

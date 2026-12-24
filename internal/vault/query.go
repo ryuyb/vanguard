@@ -147,9 +147,12 @@ func (c Cipher) Holds(q string) bool {
 		}
 	}
 	if b := c.BankAccount; b != nil {
-		// Secrets (account number, PIN, SWIFT code, IBAN) stay out of search.
+		// Secrets (account number, PIN, SWIFT code, IBAN) stay out of search;
+		// bank names, account type, routing/branch numbers and phone are
+		// non-secret identifying fields, consistent with their plain copy.
 		for _, f := range []string{
-			b.BankName, b.NameOnAccount, b.AccountType, b.BankContactPhone,
+			b.BankName, b.NameOnAccount, b.AccountType, b.RoutingNumber,
+			b.BranchNumber, b.BankContactPhone,
 		} {
 			if strings.Contains(strings.ToLower(f), q) {
 				return true

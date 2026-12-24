@@ -344,3 +344,80 @@ func Test1PUXNewItemTypes(t *testing.T) {
 		t.Fatalf("expected warnings for unsupported fields, got %+v", bundle.Warnings)
 	}
 }
+
+// Account-key-encrypted Bitwarden JSON carries the new types too: unknown
+// payload fields still produce warnings instead of being silently dropped.
+func TestBitwardenAccountEncryptedNewTypesWarnUnknownFields(t *testing.T) {
+	encKey := make([]byte, 32)
+	macKey := make([]byte, 32)
+	for i := range encKey {
+		encKey[i] = byte(i + 1)
+		macKey[i] = byte(i + 33)
+	}
+	enc := func(s string) string {
+		t.Helper()
+		e, err := crypto.EncryptString(s, encKey, macKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	doc := map[string]any{
+		"encrypted":                    true,
+		"passwordProtected":            false,
+		"encKeyValidation_DO_NOT_EDIT": enc(crypto.RandomID()),
+		"items": []any{
+			map[string]any{
+				"type": vault.TypeBankAccount, "name": enc("Account Key Bank"),
+				"bankAccount": map[string]any{
+					"bankName": enc("Account Key Credit"), "accountNumber": enc("555666777"),
+					"futureBankField": enc("kept"),
+				},
+			},
+			map[string]any{
+				"type": vault.TypeDriversLicense, "name": enc("Account Key License"),
+				"driversLicense": map[string]any{
+					"licenseNumber": enc("DKEY123"), "futureLicenseField": enc("kept"),
+				},
+			},
+			map[string]any{
+				"type": vault.TypePassport, "name": enc("Account Key Passport"),
+				"passport": map[string]any{
+					"passportNumber": enc("PKEY123"), "futurePassportField": enc("kept"),
+				},
+			},
+		},
+	}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decFn := func(s string) (string, error) {
+		return crypto.DecryptString(s, encKey, macKey)
+	}
+	bundle, err := Parse(raw, ParseOptions{DecryptWithAccount: decFn})
+	if err != nil {
+		t.Fatalf("parse account-encrypted json: %v", err)
+	}
+	if len(bundle.Items) != 3 {
+		t.Fatalf("items = %d, want 3: %+v", len(bundle.Items), bundle.Warnings)
+	}
+	if b := bundle.Items[0].Cipher.BankAccount; b == nil || b.BankName != "Account Key Credit" || b.AccountNumber != "555666777" {
+		t.Fatalf("bank = %+v", b)
+	}
+	if d := bundle.Items[1].Cipher.DriversLicense; d == nil || d.LicenseNumber != "DKEY123" {
+		t.Fatalf("license = %+v", d)
+	}
+	if p := bundle.Items[2].Cipher.Passport; p == nil || p.PassportNumber != "PKEY123" {
+		t.Fatalf("passport = %+v", p)
+	}
+	joined := ""
+	for _, w := range bundle.Warnings {
+		joined += w.Message + "\n"
+	}
+	for _, field := range []string{"futureBankField", "futureLicenseField", "futurePassportField"} {
+		if !strings.Contains(joined, field) {
+			t.Errorf("warning did not name %q: %q", field, joined)
+		}
+	}
+}

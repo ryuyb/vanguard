@@ -52,7 +52,8 @@ func TestNewCipherSearchAndSubtitles(t *testing.T) {
 	v := Vault{Ciphers: []Cipher{
 		{ID: "bank", Type: TypeBankAccount, Name: "Alma Bank", BankAccount: &BankAccount{
 			BankName: "Alma Credit Union", NameOnAccount: "Avery Chen", AccountType: "checking",
-			AccountNumber: "987654321", RoutingNumber: "111000999", PIN: "4821", SwiftCode: "ALMACUS33", IBAN: "DE998877",
+			AccountNumber: "987654321", RoutingNumber: "111000999", BranchNumber: "0042",
+			PIN: "4821", SwiftCode: "ALMACUS33", IBAN: "DE998877",
 		}},
 		{ID: "license", Type: TypeDriversLicense, Name: "My License", DriversLicense: &DriversLicense{
 			FirstName: "Avery", LastName: "Chen", IssuingState: "Beijing", LicenseNumber: "D777777",
@@ -64,13 +65,13 @@ func TestNewCipherSearchAndSubtitles(t *testing.T) {
 	}}
 
 	// Non-secret identifying fields are searchable.
-	for _, q := range []string{"alma credit", "avery", "checking", "Beijing", "passport", "China"} {
+	for _, q := range []string{"alma credit", "avery", "checking", "111000999", "0042", "Beijing", "passport", "China"} {
 		if got := v.SearchAll(q); len(got) == 0 {
 			t.Errorf("search %q found nothing", q)
 		}
 	}
 	// Secrets never leak into free-text search.
-	for _, secret := range []string{"987654321", "111000999", "4821", "ALMACUS33", "DE998877", "D777777", "P777777", "NID777777"} {
+	for _, secret := range []string{"987654321", "4821", "ALMACUS33", "DE998877", "D777777", "P777777", "NID777777"} {
 		if got := v.SearchAll(secret); len(got) != 0 {
 			t.Errorf("secret %q leaked into search: %+v", secret, got)
 		}
