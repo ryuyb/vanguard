@@ -4,6 +4,32 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
+## [0.5.0] - 2026-12-24
+
+- Passkeys: the macOS AutoFill credential-provider extension is now built
+  and embedded in the app, and the main app answers it over XPC — unlock,
+  registration and assertion go through the same passkey storage and local
+  authorization as the rest of the vault. On this build macOS still shows
+  the AutoFill switch only after the extension is signed with a Developer
+  ID and its AutoFill entitlement provisioned.
+- Two-step verification at sign-in now also accepts a YubiKey OTP, Duo or a
+  WebAuthn security key. "Remember this device" tokens are sealed under the
+  user key and sent as the device token on later sign-ins.
+- Bank account, driver's license and passport items (types 6–8) are
+  supported in the list, editor, detail pane, search, quick access and
+  import/export; servers older than API 2026.6 keep them read-only.
+- Optional read-only local SSH agent: serve the vault's SSH keys to local
+  OpenSSH clients over a Unix socket on macOS/Linux or a named pipe on
+  Windows, asking before each signature by default or following the vault
+  lock state.
+- A Check for updates button on Preferences › About, and a Homebrew cask
+  (`Casks/vanguard.rb`) that follows each published macOS release.
+- Passkey list rows can rename or delete a passkey, and the add-passkey
+  dialog derives the relying party from the item's website.
+- Fixed: generator and watchtower pages could both open; About header
+  buttons wrapped at narrow widths; PascalCase passkeys and corrupt
+  credentials on the wire; mygo is now v1.0.0-beta.15.
+
 ## [0.4.0] - 2026-12-23
 
 - New app and tray icons: a refreshed V logo for the application icon, a
