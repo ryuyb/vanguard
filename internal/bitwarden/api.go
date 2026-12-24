@@ -526,6 +526,7 @@ type tokenResponse struct {
 	ExpiresIn             int    `json:"expires_in"`
 	TokenType             string `json:"token_type"`
 	RefreshToken          string `json:"refresh_token"`
+	TwoFactorToken        string `json:"TwoFactorToken"`
 	Key                   string `json:"Key"`
 	PrivateKey            string `json:"PrivateKey"`
 	KDF                   int    `json:"Kdf"`
@@ -567,16 +568,7 @@ func (t *tokenResponse) encryptedUserKey() string {
 // account has two-step verification enabled, the answer is a
 // *TwoFactorChallenge instead of tokens.
 func (c *Client) login(ctx context.Context, email, hash string) (*tokenResponse, error) {
-	form := url.Values{}
-	form.Set("grant_type", "password")
-	form.Set("username", email)
-	form.Set("password", hash)
-	form.Set("scope", "api offline_access")
-	form.Set("client_id", "desktop")
-	form.Set("deviceType", fmt.Sprint(deviceType()))
-	form.Set("deviceIdentifier", c.deviceID)
-	form.Set("deviceName", "vanguard")
-	return c.tokenExchange(ctx, form)
+	return c.tokenExchange(ctx, c.passwordForm(email, hash))
 }
 
 // tokenExchange posts a token-endpoint form and reads the token answer.
@@ -603,6 +595,7 @@ func (c *Client) tokenExchange(ctx context.Context, form url.Values) (*tokenResp
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		ae := parseAPIError(resp.StatusCode, data)
 		if ch := parseTwoFactorChallenge(ae); ch != nil {
+			ch.WebVaultURL = c.ep.Vault
 			return nil, ch
 		}
 		return nil, ae

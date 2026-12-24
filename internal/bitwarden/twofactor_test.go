@@ -193,7 +193,7 @@ func TestOpenSessionWithTwoFactor(t *testing.T) {
 	}
 
 	// An unsupported provider or an empty code is refused before any request.
-	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "2", Code: "123456"}); err == nil {
+	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "4", Code: "123456"}); err == nil {
 		t.Fatal("unsupported provider accepted")
 	}
 	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "0", Code: "  "}); err == nil {
@@ -235,12 +235,12 @@ func TestParseTwoFactorChallenge(t *testing.T) {
 	if parseTwoFactorChallenge(&APIError{Status: 400, Code: "invalid_grant", Message: "bad password"}) != nil {
 		t.Fatal("plain bad-password error read as a challenge")
 	}
-	for _, p := range []string{"0", "1", "8"} {
+	for _, p := range []string{"0", "1", "2", "3", "7", "8"} {
 		if !SupportsTwoFactorProvider(p) {
 			t.Errorf("provider %s not supported", p)
 		}
 	}
-	for _, p := range []string{"2", "3", "4", "7", "unknown"} {
+	for _, p := range []string{"4", "5", "6", "unknown"} {
 		if SupportsTwoFactorProvider(p) {
 			t.Errorf("provider %s wrongly supported", p)
 		}
