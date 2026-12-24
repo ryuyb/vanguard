@@ -30,6 +30,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Attachments | On the server; decrypted copies only while downloaded | Each attachment has its own 64-byte key (encrypted with the vault key) and is uploaded/downloaded as an encrypted buffer (type 2 EncArrayBuffer, AES-256-CBC + HMAC-SHA256). A downloaded copy is written with 0600 permissions at the path the user chose in the Save dialog; the plaintext in memory is cleared after the write. |
 | One-time codes (TOTP) | Inside the login item, encrypted with the vault key | Computed locally from the `otpauth://` secret; never sent to the server. |
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the vault key like any other field. vanguard shows a passkey's creation date in the item's details but does not register or use passkeys yet. |
+| SSH agent key material | Memory only while the vault is unlocked and the agent is enabled | Private keys are copied from unlocked vault items into a snapshot guarded by a mutex; locking, signing out or disabling the agent clears and replaces the snapshot. Each signature parses a signer for that request only and discards it. Never written to disk, logged, or shown in prompts. The agent endpoint is a Unix socket (`0600` in a `0700` current-user directory) or a current-user-only Windows named pipe. |
 | Breach-check prefix cache | Memory only, while unlocked | Five-character SHA-1 prefixes of vault passwords and the suffix→count rows returned by Have I Been Pwned, kept in an LRU of at most 256 prefixes for 24 hours. Cleared on lock, sign-out or when breach checks are turned off; never logged and never written to disk. |
 
 Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
@@ -135,6 +136,20 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   TLS error, HTTP error or rate limit keeps any earlier result and marks
   the check unavailable rather than passed; automatic scans do not retry
   failed prefixes in a loop.
+- **SSH agent**: an opt-in, read-only local agent that lets OpenSSH clients
+  list and sign with the vault's SSH keys (see
+  [docs/design/ssh-agent.md](design/ssh-agent.md)). It is off by default and
+  creates no endpoint until enabled. Only `REQUEST_IDENTITIES` and
+  `SIGN_REQUEST` are served; adding, removing or changing keys is refused.
+  The default *ask every time* mode shows the key name, computed SHA-256
+  fingerprint, requested algorithm and a digest prefix of the data (never
+  the data itself), and accepts only the current request; denial, dismissal,
+  client disconnect, a 60-second timeout, vault lock or sign-out produce no
+  signature. The optional *follow vault lock* mode signs without prompting
+  only while the vault is unlocked and refuses immediately once locked.
+  Endpoint files are removed when the agent is disabled or the app quits,
+  and socket permissions restrict access to the current OS user. Private
+  key material, sign data and signatures are never logged.
 - **Updates**: a packaged build checks for updates in the background
   (daily, through the MyGo updater plugin) and on demand from the app menu
   (**Check for Updates…**); a development build never checks. The download
@@ -235,7 +250,8 @@ This section records what is not yet done, so the gaps are explicit:
 - Two-step sign-in completes the authenticator app, email and recovery-code
   providers; Duo, YubiKey and WebAuthn two-step login are not supported.
 - Passkeys are shown but not created or used; there is no browser
-  extension, AutoFill credential provider, CLI, or SSH agent.
+  extension, AutoFill credential provider, or CLI. The local SSH agent is
+  read-only and does not support passphrase-protected SSH keys.
 - The app is ad hoc signed and not notarized, so Gatekeeper requires
   clearing the quarantine flag on first launch (see README).
 - The refresh token is sealed with the user key in `state.json` rather than

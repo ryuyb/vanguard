@@ -25,6 +25,11 @@ func (a *app) view() {
 		}
 		a.scheduleWatchtowerScan(wtScanDebounce, false)
 	})
+	// Keep the SSH agent's key snapshot in step with vault edits that go
+	// through the local vault signal (bulk actions, import, folder moves).
+	ui.WatchFunc(func() vault.Vault { return a.vault.Get() }, func(_, _ vault.Vault) {
+		a.refreshSSHAgentState()
+	}, sameVault)
 	ui.WatchFunc(func() []wtAccountReport { return a.wtReports.Get() }, func(_, _ []wtAccountReport) {
 		a.bumpQuickSecurity()
 	}, sameWTAccountReports)

@@ -739,6 +739,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 		return
 	}
 	a.clearWatchtowerSession()
+	a.cancelSSHAgentPending()
 	isLast := len(a.slots) <= 1
 	if a.accountDialogOpen != nil && a.accountDialogOpen.Peek() &&
 		a.accountDialogSlot != nil && a.accountDialogSlot.Peek() == sl.ID {
@@ -788,6 +789,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 		a.authErr.Set(opts.authErr)
 		a.screen.Set(screenLogin)
 		a.resetVaultView()
+		a.refreshSSHAgentState()
 		a.syncFileMenuState()
 		return
 	}
@@ -817,5 +819,6 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 		a.authErr.Set(opts.authErr)
 		a.screen.Set(screenLogin)
 	}
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 }

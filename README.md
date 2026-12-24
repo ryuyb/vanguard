@@ -20,6 +20,9 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   authenticator app code, an emailed code or a recovery code.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
+- Optionally serve the vault's SSH keys to local OpenSSH clients through a
+  read-only SSH agent (Unix socket on macOS and Linux, named pipe on
+  Windows), asking before each signature or following the vault lock state.
 - Edits are patched onto the server's own copy, so fields this version
   does not know survive a save, and an item changed on another device is
   refused rather than overwritten.

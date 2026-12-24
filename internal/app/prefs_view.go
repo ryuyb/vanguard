@@ -11,6 +11,7 @@ import (
 	"vanguard/internal/kbd"
 	"vanguard/internal/launcher"
 	"vanguard/internal/security"
+	"vanguard/internal/sshagent"
 	"vanguard/locales"
 
 	"github.com/egoist/mygo"
@@ -469,6 +470,74 @@ func (a *app) prefsSecurityTab() {
 				OnClick(a.openHIBPPrivacyPrefs).Children(func() {
 				ui.Text(locales.PrefsHIBPPrivacyButton())
 			})
+		})
+	})
+
+	prefsSection(locales.PrefsSectionSSHAgent(), func() {
+		prefsSettingRow(true, locales.PrefsSSHAgent(), locales.PrefsSSHAgentDesc(), func() {
+			sw := ui.NewSignal(a.prefSSHAgentEnabled.Peek())
+			ui.Watch(a.prefSSHAgentEnabled.Get, func(v, _ bool) {
+				if sw.Peek() != v {
+					sw.Set(v)
+				}
+			})
+			ui.Watch(sw.Get, func(v, prev bool) {
+				if v == prev || v == a.prefSSHAgentEnabled.Peek() {
+					return
+				}
+				if err := a.setSSHAgentEnabledPreference(v); err != nil {
+					sw.Set(a.prefSSHAgentEnabled.Peek())
+				}
+			})
+			ui.Switch(sw, "").Label(locales.PrefsSSHAgent())
+		})
+		ui.Show(a.prefSSHAgentEnabled.Get, func() {
+			prefsSettingRow(false, locales.PrefsSSHAgentMode(), locales.PrefsSSHAgentModeDesc(), func() {
+				ui.Row().Style(prefsSegTrack).Children(func() {
+					for _, opt := range []struct {
+						val, label string
+					}{
+						{string(sshagent.ModeAsk), locales.PrefsSSHAgentModeAsk()},
+						{string(sshagent.ModeVaultLock), locales.PrefsSSHAgentModeVault()},
+					} {
+						ui.Row().Style(s.Dynamic(func() s.Attr {
+							if a.prefSSHAgentMode.Get() == opt.val {
+								return prefsSegOptOn
+							}
+							return prefsSegOpt
+						})).Role(ui.RoleButton).Label(opt.label).Focusable().
+							OnClick(func() { a.setSSHAgentModePreference(opt.val) }).
+							Children(func() {
+								ui.Show(func() bool { return a.prefSSHAgentMode.Get() == opt.val }, func() {
+									ui.Box().Style(prefsSegPill)
+								})
+								ui.Text(opt.label)
+							})
+					}
+				})
+			})
+			ui.Show(func() bool { return a.prefSSHAgentMode.Get() == string(sshagent.ModeAsk) }, func() {
+				ui.Text(locales.PrefsSSHAgentAskNote()).Style(prefsInlineNote, s.Wrap(true))
+			})
+			ui.Show(func() bool { return a.prefSSHAgentMode.Get() == string(sshagent.ModeVaultLock) }, func() {
+				ui.Text(locales.PrefsSSHAgentVaultNote()).Style(prefsInlineWarn, s.Wrap(true))
+			})
+			prefsSettingRow(false, locales.PrefsSSHAgentEndpoint(), locales.PrefsSSHAgentEndpointDesc(), func() {
+				ui.Column().Style(s.Align(s.End), s.Gap(6), s.MaxWidth(280), s.NoShrink(true)).Children(func() {
+					ui.Text(func() string { return a.prefSSHAgentEndpoint.Get() }).
+						Style(s.FontSize(11), s.Font("SF Mono"), s.TextColor(cTextMuted), s.Wrap(true))
+					ui.Row().Style(prefsBtn).Role(ui.RoleButton).Label(locales.PrefsSSHAgentCopyEndpoint()).Focusable().
+						OnClick(func() {
+							if ep := a.prefSSHAgentEndpoint.Peek(); ep != "" {
+								a.copyText(ep)
+							}
+						}).Children(func() { ui.Text(locales.PrefsSSHAgentCopyEndpoint()) })
+				})
+			})
+			ui.Text(locales.PrefsSSHAgentNote()).Style(prefsInlineNote, s.Wrap(true))
+		})
+		ui.Show(func() bool { return a.prefSSHAgentErr.Get() != "" }, func() {
+			ui.Text(func() string { return a.prefSSHAgentErr.Get() }).Style(prefsInlineErr, s.Wrap(true))
 		})
 	})
 
