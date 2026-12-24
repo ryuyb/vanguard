@@ -30,6 +30,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Attachments | On the server; decrypted copies only while downloaded | Each attachment has its own 64-byte key (encrypted with the vault key) and is uploaded/downloaded as an encrypted buffer (type 2 EncArrayBuffer, AES-256-CBC + HMAC-SHA256). A downloaded copy is written with 0600 permissions at the path the user chose in the Save dialog; the plaintext in memory is cleared after the write. |
 | One-time codes (TOTP) | Inside the login item, encrypted with the vault key | Computed locally from the `otpauth://` secret; never sent to the server. |
 | Passkeys | Inside the login item (`login.fido2Credentials`) | Every credential field (credential ID, private key, relying party, user handle, username, counter, discoverable flag) is encrypted with the vault key; only `creationDate` is clear. The PKCS#8 private key is decoded into memory only while signing, cleared immediately, and never logged, copied to the clipboard, or written to unencrypted files. The macOS AutoFill extension never receives private keys: it asks the main app over XPC, which authorizes the user before decrypting a locked vault. |
+| SSH agent key material | Memory only while the vault is unlocked and the agent is enabled | Private keys are copied from unlocked vault items into a snapshot guarded by a mutex; locking, signing out or disabling the agent clears and replaces the snapshot. Each signature parses a signer for that request only and discards it. Never written to disk, logged, or shown in prompts. The agent endpoint is a Unix socket (`0600` in a `0700` current-user directory) or a current-user-only Windows named pipe. |
 | Breach-check prefix cache | Memory only, while unlocked | Five-character SHA-1 prefixes of vault passwords and the suffix→count rows returned by Have I Been Pwned, kept in an LRU of at most 256 prefixes for 24 hours. Cleared on lock, sign-out or when breach checks are turned off; never logged and never written to disk. |
 
 Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
@@ -49,7 +50,8 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   the plaintext tokens from memory and from the HTTP client. Auto-lock after
   inactivity, on OS screen lock, and on sleep are on by default.
 - **Clipboard**: copying a secret — a password, one-time code, card number,
-  security code, hidden custom field, SSN/passport/licence number, private
+  security code, hidden custom field, SSN, passport/licence number, national
+  identification number, bank account number, PIN, SWIFT code, IBAN, private
   key, or any note — writes the clipboard with the platform's
   confidential-content mark: macOS's `org.nspasteboard.ConcealedType`
   (written for this host only, which keeps it off Universal Clipboard),
@@ -136,20 +138,41 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   made elsewhere; the app names the conflict, closes the editor and resyncs.
   The `data` blob newer servers include is dropped from the request, since
   sent back unchanged it would win over the fields just edited.
-- **Unknown item types are read-only**: an item whose numeric type this
-  version does not know (newer servers add types 6–8 and beyond) is kept and
-  shown by its common fields (name, folder, favorite) but its type-specific
-  payload is left encrypted and unread. Editing, moving, trashing, deleting,
-  cloning, attaching and exporting it are refused, and the app shows a
-  read-only badge and hint; its encrypted data stays intact on the server
-  and in the raw cache snapshot. Bulk actions skip it with a note.
+- **Unknown item types are read-only**: all eight standard types (login,
+  secure note, card, identity, SSH key, bank account, driver's license and
+  passport) are modelled and editable, including preserving unknown fields
+  inside their payloads. An item whose numeric type is beyond those (a newer
+  server's future type) is kept and shown by its common fields (name, folder,
+  favorite) but its type-specific payload is left encrypted and unread.
+  Editing, moving, trashing, deleting, cloning, attaching and exporting it
+  are refused, and the app shows a read-only badge and hint; its encrypted
+  data stays intact on the server and in the raw cache snapshot. Bulk actions
+  skip it with a note.
 - **Two-step sign-in**: when the token endpoint answers `invalid_grant` with
-  `TwoFactorProviders`, the app asks for the code: authenticator app (TOTP),
-  emailed code (requested from `/api/two-factor/send-email-login`), or a
-  recovery code. Other providers (Duo, YubiKey, WebAuthn) are listed but
-  not completed by this app. "Remember this device" asks the server to
-  remember the device instead of remembering a code locally; the code and
-  the master password are never stored.
+  `TwoFactorProviders`, the app offers the enabled providers it supports:
+  authenticator app (TOTP), emailed code (requested from
+  `/api/two-factor/send-email-login`), recovery code, YubiKey OTP, Duo and
+  WebAuthn. Only providers listed by the server are offered. YubiKey OTPs
+  are validated as 44-character modhex locally before submission. Duo and
+  WebAuthn are completed only through trusted system entry points: Duo
+  opens its HTTPS prompt in the system browser (newer servers send a
+  trusted `api-*.duosecurity.com`/`duofederal.com` `AuthUrl`; older servers
+  get a one-shot 127.0.0.1 page that frames Duo's own prompt), and WebAuthn
+  opens the server-hosted `webauthn-connector.html` page so the platform
+  authenticator sees the server's RP ID. The browser returns results through
+  `bitwarden://duo-callback` or `bitwarden://webauthn-callback`, which are
+  accepted only for a prompt the app opened and has not timed out or
+  cancelled; both providers also accept a manually pasted callback or code
+  as a fallback when the system hands the scheme elsewhere. No page is
+  embedded in the app and no master password or vault credential enters it.
+  "Remember this device" sends the server's `TwoFactorToken` back only in
+  request forms when present; the app seals it with the account's user key
+  in `state.json` (`encryptedTwoFactorToken` and the `trustedDevices` list
+  keyed by server and email) and sends it as the remembered device on later
+  sign-ins, including after signing out. It is cleared when the server
+  challenges again or when "Remember this device" is not chosen. Codes,
+  Duo tokens, WebAuthn assertions and the remembered token are never logged
+  or written in plaintext, and the master password is never stored.
 - **Security watchtower and breach monitoring**: weak-password
   scoring, reused-password grouping and the account's
   two-step-login status are evaluated on this device from decrypted data
@@ -168,6 +191,22 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   TLS error, HTTP error or rate limit keeps any earlier result and marks
   the check unavailable rather than passed; automatic scans do not retry
   failed prefixes in a loop.
+- **SSH agent**: an opt-in, read-only local agent that lets OpenSSH clients
+  list and sign with the vault's SSH keys (see
+  [docs/design/ssh-agent.md](design/ssh-agent.md)). It is off by default and
+  creates no endpoint until enabled. Only `REQUEST_IDENTITIES` and
+  `SIGN_REQUEST` are served; adding, removing or changing keys is refused.
+  The default *ask every time* mode shows the key name, computed SHA-256
+  fingerprint, requested algorithm and a digest prefix of the data (never
+  the data itself), and accepts only the current request; denial, dismissal,
+  client disconnect, a 60-second timeout, vault lock or sign-out produce no
+  signature. The optional *follow vault lock* mode signs without prompting
+  only while the vault is unlocked and refuses immediately once locked.
+  Unlock state and key presence are re-checked before and after signing; a
+  signature computed across a lock is discarded rather than returned.
+  Endpoint files are removed when the agent is disabled or the app quits,
+  and socket permissions restrict access to the current OS user. Private
+  key material, sign data and signatures are never logged.
 - **Updates**: a packaged build checks for updates in the background
   (daily, through the MyGo updater plugin) and on demand from the app menu
   (**Check for Updates…**); a development build never checks. The download
@@ -265,15 +304,19 @@ This section records what is not yet done, so the gaps are explicit:
 
 - No organization/vault-share support: organization ciphers are skipped
   during sync and cannot be decrypted.
-- Two-step sign-in completes the authenticator app, email and recovery-code
-  providers; Duo, YubiKey and WebAuthn two-step login are not supported.
+- Two-step sign-in completes the authenticator app, email, recovery-code,
+  YubiKey OTP, Duo and WebAuthn providers. U2F (provider 4) and
+  organization-only Duo (provider 6) are not supported; legacy Duo uses a
+  one-shot loopback browser page because older servers only send the Duo Web
+  host and signature.
 - Passkeys can be created, renamed, deleted and asserted through the passkey
   service, and the macOS Credential Provider extension lives in
   `internal/passkey/autofill/macos/`. MyGo does not build macOS app-extension
   bundles, so the `.appex` target and the XPC host still have to be embedded
   by the macOS signing pipeline before Safari/System AutoFill lists Vanguard;
   until then passkeys are managed inside Vanguard and tested through the
-  AutoFill service. There is no browser extension, CLI, or SSH agent yet.
+  AutoFill service. There is no browser extension or CLI. The local SSH
+  agent is read-only and does not support passphrase-protected SSH keys.
 - The app is ad hoc signed and not notarized, so Gatekeeper requires
   clearing the quarantine flag on first launch (see README).
 - The refresh token is sealed with the user key in `state.json` rather than

@@ -94,7 +94,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        vaultwarden: ["1.37.5", "1.30.5"]
+        include:
+          - vaultwarden: "1.37.5"
+            expect_new_types: "true"
+          - vaultwarden: "1.30.5"
+            expect_new_types: "false"
     services:
       vaultwarden:
         image: vaultwarden/server:${{ matrix.vaultwarden }}
@@ -129,4 +133,5 @@ jobs:
         env:
           VANGUARD_E2E_SERVER: http://localhost:8080
           VANGUARD_E2E_EXPECT_GROUPS: "true"
+          VANGUARD_E2E_EXPECT_NEW_TYPES: ${{ matrix.expect_new_types }}
         run: go test -v -count=1 ./internal/bitwarden/ -run 'TestRemote'

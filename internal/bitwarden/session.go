@@ -63,6 +63,11 @@ type Session struct {
 	// so they can be persisted without exposing plaintext tokens on disk
 	// or in RAM while locked.
 	EncryptedTokens string
+	// TwoFactorToken is the trusted-device token the server returned when
+	// the sign-in asked to remember this device. It lives in memory only
+	// until the app seals it with the user key; it is never logged or
+	// written in plaintext.
+	TwoFactorToken string
 	// tokenExpired is set when a request was answered 401 or the token's
 	// expiry passed, so ensureToken refreshes it before the next call.
 	tokenExpired atomic.Bool
@@ -281,6 +286,7 @@ func (s *Session) DropKeys() {
 			s.API.ClearTokens()
 		}
 	}
+	s.TwoFactorToken = ""
 	s.mu.Unlock()
 }
 
@@ -365,7 +371,21 @@ func OpenSessionWithDevice(ctx context.Context, server, email, password, deviceI
 // OpenSessionWithTransport is OpenSessionWithDevice with the transport
 // options the server is reached through: a private CA and extra headers a
 // reverse proxy in front of it asks for.
-func OpenSessionWithTransport(ctx context.Context, server, email, password, deviceID string, tr TransportOptions) (*Session, error) {
+func OpenSessionWithTransport(ctx context.Context, server, email, masterPassword, deviceID string, tr TransportOptions) (*Session, error) {
+	return openSession(ctx, server, email, masterPassword, deviceID, tr, nil)
+}
+
+// OpenSessionWithTransportAndDeviceTrust is OpenSessionWithTransport with a
+// trusted-device token saved after "Remember this device". When the token
+// still matches this device the server skips the two-step challenge; when
+// it is stale the server answers a normal TwoFactorChallenge, which is
+// returned to the caller. The token is unsealed only in memory with the
+// master key derived for this sign-in.
+func OpenSessionWithTransportAndDeviceTrust(ctx context.Context, server, email, masterPassword, deviceID string, tr TransportOptions, trust DeviceTrust) (*Session, error) {
+	return openSession(ctx, server, email, masterPassword, deviceID, tr, &trust)
+}
+
+func openSession(ctx context.Context, server, email, masterPassword, deviceID string, tr TransportOptions, trust *DeviceTrust) (*Session, error) {
 	api := NewClientWith(server, deviceID, Endpoints{})
 	if err := api.SetTransport(tr); err != nil {
 		return nil, err
@@ -376,16 +396,44 @@ func OpenSessionWithTransport(ctx context.Context, server, email, password, devi
 	if err != nil {
 		return nil, err
 	}
-	mk, err := crypto.DeriveMasterKey(password, email, kdf)
+	mk, err := crypto.DeriveMasterKey(masterPassword, email, kdf)
 	if err != nil {
 		return nil, err
 	}
-	hash := crypto.MasterPasswordHash(mk, password)
+	hash := crypto.MasterPasswordHash(mk, masterPassword)
+	if trust != nil && trust.EncryptedToken != "" && trust.EncryptedUserKey != "" {
+		if token := unsealDeviceTrust(*trust, mk); token != "" {
+			tok, err := api.loginWithRememberedDevice(ctx, email, hash, token)
+			if err == nil {
+				return sessionFromToken(api, email, kdf, mk, tok)
+			}
+			return nil, err
+		}
+	}
 	tok, err := api.login(ctx, email, hash)
 	if err != nil {
 		return nil, err
 	}
 	return sessionFromToken(api, email, kdf, mk, tok)
+}
+
+// unsealDeviceTrust decrypts a trusted-device token with the user key
+// unwrapped by mk. Any failure returns empty: the sign-in then falls back
+// to a normal password grant and the server decides whether to challenge.
+func unsealDeviceTrust(trust DeviceTrust, mk []byte) string {
+	enc, mac := crypto.StretchMasterKey(mk)
+	defer clear(enc)
+	defer clear(mac)
+	userKey, err := crypto.DecryptBytes(trust.EncryptedUserKey, enc, mac)
+	if err != nil || len(userKey) != 64 {
+		return ""
+	}
+	defer clear(userKey)
+	token, err := crypto.DecryptString(trust.EncryptedToken, userKey[:32], userKey[32:])
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(token)
 }
 
 // sessionFromToken builds the unlocked Session from a token answer: the
@@ -396,7 +444,7 @@ func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte
 		return nil, errors.New("the server did not return the wrapped user key")
 	}
 	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), EncryptedPrivateKey: tok.PrivateKey,
-		AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken}
+		AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken, TwoFactorToken: strings.TrimSpace(tok.TwoFactorToken)}
 	s.UserID = crypto.JWTSubject(tok.AccessToken)
 	s.WireClient()
 	if tok.ExpiresIn > 0 {

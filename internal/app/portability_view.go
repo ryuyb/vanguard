@@ -741,6 +741,9 @@ func (a *app) importDialog() {
 							typePill(vault.TypeCard, func() int { return planMemo.Get().Counts.Card })
 							typePill(vault.TypeIdentity, func() int { return planMemo.Get().Counts.Identity })
 							typePill(vault.TypeSSHKey, func() int { return planMemo.Get().Counts.SSHKey })
+							typePill(vault.TypeBankAccount, func() int { return planMemo.Get().Counts.BankAccount })
+							typePill(vault.TypeDriversLicense, func() int { return planMemo.Get().Counts.DriversLicense })
+							typePill(vault.TypePassport, func() int { return planMemo.Get().Counts.Passport })
 							ui.Show(func() bool { return planMemo.Get().AttachmentCount > 0 }, func() {
 								ui.Row().Style(portTypePill, s.Background(cHoverBg), s.TextColor(cTextSecondary)).Children(func() {
 									ui.Icon(paperclipSVG).Style(s.Width(11), s.Height(11), s.NoShrink(true))

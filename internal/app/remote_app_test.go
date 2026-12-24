@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -43,6 +45,17 @@ type fakeServer struct {
 	// requests to the send-email-login endpoint.
 	twoFactorCode string
 	emailSent     int
+	// twoFactorProviders, when set, challenges with these providers and
+	// data and approves through twoFactorVerify. A "5" request matching
+	// trustedDeviceToken is accepted before the challenge; a successful
+	// remember=1 request returns twoFactorRememberToken as TwoFactorToken.
+	twoFactorProviders     []string
+	twoFactorData          map[string]any
+	twoFactorVerify        func(provider, token, remember string) bool
+	twoFactorRememberToken string
+	trustedDeviceToken     string
+	lastTokenForm          url.Values
+	tokenForms             []url.Values
 
 	// enforceRevision, when set, makes cipher updates refuse a body whose
 	// lastKnownRevisionDate is older than the stored cipher, as Vaultwarden
@@ -84,6 +97,18 @@ func newFakeServer(t *testing.T) *fakeServer {
 func (f *fakeServer) url() string { return f.srv.URL }
 func (f *fakeServer) close()      { f.srv.Close() }
 
+func (f *fakeServer) lastForm() url.Values {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.lastTokenForm
+}
+
+func (f *fakeServer) formCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.tokenForms)
+}
+
 // auth checks the bearer token and records it.
 func (f *fakeServer) auth(w http.ResponseWriter, r *http.Request) bool {
 	f.mu.Lock()
@@ -119,6 +144,8 @@ func (f *fakeServer) token(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.lastTokenForm = r.PostForm
+	f.tokenForms = append(f.tokenForms, r.PostForm)
 	if r.FormValue("grant_type") == "refresh_token" {
 		if r.FormValue("refresh_token") != f.refresh {
 			w.WriteHeader(http.StatusBadRequest)
@@ -137,7 +164,23 @@ func (f *fakeServer) token(w http.ResponseWriter, r *http.Request) {
 	}
 	// With two-step verification on: the password grant answers the
 	// challenge, and the retry must carry the code for provider "0".
-	if f.twoFactorCode != "" {
+	if len(f.twoFactorProviders) > 0 {
+		provider := r.FormValue("twoFactorProvider")
+		token := r.FormValue("twoFactorToken")
+		remember := r.FormValue("twoFactorRemember")
+		switch {
+		case provider == "5" && f.trustedDeviceToken != "" && token == f.trustedDeviceToken:
+			// Trusted device accepted without a challenge.
+		case token == "":
+			f.writeChallengeLocked(w)
+			return
+		case f.twoFactorVerify != nil && f.twoFactorVerify(provider, token, remember):
+			// accepted
+		default:
+			f.writeChallengeLocked(w)
+			return
+		}
+	} else if f.twoFactorCode != "" {
 		if r.FormValue("twoFactorToken") == "" {
 			w.WriteHeader(http.StatusBadRequest)
 			w.Write([]byte(`{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":["0"],"TwoFactorProviders2":{"0":null}}`))
@@ -149,9 +192,27 @@ func (f *fakeServer) token(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	rememberSuffix := ""
+	if f.twoFactorRememberToken != "" && r.FormValue("twoFactorRemember") == "1" {
+		rememberSuffix = fmt.Sprintf(`,"TwoFactorToken":%q`, f.twoFactorRememberToken)
+	}
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"access_token":%q,"expires_in":3600,"token_type":"Bearer","refresh_token":%q,"Key":%q,"PrivateKey":%q,"Kdf":0,"KdfIterations":%d,"UserDecryptionOptions":{"hasMasterPassword":true,"masterPasswordUnlock":{"kdf":{"kdfType":0,"iterations":%d},"masterKeyEncryptedUserKey":%q,"masterKeyWrappedUserKey":%q,"salt":%q}}}`,
-		f.access, f.refresh, f.key, f.privKey, f.kdfIter, f.kdfIter, f.key, f.key, f.email)
+	fmt.Fprintf(w, `{"access_token":%q,"expires_in":3600,"token_type":"Bearer","refresh_token":%q,"Key":%q,"PrivateKey":%q,"Kdf":0,"KdfIterations":%d%s,"UserDecryptionOptions":{"hasMasterPassword":true,"masterPasswordUnlock":{"kdf":{"kdfType":0,"iterations":%d},"masterKeyEncryptedUserKey":%q,"masterKeyWrappedUserKey":%q,"salt":%q}}}`,
+		f.access, f.refresh, f.key, f.privKey, f.kdfIter, rememberSuffix, f.kdfIter, f.key, f.key, f.email)
+}
+
+// writeChallengeLocked writes the two-step challenge the fake server was
+// configured for; the caller holds f.mu.
+func (f *fakeServer) writeChallengeLocked(w http.ResponseWriter) {
+	providers, _ := json.Marshal(f.twoFactorProviders)
+	models := map[string]any{}
+	for _, p := range f.twoFactorProviders {
+		models[p] = nil
+	}
+	maps.Copy(models, f.twoFactorData)
+	m, _ := json.Marshal(models)
+	w.WriteHeader(http.StatusBadRequest)
+	fmt.Fprintf(w, `{"error":"invalid_grant","error_description":"Two factor required.","TwoFactorProviders":%s,"TwoFactorProviders2":%s}`, providers, m)
 }
 
 func (f *fakeServer) sendEmailLogin(w http.ResponseWriter, r *http.Request) {
@@ -358,22 +419,26 @@ func wireFromBody(body map[string]any) bitwarden.WireCipher {
 	var wc bitwarden.WireCipher
 	// The request has the same keys as the response except for the dates.
 	var req struct {
-		Type     int                     `json:"type"`
-		Name     string                  `json:"name"`
-		Notes    *string                 `json:"notes"`
-		FolderID *string                 `json:"folderId"`
-		Favorite bool                    `json:"favorite"`
-		Reprompt int                     `json:"reprompt"`
-		Fields   []bitwarden.WireField   `json:"fields"`
-		Login    *bitwarden.WireLogin    `json:"login"`
-		Card     *bitwarden.WireCard     `json:"card"`
-		Identity *bitwarden.WireIdentity `json:"identity"`
-		SSHKey   *bitwarden.WireSSHKey   `json:"sshKey"`
+		Type           int                           `json:"type"`
+		Name           string                        `json:"name"`
+		Notes          *string                       `json:"notes"`
+		FolderID       *string                       `json:"folderId"`
+		Favorite       bool                          `json:"favorite"`
+		Reprompt       int                           `json:"reprompt"`
+		Fields         []bitwarden.WireField         `json:"fields"`
+		Login          *bitwarden.WireLogin          `json:"login"`
+		Card           *bitwarden.WireCard           `json:"card"`
+		Identity       *bitwarden.WireIdentity       `json:"identity"`
+		SSHKey         *bitwarden.WireSSHKey         `json:"sshKey"`
+		BankAccount    *bitwarden.WireBankAccount    `json:"bankAccount"`
+		DriversLicense *bitwarden.WireDriversLicense `json:"driversLicense"`
+		Passport       *bitwarden.WirePassport       `json:"passport"`
 	}
 	_ = json.Unmarshal(raw, &req)
 	wc.Type, wc.Name, wc.Notes, wc.FolderID = req.Type, req.Name, req.Notes, req.FolderID
 	wc.Favorite, wc.Reprompt, wc.Fields = req.Favorite, req.Reprompt, req.Fields
 	wc.Login, wc.Card, wc.Identity, wc.SSHKey = req.Login, req.Card, req.Identity, req.SSHKey
+	wc.BankAccount, wc.DriversLicense, wc.Passport = req.BankAccount, req.DriversLicense, req.Passport
 	now := bitwarden.FormatWireTime(time.Now())
 	wc.CreationDate, wc.RevisionDate = now, now
 	return wc

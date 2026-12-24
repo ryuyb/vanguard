@@ -17,7 +17,9 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   and it lands in the input field you were typing in before; the clipboard
   is restored after. Other fields copy to the clipboard.
 - Sign in with two-step verification when the account has it on: an
-  authenticator app code, an emailed code or a recovery code.
+  authenticator app code, an emailed code, a recovery code, a YubiKey OTP,
+  Duo or a WebAuthn security key, with "Remember this device" when the
+  server offers it.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
 - Create, rename and delete passkeys on login items: credentials use
@@ -25,7 +27,9 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   WebAuthn registration/assertion logic validates relying parties, user
   handles and signature counters. The macOS AutoFill credential-provider
   extension package lives under `internal/passkey/autofill/macos`.
-- Edits are patched onto the server's own copy, so fields this version
+- Optionally serve the vault's SSH keys to local OpenSSH clients through a
+  read-only SSH agent (Unix socket on macOS and Linux, named pipe on
+  Windows), asking before each signature or following the vault lock state.- Edits are patched onto the server's own copy, so fields this version
   does not know survive a save, and an item changed on another device is
   refused rather than overwritten.
 - Changes made on another device arrive through the server's push socket,
@@ -109,6 +113,14 @@ macOS and Linux:
 curl -fsSL https://github.com/ryuyb/vanguard/releases/latest/download/install.sh | sh
 ```
 
+Or, on macOS, with [Homebrew](https://brew.sh) (the cask lives in this
+repository, so tap it by URL):
+
+```sh
+brew tap ryuyb/tap https://github.com/ryuyb/vanguard
+brew install --cask ryuyb/tap/vanguard
+```
+
 Windows, in PowerShell:
 
 ```powershell
@@ -124,8 +136,10 @@ user's application folder, with a desktop entry on Linux.
 ### Opening the macOS app for the first time
 
 The macOS builds are signed ad hoc and not notarized yet, so a copy
-downloaded through a browser is stopped by Gatekeeper. Clear the
-quarantine flag, or right-click the app and choose Open:
+downloaded through a browser, and an app installed with Homebrew (which
+sets the quarantine flag), is stopped by Gatekeeper. Clear the quarantine
+flag, install with `--no-quarantine`, or right-click the app and choose
+Open:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/vanguard.app
@@ -215,6 +229,12 @@ never check. Updates are signed with the Ed25519 key whose public half is in
 `MYGO_UPDATER_PRIVATE_KEY` repository secret. See
 [docs/design/auto-update-release.md](docs/design/auto-update-release.md) for
 the full design.
+
+The Homebrew cask in `Casks/vanguard.rb` follows the latest published
+release: `.github/workflows/homebrew.yml` regenerates its version and macOS
+DMG checksums when a release is published, on `workflow_dispatch`, and
+every 6 hours as a fallback, then commits it to `main`. See
+[docs/design/homebrew-tap.md](docs/design/homebrew-tap.md).
 
 ## Layout
 

@@ -114,6 +114,49 @@ type WireSSHKey struct {
 	KeyFingerprint string `json:"keyFingerprint"`
 }
 
+type WireBankAccount struct {
+	BankName         string `json:"bankName"`
+	NameOnAccount    string `json:"nameOnAccount"`
+	AccountType      string `json:"accountType"`
+	AccountNumber    string `json:"accountNumber"`
+	RoutingNumber    string `json:"routingNumber"`
+	BranchNumber     string `json:"branchNumber"`
+	PIN              string `json:"pin"`
+	SwiftCode        string `json:"swiftCode"`
+	IBAN             string `json:"iban"`
+	BankContactPhone string `json:"bankContactPhone"`
+}
+
+type WireDriversLicense struct {
+	FirstName        string `json:"firstName"`
+	MiddleName       string `json:"middleName"`
+	LastName         string `json:"lastName"`
+	DateOfBirth      string `json:"dateOfBirth"`
+	LicenseNumber    string `json:"licenseNumber"`
+	IssuingCountry   string `json:"issuingCountry"`
+	IssuingState     string `json:"issuingState"`
+	IssueDate        string `json:"issueDate"`
+	ExpirationDate   string `json:"expirationDate"`
+	IssuingAuthority string `json:"issuingAuthority"`
+	LicenseClass     string `json:"licenseClass"`
+}
+
+type WirePassport struct {
+	Surname                      string `json:"surname"`
+	GivenName                    string `json:"givenName"`
+	DateOfBirth                  string `json:"dateOfBirth"`
+	Sex                          string `json:"sex"`
+	BirthPlace                   string `json:"birthPlace"`
+	Nationality                  string `json:"nationality"`
+	IssuingCountry               string `json:"issuingCountry"`
+	PassportNumber               string `json:"passportNumber"`
+	PassportType                 string `json:"passportType"`
+	NationalIdentificationNumber string `json:"nationalIdentificationNumber"`
+	IssuingAuthority             string `json:"issuingAuthority"`
+	IssueDate                    string `json:"issueDate"`
+	ExpirationDate               string `json:"expirationDate"`
+}
+
 type WireField struct {
 	Name     string  `json:"name"`
 	Value    *string `json:"value"`
@@ -184,6 +227,9 @@ type WireCipher struct {
 	Card                *WireCard              `json:"card"`
 	Identity            *WireIdentity          `json:"identity"`
 	SSHKey              *WireSSHKey            `json:"sshKey"`
+	BankAccount         *WireBankAccount       `json:"bankAccount"`
+	DriversLicense      *WireDriversLicense    `json:"driversLicense"`
+	Passport            *WirePassport          `json:"passport"`
 	OrganizationID      *string                `json:"organizationId"`
 	CollectionIDs       []string               `json:"collectionIds"`
 	Edit                bool                   `json:"edit"`
@@ -529,10 +575,9 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		}
 	}
 	// A cipher type this version does not model keeps only its common
-	// fields: its payload (bankAccount, driversLicense, ...) is left
-	// encrypted and unread, and the raw JSON is kept for patching if the
-	// server ever accepts an edit from us (it will not: the item is
-	// read-only, see vault.Cipher.ReadOnly).
+	// fields: its payload is left encrypted and unread, and the raw JSON is
+	// kept for patching if the server ever accepts an edit from us (it will
+	// not: the item is read-only, see vault.Cipher.ReadOnly).
 	switch c.Type {
 	case vault.TypeLogin:
 		if w.Login != nil {
@@ -634,6 +679,88 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 			}
 			c.SSHKey = sk
 		}
+	case vault.TypeBankAccount:
+		if w.BankAccount != nil {
+			b := &vault.BankAccount{}
+			for _, pair := range []struct {
+				dst *string
+				src string
+			}{
+				{&b.BankName, w.BankAccount.BankName},
+				{&b.NameOnAccount, w.BankAccount.NameOnAccount},
+				{&b.AccountType, w.BankAccount.AccountType},
+				{&b.AccountNumber, w.BankAccount.AccountNumber},
+				{&b.RoutingNumber, w.BankAccount.RoutingNumber},
+				{&b.BranchNumber, w.BankAccount.BranchNumber},
+				{&b.PIN, w.BankAccount.PIN},
+				{&b.SwiftCode, w.BankAccount.SwiftCode},
+				{&b.IBAN, w.BankAccount.IBAN},
+				{&b.BankContactPhone, w.BankAccount.BankContactPhone},
+			} {
+				v, err := kp.dec(pair.src)
+				if err != nil {
+					return vault.Cipher{}, err
+				}
+				*pair.dst = v
+			}
+			c.BankAccount = b
+		}
+	case vault.TypeDriversLicense:
+		if w.DriversLicense != nil {
+			d := &vault.DriversLicense{}
+			for _, pair := range []struct {
+				dst *string
+				src string
+			}{
+				{&d.FirstName, w.DriversLicense.FirstName},
+				{&d.MiddleName, w.DriversLicense.MiddleName},
+				{&d.LastName, w.DriversLicense.LastName},
+				{&d.DateOfBirth, w.DriversLicense.DateOfBirth},
+				{&d.LicenseNumber, w.DriversLicense.LicenseNumber},
+				{&d.IssuingCountry, w.DriversLicense.IssuingCountry},
+				{&d.IssuingState, w.DriversLicense.IssuingState},
+				{&d.IssueDate, w.DriversLicense.IssueDate},
+				{&d.ExpirationDate, w.DriversLicense.ExpirationDate},
+				{&d.IssuingAuthority, w.DriversLicense.IssuingAuthority},
+				{&d.LicenseClass, w.DriversLicense.LicenseClass},
+			} {
+				v, err := kp.dec(pair.src)
+				if err != nil {
+					return vault.Cipher{}, err
+				}
+				*pair.dst = v
+			}
+			c.DriversLicense = d
+		}
+	case vault.TypePassport:
+		if w.Passport != nil {
+			p := &vault.Passport{}
+			for _, pair := range []struct {
+				dst *string
+				src string
+			}{
+				{&p.Surname, w.Passport.Surname},
+				{&p.GivenName, w.Passport.GivenName},
+				{&p.DateOfBirth, w.Passport.DateOfBirth},
+				{&p.Sex, w.Passport.Sex},
+				{&p.BirthPlace, w.Passport.BirthPlace},
+				{&p.Nationality, w.Passport.Nationality},
+				{&p.IssuingCountry, w.Passport.IssuingCountry},
+				{&p.PassportNumber, w.Passport.PassportNumber},
+				{&p.PassportType, w.Passport.PassportType},
+				{&p.NationalIdentificationNumber, w.Passport.NationalIdentificationNumber},
+				{&p.IssuingAuthority, w.Passport.IssuingAuthority},
+				{&p.IssueDate, w.Passport.IssueDate},
+				{&p.ExpirationDate, w.Passport.ExpirationDate},
+			} {
+				v, err := kp.dec(pair.src)
+				if err != nil {
+					return vault.Cipher{}, err
+				}
+				*pair.dst = v
+			}
+			c.Passport = p
+		}
 	}
 	return c, nil
 }
@@ -642,6 +769,11 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 // version does not model: its payload cannot be encrypted back safely, so
 // the item is read-only and the write is refused rather than made lossy.
 var ErrUnsupportedType = errors.New("cipher type is not supported by this version")
+
+// ErrServerUnsupportedType is returned when the server's API version is too
+// old to store the dedicated bank account, driver's license or passport
+// cipher types (Vaultwarden 1.30.5 and earlier refuse types 6-8).
+var ErrServerUnsupportedType = errors.New("server does not support this item type")
 
 // IsStaleEdit reports whether err is the server refusing an edit made from
 // an out-of-date copy: an item someone else changed since it was synced.
@@ -673,6 +805,9 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	}
 	if !c.Type.Supported() {
 		return nil, fmt.Errorf("%w (%d)", ErrUnsupportedType, int(c.Type))
+	}
+	if c.Type >= vault.TypeBankAccount && s.API != nil && !s.API.supportsNewCipherTypes() {
+		return nil, fmt.Errorf("%w (%d)", ErrServerUnsupportedType, int(c.Type))
 	}
 	kp, err := s.cipherKeyPair(c.OrganizationID, c.Key)
 	if err != nil {
@@ -900,6 +1035,79 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			data[pair.key] = enc
 		}
 		body["sshKey"] = mergeWireObject(takeRawObject(body, "sshKey"), data)
+	case vault.TypeBankAccount:
+		b := c.BankAccount
+		if b == nil {
+			b = &vault.BankAccount{}
+		}
+		data := map[string]any{}
+		for _, pair := range []struct {
+			key string
+			val string
+		}{
+			{"bankName", b.BankName}, {"nameOnAccount", b.NameOnAccount},
+			{"accountType", b.AccountType}, {"accountNumber", b.AccountNumber},
+			{"routingNumber", b.RoutingNumber}, {"branchNumber", b.BranchNumber},
+			{"pin", b.PIN}, {"swiftCode", b.SwiftCode}, {"iban", b.IBAN},
+			{"bankContactPhone", b.BankContactPhone},
+		} {
+			enc, err := kp.encStr(pair.val)
+			if err != nil {
+				return nil, err
+			}
+			data[pair.key] = enc
+		}
+		body["bankAccount"] = mergeWireObject(takeRawObject(body, "bankAccount"), data)
+	case vault.TypeDriversLicense:
+		d := c.DriversLicense
+		if d == nil {
+			d = &vault.DriversLicense{}
+		}
+		data := map[string]any{}
+		for _, pair := range []struct {
+			key string
+			val string
+		}{
+			{"firstName", d.FirstName}, {"middleName", d.MiddleName},
+			{"lastName", d.LastName}, {"dateOfBirth", d.DateOfBirth},
+			{"licenseNumber", d.LicenseNumber}, {"issuingCountry", d.IssuingCountry},
+			{"issuingState", d.IssuingState}, {"issueDate", d.IssueDate},
+			{"expirationDate", d.ExpirationDate}, {"issuingAuthority", d.IssuingAuthority},
+			{"licenseClass", d.LicenseClass},
+		} {
+			enc, err := kp.encStr(pair.val)
+			if err != nil {
+				return nil, err
+			}
+			data[pair.key] = enc
+		}
+		body["driversLicense"] = mergeWireObject(takeRawObject(body, "driversLicense"), data)
+	case vault.TypePassport:
+		p := c.Passport
+		if p == nil {
+			p = &vault.Passport{}
+		}
+		data := map[string]any{}
+		for _, pair := range []struct {
+			key string
+			val string
+		}{
+			{"surname", p.Surname}, {"givenName", p.GivenName},
+			{"dateOfBirth", p.DateOfBirth}, {"sex", p.Sex},
+			{"birthPlace", p.BirthPlace}, {"nationality", p.Nationality},
+			{"issuingCountry", p.IssuingCountry}, {"passportNumber", p.PassportNumber},
+			{"passportType", p.PassportType},
+			{"nationalIdentificationNumber", p.NationalIdentificationNumber},
+			{"issuingAuthority", p.IssuingAuthority}, {"issueDate", p.IssueDate},
+			{"expirationDate", p.ExpirationDate},
+		} {
+			enc, err := kp.encStr(pair.val)
+			if err != nil {
+				return nil, err
+			}
+			data[pair.key] = enc
+		}
+		body["passport"] = mergeWireObject(takeRawObject(body, "passport"), data)
 	}
 	return body, nil
 }

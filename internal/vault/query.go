@@ -146,6 +146,41 @@ func (c Cipher) Holds(q string) bool {
 			return true
 		}
 	}
+	if b := c.BankAccount; b != nil {
+		// Secrets (account number, PIN, SWIFT code, IBAN) stay out of search;
+		// bank names, account type, routing/branch numbers and phone are
+		// non-secret identifying fields, consistent with their plain copy.
+		for _, f := range []string{
+			b.BankName, b.NameOnAccount, b.AccountType, b.RoutingNumber,
+			b.BranchNumber, b.BankContactPhone,
+		} {
+			if strings.Contains(strings.ToLower(f), q) {
+				return true
+			}
+		}
+	}
+	if d := c.DriversLicense; d != nil {
+		// The license number is a secret and stays out of search.
+		for _, f := range []string{
+			d.FirstName, d.MiddleName, d.LastName, d.IssuingCountry, d.IssuingState,
+			d.IssuingAuthority, d.LicenseClass, d.DateOfBirth, d.IssueDate, d.ExpirationDate,
+		} {
+			if strings.Contains(strings.ToLower(f), q) {
+				return true
+			}
+		}
+	}
+	if p := c.Passport; p != nil {
+		// The passport number and national identification number are secrets.
+		for _, f := range []string{
+			p.Surname, p.GivenName, p.Sex, p.BirthPlace, p.Nationality, p.IssuingCountry,
+			p.PassportType, p.IssuingAuthority, p.DateOfBirth, p.IssueDate, p.ExpirationDate,
+		} {
+			if strings.Contains(strings.ToLower(f), q) {
+				return true
+			}
+		}
+	}
 	for _, f := range c.Fields {
 		if strings.Contains(strings.ToLower(f.Name), q) {
 			return true
@@ -168,8 +203,43 @@ func (c Cipher) Subtitle() string {
 		return c.Card.CardholderName
 	case c.Identity != nil && c.Identity.Company != "":
 		return c.Identity.Company
+	case c.BankAccount != nil && c.BankAccount.BankName != "":
+		return c.BankAccount.BankName
+	case c.DriversLicense != nil:
+		name := joinNonEmpty(" ", c.DriversLicense.FirstName, c.DriversLicense.LastName)
+		state := c.DriversLicense.IssuingState
+		switch {
+		case name != "" && state != "":
+			return name + ", " + state
+		case name != "":
+			return name
+		case state != "":
+			return state
+		}
+	case c.Passport != nil:
+		name := joinNonEmpty(" ", c.Passport.GivenName, c.Passport.Surname)
+		country := c.Passport.IssuingCountry
+		switch {
+		case name != "" && country != "":
+			return name + ", " + country
+		case name != "":
+			return name
+		case country != "":
+			return country
+		}
 	}
 	return c.Type.Noun()
+}
+
+// joinNonEmpty joins the non-empty parts with sep, trimming each.
+func joinNonEmpty(sep string, parts ...string) string {
+	kept := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			kept = append(kept, p)
+		}
+	}
+	return strings.Join(kept, sep)
 }
 
 // Vault is the ciphers, folders, organizations and collections, as the window

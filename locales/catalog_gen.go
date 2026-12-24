@@ -11974,6 +11974,822 @@ func (msgs Messages) TwoFactorErrWrongCode() string {
 	return Catalog.Format(msgs.locale, "twoFactorErrWrongCode", nil)
 }
 
+// TwoFactorYubiKey says "YubiKey"
+// in the language the app shows.
+//
+// Provider name for a YubiKey one-time code.
+func TwoFactorYubiKey() string {
+	return Catalog.Say("twoFactorYubiKey", nil)
+}
+
+// TwoFactorYubiKey says "YubiKey"
+// in the language of msgs.
+//
+// Provider name for a YubiKey one-time code.
+func (msgs Messages) TwoFactorYubiKey() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKey", nil)
+}
+
+// TwoFactorDuo says "Duo"
+// in the language the app shows.
+//
+// Provider name for Duo two-step verification.
+func TwoFactorDuo() string {
+	return Catalog.Say("twoFactorDuo", nil)
+}
+
+// TwoFactorDuo says "Duo"
+// in the language of msgs.
+//
+// Provider name for Duo two-step verification.
+func (msgs Messages) TwoFactorDuo() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuo", nil)
+}
+
+// TwoFactorWebAuthn says "WebAuthn"
+// in the language the app shows.
+//
+// Provider name for a WebAuthn security key or passkey.
+func TwoFactorWebAuthn() string {
+	return Catalog.Say("twoFactorWebAuthn", nil)
+}
+
+// TwoFactorWebAuthn says "WebAuthn"
+// in the language of msgs.
+//
+// Provider name for a WebAuthn security key or passkey.
+func (msgs Messages) TwoFactorWebAuthn() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthn", nil)
+}
+
+// TwoFactorYubiKeySubtitle says "YubiKey OTP: insert your YubiKey and touch it to enter its code."
+// in the language the app shows.
+//
+// Subtitle when the YubiKey OTP provider is chosen.
+func TwoFactorYubiKeySubtitle() string {
+	return Catalog.Say("twoFactorYubiKeySubtitle", nil)
+}
+
+// TwoFactorYubiKeySubtitle says "YubiKey OTP: insert your YubiKey and touch it to enter its code."
+// in the language of msgs.
+//
+// Subtitle when the YubiKey OTP provider is chosen.
+func (msgs Messages) TwoFactorYubiKeySubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeySubtitle", nil)
+}
+
+// TwoFactorYubiKeyPlaceholder says "Touch your YubiKey"
+// in the language the app shows.
+//
+// Placeholder of the YubiKey code field.
+func TwoFactorYubiKeyPlaceholder() string {
+	return Catalog.Say("twoFactorYubiKeyPlaceholder", nil)
+}
+
+// TwoFactorYubiKeyPlaceholder says "Touch your YubiKey"
+// in the language of msgs.
+//
+// Placeholder of the YubiKey code field.
+func (msgs Messages) TwoFactorYubiKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyPlaceholder", nil)
+}
+
+// TwoFactorYubiKeyErrInvalid says "That isn't a YubiKey code. Touch your YubiKey to enter a new one."
+// in the language the app shows.
+//
+// Validation error when the typed code is not a 44-character YubiKey OTP.
+func TwoFactorYubiKeyErrInvalid() string {
+	return Catalog.Say("twoFactorYubiKeyErrInvalid", nil)
+}
+
+// TwoFactorYubiKeyErrInvalid says "That isn't a YubiKey code. Touch your YubiKey to enter a new one."
+// in the language of msgs.
+//
+// Validation error when the typed code is not a 44-character YubiKey OTP.
+func (msgs Messages) TwoFactorYubiKeyErrInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyErrInvalid", nil)
+}
+
+// TwoFactorYubiKeyErrRejected says "The server did not accept that YubiKey code. Touch your YubiKey again."
+// in the language the app shows.
+//
+// Error when the server refused a YubiKey OTP.
+func TwoFactorYubiKeyErrRejected() string {
+	return Catalog.Say("twoFactorYubiKeyErrRejected", nil)
+}
+
+// TwoFactorYubiKeyErrRejected says "The server did not accept that YubiKey code. Touch your YubiKey again."
+// in the language of msgs.
+//
+// Error when the server refused a YubiKey OTP.
+func (msgs Messages) TwoFactorYubiKeyErrRejected() string {
+	return Catalog.Format(msgs.locale, "twoFactorYubiKeyErrRejected", nil)
+}
+
+// TwoFactorDuoSubtitle says "Complete the Duo prompt in your browser to continue."
+// in the language the app shows.
+//
+// Subtitle when Duo uses the current browser flow.
+func TwoFactorDuoSubtitle() string {
+	return Catalog.Say("twoFactorDuoSubtitle", nil)
+}
+
+// TwoFactorDuoSubtitle says "Complete the Duo prompt in your browser to continue."
+// in the language of msgs.
+//
+// Subtitle when Duo uses the current browser flow.
+func (msgs Messages) TwoFactorDuoSubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoSubtitle", nil)
+}
+
+// TwoFactorDuoLegacySubtitle says "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens."
+// in the language the app shows.
+//
+// Subtitle when the server only sent legacy Duo Web challenge fields.
+func TwoFactorDuoLegacySubtitle() string {
+	return Catalog.Say("twoFactorDuoLegacySubtitle", nil)
+}
+
+// TwoFactorDuoLegacySubtitle says "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens."
+// in the language of msgs.
+//
+// Subtitle when the server only sent legacy Duo Web challenge fields.
+func (msgs Messages) TwoFactorDuoLegacySubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoLegacySubtitle", nil)
+}
+
+// TwoFactorDuoOpen says "Open Duo"
+// in the language the app shows.
+//
+// Button that opens the Duo prompt in the system browser.
+func TwoFactorDuoOpen() string {
+	return Catalog.Say("twoFactorDuoOpen", nil)
+}
+
+// TwoFactorDuoOpen says "Open Duo"
+// in the language of msgs.
+//
+// Button that opens the Duo prompt in the system browser.
+func (msgs Messages) TwoFactorDuoOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoOpen", nil)
+}
+
+// TwoFactorDuoOpenAgain says "Open Duo again"
+// in the language the app shows.
+//
+// Button that reopens the Duo prompt after it was opened once.
+func TwoFactorDuoOpenAgain() string {
+	return Catalog.Say("twoFactorDuoOpenAgain", nil)
+}
+
+// TwoFactorDuoOpenAgain says "Open Duo again"
+// in the language of msgs.
+//
+// Button that reopens the Duo prompt after it was opened once.
+func (msgs Messages) TwoFactorDuoOpenAgain() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoOpenAgain", nil)
+}
+
+// TwoFactorDuoWaiting says "Waiting for Duo… Complete the prompt in your browser, then return here."
+// in the language the app shows.
+//
+// Subtitle while the Duo prompt is open in the browser.
+func TwoFactorDuoWaiting() string {
+	return Catalog.Say("twoFactorDuoWaiting", nil)
+}
+
+// TwoFactorDuoWaiting says "Waiting for Duo… Complete the prompt in your browser, then return here."
+// in the language of msgs.
+//
+// Subtitle while the Duo prompt is open in the browser.
+func (msgs Messages) TwoFactorDuoWaiting() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoWaiting", nil)
+}
+
+// TwoFactorDuoUseCallback says "Having trouble? Paste the callback URL"
+// in the language the app shows.
+//
+// Link that reveals the manual Duo callback entry field.
+func TwoFactorDuoUseCallback() string {
+	return Catalog.Say("twoFactorDuoUseCallback", nil)
+}
+
+// TwoFactorDuoUseCallback says "Having trouble? Paste the callback URL"
+// in the language of msgs.
+//
+// Link that reveals the manual Duo callback entry field.
+func (msgs Messages) TwoFactorDuoUseCallback() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoUseCallback", nil)
+}
+
+// TwoFactorDuoCallbackLabel says "Duo callback URL or code"
+// in the language the app shows.
+//
+// Label of the manual Duo callback field.
+func TwoFactorDuoCallbackLabel() string {
+	return Catalog.Say("twoFactorDuoCallbackLabel", nil)
+}
+
+// TwoFactorDuoCallbackLabel says "Duo callback URL or code"
+// in the language of msgs.
+//
+// Label of the manual Duo callback field.
+func (msgs Messages) TwoFactorDuoCallbackLabel() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackLabel", nil)
+}
+
+// TwoFactorDuoCallbackPlaceholder says "bitwarden://duo-callback?code=…&state=…"
+// in the language the app shows.
+//
+// Placeholder of the manual Duo callback field.
+func TwoFactorDuoCallbackPlaceholder() string {
+	return Catalog.Say("twoFactorDuoCallbackPlaceholder", nil)
+}
+
+// TwoFactorDuoCallbackPlaceholder says "bitwarden://duo-callback?code=…&state=…"
+// in the language of msgs.
+//
+// Placeholder of the manual Duo callback field.
+func (msgs Messages) TwoFactorDuoCallbackPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackPlaceholder", nil)
+}
+
+// TwoFactorDuoCallbackSubmit says "Continue"
+// in the language the app shows.
+//
+// Button that submits a pasted Duo callback.
+func TwoFactorDuoCallbackSubmit() string {
+	return Catalog.Say("twoFactorDuoCallbackSubmit", nil)
+}
+
+// TwoFactorDuoCallbackSubmit says "Continue"
+// in the language of msgs.
+//
+// Button that submits a pasted Duo callback.
+func (msgs Messages) TwoFactorDuoCallbackSubmit() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackSubmit", nil)
+}
+
+// TwoFactorDuoCallbackInvalid says "That isn't a valid Duo callback. Copy the address from your browser and try again."
+// in the language the app shows.
+//
+// Error when a pasted Duo callback URL or code is malformed.
+func TwoFactorDuoCallbackInvalid() string {
+	return Catalog.Say("twoFactorDuoCallbackInvalid", nil)
+}
+
+// TwoFactorDuoCallbackInvalid says "That isn't a valid Duo callback. Copy the address from your browser and try again."
+// in the language of msgs.
+//
+// Error when a pasted Duo callback URL or code is malformed.
+func (msgs Messages) TwoFactorDuoCallbackInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoCallbackInvalid", nil)
+}
+
+// TwoFactorDuoErrUnavailable says "Duo sign-in isn't available for this challenge. Try another method."
+// in the language the app shows.
+//
+// Error when the server listed Duo without usable challenge data.
+func TwoFactorDuoErrUnavailable() string {
+	return Catalog.Say("twoFactorDuoErrUnavailable", nil)
+}
+
+// TwoFactorDuoErrUnavailable says "Duo sign-in isn't available for this challenge. Try another method."
+// in the language of msgs.
+//
+// Error when the server listed Duo without usable challenge data.
+func (msgs Messages) TwoFactorDuoErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrUnavailable", nil)
+}
+
+// TwoFactorDuoErrUntrusted says "This server returned an untrusted Duo address, so it was not opened."
+// in the language the app shows.
+//
+// Error when the Duo challenge URL or host is not a trusted Duo host.
+func TwoFactorDuoErrUntrusted() string {
+	return Catalog.Say("twoFactorDuoErrUntrusted", nil)
+}
+
+// TwoFactorDuoErrUntrusted says "This server returned an untrusted Duo address, so it was not opened."
+// in the language of msgs.
+//
+// Error when the Duo challenge URL or host is not a trusted Duo host.
+func (msgs Messages) TwoFactorDuoErrUntrusted() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrUntrusted", nil)
+}
+
+// TwoFactorDuoErrFailed says "Duo verification was not accepted. Try again to get a new prompt."
+// in the language the app shows.
+//
+// Error when the server refused the Duo response.
+func TwoFactorDuoErrFailed() string {
+	return Catalog.Say("twoFactorDuoErrFailed", nil)
+}
+
+// TwoFactorDuoErrFailed says "Duo verification was not accepted. Try again to get a new prompt."
+// in the language of msgs.
+//
+// Error when the server refused the Duo response.
+func (msgs Messages) TwoFactorDuoErrFailed() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrFailed", nil)
+}
+
+// TwoFactorDuoErrTimeout says "Duo verification timed out. Open Duo again."
+// in the language the app shows.
+//
+// Error when the Duo prompt was not completed in time.
+func TwoFactorDuoErrTimeout() string {
+	return Catalog.Say("twoFactorDuoErrTimeout", nil)
+}
+
+// TwoFactorDuoErrTimeout says "Duo verification timed out. Open Duo again."
+// in the language of msgs.
+//
+// Error when the Duo prompt was not completed in time.
+func (msgs Messages) TwoFactorDuoErrTimeout() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrTimeout", nil)
+}
+
+// TwoFactorDuoErrCancelled says "Duo verification was cancelled."
+// in the language the app shows.
+//
+// Message when the user cancelled the Duo prompt.
+func TwoFactorDuoErrCancelled() string {
+	return Catalog.Say("twoFactorDuoErrCancelled", nil)
+}
+
+// TwoFactorDuoErrCancelled says "Duo verification was cancelled."
+// in the language of msgs.
+//
+// Message when the user cancelled the Duo prompt.
+func (msgs Messages) TwoFactorDuoErrCancelled() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrCancelled", nil)
+}
+
+// TwoFactorDuoErrService says "Duo verification is unavailable right now. Try another method."
+// in the language the app shows.
+//
+// Error when the server could not reach the Duo service.
+func TwoFactorDuoErrService() string {
+	return Catalog.Say("twoFactorDuoErrService", nil)
+}
+
+// TwoFactorDuoErrService says "Duo verification is unavailable right now. Try another method."
+// in the language of msgs.
+//
+// Error when the server could not reach the Duo service.
+func (msgs Messages) TwoFactorDuoErrService() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrService", nil)
+}
+
+// TwoFactorDuoErrOpen says "Could not open the Duo browser page. Try another method."
+// in the language the app shows.
+//
+// Error when the local Duo browser page could not be started.
+func TwoFactorDuoErrOpen() string {
+	return Catalog.Say("twoFactorDuoErrOpen", nil)
+}
+
+// TwoFactorDuoErrOpen says "Could not open the Duo browser page. Try another method."
+// in the language of msgs.
+//
+// Error when the local Duo browser page could not be started.
+func (msgs Messages) TwoFactorDuoErrOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoErrOpen", nil)
+}
+
+// TwoFactorDuoPageTitle says "Duo verification"
+// in the language the app shows.
+//
+// Title of the local browser page that shows the legacy Duo prompt.
+func TwoFactorDuoPageTitle() string {
+	return Catalog.Say("twoFactorDuoPageTitle", nil)
+}
+
+// TwoFactorDuoPageTitle says "Duo verification"
+// in the language of msgs.
+//
+// Title of the local browser page that shows the legacy Duo prompt.
+func (msgs Messages) TwoFactorDuoPageTitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageTitle", nil)
+}
+
+// TwoFactorDuoPagePrompt says "Complete the Duo prompt below, then return to Vanguard."
+// in the language the app shows.
+//
+// Instruction on the local browser page for the legacy Duo prompt.
+func TwoFactorDuoPagePrompt() string {
+	return Catalog.Say("twoFactorDuoPagePrompt", nil)
+}
+
+// TwoFactorDuoPagePrompt says "Complete the Duo prompt below, then return to Vanguard."
+// in the language of msgs.
+//
+// Instruction on the local browser page for the legacy Duo prompt.
+func (msgs Messages) TwoFactorDuoPagePrompt() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPagePrompt", nil)
+}
+
+// TwoFactorDuoPageSuccess says "Verification complete. You can close this window and return to Vanguard."
+// in the language the app shows.
+//
+// Message on the local Duo page after Duo succeeded.
+func TwoFactorDuoPageSuccess() string {
+	return Catalog.Say("twoFactorDuoPageSuccess", nil)
+}
+
+// TwoFactorDuoPageSuccess says "Verification complete. You can close this window and return to Vanguard."
+// in the language of msgs.
+//
+// Message on the local Duo page after Duo succeeded.
+func (msgs Messages) TwoFactorDuoPageSuccess() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageSuccess", nil)
+}
+
+// TwoFactorDuoPageError says "Duo verification failed. Close this window and try again in Vanguard."
+// in the language the app shows.
+//
+// Message on the local Duo page after Duo failed.
+func TwoFactorDuoPageError() string {
+	return Catalog.Say("twoFactorDuoPageError", nil)
+}
+
+// TwoFactorDuoPageError says "Duo verification failed. Close this window and try again in Vanguard."
+// in the language of msgs.
+//
+// Message on the local Duo page after Duo failed.
+func (msgs Messages) TwoFactorDuoPageError() string {
+	return Catalog.Format(msgs.locale, "twoFactorDuoPageError", nil)
+}
+
+// TwoFactorWebAuthnSubtitle says "Use a security key or passkey with WebAuthn in your browser to continue."
+// in the language the app shows.
+//
+// Subtitle when the WebAuthn provider is chosen.
+func TwoFactorWebAuthnSubtitle() string {
+	return Catalog.Say("twoFactorWebAuthnSubtitle", nil)
+}
+
+// TwoFactorWebAuthnSubtitle says "Use a security key or passkey with WebAuthn in your browser to continue."
+// in the language of msgs.
+//
+// Subtitle when the WebAuthn provider is chosen.
+func (msgs Messages) TwoFactorWebAuthnSubtitle() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnSubtitle", nil)
+}
+
+// TwoFactorWebAuthnOpen says "Use security key"
+// in the language the app shows.
+//
+// Button that opens the server-hosted WebAuthn connector in the browser.
+func TwoFactorWebAuthnOpen() string {
+	return Catalog.Say("twoFactorWebAuthnOpen", nil)
+}
+
+// TwoFactorWebAuthnOpen says "Use security key"
+// in the language of msgs.
+//
+// Button that opens the server-hosted WebAuthn connector in the browser.
+func (msgs Messages) TwoFactorWebAuthnOpen() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnOpen", nil)
+}
+
+// TwoFactorWebAuthnOpenAgain says "Use security key again"
+// in the language the app shows.
+//
+// Button that reopens the WebAuthn connector after it was opened once.
+func TwoFactorWebAuthnOpenAgain() string {
+	return Catalog.Say("twoFactorWebAuthnOpenAgain", nil)
+}
+
+// TwoFactorWebAuthnOpenAgain says "Use security key again"
+// in the language of msgs.
+//
+// Button that reopens the WebAuthn connector after it was opened once.
+func (msgs Messages) TwoFactorWebAuthnOpenAgain() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnOpenAgain", nil)
+}
+
+// TwoFactorWebAuthnWaiting says "Waiting for your security key… Complete the prompt in your browser, then return here."
+// in the language the app shows.
+//
+// Subtitle while the WebAuthn connector is open in the browser.
+func TwoFactorWebAuthnWaiting() string {
+	return Catalog.Say("twoFactorWebAuthnWaiting", nil)
+}
+
+// TwoFactorWebAuthnWaiting says "Waiting for your security key… Complete the prompt in your browser, then return here."
+// in the language of msgs.
+//
+// Subtitle while the WebAuthn connector is open in the browser.
+func (msgs Messages) TwoFactorWebAuthnWaiting() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnWaiting", nil)
+}
+
+// TwoFactorWebAuthnErrUnavailable says "WebAuthn sign-in isn't available for this challenge. Try another method."
+// in the language the app shows.
+//
+// Error when the server listed WebAuthn without usable challenge options.
+func TwoFactorWebAuthnErrUnavailable() string {
+	return Catalog.Say("twoFactorWebAuthnErrUnavailable", nil)
+}
+
+// TwoFactorWebAuthnErrUnavailable says "WebAuthn sign-in isn't available for this challenge. Try another method."
+// in the language of msgs.
+//
+// Error when the server listed WebAuthn without usable challenge options.
+func (msgs Messages) TwoFactorWebAuthnErrUnavailable() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrUnavailable", nil)
+}
+
+// TwoFactorWebAuthnErrFailed says "The security key response was not accepted. Try again."
+// in the language the app shows.
+//
+// Error when the server refused the WebAuthn assertion.
+func TwoFactorWebAuthnErrFailed() string {
+	return Catalog.Say("twoFactorWebAuthnErrFailed", nil)
+}
+
+// TwoFactorWebAuthnErrFailed says "The security key response was not accepted. Try again."
+// in the language of msgs.
+//
+// Error when the server refused the WebAuthn assertion.
+func (msgs Messages) TwoFactorWebAuthnErrFailed() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrFailed", nil)
+}
+
+// TwoFactorWebAuthnErrInvalid says "The browser returned an invalid security key response."
+// in the language the app shows.
+//
+// Error when the WebAuthn callback data is malformed.
+func TwoFactorWebAuthnErrInvalid() string {
+	return Catalog.Say("twoFactorWebAuthnErrInvalid", nil)
+}
+
+// TwoFactorWebAuthnErrInvalid says "The browser returned an invalid security key response."
+// in the language of msgs.
+//
+// Error when the WebAuthn callback data is malformed.
+func (msgs Messages) TwoFactorWebAuthnErrInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrInvalid", nil)
+}
+
+// TwoFactorWebAuthnErrCancelled says "Security key verification was cancelled or timed out."
+// in the language the app shows.
+//
+// Message when the browser reported a cancelled or refused WebAuthn prompt.
+func TwoFactorWebAuthnErrCancelled() string {
+	return Catalog.Say("twoFactorWebAuthnErrCancelled", nil)
+}
+
+// TwoFactorWebAuthnErrCancelled says "Security key verification was cancelled or timed out."
+// in the language of msgs.
+//
+// Message when the browser reported a cancelled or refused WebAuthn prompt.
+func (msgs Messages) TwoFactorWebAuthnErrCancelled() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrCancelled", nil)
+}
+
+// TwoFactorWebAuthnErrTimeout says "The security key request timed out. Use the security key again or retry."
+// in the language the app shows.
+//
+// Message when the WebAuthn challenge timed out.
+func TwoFactorWebAuthnErrTimeout() string {
+	return Catalog.Say("twoFactorWebAuthnErrTimeout", nil)
+}
+
+// TwoFactorWebAuthnErrTimeout says "The security key request timed out. Use the security key again or retry."
+// in the language of msgs.
+//
+// Message when the WebAuthn challenge timed out.
+func (msgs Messages) TwoFactorWebAuthnErrTimeout() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrTimeout", nil)
+}
+
+// TwoFactorWebAuthnErrUnsupported says "WebAuthn is not supported in your browser."
+// in the language the app shows.
+//
+// Error when the browser does not support WebAuthn.
+func TwoFactorWebAuthnErrUnsupported() string {
+	return Catalog.Say("twoFactorWebAuthnErrUnsupported", nil)
+}
+
+// TwoFactorWebAuthnErrUnsupported says "WebAuthn is not supported in your browser."
+// in the language of msgs.
+//
+// Error when the browser does not support WebAuthn.
+func (msgs Messages) TwoFactorWebAuthnErrUnsupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrUnsupported", nil)
+}
+
+// TwoFactorWebAuthnUseCallback says "Having trouble? Paste the callback URL"
+// in the language the app shows.
+//
+// Link that reveals the manual WebAuthn callback entry field.
+func TwoFactorWebAuthnUseCallback() string {
+	return Catalog.Say("twoFactorWebAuthnUseCallback", nil)
+}
+
+// TwoFactorWebAuthnUseCallback says "Having trouble? Paste the callback URL"
+// in the language of msgs.
+//
+// Link that reveals the manual WebAuthn callback entry field.
+func (msgs Messages) TwoFactorWebAuthnUseCallback() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnUseCallback", nil)
+}
+
+// TwoFactorWebAuthnCallbackLabel says "WebAuthn callback URL or assertion"
+// in the language the app shows.
+//
+// Label of the manual WebAuthn callback field.
+func TwoFactorWebAuthnCallbackLabel() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackLabel", nil)
+}
+
+// TwoFactorWebAuthnCallbackLabel says "WebAuthn callback URL or assertion"
+// in the language of msgs.
+//
+// Label of the manual WebAuthn callback field.
+func (msgs Messages) TwoFactorWebAuthnCallbackLabel() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackLabel", nil)
+}
+
+// TwoFactorWebAuthnCallbackPlaceholder says "bitwarden://webauthn-callback?data=…"
+// in the language the app shows.
+//
+// Placeholder of the manual WebAuthn callback field.
+func TwoFactorWebAuthnCallbackPlaceholder() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackPlaceholder", nil)
+}
+
+// TwoFactorWebAuthnCallbackPlaceholder says "bitwarden://webauthn-callback?data=…"
+// in the language of msgs.
+//
+// Placeholder of the manual WebAuthn callback field.
+func (msgs Messages) TwoFactorWebAuthnCallbackPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackPlaceholder", nil)
+}
+
+// TwoFactorWebAuthnCallbackSubmit says "Continue"
+// in the language the app shows.
+//
+// Button that submits a pasted WebAuthn callback.
+func TwoFactorWebAuthnCallbackSubmit() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackSubmit", nil)
+}
+
+// TwoFactorWebAuthnCallbackSubmit says "Continue"
+// in the language of msgs.
+//
+// Button that submits a pasted WebAuthn callback.
+func (msgs Messages) TwoFactorWebAuthnCallbackSubmit() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackSubmit", nil)
+}
+
+// TwoFactorWebAuthnCallbackInvalid says "That isn't a valid WebAuthn callback. Copy the address from your browser and try again."
+// in the language the app shows.
+//
+// Error when a pasted WebAuthn callback URL or assertion is malformed.
+func TwoFactorWebAuthnCallbackInvalid() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackInvalid", nil)
+}
+
+// TwoFactorWebAuthnCallbackInvalid says "That isn't a valid WebAuthn callback. Copy the address from your browser and try again."
+// in the language of msgs.
+//
+// Error when a pasted WebAuthn callback URL or assertion is malformed.
+func (msgs Messages) TwoFactorWebAuthnCallbackInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackInvalid", nil)
+}
+
+// TwoFactorWebAuthnConnectorHeader says "Verify your identity"
+// in the language the app shows.
+//
+// Heading shown on the server-hosted WebAuthn connector page.
+func TwoFactorWebAuthnConnectorHeader() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorHeader", nil)
+}
+
+// TwoFactorWebAuthnConnectorHeader says "Verify your identity"
+// in the language of msgs.
+//
+// Heading shown on the server-hosted WebAuthn connector page.
+func (msgs Messages) TwoFactorWebAuthnConnectorHeader() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorHeader", nil)
+}
+
+// TwoFactorWebAuthnConnectorButton says "Use security key"
+// in the language the app shows.
+//
+// Button on the server-hosted WebAuthn connector page.
+func TwoFactorWebAuthnConnectorButton() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorButton", nil)
+}
+
+// TwoFactorWebAuthnConnectorButton says "Use security key"
+// in the language of msgs.
+//
+// Button on the server-hosted WebAuthn connector page.
+func (msgs Messages) TwoFactorWebAuthnConnectorButton() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorButton", nil)
+}
+
+// TwoFactorWebAuthnConnectorReturn says "Return to Vanguard"
+// in the language the app shows.
+//
+// Button on the WebAuthn connector fallback link.
+func TwoFactorWebAuthnConnectorReturn() string {
+	return Catalog.Say("twoFactorWebAuthnConnectorReturn", nil)
+}
+
+// TwoFactorWebAuthnConnectorReturn says "Return to Vanguard"
+// in the language of msgs.
+//
+// Button on the WebAuthn connector fallback link.
+func (msgs Messages) TwoFactorWebAuthnConnectorReturn() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnConnectorReturn", nil)
+}
+
+// TwoFactorRetry says "Try again"
+// in the language the app shows.
+//
+// Link that requests a fresh Duo or WebAuthn challenge.
+func TwoFactorRetry() string {
+	return Catalog.Say("twoFactorRetry", nil)
+}
+
+// TwoFactorRetry says "Try again"
+// in the language of msgs.
+//
+// Link that requests a fresh Duo or WebAuthn challenge.
+func (msgs Messages) TwoFactorRetry() string {
+	return Catalog.Format(msgs.locale, "twoFactorRetry", nil)
+}
+
+// TwoFactorErrServerUnsupported says "This server does not support this verification method."
+// in the language the app shows.
+//
+// Error when the server cannot provide the chosen second factor.
+func TwoFactorErrServerUnsupported() string {
+	return Catalog.Say("twoFactorErrServerUnsupported", nil)
+}
+
+// TwoFactorErrServerUnsupported says "This server does not support this verification method."
+// in the language of msgs.
+//
+// Error when the server cannot provide the chosen second factor.
+func (msgs Messages) TwoFactorErrServerUnsupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrServerUnsupported", nil)
+}
+
+// TwoFactorErrNotConfigured says "This verification method is not set up for this account."
+// in the language the app shows.
+//
+// Error when the account has no configured key or Duo credentials.
+func TwoFactorErrNotConfigured() string {
+	return Catalog.Say("twoFactorErrNotConfigured", nil)
+}
+
+// TwoFactorErrNotConfigured says "This verification method is not set up for this account."
+// in the language of msgs.
+//
+// Error when the account has no configured key or Duo credentials.
+func (msgs Messages) TwoFactorErrNotConfigured() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNotConfigured", nil)
+}
+
+// TwoFactorErrNetwork says "Could not reach the server. Check your connection and try again."
+// in the language the app shows.
+//
+// Error when the second-step request failed before reaching the server.
+func TwoFactorErrNetwork() string {
+	return Catalog.Say("twoFactorErrNetwork", nil)
+}
+
+// TwoFactorErrNetwork says "Could not reach the server. Check your connection and try again."
+// in the language of msgs.
+//
+// Error when the second-step request failed before reaching the server.
+func (msgs Messages) TwoFactorErrNetwork() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNetwork", nil)
+}
+
+// TwoFactorErrNoSupported says "This account uses two-step verification methods this app does not support."
+// in the language the app shows.
+//
+// Message when every provider the server listed is unsupported by the app.
+func TwoFactorErrNoSupported() string {
+	return Catalog.Say("twoFactorErrNoSupported", nil)
+}
+
+// TwoFactorErrNoSupported says "This account uses two-step verification methods this app does not support."
+// in the language of msgs.
+//
+// Message when every provider the server listed is unsupported by the app.
+func (msgs Messages) TwoFactorErrNoSupported() string {
+	return Catalog.Format(msgs.locale, "twoFactorErrNoSupported", nil)
+}
+
 // DetailReadOnlyBadge says "Read-only"
 // in the language the app shows.
 //
@@ -22620,4 +23436,1288 @@ func OrgAdminSubtitle(org string, role string) string {
 // the viewer's role.
 func (msgs Messages) OrgAdminSubtitle(org string, role string) string {
 	return Catalog.Format(msgs.locale, "orgAdminSubtitle", map[string]any{"org": org, "role": role})
+}
+
+// PrefsSectionSSHAgent says "SSH agent"
+// in the language the app shows.
+//
+// Section heading in Security preferences for the local SSH agent.
+func PrefsSectionSSHAgent() string {
+	return Catalog.Say("prefsSectionSSHAgent", nil)
+}
+
+// PrefsSectionSSHAgent says "SSH agent"
+// in the language of msgs.
+//
+// Section heading in Security preferences for the local SSH agent.
+func (msgs Messages) PrefsSectionSSHAgent() string {
+	return Catalog.Format(msgs.locale, "prefsSectionSSHAgent", nil)
+}
+
+// PrefsSSHAgent says "Local SSH agent"
+// in the language the app shows.
+//
+// Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys.
+func PrefsSSHAgent() string {
+	return Catalog.Say("prefsSSHAgent", nil)
+}
+
+// PrefsSSHAgent says "Local SSH agent"
+// in the language of msgs.
+//
+// Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys.
+func (msgs Messages) PrefsSSHAgent() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgent", nil)
+}
+
+// PrefsSSHAgentDesc says "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on."
+// in the language the app shows.
+//
+// Description under the local SSH agent switch.
+func PrefsSSHAgentDesc() string {
+	return Catalog.Say("prefsSSHAgentDesc", nil)
+}
+
+// PrefsSSHAgentDesc says "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on."
+// in the language of msgs.
+//
+// Description under the local SSH agent switch.
+func (msgs Messages) PrefsSSHAgentDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentDesc", nil)
+}
+
+// PrefsSSHAgentMode says "Authorization"
+// in the language the app shows.
+//
+// Label of the SSH agent authorization mode picker.
+func PrefsSSHAgentMode() string {
+	return Catalog.Say("prefsSSHAgentMode", nil)
+}
+
+// PrefsSSHAgentMode says "Authorization"
+// in the language of msgs.
+//
+// Label of the SSH agent authorization mode picker.
+func (msgs Messages) PrefsSSHAgentMode() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentMode", nil)
+}
+
+// PrefsSSHAgentModeDesc says "Choose whether each signature asks first or follows the vault lock state."
+// in the language the app shows.
+//
+// Description under the SSH agent authorization mode picker.
+func PrefsSSHAgentModeDesc() string {
+	return Catalog.Say("prefsSSHAgentModeDesc", nil)
+}
+
+// PrefsSSHAgentModeDesc says "Choose whether each signature asks first or follows the vault lock state."
+// in the language of msgs.
+//
+// Description under the SSH agent authorization mode picker.
+func (msgs Messages) PrefsSSHAgentModeDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeDesc", nil)
+}
+
+// PrefsSSHAgentModeAsk says "Ask every time"
+// in the language the app shows.
+//
+// SSH agent mode that asks before every signature.
+func PrefsSSHAgentModeAsk() string {
+	return Catalog.Say("prefsSSHAgentModeAsk", nil)
+}
+
+// PrefsSSHAgentModeAsk says "Ask every time"
+// in the language of msgs.
+//
+// SSH agent mode that asks before every signature.
+func (msgs Messages) PrefsSSHAgentModeAsk() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeAsk", nil)
+}
+
+// PrefsSSHAgentModeVault says "Follow vault lock"
+// in the language the app shows.
+//
+// SSH agent mode that signs while the vault is unlocked without asking.
+func PrefsSSHAgentModeVault() string {
+	return Catalog.Say("prefsSSHAgentModeVault", nil)
+}
+
+// PrefsSSHAgentModeVault says "Follow vault lock"
+// in the language of msgs.
+//
+// SSH agent mode that signs while the vault is unlocked without asking.
+func (msgs Messages) PrefsSSHAgentModeVault() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentModeVault", nil)
+}
+
+// PrefsSSHAgentAskNote says "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after …"
+// in the language the app shows.
+//
+// Note shown when the SSH agent asks for every signature.
+func PrefsSSHAgentAskNote() string {
+	return Catalog.Say("prefsSSHAgentAskNote", nil)
+}
+
+// PrefsSSHAgentAskNote says "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after …"
+// in the language of msgs.
+//
+// Note shown when the SSH agent asks for every signature.
+func (msgs Messages) PrefsSSHAgentAskNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentAskNote", nil)
+}
+
+// PrefsSSHAgentVaultNote says "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking."
+// in the language the app shows.
+//
+// Warning shown when the SSH agent follows the vault lock state.
+func PrefsSSHAgentVaultNote() string {
+	return Catalog.Say("prefsSSHAgentVaultNote", nil)
+}
+
+// PrefsSSHAgentVaultNote says "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking."
+// in the language of msgs.
+//
+// Warning shown when the SSH agent follows the vault lock state.
+func (msgs Messages) PrefsSSHAgentVaultNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentVaultNote", nil)
+}
+
+// PrefsSSHAgentEndpoint says "Endpoint"
+// in the language the app shows.
+//
+// Label of the SSH agent endpoint row.
+func PrefsSSHAgentEndpoint() string {
+	return Catalog.Say("prefsSSHAgentEndpoint", nil)
+}
+
+// PrefsSSHAgentEndpoint says "Endpoint"
+// in the language of msgs.
+//
+// Label of the SSH agent endpoint row.
+func (msgs Messages) PrefsSSHAgentEndpoint() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentEndpoint", nil)
+}
+
+// PrefsSSHAgentEndpointDesc says "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients."
+// in the language the app shows.
+//
+// Description of the SSH agent endpoint row.
+func PrefsSSHAgentEndpointDesc() string {
+	return Catalog.Say("prefsSSHAgentEndpointDesc", nil)
+}
+
+// PrefsSSHAgentEndpointDesc says "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients."
+// in the language of msgs.
+//
+// Description of the SSH agent endpoint row.
+func (msgs Messages) PrefsSSHAgentEndpointDesc() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentEndpointDesc", nil)
+}
+
+// PrefsSSHAgentCopyEndpoint says "Copy path"
+// in the language the app shows.
+//
+// Button that copies the SSH agent endpoint path.
+func PrefsSSHAgentCopyEndpoint() string {
+	return Catalog.Say("prefsSSHAgentCopyEndpoint", nil)
+}
+
+// PrefsSSHAgentCopyEndpoint says "Copy path"
+// in the language of msgs.
+//
+// Button that copies the SSH agent endpoint path.
+func (msgs Messages) PrefsSSHAgentCopyEndpoint() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentCopyEndpoint", nil)
+}
+
+// PrefsSSHAgentNote says "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling remov…"
+// in the language the app shows.
+//
+// Safety note at the bottom of the SSH agent preferences section.
+func PrefsSSHAgentNote() string {
+	return Catalog.Say("prefsSSHAgentNote", nil)
+}
+
+// PrefsSSHAgentNote says "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling remov…"
+// in the language of msgs.
+//
+// Safety note at the bottom of the SSH agent preferences section.
+func (msgs Messages) PrefsSSHAgentNote() string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentNote", nil)
+}
+
+// PrefsSSHAgentStartErr says "Couldn't start the SSH agent: {error}"
+// in the language the app shows.
+//
+// Inline error shown when the SSH agent endpoint could not be started.
+func PrefsSSHAgentStartErr(error string) string {
+	return Catalog.Say("prefsSSHAgentStartErr", map[string]any{"error": error})
+}
+
+// PrefsSSHAgentStartErr says "Couldn't start the SSH agent: {error}"
+// in the language of msgs.
+//
+// Inline error shown when the SSH agent endpoint could not be started.
+func (msgs Messages) PrefsSSHAgentStartErr(error string) string {
+	return Catalog.Format(msgs.locale, "prefsSSHAgentStartErr", map[string]any{"error": error})
+}
+
+// SshAgentPromptTitle says "SSH signature request"
+// in the language the app shows.
+//
+// Title of the dialog asking the user to allow an SSH signature.
+func SshAgentPromptTitle() string {
+	return Catalog.Say("sshAgentPromptTitle", nil)
+}
+
+// SshAgentPromptTitle says "SSH signature request"
+// in the language of msgs.
+//
+// Title of the dialog asking the user to allow an SSH signature.
+func (msgs Messages) SshAgentPromptTitle() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptTitle", nil)
+}
+
+// SshAgentPromptSubtitle says "An application wants to sign data with a key from your vault."
+// in the language the app shows.
+//
+// Subtitle of the SSH signature request dialog.
+func SshAgentPromptSubtitle() string {
+	return Catalog.Say("sshAgentPromptSubtitle", nil)
+}
+
+// SshAgentPromptSubtitle says "An application wants to sign data with a key from your vault."
+// in the language of msgs.
+//
+// Subtitle of the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptSubtitle() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptSubtitle", nil)
+}
+
+// SshAgentPromptKey says "Key"
+// in the language the app shows.
+//
+// Label of the key name row in the SSH signature request dialog.
+func SshAgentPromptKey() string {
+	return Catalog.Say("sshAgentPromptKey", nil)
+}
+
+// SshAgentPromptKey says "Key"
+// in the language of msgs.
+//
+// Label of the key name row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptKey() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptKey", nil)
+}
+
+// SshAgentPromptAccount says "Account"
+// in the language the app shows.
+//
+// Label of the account row in the SSH signature request dialog.
+func SshAgentPromptAccount() string {
+	return Catalog.Say("sshAgentPromptAccount", nil)
+}
+
+// SshAgentPromptAccount says "Account"
+// in the language of msgs.
+//
+// Label of the account row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptAccount() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptAccount", nil)
+}
+
+// SshAgentPromptFingerprint says "Fingerprint"
+// in the language the app shows.
+//
+// Label of the key fingerprint row in the SSH signature request dialog.
+func SshAgentPromptFingerprint() string {
+	return Catalog.Say("sshAgentPromptFingerprint", nil)
+}
+
+// SshAgentPromptFingerprint says "Fingerprint"
+// in the language of msgs.
+//
+// Label of the key fingerprint row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptFingerprint() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptFingerprint", nil)
+}
+
+// SshAgentPromptRequest says "Request"
+// in the language the app shows.
+//
+// Label of the request summary row in the SSH signature request dialog.
+func SshAgentPromptRequest() string {
+	return Catalog.Say("sshAgentPromptRequest", nil)
+}
+
+// SshAgentPromptRequest says "Request"
+// in the language of msgs.
+//
+// Label of the request summary row in the SSH signature request dialog.
+func (msgs Messages) SshAgentPromptRequest() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptRequest", nil)
+}
+
+// SshAgentPromptRequestValue says "{algorithm} · {bytes} bytes · SHA-256 {digest}"
+// in the language the app shows.
+//
+// Summary of an SSH sign request: algorithm, data size and digest prefix.
+func SshAgentPromptRequestValue(algorithm string, bytes int, digest string) string {
+	return Catalog.Say("sshAgentPromptRequestValue", map[string]any{"algorithm": algorithm, "bytes": bytes, "digest": digest})
+}
+
+// SshAgentPromptRequestValue says "{algorithm} · {bytes} bytes · SHA-256 {digest}"
+// in the language of msgs.
+//
+// Summary of an SSH sign request: algorithm, data size and digest prefix.
+func (msgs Messages) SshAgentPromptRequestValue(algorithm string, bytes int, digest string) string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptRequestValue", map[string]any{"algorithm": algorithm, "bytes": bytes, "digest": digest})
+}
+
+// SshAgentPromptHint says "Allow only if you started this request. It is refused automatically after 60 seconds."
+// in the language the app shows.
+//
+// Hint under the SSH signature request details.
+func SshAgentPromptHint() string {
+	return Catalog.Say("sshAgentPromptHint", nil)
+}
+
+// SshAgentPromptHint says "Allow only if you started this request. It is refused automatically after 60 seconds."
+// in the language of msgs.
+//
+// Hint under the SSH signature request details.
+func (msgs Messages) SshAgentPromptHint() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptHint", nil)
+}
+
+// SshAgentPromptAllow says "Allow"
+// in the language the app shows.
+//
+// Button that allows an SSH signature.
+func SshAgentPromptAllow() string {
+	return Catalog.Say("sshAgentPromptAllow", nil)
+}
+
+// SshAgentPromptAllow says "Allow"
+// in the language of msgs.
+//
+// Button that allows an SSH signature.
+func (msgs Messages) SshAgentPromptAllow() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptAllow", nil)
+}
+
+// SshAgentPromptDeny says "Deny"
+// in the language the app shows.
+//
+// Button that refuses an SSH signature.
+func SshAgentPromptDeny() string {
+	return Catalog.Say("sshAgentPromptDeny", nil)
+}
+
+// SshAgentPromptDeny says "Deny"
+// in the language of msgs.
+//
+// Button that refuses an SSH signature.
+func (msgs Messages) SshAgentPromptDeny() string {
+	return Catalog.Format(msgs.locale, "sshAgentPromptDeny", nil)
+}
+
+// TypeBankAccounts says "Bank accounts"
+// in the language the app shows.
+//
+// The name of the bank account type, as the type filter shows it.
+func TypeBankAccounts() string {
+	return Catalog.Say("typeBankAccounts", nil)
+}
+
+// TypeBankAccounts says "Bank accounts"
+// in the language of msgs.
+//
+// The name of the bank account type, as the type filter shows it.
+func (msgs Messages) TypeBankAccounts() string {
+	return Catalog.Format(msgs.locale, "typeBankAccounts", nil)
+}
+
+// TypeDriversLicenses says "Driver's licenses"
+// in the language the app shows.
+//
+// The name of the driver's license type, as the type filter shows it.
+func TypeDriversLicenses() string {
+	return Catalog.Say("typeDriversLicenses", nil)
+}
+
+// TypeDriversLicenses says "Driver's licenses"
+// in the language of msgs.
+//
+// The name of the driver's license type, as the type filter shows it.
+func (msgs Messages) TypeDriversLicenses() string {
+	return Catalog.Format(msgs.locale, "typeDriversLicenses", nil)
+}
+
+// TypePassports says "Passports"
+// in the language the app shows.
+//
+// The name of the passport type, as the type filter shows it.
+func TypePassports() string {
+	return Catalog.Say("typePassports", nil)
+}
+
+// TypePassports says "Passports"
+// in the language of msgs.
+//
+// The name of the passport type, as the type filter shows it.
+func (msgs Messages) TypePassports() string {
+	return Catalog.Format(msgs.locale, "typePassports", nil)
+}
+
+// TypeNounBankAccount says "Bank account"
+// in the language the app shows.
+//
+// One bank account, as the detail header and the item form name it.
+func TypeNounBankAccount() string {
+	return Catalog.Say("typeNounBankAccount", nil)
+}
+
+// TypeNounBankAccount says "Bank account"
+// in the language of msgs.
+//
+// One bank account, as the detail header and the item form name it.
+func (msgs Messages) TypeNounBankAccount() string {
+	return Catalog.Format(msgs.locale, "typeNounBankAccount", nil)
+}
+
+// TypeNounDriversLicense says "Driver's license"
+// in the language the app shows.
+//
+// One driver's license, as the detail header and the item form name it.
+func TypeNounDriversLicense() string {
+	return Catalog.Say("typeNounDriversLicense", nil)
+}
+
+// TypeNounDriversLicense says "Driver's license"
+// in the language of msgs.
+//
+// One driver's license, as the detail header and the item form name it.
+func (msgs Messages) TypeNounDriversLicense() string {
+	return Catalog.Format(msgs.locale, "typeNounDriversLicense", nil)
+}
+
+// TypeNounPassport says "Passport"
+// in the language the app shows.
+//
+// One passport, as the detail header and the item form name it.
+func TypeNounPassport() string {
+	return Catalog.Say("typeNounPassport", nil)
+}
+
+// TypeNounPassport says "Passport"
+// in the language of msgs.
+//
+// One passport, as the detail header and the item form name it.
+func (msgs Messages) TypeNounPassport() string {
+	return Catalog.Format(msgs.locale, "typeNounPassport", nil)
+}
+
+// FieldBankName says "Bank name"
+// in the language the app shows.
+//
+// The label of the bank name row and field of a bank account.
+func FieldBankName() string {
+	return Catalog.Say("fieldBankName", nil)
+}
+
+// FieldBankName says "Bank name"
+// in the language of msgs.
+//
+// The label of the bank name row and field of a bank account.
+func (msgs Messages) FieldBankName() string {
+	return Catalog.Format(msgs.locale, "fieldBankName", nil)
+}
+
+// FieldNameOnAccount says "Name on account"
+// in the language the app shows.
+//
+// The label of the name-on-account row and field of a bank account.
+func FieldNameOnAccount() string {
+	return Catalog.Say("fieldNameOnAccount", nil)
+}
+
+// FieldNameOnAccount says "Name on account"
+// in the language of msgs.
+//
+// The label of the name-on-account row and field of a bank account.
+func (msgs Messages) FieldNameOnAccount() string {
+	return Catalog.Format(msgs.locale, "fieldNameOnAccount", nil)
+}
+
+// FieldBankAccountType says "Account type"
+// in the language the app shows.
+//
+// The label of the account type row and field of a bank account.
+func FieldBankAccountType() string {
+	return Catalog.Say("fieldBankAccountType", nil)
+}
+
+// FieldBankAccountType says "Account type"
+// in the language of msgs.
+//
+// The label of the account type row and field of a bank account.
+func (msgs Messages) FieldBankAccountType() string {
+	return Catalog.Format(msgs.locale, "fieldBankAccountType", nil)
+}
+
+// FieldAccountNumber says "Account number"
+// in the language the app shows.
+//
+// The label of the account number row and field of a bank account.
+func FieldAccountNumber() string {
+	return Catalog.Say("fieldAccountNumber", nil)
+}
+
+// FieldAccountNumber says "Account number"
+// in the language of msgs.
+//
+// The label of the account number row and field of a bank account.
+func (msgs Messages) FieldAccountNumber() string {
+	return Catalog.Format(msgs.locale, "fieldAccountNumber", nil)
+}
+
+// FieldRoutingNumber says "Routing number"
+// in the language the app shows.
+//
+// The label of the routing number row and field of a bank account.
+func FieldRoutingNumber() string {
+	return Catalog.Say("fieldRoutingNumber", nil)
+}
+
+// FieldRoutingNumber says "Routing number"
+// in the language of msgs.
+//
+// The label of the routing number row and field of a bank account.
+func (msgs Messages) FieldRoutingNumber() string {
+	return Catalog.Format(msgs.locale, "fieldRoutingNumber", nil)
+}
+
+// FieldBranchNumber says "Branch number"
+// in the language the app shows.
+//
+// The label of the branch number row and field of a bank account.
+func FieldBranchNumber() string {
+	return Catalog.Say("fieldBranchNumber", nil)
+}
+
+// FieldBranchNumber says "Branch number"
+// in the language of msgs.
+//
+// The label of the branch number row and field of a bank account.
+func (msgs Messages) FieldBranchNumber() string {
+	return Catalog.Format(msgs.locale, "fieldBranchNumber", nil)
+}
+
+// FieldPIN says "PIN"
+// in the language the app shows.
+//
+// The label of the PIN row and field of a bank account.
+func FieldPIN() string {
+	return Catalog.Say("fieldPIN", nil)
+}
+
+// FieldPIN says "PIN"
+// in the language of msgs.
+//
+// The label of the PIN row and field of a bank account.
+func (msgs Messages) FieldPIN() string {
+	return Catalog.Format(msgs.locale, "fieldPIN", nil)
+}
+
+// FieldSwiftCode says "SWIFT code"
+// in the language the app shows.
+//
+// The label of the SWIFT code row and field of a bank account.
+func FieldSwiftCode() string {
+	return Catalog.Say("fieldSwiftCode", nil)
+}
+
+// FieldSwiftCode says "SWIFT code"
+// in the language of msgs.
+//
+// The label of the SWIFT code row and field of a bank account.
+func (msgs Messages) FieldSwiftCode() string {
+	return Catalog.Format(msgs.locale, "fieldSwiftCode", nil)
+}
+
+// FieldIBAN says "IBAN"
+// in the language the app shows.
+//
+// The label of the IBAN row and field of a bank account.
+func FieldIBAN() string {
+	return Catalog.Say("fieldIBAN", nil)
+}
+
+// FieldIBAN says "IBAN"
+// in the language of msgs.
+//
+// The label of the IBAN row and field of a bank account.
+func (msgs Messages) FieldIBAN() string {
+	return Catalog.Format(msgs.locale, "fieldIBAN", nil)
+}
+
+// FieldBankContactPhone says "Bank phone"
+// in the language the app shows.
+//
+// The label of the bank contact phone row and field of a bank account.
+func FieldBankContactPhone() string {
+	return Catalog.Say("fieldBankContactPhone", nil)
+}
+
+// FieldBankContactPhone says "Bank phone"
+// in the language of msgs.
+//
+// The label of the bank contact phone row and field of a bank account.
+func (msgs Messages) FieldBankContactPhone() string {
+	return Catalog.Format(msgs.locale, "fieldBankContactPhone", nil)
+}
+
+// FieldFirstName says "First name"
+// in the language the app shows.
+//
+// The label of the first name row and field of a driver's license.
+func FieldFirstName() string {
+	return Catalog.Say("fieldFirstName", nil)
+}
+
+// FieldFirstName says "First name"
+// in the language of msgs.
+//
+// The label of the first name row and field of a driver's license.
+func (msgs Messages) FieldFirstName() string {
+	return Catalog.Format(msgs.locale, "fieldFirstName", nil)
+}
+
+// FieldMiddleName says "Middle name"
+// in the language the app shows.
+//
+// The label of the middle name row and field of a driver's license.
+func FieldMiddleName() string {
+	return Catalog.Say("fieldMiddleName", nil)
+}
+
+// FieldMiddleName says "Middle name"
+// in the language of msgs.
+//
+// The label of the middle name row and field of a driver's license.
+func (msgs Messages) FieldMiddleName() string {
+	return Catalog.Format(msgs.locale, "fieldMiddleName", nil)
+}
+
+// FieldLastName says "Last name"
+// in the language the app shows.
+//
+// The label of the last name row and field of a driver's license.
+func FieldLastName() string {
+	return Catalog.Say("fieldLastName", nil)
+}
+
+// FieldLastName says "Last name"
+// in the language of msgs.
+//
+// The label of the last name row and field of a driver's license.
+func (msgs Messages) FieldLastName() string {
+	return Catalog.Format(msgs.locale, "fieldLastName", nil)
+}
+
+// FieldDateOfBirth says "Date of birth"
+// in the language the app shows.
+//
+// The label of the date of birth row and field of a driver's license or
+// passport.
+func FieldDateOfBirth() string {
+	return Catalog.Say("fieldDateOfBirth", nil)
+}
+
+// FieldDateOfBirth says "Date of birth"
+// in the language of msgs.
+//
+// The label of the date of birth row and field of a driver's license or
+// passport.
+func (msgs Messages) FieldDateOfBirth() string {
+	return Catalog.Format(msgs.locale, "fieldDateOfBirth", nil)
+}
+
+// FieldIssuingCountry says "Issuing country"
+// in the language the app shows.
+//
+// The label of the issuing country row and field.
+func FieldIssuingCountry() string {
+	return Catalog.Say("fieldIssuingCountry", nil)
+}
+
+// FieldIssuingCountry says "Issuing country"
+// in the language of msgs.
+//
+// The label of the issuing country row and field.
+func (msgs Messages) FieldIssuingCountry() string {
+	return Catalog.Format(msgs.locale, "fieldIssuingCountry", nil)
+}
+
+// FieldIssuingState says "Issuing state"
+// in the language the app shows.
+//
+// The label of the issuing state row and field of a driver's license.
+func FieldIssuingState() string {
+	return Catalog.Say("fieldIssuingState", nil)
+}
+
+// FieldIssuingState says "Issuing state"
+// in the language of msgs.
+//
+// The label of the issuing state row and field of a driver's license.
+func (msgs Messages) FieldIssuingState() string {
+	return Catalog.Format(msgs.locale, "fieldIssuingState", nil)
+}
+
+// FieldIssuingAuthority says "Issuing authority"
+// in the language the app shows.
+//
+// The label of the issuing authority row and field.
+func FieldIssuingAuthority() string {
+	return Catalog.Say("fieldIssuingAuthority", nil)
+}
+
+// FieldIssuingAuthority says "Issuing authority"
+// in the language of msgs.
+//
+// The label of the issuing authority row and field.
+func (msgs Messages) FieldIssuingAuthority() string {
+	return Catalog.Format(msgs.locale, "fieldIssuingAuthority", nil)
+}
+
+// FieldIssueDate says "Issue date"
+// in the language the app shows.
+//
+// The label of the issue date row and field.
+func FieldIssueDate() string {
+	return Catalog.Say("fieldIssueDate", nil)
+}
+
+// FieldIssueDate says "Issue date"
+// in the language of msgs.
+//
+// The label of the issue date row and field.
+func (msgs Messages) FieldIssueDate() string {
+	return Catalog.Format(msgs.locale, "fieldIssueDate", nil)
+}
+
+// FieldExpirationDate says "Expiration date"
+// in the language the app shows.
+//
+// The label of the expiration date row and field.
+func FieldExpirationDate() string {
+	return Catalog.Say("fieldExpirationDate", nil)
+}
+
+// FieldExpirationDate says "Expiration date"
+// in the language of msgs.
+//
+// The label of the expiration date row and field.
+func (msgs Messages) FieldExpirationDate() string {
+	return Catalog.Format(msgs.locale, "fieldExpirationDate", nil)
+}
+
+// FieldLicenseClass says "License class"
+// in the language the app shows.
+//
+// The label of the license class row and field of a driver's license.
+func FieldLicenseClass() string {
+	return Catalog.Say("fieldLicenseClass", nil)
+}
+
+// FieldLicenseClass says "License class"
+// in the language of msgs.
+//
+// The label of the license class row and field of a driver's license.
+func (msgs Messages) FieldLicenseClass() string {
+	return Catalog.Format(msgs.locale, "fieldLicenseClass", nil)
+}
+
+// FieldGivenName says "Given name"
+// in the language the app shows.
+//
+// The label of the given name row and field of a passport.
+func FieldGivenName() string {
+	return Catalog.Say("fieldGivenName", nil)
+}
+
+// FieldGivenName says "Given name"
+// in the language of msgs.
+//
+// The label of the given name row and field of a passport.
+func (msgs Messages) FieldGivenName() string {
+	return Catalog.Format(msgs.locale, "fieldGivenName", nil)
+}
+
+// FieldSurname says "Surname"
+// in the language the app shows.
+//
+// The label of the surname row and field of a passport.
+func FieldSurname() string {
+	return Catalog.Say("fieldSurname", nil)
+}
+
+// FieldSurname says "Surname"
+// in the language of msgs.
+//
+// The label of the surname row and field of a passport.
+func (msgs Messages) FieldSurname() string {
+	return Catalog.Format(msgs.locale, "fieldSurname", nil)
+}
+
+// FieldSex says "Sex"
+// in the language the app shows.
+//
+// The label of the sex row and field of a passport.
+func FieldSex() string {
+	return Catalog.Say("fieldSex", nil)
+}
+
+// FieldSex says "Sex"
+// in the language of msgs.
+//
+// The label of the sex row and field of a passport.
+func (msgs Messages) FieldSex() string {
+	return Catalog.Format(msgs.locale, "fieldSex", nil)
+}
+
+// FieldBirthPlace says "Place of birth"
+// in the language the app shows.
+//
+// The label of the place of birth row and field of a passport.
+func FieldBirthPlace() string {
+	return Catalog.Say("fieldBirthPlace", nil)
+}
+
+// FieldBirthPlace says "Place of birth"
+// in the language of msgs.
+//
+// The label of the place of birth row and field of a passport.
+func (msgs Messages) FieldBirthPlace() string {
+	return Catalog.Format(msgs.locale, "fieldBirthPlace", nil)
+}
+
+// FieldNationality says "Nationality"
+// in the language the app shows.
+//
+// The label of the nationality row and field of a passport.
+func FieldNationality() string {
+	return Catalog.Say("fieldNationality", nil)
+}
+
+// FieldNationality says "Nationality"
+// in the language of msgs.
+//
+// The label of the nationality row and field of a passport.
+func (msgs Messages) FieldNationality() string {
+	return Catalog.Format(msgs.locale, "fieldNationality", nil)
+}
+
+// FieldPassportType says "Passport type"
+// in the language the app shows.
+//
+// The label of the passport type row and field of a passport.
+func FieldPassportType() string {
+	return Catalog.Say("fieldPassportType", nil)
+}
+
+// FieldPassportType says "Passport type"
+// in the language of msgs.
+//
+// The label of the passport type row and field of a passport.
+func (msgs Messages) FieldPassportType() string {
+	return Catalog.Format(msgs.locale, "fieldPassportType", nil)
+}
+
+// FieldNationalIDNumber says "National ID number"
+// in the language the app shows.
+//
+// The label of the national identification number row and field of a
+// passport.
+func FieldNationalIDNumber() string {
+	return Catalog.Say("fieldNationalIDNumber", nil)
+}
+
+// FieldNationalIDNumber says "National ID number"
+// in the language of msgs.
+//
+// The label of the national identification number row and field of a
+// passport.
+func (msgs Messages) FieldNationalIDNumber() string {
+	return Catalog.Format(msgs.locale, "fieldNationalIDNumber", nil)
+}
+
+// EditorSectionBankAccount says "BANK ACCOUNT DETAILS"
+// in the language the app shows.
+//
+// The heading over a bank account's editable fields.
+func EditorSectionBankAccount() string {
+	return Catalog.Say("editorSectionBankAccount", nil)
+}
+
+// EditorSectionBankAccount says "BANK ACCOUNT DETAILS"
+// in the language of msgs.
+//
+// The heading over a bank account's editable fields.
+func (msgs Messages) EditorSectionBankAccount() string {
+	return Catalog.Format(msgs.locale, "editorSectionBankAccount", nil)
+}
+
+// EditorSectionDriversLicense says "DRIVER'S LICENSE DETAILS"
+// in the language the app shows.
+//
+// The heading over a driver's license's editable fields.
+func EditorSectionDriversLicense() string {
+	return Catalog.Say("editorSectionDriversLicense", nil)
+}
+
+// EditorSectionDriversLicense says "DRIVER'S LICENSE DETAILS"
+// in the language of msgs.
+//
+// The heading over a driver's license's editable fields.
+func (msgs Messages) EditorSectionDriversLicense() string {
+	return Catalog.Format(msgs.locale, "editorSectionDriversLicense", nil)
+}
+
+// EditorSectionPassport says "PASSPORT DETAILS"
+// in the language the app shows.
+//
+// The heading over a passport's editable fields.
+func EditorSectionPassport() string {
+	return Catalog.Say("editorSectionPassport", nil)
+}
+
+// EditorSectionPassport says "PASSPORT DETAILS"
+// in the language of msgs.
+//
+// The heading over a passport's editable fields.
+func (msgs Messages) EditorSectionPassport() string {
+	return Catalog.Format(msgs.locale, "editorSectionPassport", nil)
+}
+
+// EditorBankNamePlaceholder says "Bank name"
+// in the language the app shows.
+//
+// Placeholder in a bank account's bank name field.
+func EditorBankNamePlaceholder() string {
+	return Catalog.Say("editorBankNamePlaceholder", nil)
+}
+
+// EditorBankNamePlaceholder says "Bank name"
+// in the language of msgs.
+//
+// Placeholder in a bank account's bank name field.
+func (msgs Messages) EditorBankNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorBankNamePlaceholder", nil)
+}
+
+// EditorNameOnAccountPlaceholder says "Name on account"
+// in the language the app shows.
+//
+// Placeholder in a bank account's name on account field.
+func EditorNameOnAccountPlaceholder() string {
+	return Catalog.Say("editorNameOnAccountPlaceholder", nil)
+}
+
+// EditorNameOnAccountPlaceholder says "Name on account"
+// in the language of msgs.
+//
+// Placeholder in a bank account's name on account field.
+func (msgs Messages) EditorNameOnAccountPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorNameOnAccountPlaceholder", nil)
+}
+
+// EditorAccountTypePlaceholder says "Checking, savings…"
+// in the language the app shows.
+//
+// Placeholder in a bank account's account type field.
+func EditorAccountTypePlaceholder() string {
+	return Catalog.Say("editorAccountTypePlaceholder", nil)
+}
+
+// EditorAccountTypePlaceholder says "Checking, savings…"
+// in the language of msgs.
+//
+// Placeholder in a bank account's account type field.
+func (msgs Messages) EditorAccountTypePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorAccountTypePlaceholder", nil)
+}
+
+// EditorAccountNumberPlaceholder says "Account number"
+// in the language the app shows.
+//
+// Placeholder in a bank account's account number field.
+func EditorAccountNumberPlaceholder() string {
+	return Catalog.Say("editorAccountNumberPlaceholder", nil)
+}
+
+// EditorAccountNumberPlaceholder says "Account number"
+// in the language of msgs.
+//
+// Placeholder in a bank account's account number field.
+func (msgs Messages) EditorAccountNumberPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorAccountNumberPlaceholder", nil)
+}
+
+// EditorRoutingNumberPlaceholder says "Routing number"
+// in the language the app shows.
+//
+// Placeholder in a bank account's routing number field.
+func EditorRoutingNumberPlaceholder() string {
+	return Catalog.Say("editorRoutingNumberPlaceholder", nil)
+}
+
+// EditorRoutingNumberPlaceholder says "Routing number"
+// in the language of msgs.
+//
+// Placeholder in a bank account's routing number field.
+func (msgs Messages) EditorRoutingNumberPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorRoutingNumberPlaceholder", nil)
+}
+
+// EditorBranchNumberPlaceholder says "Branch number"
+// in the language the app shows.
+//
+// Placeholder in a bank account's branch number field.
+func EditorBranchNumberPlaceholder() string {
+	return Catalog.Say("editorBranchNumberPlaceholder", nil)
+}
+
+// EditorBranchNumberPlaceholder says "Branch number"
+// in the language of msgs.
+//
+// Placeholder in a bank account's branch number field.
+func (msgs Messages) EditorBranchNumberPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorBranchNumberPlaceholder", nil)
+}
+
+// EditorBankPINPlaceholder says "PIN"
+// in the language the app shows.
+//
+// Placeholder in a bank account's PIN field.
+func EditorBankPINPlaceholder() string {
+	return Catalog.Say("editorBankPINPlaceholder", nil)
+}
+
+// EditorBankPINPlaceholder says "PIN"
+// in the language of msgs.
+//
+// Placeholder in a bank account's PIN field.
+func (msgs Messages) EditorBankPINPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorBankPINPlaceholder", nil)
+}
+
+// EditorSwiftCodePlaceholder says "SWIFT / BIC"
+// in the language the app shows.
+//
+// Placeholder in a bank account's SWIFT code field.
+func EditorSwiftCodePlaceholder() string {
+	return Catalog.Say("editorSwiftCodePlaceholder", nil)
+}
+
+// EditorSwiftCodePlaceholder says "SWIFT / BIC"
+// in the language of msgs.
+//
+// Placeholder in a bank account's SWIFT code field.
+func (msgs Messages) EditorSwiftCodePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorSwiftCodePlaceholder", nil)
+}
+
+// EditorIBANPlaceholder says "IBAN"
+// in the language the app shows.
+//
+// Placeholder in a bank account's IBAN field.
+func EditorIBANPlaceholder() string {
+	return Catalog.Say("editorIBANPlaceholder", nil)
+}
+
+// EditorIBANPlaceholder says "IBAN"
+// in the language of msgs.
+//
+// Placeholder in a bank account's IBAN field.
+func (msgs Messages) EditorIBANPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorIBANPlaceholder", nil)
+}
+
+// EditorBankContactPhonePlaceholder says "Bank phone"
+// in the language the app shows.
+//
+// Placeholder in a bank account's contact phone field.
+func EditorBankContactPhonePlaceholder() string {
+	return Catalog.Say("editorBankContactPhonePlaceholder", nil)
+}
+
+// EditorBankContactPhonePlaceholder says "Bank phone"
+// in the language of msgs.
+//
+// Placeholder in a bank account's contact phone field.
+func (msgs Messages) EditorBankContactPhonePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorBankContactPhonePlaceholder", nil)
+}
+
+// EditorDatePlaceholder says "YYYY-MM-DD"
+// in the language the app shows.
+//
+// Placeholder in a date field of a driver's license or passport.
+func EditorDatePlaceholder() string {
+	return Catalog.Say("editorDatePlaceholder", nil)
+}
+
+// EditorDatePlaceholder says "YYYY-MM-DD"
+// in the language of msgs.
+//
+// Placeholder in a date field of a driver's license or passport.
+func (msgs Messages) EditorDatePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorDatePlaceholder", nil)
+}
+
+// EditorIssuingCountryPlaceholder says "Issuing country"
+// in the language the app shows.
+//
+// Placeholder in an issuing country field.
+func EditorIssuingCountryPlaceholder() string {
+	return Catalog.Say("editorIssuingCountryPlaceholder", nil)
+}
+
+// EditorIssuingCountryPlaceholder says "Issuing country"
+// in the language of msgs.
+//
+// Placeholder in an issuing country field.
+func (msgs Messages) EditorIssuingCountryPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorIssuingCountryPlaceholder", nil)
+}
+
+// EditorIssuingStatePlaceholder says "Issuing state"
+// in the language the app shows.
+//
+// Placeholder in a driver's license's issuing state field.
+func EditorIssuingStatePlaceholder() string {
+	return Catalog.Say("editorIssuingStatePlaceholder", nil)
+}
+
+// EditorIssuingStatePlaceholder says "Issuing state"
+// in the language of msgs.
+//
+// Placeholder in a driver's license's issuing state field.
+func (msgs Messages) EditorIssuingStatePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorIssuingStatePlaceholder", nil)
+}
+
+// EditorIssuingAuthorityPlaceholder says "Issuing authority"
+// in the language the app shows.
+//
+// Placeholder in an issuing authority field.
+func EditorIssuingAuthorityPlaceholder() string {
+	return Catalog.Say("editorIssuingAuthorityPlaceholder", nil)
+}
+
+// EditorIssuingAuthorityPlaceholder says "Issuing authority"
+// in the language of msgs.
+//
+// Placeholder in an issuing authority field.
+func (msgs Messages) EditorIssuingAuthorityPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorIssuingAuthorityPlaceholder", nil)
+}
+
+// EditorLicenseClassPlaceholder says "License class"
+// in the language the app shows.
+//
+// Placeholder in a driver's license's class field.
+func EditorLicenseClassPlaceholder() string {
+	return Catalog.Say("editorLicenseClassPlaceholder", nil)
+}
+
+// EditorLicenseClassPlaceholder says "License class"
+// in the language of msgs.
+//
+// Placeholder in a driver's license's class field.
+func (msgs Messages) EditorLicenseClassPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorLicenseClassPlaceholder", nil)
+}
+
+// EditorSexPlaceholder says "Sex"
+// in the language the app shows.
+//
+// Placeholder in a passport's sex field.
+func EditorSexPlaceholder() string {
+	return Catalog.Say("editorSexPlaceholder", nil)
+}
+
+// EditorSexPlaceholder says "Sex"
+// in the language of msgs.
+//
+// Placeholder in a passport's sex field.
+func (msgs Messages) EditorSexPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorSexPlaceholder", nil)
+}
+
+// EditorBirthPlacePlaceholder says "Place of birth"
+// in the language the app shows.
+//
+// Placeholder in a passport's place of birth field.
+func EditorBirthPlacePlaceholder() string {
+	return Catalog.Say("editorBirthPlacePlaceholder", nil)
+}
+
+// EditorBirthPlacePlaceholder says "Place of birth"
+// in the language of msgs.
+//
+// Placeholder in a passport's place of birth field.
+func (msgs Messages) EditorBirthPlacePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorBirthPlacePlaceholder", nil)
+}
+
+// EditorNationalityPlaceholder says "Nationality"
+// in the language the app shows.
+//
+// Placeholder in a passport's nationality field.
+func EditorNationalityPlaceholder() string {
+	return Catalog.Say("editorNationalityPlaceholder", nil)
+}
+
+// EditorNationalityPlaceholder says "Nationality"
+// in the language of msgs.
+//
+// Placeholder in a passport's nationality field.
+func (msgs Messages) EditorNationalityPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorNationalityPlaceholder", nil)
+}
+
+// EditorPassportTypePlaceholder says "Passport type"
+// in the language the app shows.
+//
+// Placeholder in a passport's type field.
+func EditorPassportTypePlaceholder() string {
+	return Catalog.Say("editorPassportTypePlaceholder", nil)
+}
+
+// EditorPassportTypePlaceholder says "Passport type"
+// in the language of msgs.
+//
+// Placeholder in a passport's type field.
+func (msgs Messages) EditorPassportTypePlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorPassportTypePlaceholder", nil)
+}
+
+// EditorNationalIDPlaceholder says "National ID number"
+// in the language the app shows.
+//
+// Placeholder in a passport's national identification number field.
+func EditorNationalIDPlaceholder() string {
+	return Catalog.Say("editorNationalIDPlaceholder", nil)
+}
+
+// EditorNationalIDPlaceholder says "National ID number"
+// in the language of msgs.
+//
+// Placeholder in a passport's national identification number field.
+func (msgs Messages) EditorNationalIDPlaceholder() string {
+	return Catalog.Format(msgs.locale, "editorNationalIDPlaceholder", nil)
 }

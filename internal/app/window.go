@@ -51,6 +51,11 @@ func (a *app) openPreferencesWindow() {
 	a.pinPrefsErr.Set("")
 	a.refreshBiometricStatus()
 	a.refreshPINState()
+	if a.prefs.SSHAgentEnabled && a.sshAgent == nil {
+		if err := a.startSSHAgent(); err != nil {
+			a.reportSSHAgentStartError(err)
+		}
+	}
 	a.refreshAutoPasteStatus()
 	if a.prefsWin == nil {
 		a.prefsWin = mygo.NewWindow(mygo.WindowOptions{
@@ -143,6 +148,12 @@ func (a *app) ready() {
 		a.store = newUserDataStore()
 	}
 	a.restorePersisted()
+	if a.prefs.SSHAgentEnabled {
+		if err := a.startSSHAgent(); err != nil {
+			log.Printf("starting ssh agent: %v", err)
+			a.reportSSHAgentStartError(err)
+		}
+	}
 	a.initBiometrics()
 	if a.paster == nil {
 		a.paster = autopaste.New()
@@ -349,6 +360,7 @@ func (a *app) setUpQuit(tray *mygo.Tray) {
 		a.bumpPINGen()
 		a.pinSessionKey.clear()
 		a.closeAccountDialogForLock()
+		a.stopSSHAgent()
 	})
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) { tray.Destroy() })
 	mygo.App.OnWindowAllClosed(func() {})
@@ -366,6 +378,17 @@ func Run() {
 	a := newApp()
 	a.online = true
 	mygo.App.SetName("vanguard")
+	// One instance receives the Duo and WebAuthn browser callbacks from
+	// later launches on platforms that start a new process for a URL.
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	if err := mygo.App.RegisterURLScheme("bitwarden"); err != nil {
+		log.Printf("registering browser callback scheme: %v", err)
+	}
+	mygo.App.OnOpenURL(func(raw string) {
+		a.deliverOpenURL(raw)
+	})
 	// The update window of the updater plugin: it checks for updates in the
 	// background, shows the release notes and installs the new version. A
 	// development build (mygo dev) never checks; a packaged app does, once

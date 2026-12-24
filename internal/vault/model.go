@@ -12,11 +12,14 @@ import (
 type CipherType int
 
 const (
-	TypeLogin    CipherType = 1
-	TypeNote     CipherType = 2
-	TypeCard     CipherType = 3
-	TypeIdentity CipherType = 4
-	TypeSSHKey   CipherType = 5
+	TypeLogin          CipherType = 1
+	TypeNote           CipherType = 2
+	TypeCard           CipherType = 3
+	TypeIdentity       CipherType = 4
+	TypeSSHKey         CipherType = 5
+	TypeBankAccount    CipherType = 6
+	TypeDriversLicense CipherType = 7
+	TypePassport       CipherType = 8
 )
 
 // AccountSecurity is the account-level, non-secret security metadata the
@@ -30,12 +33,13 @@ type AccountSecurity struct {
 }
 
 // Supported reports whether this app models the type's payload: treats,
-// encrypts and edits it. Newer servers add types (bank account, driver's
-// licence, passport, ...) this version does not know; an item of one is
-// shown read-only, its encrypted payload left untouched.
+// encrypts and edits it. The eight Bitwarden types through passport are
+// modelled; a newer server's unknown type is shown read-only, its encrypted
+// payload left untouched.
 func (t CipherType) Supported() bool {
 	switch t {
-	case TypeLogin, TypeNote, TypeCard, TypeIdentity, TypeSSHKey:
+	case TypeLogin, TypeNote, TypeCard, TypeIdentity, TypeSSHKey,
+		TypeBankAccount, TypeDriversLicense, TypePassport:
 		return true
 	}
 	return false
@@ -54,6 +58,12 @@ func (t CipherType) Label() string {
 		return "Identities"
 	case TypeSSHKey:
 		return "SSH keys"
+	case TypeBankAccount:
+		return "Bank accounts"
+	case TypeDriversLicense:
+		return "Driver's licenses"
+	case TypePassport:
+		return "Passports"
 	}
 	return "Items"
 }
@@ -71,6 +81,12 @@ func (t CipherType) Noun() string {
 		return "Identity"
 	case TypeSSHKey:
 		return "SSH key"
+	case TypeBankAccount:
+		return "Bank account"
+	case TypeDriversLicense:
+		return "Driver's license"
+	case TypePassport:
+		return "Passport"
 	}
 	return "Item"
 }
@@ -204,6 +220,34 @@ type SSHKey struct {
 	PrivateKey     string
 	PublicKey      string
 	KeyFingerprint string
+}
+
+// BankAccount is the data of a bank account. Its account number, PIN, SWIFT
+// code and IBAN are secrets.
+type BankAccount struct {
+	BankName, NameOnAccount, AccountType       string
+	AccountNumber, RoutingNumber, BranchNumber string
+	PIN, SwiftCode, IBAN, BankContactPhone     string
+}
+
+// DriversLicense is the data of a driver's license. Its license number is a
+// secret.
+type DriversLicense struct {
+	FirstName, MiddleName, LastName string
+	DateOfBirth, LicenseNumber      string
+	IssuingCountry, IssuingState    string
+	IssueDate, ExpirationDate       string
+	IssuingAuthority, LicenseClass  string
+}
+
+// Passport is the data of a passport. Its passport number and national
+// identification number are secrets.
+type Passport struct {
+	Surname, GivenName, DateOfBirth             string
+	Sex, BirthPlace, Nationality                string
+	IssuingCountry, PassportNumber              string
+	PassportType, NationalIdentificationNumber  string
+	IssuingAuthority, IssueDate, ExpirationDate string
 }
 
 // FieldType is how a custom field shows its value.
@@ -391,10 +435,13 @@ type Cipher struct {
 	Raw          json.RawMessage
 	RevisionDate string
 
-	Login    *Login
-	Card     *Card
-	Identity *Identity
-	SSHKey   *SSHKey
+	Login          *Login
+	Card           *Card
+	Identity       *Identity
+	SSHKey         *SSHKey
+	BankAccount    *BankAccount
+	DriversLicense *DriversLicense
+	Passport       *Passport
 
 	Fields      []Field
 	Attachments []Attachment
@@ -410,6 +457,7 @@ func (c Cipher) IsOrg() bool { return c.OrganizationID != "" }
 // ReadOnly reports whether the item's type is newer than this version
 // understands, so its payload is not decrypted and writing it back would drop
 // data. Organization view-only permissions are checked separately via CanEdit.
+// The eight standard Bitwarden types (through passport) are all understood.
 func (c Cipher) ReadOnly() bool { return !c.Type.Supported() }
 
 // CanViewPassword reports whether the user is allowed to view, reveal, copy,
@@ -565,6 +613,18 @@ func (c Cipher) Clone(suffix string) Cipher {
 	if c.SSHKey != nil {
 		sk := *c.SSHKey
 		cp.SSHKey = &sk
+	}
+	if c.BankAccount != nil {
+		ba := *c.BankAccount
+		cp.BankAccount = &ba
+	}
+	if c.DriversLicense != nil {
+		dl := *c.DriversLicense
+		cp.DriversLicense = &dl
+	}
+	if c.Passport != nil {
+		pp := *c.Passport
+		cp.Passport = &pp
 	}
 	return cp
 }

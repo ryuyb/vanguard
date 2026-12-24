@@ -179,6 +179,7 @@ func (a *app) lock() {
 	if a.screen.Peek() != screenVault {
 		return
 	}
+	a.cancelSSHAgentPending()
 	if a.isMergedViewPeek() {
 		a.lockAll()
 		return
@@ -200,6 +201,7 @@ func (a *app) lock() {
 	a.onVaultLockedPIN()
 	a.locked.Set(true)
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 }
 
@@ -208,6 +210,7 @@ func (a *app) lockSlot(sl *accountSlot) {
 	if sl == nil || a.screen.Peek() != screenVault {
 		return
 	}
+	a.cancelSSHAgentPending()
 	a.bioAutoPromptArmed = false
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
@@ -240,6 +243,7 @@ func (a *app) lockSlot(sl *accountSlot) {
 	if a.hasAnyUnlockedAccountPeek() {
 		a.scheduleWatchtowerScan(0, false)
 	}
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 }
 
@@ -249,6 +253,7 @@ func (a *app) lockAll() {
 	if a.screen.Peek() != screenVault {
 		return
 	}
+	a.cancelSSHAgentPending()
 	if len(a.slots) == 0 {
 		a.lock()
 		return
@@ -276,6 +281,7 @@ func (a *app) lockAll() {
 	}
 	a.locked.Set(true)
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 }
 
@@ -340,6 +346,7 @@ func (a *app) unlock(password string) bool {
 		a.bioAutoPromptArmed = false
 		a.reloadGeneratorHistory()
 		a.scheduleWatchtowerScan(0, false)
+		a.refreshSSHAgentState()
 		a.syncFileMenuState()
 		if a.session.HasTokens() {
 			a.startPush()
@@ -357,6 +364,7 @@ func (a *app) unlock(password string) bool {
 	a.reloadGeneratorHistory()
 	a.scheduleWatchtowerScan(0, false)
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 	return true
 }
@@ -388,6 +396,7 @@ func (a *app) unlockSlot(sl *accountSlot, password string) bool {
 		a.refreshLauncherVault()
 		a.bumpAccountsRev()
 	}
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 	return true
 }
@@ -399,6 +408,7 @@ func (a *app) signOut() {
 		a.signOutSlot(sl)
 		return
 	}
+	a.cancelSSHAgentPending()
 	a.stopPush()
 	a.syncPending.Store(false)
 	a.clearWatchtowerSession()
@@ -418,12 +428,11 @@ func (a *app) signOut() {
 	a.clearLocalSendFiles()
 	a.locked.Set(false)
 	a.bioAutoPromptArmed = false
-	a.twoFactor.Set(nil)
-	a.twoFactorSending.Set(false)
-	a.authErr.Set("")
+	a.resetTwoFactorState()
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	a.syncFileMenuState()
 }
 

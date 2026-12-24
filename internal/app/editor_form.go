@@ -45,6 +45,19 @@ type draft struct {
 	postal, country, ssn, passport, lic       *ui.Signal[string]
 	// ssh
 	priv, pub, fp *ui.Signal[string]
+	// bank account
+	bankName, nameOnAccount, accountType, accountNumber *ui.Signal[string]
+	routingNumber, branchNumber, bankPIN                *ui.Signal[string]
+	swiftCode, iban, bankContactPhone                   *ui.Signal[string]
+	// driver's license
+	dlFirst, dlMiddle, dlLast, dlDOB, dlNumber           *ui.Signal[string]
+	dlIssuingCountry, dlIssuingState, dlIssueDate        *ui.Signal[string]
+	dlExpirationDate, dlIssuingAuthority, dlLicenseClass *ui.Signal[string]
+	// passport
+	ppSurname, ppGivenName, ppDOB, ppSex              *ui.Signal[string]
+	ppBirthPlace, ppNationality, ppIssuingCountry     *ui.Signal[string]
+	ppNumber, ppType, ppNationalID                    *ui.Signal[string]
+	ppIssuingAuthority, ppIssueDate, ppExpirationDate *ui.Signal[string]
 }
 
 // editURI is one website row a login form edits: its URI string and its
@@ -325,6 +338,71 @@ func newDraft(orig vault.Cipher) *draft {
 	} else {
 		d.priv, d.pub, d.fp = ui.NewSignal(sk.PrivateKey), ui.NewSignal(sk.PublicKey), ui.NewSignal(sk.KeyFingerprint)
 	}
+
+	var b vault.BankAccount
+	if orig.BankAccount != nil {
+		b = *orig.BankAccount
+	}
+	d.bankName = ui.NewSignal(b.BankName)
+	d.nameOnAccount = ui.NewSignal(b.NameOnAccount)
+	d.accountType = ui.NewSignal(b.AccountType)
+	d.routingNumber = ui.NewSignal(b.RoutingNumber)
+	d.branchNumber = ui.NewSignal(b.BranchNumber)
+	d.bankContactPhone = ui.NewSignal(b.BankContactPhone)
+	if hideSecrets {
+		d.accountNumber = ui.NewSignal("")
+		d.bankPIN = ui.NewSignal("")
+		d.swiftCode = ui.NewSignal("")
+		d.iban = ui.NewSignal("")
+	} else {
+		d.accountNumber = ui.NewSignal(b.AccountNumber)
+		d.bankPIN = ui.NewSignal(b.PIN)
+		d.swiftCode = ui.NewSignal(b.SwiftCode)
+		d.iban = ui.NewSignal(b.IBAN)
+	}
+
+	var dl vault.DriversLicense
+	if orig.DriversLicense != nil {
+		dl = *orig.DriversLicense
+	}
+	d.dlFirst = ui.NewSignal(dl.FirstName)
+	d.dlMiddle = ui.NewSignal(dl.MiddleName)
+	d.dlLast = ui.NewSignal(dl.LastName)
+	d.dlDOB = ui.NewSignal(dl.DateOfBirth)
+	d.dlIssuingCountry = ui.NewSignal(dl.IssuingCountry)
+	d.dlIssuingState = ui.NewSignal(dl.IssuingState)
+	d.dlIssueDate = ui.NewSignal(dl.IssueDate)
+	d.dlExpirationDate = ui.NewSignal(dl.ExpirationDate)
+	d.dlIssuingAuthority = ui.NewSignal(dl.IssuingAuthority)
+	d.dlLicenseClass = ui.NewSignal(dl.LicenseClass)
+	if hideSecrets {
+		d.dlNumber = ui.NewSignal("")
+	} else {
+		d.dlNumber = ui.NewSignal(dl.LicenseNumber)
+	}
+
+	var pp vault.Passport
+	if orig.Passport != nil {
+		pp = *orig.Passport
+	}
+	d.ppSurname = ui.NewSignal(pp.Surname)
+	d.ppGivenName = ui.NewSignal(pp.GivenName)
+	d.ppDOB = ui.NewSignal(pp.DateOfBirth)
+	d.ppSex = ui.NewSignal(pp.Sex)
+	d.ppBirthPlace = ui.NewSignal(pp.BirthPlace)
+	d.ppNationality = ui.NewSignal(pp.Nationality)
+	d.ppIssuingCountry = ui.NewSignal(pp.IssuingCountry)
+	d.ppType = ui.NewSignal(pp.PassportType)
+	d.ppIssuingAuthority = ui.NewSignal(pp.IssuingAuthority)
+	d.ppIssueDate = ui.NewSignal(pp.IssueDate)
+	d.ppExpirationDate = ui.NewSignal(pp.ExpirationDate)
+	if hideSecrets {
+		d.ppNumber = ui.NewSignal("")
+		d.ppNationalID = ui.NewSignal("")
+	} else {
+		d.ppNumber = ui.NewSignal(pp.PassportNumber)
+		d.ppNationalID = ui.NewSignal(pp.NationalIdentificationNumber)
+	}
 	return d
 }
 
@@ -403,7 +481,7 @@ func (d *draft) cipher(name string) vault.Cipher {
 			l.PasswordRevisionDate = now
 		}
 		c.Login = &l
-		c.Card, c.Identity, c.SSHKey = nil, nil, nil
+		c.Card, c.Identity, c.SSHKey, c.BankAccount, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil
 	case vault.TypeCard:
 		k := vault.Card{}
 		if d.orig.Card != nil {
@@ -421,7 +499,7 @@ func (d *draft) cipher(name string) vault.Cipher {
 			k.Code = code
 		}
 		c.Card = &k
-		c.Login, c.Identity, c.SSHKey = nil, nil, nil
+		c.Login, c.Identity, c.SSHKey, c.BankAccount, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil
 	case vault.TypeIdentity:
 		i := vault.Identity{}
 		if d.orig.Identity != nil {
@@ -442,7 +520,7 @@ func (d *draft) cipher(name string) vault.Cipher {
 			i.LicenseNumber = lic
 		}
 		c.Identity = &i
-		c.Login, c.Card, c.SSHKey = nil, nil, nil
+		c.Login, c.Card, c.SSHKey, c.BankAccount, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil
 	case vault.TypeSSHKey:
 		var prevPriv string
 		if d.orig.SSHKey != nil {
@@ -454,9 +532,62 @@ func (d *draft) cipher(name string) vault.Cipher {
 		}
 		sk := vault.SSHKey{PrivateKey: priv, PublicKey: d.pub.Peek(), KeyFingerprint: d.fp.Peek()}
 		c.SSHKey = &sk
-		c.Login, c.Card, c.Identity = nil, nil, nil
+		c.Login, c.Card, c.Identity, c.BankAccount, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil
+	case vault.TypeBankAccount:
+		b := vault.BankAccount{}
+		if d.orig.BankAccount != nil {
+			b = *d.orig.BankAccount
+		}
+		b.BankName, b.NameOnAccount, b.AccountType = d.bankName.Peek(), d.nameOnAccount.Peek(), d.accountType.Peek()
+		b.RoutingNumber, b.BranchNumber, b.BankContactPhone = d.routingNumber.Peek(), d.branchNumber.Peek(), d.bankContactPhone.Peek()
+		if v := d.accountNumber.Peek(); !d.hideSecrets || v != "" {
+			b.AccountNumber = v
+		}
+		if v := d.bankPIN.Peek(); !d.hideSecrets || v != "" {
+			b.PIN = v
+		}
+		if v := d.swiftCode.Peek(); !d.hideSecrets || v != "" {
+			b.SwiftCode = v
+		}
+		if v := d.iban.Peek(); !d.hideSecrets || v != "" {
+			b.IBAN = v
+		}
+		c.BankAccount = &b
+		c.Login, c.Card, c.Identity, c.SSHKey, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil
+	case vault.TypeDriversLicense:
+		dl := vault.DriversLicense{}
+		if d.orig.DriversLicense != nil {
+			dl = *d.orig.DriversLicense
+		}
+		dl.FirstName, dl.MiddleName, dl.LastName = d.dlFirst.Peek(), d.dlMiddle.Peek(), d.dlLast.Peek()
+		dl.DateOfBirth = d.dlDOB.Peek()
+		if v := d.dlNumber.Peek(); !d.hideSecrets || v != "" {
+			dl.LicenseNumber = v
+		}
+		dl.IssuingCountry, dl.IssuingState = d.dlIssuingCountry.Peek(), d.dlIssuingState.Peek()
+		dl.IssueDate, dl.ExpirationDate = d.dlIssueDate.Peek(), d.dlExpirationDate.Peek()
+		dl.IssuingAuthority, dl.LicenseClass = d.dlIssuingAuthority.Peek(), d.dlLicenseClass.Peek()
+		c.DriversLicense = &dl
+		c.Login, c.Card, c.Identity, c.SSHKey, c.BankAccount, c.Passport = nil, nil, nil, nil, nil, nil
+	case vault.TypePassport:
+		pp := vault.Passport{}
+		if d.orig.Passport != nil {
+			pp = *d.orig.Passport
+		}
+		pp.Surname, pp.GivenName = d.ppSurname.Peek(), d.ppGivenName.Peek()
+		pp.DateOfBirth, pp.Sex, pp.BirthPlace, pp.Nationality = d.ppDOB.Peek(), d.ppSex.Peek(), d.ppBirthPlace.Peek(), d.ppNationality.Peek()
+		pp.IssuingCountry, pp.PassportType = d.ppIssuingCountry.Peek(), d.ppType.Peek()
+		if v := d.ppNumber.Peek(); !d.hideSecrets || v != "" {
+			pp.PassportNumber = v
+		}
+		if v := d.ppNationalID.Peek(); !d.hideSecrets || v != "" {
+			pp.NationalIdentificationNumber = v
+		}
+		pp.IssuingAuthority, pp.IssueDate, pp.ExpirationDate = d.ppIssuingAuthority.Peek(), d.ppIssueDate.Peek(), d.ppExpirationDate.Peek()
+		c.Passport = &pp
+		c.Login, c.Card, c.Identity, c.SSHKey, c.BankAccount, c.DriversLicense = nil, nil, nil, nil, nil, nil
 	case vault.TypeNote:
-		c.Login, c.Card, c.Identity, c.SSHKey = nil, nil, nil, nil
+		c.Login, c.Card, c.Identity, c.SSHKey, c.BankAccount, c.DriversLicense, c.Passport = nil, nil, nil, nil, nil, nil, nil
 	}
 	c.Attachments = append([]vault.Attachment(nil), d.orig.Attachments...)
 	return c
@@ -605,6 +736,21 @@ func (a *app) editorForm(panel ui.Element, title string, d *draft, isNew bool, s
 					ui.Column().Style(dlgSection).Children(func() {
 						ui.Text(locales.EditorSectionSSHKeyPair()).Style(dlgSectionHead)
 						a.sshFields(d)
+					})
+				case vault.TypeBankAccount:
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text(locales.EditorSectionBankAccount()).Style(dlgSectionHead)
+						a.bankAccountFields(d)
+					})
+				case vault.TypeDriversLicense:
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text(locales.EditorSectionDriversLicense()).Style(dlgSectionHead)
+						a.driversLicenseFields(d)
+					})
+				case vault.TypePassport:
+					ui.Column().Style(dlgSection).Children(func() {
+						ui.Text(locales.EditorSectionPassport()).Style(dlgSectionHead)
+						a.passportFields(d)
 					})
 				case vault.TypeNote:
 					ui.Column().Style(dlgSection).Children(func() {
@@ -771,7 +917,10 @@ func (a *app) folderField(selected *ui.Signal[string]) {
 // typePicker is the row of type buttons of the new-item form.
 func (a *app) typePicker(kind *ui.Signal[vault.CipherType]) {
 	ui.Row().Style(typeTrack).Children(func() {
-		for _, t := range []vault.CipherType{vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey} {
+		for _, t := range []vault.CipherType{
+			vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey,
+			vault.TypeBankAccount, vault.TypeDriversLicense, vault.TypePassport,
+		} {
 			ui.Row().Style(s.Dynamic(func() s.Attr {
 				if kind.Get() == t {
 					return typePickOn
@@ -1207,4 +1356,70 @@ func (a *app) sshFields(d *draft) {
 		ui.TextArea(d.pub).Placeholder("ssh-ed25519 AAAA…").Label(locales.EditorPublicKey()).Style(dlgAreaMono)
 	})
 	a.monoTextField(locales.FieldFingerprint(), d.fp, "SHA256:…")
+}
+
+// bankAccountFields are a bank account's editable fields.
+func (a *app) bankAccountFields(d *draft) {
+	a.textField(locales.FieldBankName(), d.bankName, locales.EditorBankNamePlaceholder(), false)
+	a.textField(locales.FieldNameOnAccount(), d.nameOnAccount, locales.EditorNameOnAccountPlaceholder(), false)
+	a.textField(locales.FieldBankAccountType(), d.accountType, locales.EditorAccountTypePlaceholder(), false)
+	a.monoTextField(locales.FieldAccountNumber(), d.accountNumber, locales.EditorAccountNumberPlaceholder())
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldRoutingNumber(), d.routingNumber, locales.EditorRoutingNumberPlaceholder())
+		a.smallField(locales.FieldBranchNumber(), d.branchNumber, locales.EditorBranchNumberPlaceholder())
+	})
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldPIN(), d.bankPIN, locales.EditorBankPINPlaceholder())
+		a.smallField(locales.FieldSwiftCode(), d.swiftCode, locales.EditorSwiftCodePlaceholder())
+	})
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldIBAN(), d.iban, locales.EditorIBANPlaceholder())
+		a.smallField(locales.FieldBankContactPhone(), d.bankContactPhone, locales.EditorBankContactPhonePlaceholder())
+	})
+}
+
+// driversLicenseFields are a driver's license's editable fields.
+func (a *app) driversLicenseFields(d *draft) {
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldFirstName(), d.dlFirst, locales.EditorFirstNamePlaceholder())
+		a.smallField(locales.FieldMiddleName(), d.dlMiddle, "")
+		a.smallField(locales.FieldLastName(), d.dlLast, locales.EditorLastNamePlaceholder())
+	})
+	a.monoTextField(locales.FieldLicenseNumber(), d.dlNumber, locales.EditorLicensePlaceholder())
+	a.textField(locales.FieldDateOfBirth(), d.dlDOB, locales.EditorDatePlaceholder(), false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldIssuingCountry(), d.dlIssuingCountry, locales.EditorIssuingCountryPlaceholder())
+		a.smallField(locales.FieldIssuingState(), d.dlIssuingState, locales.EditorIssuingStatePlaceholder())
+	})
+	a.textField(locales.FieldIssuingAuthority(), d.dlIssuingAuthority, locales.EditorIssuingAuthorityPlaceholder(), false)
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldIssueDate(), d.dlIssueDate, locales.EditorDatePlaceholder())
+		a.smallField(locales.FieldExpirationDate(), d.dlExpirationDate, locales.EditorDatePlaceholder())
+	})
+	a.textField(locales.FieldLicenseClass(), d.dlLicenseClass, locales.EditorLicenseClassPlaceholder(), false)
+}
+
+// passportFields are a passport's editable fields.
+func (a *app) passportFields(d *draft) {
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldGivenName(), d.ppGivenName, locales.EditorFirstNamePlaceholder())
+		a.smallField(locales.FieldSurname(), d.ppSurname, locales.EditorLastNamePlaceholder())
+	})
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldDateOfBirth(), d.ppDOB, locales.EditorDatePlaceholder())
+		a.smallField(locales.FieldSex(), d.ppSex, locales.EditorSexPlaceholder())
+	})
+	a.textField(locales.FieldBirthPlace(), d.ppBirthPlace, locales.EditorBirthPlacePlaceholder(), false)
+	a.textField(locales.FieldNationality(), d.ppNationality, locales.EditorNationalityPlaceholder(), false)
+	a.monoTextField(locales.FieldPassportNumber(), d.ppNumber, locales.EditorPassportPlaceholder())
+	a.textField(locales.FieldPassportType(), d.ppType, locales.EditorPassportTypePlaceholder(), false)
+	a.monoTextField(locales.FieldNationalIDNumber(), d.ppNationalID, locales.EditorNationalIDPlaceholder())
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldIssuingCountry(), d.ppIssuingCountry, locales.EditorIssuingCountryPlaceholder())
+		a.smallField(locales.FieldIssuingAuthority(), d.ppIssuingAuthority, locales.EditorIssuingAuthorityPlaceholder())
+	})
+	ui.Row().Style(dlgRow).Children(func() {
+		a.smallField(locales.FieldIssueDate(), d.ppIssueDate, locales.EditorDatePlaceholder())
+		a.smallField(locales.FieldExpirationDate(), d.ppExpirationDate, locales.EditorDatePlaceholder())
+	})
 }

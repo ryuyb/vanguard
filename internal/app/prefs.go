@@ -9,6 +9,7 @@ import (
 
 	"vanguard/internal/launcher"
 	"vanguard/internal/security"
+	"vanguard/internal/sshagent"
 	"vanguard/internal/vault"
 	"vanguard/locales"
 
@@ -39,6 +40,13 @@ type Preferences struct {
 	// checks. It is off by default and survives sign-out, while all results
 	// and prefix caches stay in memory only.
 	HIBPEnabled bool `json:"hibpEnabled"`
+	// SSHAgentEnabled runs the read-only local SSH agent endpoint while the
+	// app is running. It is off by default and survives sign-out.
+	SSHAgentEnabled bool `json:"sshAgentEnabled"`
+	// SSHAgentMode is how sign requests are authorized: "ask" (every
+	// signature asks first) or "vault" (sign directly while the vault is
+	// unlocked, refuse while it is locked).
+	SSHAgentMode string `json:"sshAgentMode"`
 }
 
 func defaultPreferences() Preferences {
@@ -53,6 +61,7 @@ func defaultPreferences() Preferences {
 		QuickAccessEnabled:        true,
 		QuickAccessShortcut:       launcher.Shortcut,
 		WeakPasswordThreshold:     security.DefaultWeakThreshold,
+		SSHAgentMode:              string(sshagent.ModeAsk),
 	}
 }
 
@@ -80,6 +89,9 @@ func normalizePreferences(p Preferences) Preferences {
 		p.SortBy = string(vault.SortDefault)
 	}
 	p.WeakPasswordThreshold = security.NormalizeThreshold(p.WeakPasswordThreshold)
+	if p.SSHAgentMode != string(sshagent.ModeVaultLock) {
+		p.SSHAgentMode = string(sshagent.ModeAsk)
+	}
 	return p
 }
 
@@ -196,6 +208,12 @@ func (a *app) syncPrefsSignals() {
 	}
 	if a.prefHIBPEnabled != nil {
 		a.prefHIBPEnabled.Set(a.prefs.HIBPEnabled)
+	}
+	if a.prefSSHAgentEnabled != nil {
+		a.prefSSHAgentEnabled.Set(a.prefs.SSHAgentEnabled)
+	}
+	if a.prefSSHAgentMode != nil {
+		a.prefSSHAgentMode.Set(a.prefs.SSHAgentMode)
 	}
 	if a.sortBy != nil && a.prefs.SortBy != "" {
 		a.sortBy.Set(vault.SortBy(a.prefs.SortBy))

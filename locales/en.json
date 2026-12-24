@@ -3273,6 +3273,210 @@
   "@twoFactorErrWrongCode": {
     "description": "Error when the server refused the code."
   },
+  "twoFactorYubiKey": "YubiKey",
+  "@twoFactorYubiKey": {
+    "description": "Provider name for a YubiKey one-time code."
+  },
+  "twoFactorDuo": "Duo",
+  "@twoFactorDuo": {
+    "description": "Provider name for Duo two-step verification."
+  },
+  "twoFactorWebAuthn": "WebAuthn",
+  "@twoFactorWebAuthn": {
+    "description": "Provider name for a WebAuthn security key or passkey."
+  },
+  "twoFactorYubiKeySubtitle": "YubiKey OTP: insert your YubiKey and touch it to enter its code.",
+  "@twoFactorYubiKeySubtitle": {
+    "description": "Subtitle when the YubiKey OTP provider is chosen."
+  },
+  "twoFactorYubiKeyPlaceholder": "Touch your YubiKey",
+  "@twoFactorYubiKeyPlaceholder": {
+    "description": "Placeholder of the YubiKey code field."
+  },
+  "twoFactorYubiKeyErrInvalid": "That isn't a YubiKey code. Touch your YubiKey to enter a new one.",
+  "@twoFactorYubiKeyErrInvalid": {
+    "description": "Validation error when the typed code is not a 44-character YubiKey OTP."
+  },
+  "twoFactorYubiKeyErrRejected": "The server did not accept that YubiKey code. Touch your YubiKey again.",
+  "@twoFactorYubiKeyErrRejected": {
+    "description": "Error when the server refused a YubiKey OTP."
+  },
+  "twoFactorDuoSubtitle": "Complete the Duo prompt in your browser to continue.",
+  "@twoFactorDuoSubtitle": {
+    "description": "Subtitle when Duo uses the current browser flow."
+  },
+  "twoFactorDuoLegacySubtitle": "This server uses the older Duo sign-in flow. Complete the Duo prompt in the browser page that opens.",
+  "@twoFactorDuoLegacySubtitle": {
+    "description": "Subtitle when the server only sent legacy Duo Web challenge fields."
+  },
+  "twoFactorDuoOpen": "Open Duo",
+  "@twoFactorDuoOpen": {
+    "description": "Button that opens the Duo prompt in the system browser."
+  },
+  "twoFactorDuoOpenAgain": "Open Duo again",
+  "@twoFactorDuoOpenAgain": {
+    "description": "Button that reopens the Duo prompt after it was opened once."
+  },
+  "twoFactorDuoWaiting": "Waiting for Duo… Complete the prompt in your browser, then return here.",
+  "@twoFactorDuoWaiting": {
+    "description": "Subtitle while the Duo prompt is open in the browser."
+  },
+  "twoFactorDuoUseCallback": "Having trouble? Paste the callback URL",
+  "@twoFactorDuoUseCallback": {
+    "description": "Link that reveals the manual Duo callback entry field."
+  },
+  "twoFactorDuoCallbackLabel": "Duo callback URL or code",
+  "@twoFactorDuoCallbackLabel": {
+    "description": "Label of the manual Duo callback field."
+  },
+  "twoFactorDuoCallbackPlaceholder": "bitwarden://duo-callback?code=…&state=…",
+  "@twoFactorDuoCallbackPlaceholder": {
+    "description": "Placeholder of the manual Duo callback field."
+  },
+  "twoFactorDuoCallbackSubmit": "Continue",
+  "@twoFactorDuoCallbackSubmit": {
+    "description": "Button that submits a pasted Duo callback."
+  },
+  "twoFactorDuoCallbackInvalid": "That isn't a valid Duo callback. Copy the address from your browser and try again.",
+  "@twoFactorDuoCallbackInvalid": {
+    "description": "Error when a pasted Duo callback URL or code is malformed."
+  },
+  "twoFactorDuoErrUnavailable": "Duo sign-in isn't available for this challenge. Try another method.",
+  "@twoFactorDuoErrUnavailable": {
+    "description": "Error when the server listed Duo without usable challenge data."
+  },
+  "twoFactorDuoErrUntrusted": "This server returned an untrusted Duo address, so it was not opened.",
+  "@twoFactorDuoErrUntrusted": {
+    "description": "Error when the Duo challenge URL or host is not a trusted Duo host."
+  },
+  "twoFactorDuoErrFailed": "Duo verification was not accepted. Try again to get a new prompt.",
+  "@twoFactorDuoErrFailed": {
+    "description": "Error when the server refused the Duo response."
+  },
+  "twoFactorDuoErrTimeout": "Duo verification timed out. Open Duo again.",
+  "@twoFactorDuoErrTimeout": {
+    "description": "Error when the Duo prompt was not completed in time."
+  },
+  "twoFactorDuoErrCancelled": "Duo verification was cancelled.",
+  "@twoFactorDuoErrCancelled": {
+    "description": "Message when the user cancelled the Duo prompt."
+  },
+  "twoFactorDuoErrService": "Duo verification is unavailable right now. Try another method.",
+  "@twoFactorDuoErrService": {
+    "description": "Error when the server could not reach the Duo service."
+  },
+  "twoFactorDuoErrOpen": "Could not open the Duo browser page. Try another method.",
+  "@twoFactorDuoErrOpen": {
+    "description": "Error when the local Duo browser page could not be started."
+  },
+  "twoFactorDuoPageTitle": "Duo verification",
+  "@twoFactorDuoPageTitle": {
+    "description": "Title of the local browser page that shows the legacy Duo prompt."
+  },
+  "twoFactorDuoPagePrompt": "Complete the Duo prompt below, then return to Vanguard.",
+  "@twoFactorDuoPagePrompt": {
+    "description": "Instruction on the local browser page for the legacy Duo prompt."
+  },
+  "twoFactorDuoPageSuccess": "Verification complete. You can close this window and return to Vanguard.",
+  "@twoFactorDuoPageSuccess": {
+    "description": "Message on the local Duo page after Duo succeeded."
+  },
+  "twoFactorDuoPageError": "Duo verification failed. Close this window and try again in Vanguard.",
+  "@twoFactorDuoPageError": {
+    "description": "Message on the local Duo page after Duo failed."
+  },
+  "twoFactorWebAuthnSubtitle": "Use a security key or passkey with WebAuthn in your browser to continue.",
+  "@twoFactorWebAuthnSubtitle": {
+    "description": "Subtitle when the WebAuthn provider is chosen."
+  },
+  "twoFactorWebAuthnOpen": "Use security key",
+  "@twoFactorWebAuthnOpen": {
+    "description": "Button that opens the server-hosted WebAuthn connector in the browser."
+  },
+  "twoFactorWebAuthnOpenAgain": "Use security key again",
+  "@twoFactorWebAuthnOpenAgain": {
+    "description": "Button that reopens the WebAuthn connector after it was opened once."
+  },
+  "twoFactorWebAuthnWaiting": "Waiting for your security key… Complete the prompt in your browser, then return here.",
+  "@twoFactorWebAuthnWaiting": {
+    "description": "Subtitle while the WebAuthn connector is open in the browser."
+  },
+  "twoFactorWebAuthnErrUnavailable": "WebAuthn sign-in isn't available for this challenge. Try another method.",
+  "@twoFactorWebAuthnErrUnavailable": {
+    "description": "Error when the server listed WebAuthn without usable challenge options."
+  },
+  "twoFactorWebAuthnErrFailed": "The security key response was not accepted. Try again.",
+  "@twoFactorWebAuthnErrFailed": {
+    "description": "Error when the server refused the WebAuthn assertion."
+  },
+  "twoFactorWebAuthnErrInvalid": "The browser returned an invalid security key response.",
+  "@twoFactorWebAuthnErrInvalid": {
+    "description": "Error when the WebAuthn callback data is malformed."
+  },
+  "twoFactorWebAuthnErrCancelled": "Security key verification was cancelled or timed out.",
+  "@twoFactorWebAuthnErrCancelled": {
+    "description": "Message when the browser reported a cancelled or refused WebAuthn prompt."
+  },
+  "twoFactorWebAuthnErrTimeout": "The security key request timed out. Use the security key again or retry.",
+  "@twoFactorWebAuthnErrTimeout": {
+    "description": "Message when the WebAuthn challenge timed out."
+  },
+  "twoFactorWebAuthnErrUnsupported": "WebAuthn is not supported in your browser.",
+  "@twoFactorWebAuthnErrUnsupported": {
+    "description": "Error when the browser does not support WebAuthn."
+  },
+  "twoFactorWebAuthnUseCallback": "Having trouble? Paste the callback URL",
+  "@twoFactorWebAuthnUseCallback": {
+    "description": "Link that reveals the manual WebAuthn callback entry field."
+  },
+  "twoFactorWebAuthnCallbackLabel": "WebAuthn callback URL or assertion",
+  "@twoFactorWebAuthnCallbackLabel": {
+    "description": "Label of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackPlaceholder": "bitwarden://webauthn-callback?data=…",
+  "@twoFactorWebAuthnCallbackPlaceholder": {
+    "description": "Placeholder of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackSubmit": "Continue",
+  "@twoFactorWebAuthnCallbackSubmit": {
+    "description": "Button that submits a pasted WebAuthn callback."
+  },
+  "twoFactorWebAuthnCallbackInvalid": "That isn't a valid WebAuthn callback. Copy the address from your browser and try again.",
+  "@twoFactorWebAuthnCallbackInvalid": {
+    "description": "Error when a pasted WebAuthn callback URL or assertion is malformed."
+  },
+  "twoFactorWebAuthnConnectorHeader": "Verify your identity",
+  "@twoFactorWebAuthnConnectorHeader": {
+    "description": "Heading shown on the server-hosted WebAuthn connector page."
+  },
+  "twoFactorWebAuthnConnectorButton": "Use security key",
+  "@twoFactorWebAuthnConnectorButton": {
+    "description": "Button on the server-hosted WebAuthn connector page."
+  },
+  "twoFactorWebAuthnConnectorReturn": "Return to Vanguard",
+  "@twoFactorWebAuthnConnectorReturn": {
+    "description": "Button on the WebAuthn connector fallback link."
+  },
+  "twoFactorRetry": "Try again",
+  "@twoFactorRetry": {
+    "description": "Link that requests a fresh Duo or WebAuthn challenge."
+  },
+  "twoFactorErrServerUnsupported": "This server does not support this verification method.",
+  "@twoFactorErrServerUnsupported": {
+    "description": "Error when the server cannot provide the chosen second factor."
+  },
+  "twoFactorErrNotConfigured": "This verification method is not set up for this account.",
+  "@twoFactorErrNotConfigured": {
+    "description": "Error when the account has no configured key or Duo credentials."
+  },
+  "twoFactorErrNetwork": "Could not reach the server. Check your connection and try again.",
+  "@twoFactorErrNetwork": {
+    "description": "Error when the second-step request failed before reaching the server."
+  },
+  "twoFactorErrNoSupported": "This account uses two-step verification methods this app does not support.",
+  "@twoFactorErrNoSupported": {
+    "description": "Message when every provider the server listed is unsupported by the app."
+  },
   "detailReadOnlyBadge": "Read-only",
   "@detailReadOnlyBadge": {
     "description": "Badge on an item whose type this version does not support."
@@ -5776,5 +5980,336 @@
       "org": { "type": "String", "example": "Acme Studio" },
       "role": { "type": "String", "example": "Owner" }
     }
+  },
+    "prefsSectionSSHAgent": "SSH agent",
+  "@prefsSectionSSHAgent": {
+    "description": "Section heading in Security preferences for the local SSH agent."
+  },
+    "prefsSSHAgent": "Local SSH agent",
+  "@prefsSSHAgent": {
+    "description": "Toggle that runs a read-only SSH agent endpoint backed by vault SSH keys."
+  },
+    "prefsSSHAgentDesc": "Let OpenSSH clients use SSH keys from unlocked accounts. The endpoint is created only while this is on.",
+  "@prefsSSHAgentDesc": {
+    "description": "Description under the local SSH agent switch."
+  },
+    "prefsSSHAgentMode": "Authorization",
+  "@prefsSSHAgentMode": {
+    "description": "Label of the SSH agent authorization mode picker."
+  },
+    "prefsSSHAgentModeDesc": "Choose whether each signature asks first or follows the vault lock state.",
+  "@prefsSSHAgentModeDesc": {
+    "description": "Description under the SSH agent authorization mode picker."
+  },
+    "prefsSSHAgentModeAsk": "Ask every time",
+  "@prefsSSHAgentModeAsk": {
+    "description": "SSH agent mode that asks before every signature."
+  },
+    "prefsSSHAgentModeVault": "Follow vault lock",
+  "@prefsSSHAgentModeVault": {
+    "description": "SSH agent mode that signs while the vault is unlocked without asking."
+  },
+    "prefsSSHAgentAskNote": "Each signature asks for approval and shows the key name, fingerprint and request summary. Requests are refused after 60 seconds.",
+  "@prefsSSHAgentAskNote": {
+    "description": "Note shown when the SSH agent asks for every signature."
+  },
+    "prefsSSHAgentVaultNote": "Signatures are allowed without prompting while the vault is unlocked, and refused immediately after locking.",
+  "@prefsSSHAgentVaultNote": {
+    "description": "Warning shown when the SSH agent follows the vault lock state."
+  },
+    "prefsSSHAgentEndpoint": "Endpoint",
+  "@prefsSSHAgentEndpoint": {
+    "description": "Label of the SSH agent endpoint row."
+  },
+    "prefsSSHAgentEndpointDesc": "Point SSH_AUTH_SOCK at this endpoint in OpenSSH clients.",
+  "@prefsSSHAgentEndpointDesc": {
+    "description": "Description of the SSH agent endpoint row."
+  },
+    "prefsSSHAgentCopyEndpoint": "Copy path",
+  "@prefsSSHAgentCopyEndpoint": {
+    "description": "Button that copies the SSH agent endpoint path."
+  },
+    "prefsSSHAgentNote": "Only existing vault keys can be listed and used to sign; the agent cannot add, remove or change keys. Disabling removes the endpoint, and locking clears key material from memory.",
+  "@prefsSSHAgentNote": {
+    "description": "Safety note at the bottom of the SSH agent preferences section."
+  },
+    "prefsSSHAgentStartErr": "Couldn't start the SSH agent: {error}",
+  "@prefsSSHAgentStartErr": {
+    "description": "Inline error shown when the SSH agent endpoint could not be started.",
+    "placeholders": {
+      "error": { "type": "String", "example": "Address already in use" }
+    }
+  },
+    "sshAgentPromptTitle": "SSH signature request",
+  "@sshAgentPromptTitle": {
+    "description": "Title of the dialog asking the user to allow an SSH signature."
+  },
+    "sshAgentPromptSubtitle": "An application wants to sign data with a key from your vault.",
+  "@sshAgentPromptSubtitle": {
+    "description": "Subtitle of the SSH signature request dialog."
+  },
+    "sshAgentPromptKey": "Key",
+  "@sshAgentPromptKey": {
+    "description": "Label of the key name row in the SSH signature request dialog."
+  },
+    "sshAgentPromptAccount": "Account",
+  "@sshAgentPromptAccount": {
+    "description": "Label of the account row in the SSH signature request dialog."
+  },
+    "sshAgentPromptFingerprint": "Fingerprint",
+  "@sshAgentPromptFingerprint": {
+    "description": "Label of the key fingerprint row in the SSH signature request dialog."
+  },
+    "sshAgentPromptRequest": "Request",
+  "@sshAgentPromptRequest": {
+    "description": "Label of the request summary row in the SSH signature request dialog."
+  },
+    "sshAgentPromptRequestValue": "{algorithm} · {bytes} bytes · SHA-256 {digest}",
+  "@sshAgentPromptRequestValue": {
+    "description": "Summary of an SSH sign request: algorithm, data size and digest prefix.",
+    "placeholders": {
+      "algorithm": { "type": "String", "example": "ssh-ed25519" },
+      "bytes": { "type": "int", "example": "32" },
+      "digest": { "type": "String", "example": "1a2b3c4d5e6f7081" }
+    }
+  },
+    "sshAgentPromptHint": "Allow only if you started this request. It is refused automatically after 60 seconds.",
+  "@sshAgentPromptHint": {
+    "description": "Hint under the SSH signature request details."
+  },
+    "sshAgentPromptAllow": "Allow",
+  "@sshAgentPromptAllow": {
+    "description": "Button that allows an SSH signature."
+  },
+    "sshAgentPromptDeny": "Deny",
+  "@sshAgentPromptDeny": {
+    "description": "Button that refuses an SSH signature."
+  },
+  "typeBankAccounts": "Bank accounts",
+  "@typeBankAccounts": {
+    "description": "The name of the bank account type, as the type filter shows it."
+  },
+  "typeDriversLicenses": "Driver's licenses",
+  "@typeDriversLicenses": {
+    "description": "The name of the driver's license type, as the type filter shows it."
+  },
+  "typePassports": "Passports",
+  "@typePassports": {
+    "description": "The name of the passport type, as the type filter shows it."
+  },
+  "typeNounBankAccount": "Bank account",
+  "@typeNounBankAccount": {
+    "description": "One bank account, as the detail header and the item form name it."
+  },
+  "typeNounDriversLicense": "Driver's license",
+  "@typeNounDriversLicense": {
+    "description": "One driver's license, as the detail header and the item form name it."
+  },
+  "typeNounPassport": "Passport",
+  "@typeNounPassport": {
+    "description": "One passport, as the detail header and the item form name it."
+  },
+
+  "fieldBankName": "Bank name",
+  "@fieldBankName": {
+    "description": "The label of the bank name row and field of a bank account."
+  },
+  "fieldNameOnAccount": "Name on account",
+  "@fieldNameOnAccount": {
+    "description": "The label of the name-on-account row and field of a bank account."
+  },
+  "fieldBankAccountType": "Account type",
+  "@fieldBankAccountType": {
+    "description": "The label of the account type row and field of a bank account."
+  },
+  "fieldAccountNumber": "Account number",
+  "@fieldAccountNumber": {
+    "description": "The label of the account number row and field of a bank account."
+  },
+  "fieldRoutingNumber": "Routing number",
+  "@fieldRoutingNumber": {
+    "description": "The label of the routing number row and field of a bank account."
+  },
+  "fieldBranchNumber": "Branch number",
+  "@fieldBranchNumber": {
+    "description": "The label of the branch number row and field of a bank account."
+  },
+  "fieldPIN": "PIN",
+  "@fieldPIN": {
+    "description": "The label of the PIN row and field of a bank account."
+  },
+  "fieldSwiftCode": "SWIFT code",
+  "@fieldSwiftCode": {
+    "description": "The label of the SWIFT code row and field of a bank account."
+  },
+  "fieldIBAN": "IBAN",
+  "@fieldIBAN": {
+    "description": "The label of the IBAN row and field of a bank account."
+  },
+  "fieldBankContactPhone": "Bank phone",
+  "@fieldBankContactPhone": {
+    "description": "The label of the bank contact phone row and field of a bank account."
+  },
+  "fieldFirstName": "First name",
+  "@fieldFirstName": {
+    "description": "The label of the first name row and field of a driver's license."
+  },
+  "fieldMiddleName": "Middle name",
+  "@fieldMiddleName": {
+    "description": "The label of the middle name row and field of a driver's license."
+  },
+  "fieldLastName": "Last name",
+  "@fieldLastName": {
+    "description": "The label of the last name row and field of a driver's license."
+  },
+  "fieldDateOfBirth": "Date of birth",
+  "@fieldDateOfBirth": {
+    "description": "The label of the date of birth row and field of a driver's license or passport."
+  },
+  "fieldIssuingCountry": "Issuing country",
+  "@fieldIssuingCountry": {
+    "description": "The label of the issuing country row and field."
+  },
+  "fieldIssuingState": "Issuing state",
+  "@fieldIssuingState": {
+    "description": "The label of the issuing state row and field of a driver's license."
+  },
+  "fieldIssuingAuthority": "Issuing authority",
+  "@fieldIssuingAuthority": {
+    "description": "The label of the issuing authority row and field."
+  },
+  "fieldIssueDate": "Issue date",
+  "@fieldIssueDate": {
+    "description": "The label of the issue date row and field."
+  },
+  "fieldExpirationDate": "Expiration date",
+  "@fieldExpirationDate": {
+    "description": "The label of the expiration date row and field."
+  },
+  "fieldLicenseClass": "License class",
+  "@fieldLicenseClass": {
+    "description": "The label of the license class row and field of a driver's license."
+  },
+  "fieldGivenName": "Given name",
+  "@fieldGivenName": {
+    "description": "The label of the given name row and field of a passport."
+  },
+  "fieldSurname": "Surname",
+  "@fieldSurname": {
+    "description": "The label of the surname row and field of a passport."
+  },
+  "fieldSex": "Sex",
+  "@fieldSex": {
+    "description": "The label of the sex row and field of a passport."
+  },
+  "fieldBirthPlace": "Place of birth",
+  "@fieldBirthPlace": {
+    "description": "The label of the place of birth row and field of a passport."
+  },
+  "fieldNationality": "Nationality",
+  "@fieldNationality": {
+    "description": "The label of the nationality row and field of a passport."
+  },
+  "fieldPassportType": "Passport type",
+  "@fieldPassportType": {
+    "description": "The label of the passport type row and field of a passport."
+  },
+  "fieldNationalIDNumber": "National ID number",
+  "@fieldNationalIDNumber": {
+    "description": "The label of the national identification number row and field of a passport."
+  },
+
+  "editorSectionBankAccount": "BANK ACCOUNT DETAILS",
+  "@editorSectionBankAccount": {
+    "description": "The heading over a bank account's editable fields."
+  },
+  "editorSectionDriversLicense": "DRIVER'S LICENSE DETAILS",
+  "@editorSectionDriversLicense": {
+    "description": "The heading over a driver's license's editable fields."
+  },
+  "editorSectionPassport": "PASSPORT DETAILS",
+  "@editorSectionPassport": {
+    "description": "The heading over a passport's editable fields."
+  },
+
+  "editorBankNamePlaceholder": "Bank name",
+  "@editorBankNamePlaceholder": {
+    "description": "Placeholder in a bank account's bank name field."
+  },
+  "editorNameOnAccountPlaceholder": "Name on account",
+  "@editorNameOnAccountPlaceholder": {
+    "description": "Placeholder in a bank account's name on account field."
+  },
+  "editorAccountTypePlaceholder": "Checking, savings…",
+  "@editorAccountTypePlaceholder": {
+    "description": "Placeholder in a bank account's account type field."
+  },
+  "editorAccountNumberPlaceholder": "Account number",
+  "@editorAccountNumberPlaceholder": {
+    "description": "Placeholder in a bank account's account number field."
+  },
+  "editorRoutingNumberPlaceholder": "Routing number",
+  "@editorRoutingNumberPlaceholder": {
+    "description": "Placeholder in a bank account's routing number field."
+  },
+  "editorBranchNumberPlaceholder": "Branch number",
+  "@editorBranchNumberPlaceholder": {
+    "description": "Placeholder in a bank account's branch number field."
+  },
+  "editorBankPINPlaceholder": "PIN",
+  "@editorBankPINPlaceholder": {
+    "description": "Placeholder in a bank account's PIN field."
+  },
+  "editorSwiftCodePlaceholder": "SWIFT / BIC",
+  "@editorSwiftCodePlaceholder": {
+    "description": "Placeholder in a bank account's SWIFT code field."
+  },
+  "editorIBANPlaceholder": "IBAN",
+  "@editorIBANPlaceholder": {
+    "description": "Placeholder in a bank account's IBAN field."
+  },
+  "editorBankContactPhonePlaceholder": "Bank phone",
+  "@editorBankContactPhonePlaceholder": {
+    "description": "Placeholder in a bank account's contact phone field."
+  },
+  "editorDatePlaceholder": "YYYY-MM-DD",
+  "@editorDatePlaceholder": {
+    "description": "Placeholder in a date field of a driver's license or passport."
+  },
+  "editorIssuingCountryPlaceholder": "Issuing country",
+  "@editorIssuingCountryPlaceholder": {
+    "description": "Placeholder in an issuing country field."
+  },
+  "editorIssuingStatePlaceholder": "Issuing state",
+  "@editorIssuingStatePlaceholder": {
+    "description": "Placeholder in a driver's license's issuing state field."
+  },
+  "editorIssuingAuthorityPlaceholder": "Issuing authority",
+  "@editorIssuingAuthorityPlaceholder": {
+    "description": "Placeholder in an issuing authority field."
+  },
+  "editorLicenseClassPlaceholder": "License class",
+  "@editorLicenseClassPlaceholder": {
+    "description": "Placeholder in a driver's license's class field."
+  },
+  "editorSexPlaceholder": "Sex",
+  "@editorSexPlaceholder": {
+    "description": "Placeholder in a passport's sex field."
+  },
+  "editorBirthPlacePlaceholder": "Place of birth",
+  "@editorBirthPlacePlaceholder": {
+    "description": "Placeholder in a passport's place of birth field."
+  },
+  "editorNationalityPlaceholder": "Nationality",
+  "@editorNationalityPlaceholder": {
+    "description": "Placeholder in a passport's nationality field."
+  },
+  "editorPassportTypePlaceholder": "Passport type",
+  "@editorPassportTypePlaceholder": {
+    "description": "Placeholder in a passport's type field."
+  },
+  "editorNationalIDPlaceholder": "National ID number",
+  "@editorNationalIDPlaceholder": {
+    "description": "Placeholder in a passport's national identification number field."
   }
 }

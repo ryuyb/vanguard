@@ -43,6 +43,10 @@ type accountSlot struct {
 	Vault   *ui.Signal[vault.Vault]
 	Locked  *ui.Signal[bool]
 
+	// EncryptedTwoFactorToken is the trusted-device token sealed with the
+	// account's user key, kept in state.json only while it is still valid.
+	EncryptedTwoFactorToken string
+
 	// Independent sync and SignalR push state.
 	Syncing       atomic.Bool
 	SyncPending   atomic.Bool
@@ -487,6 +491,7 @@ func (a *app) projectSlot(sl *accountSlot) {
 		a.pinMode = pinModeNone
 		a.pinModeSig.Set(pinModeNone)
 		a.refreshLauncherVault()
+		a.refreshSSHAgentState()
 		a.bumpAccountsRev()
 		return
 	}
@@ -517,6 +522,7 @@ func (a *app) projectSlot(sl *accountSlot) {
 	a.pinModeSig.Set(sl.PINModeSig.Peek())
 	a.pinCanUnlock.Set(sl.PINCanUnlock.Peek())
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	a.bumpAccountsRev()
 }
 
@@ -527,6 +533,7 @@ func (a *app) setSlotVault(sl *accountSlot, v vault.Vault) {
 		prev := a.vault.Peek()
 		a.vault.Set(v)
 		a.refreshLauncherVault()
+		a.refreshSSHAgentState()
 		if !sameVault(prev, v) && !a.locked.Peek() {
 			a.scheduleWatchtowerScan(wtScanDebounce, false)
 		}
@@ -538,6 +545,7 @@ func (a *app) setSlotVault(sl *accountSlot, v vault.Vault) {
 		a.vault.Set(v)
 	}
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	if !sameVault(prev, v) && !a.locked.Peek() && !sl.Locked.Peek() {
 		a.scheduleWatchtowerScan(wtScanDebounce, false)
 	}
@@ -550,6 +558,7 @@ func (a *app) updateSlotVault(sl *accountSlot, fn func(vault.Vault) vault.Vault)
 		prev := a.vault.Peek()
 		a.vault.Update(fn)
 		a.refreshLauncherVault()
+		a.refreshSSHAgentState()
 		if !sameVault(prev, a.vault.Peek()) && !a.locked.Peek() {
 			a.scheduleWatchtowerScan(wtScanDebounce, false)
 		}
@@ -561,6 +570,7 @@ func (a *app) updateSlotVault(sl *accountSlot, fn func(vault.Vault) vault.Vault)
 		a.vault.Set(sl.Vault.Peek())
 	}
 	a.refreshLauncherVault()
+	a.refreshSSHAgentState()
 	if !sameVault(prev, sl.Vault.Peek()) && !a.locked.Peek() && !sl.Locked.Peek() {
 		a.scheduleWatchtowerScan(wtScanDebounce, false)
 	}

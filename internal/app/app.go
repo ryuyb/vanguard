@@ -12,6 +12,7 @@ import (
 	"vanguard/internal/bitwarden"
 	"vanguard/internal/crypto"
 	"vanguard/internal/security"
+	"vanguard/internal/sshagent"
 	"vanguard/internal/vault"
 
 	"vanguard/internal/launcher"
@@ -293,9 +294,23 @@ type app struct {
 	authErr   *ui.Signal[string]
 	// twoFactor is the pending two-step sign-in while the verification
 	// code screen shows (nil on the log-in form); twoFactorSending is true
-	// while an email code is being requested.
-	twoFactor        *ui.Signal[*twoFactorPending]
-	twoFactorSending *ui.Signal[bool]
+	// while an email code is being requested. twoFactorRemember is the
+	// "Remember this device" choice shared by the view and deep-link
+	// callbacks; twoFactorGen invalidates an in-flight sign-in or challenge
+	// once the pending flow is cancelled or replaced. twoFactorWaiter
+	// invalidates a stale browser wait (legacy Duo or timeout timer).
+	twoFactor         *ui.Signal[*twoFactorPending]
+	twoFactorSending  *ui.Signal[bool]
+	twoFactorRemember *ui.Signal[bool]
+	twoFactorGen      atomic.Uint64
+	twoFactorWaiter   atomic.Uint64
+	twoFactorMu       sync.Mutex
+	twoFactorTimer    *time.Timer
+	twoFactorCancel   context.CancelFunc
+	// ctxReady closes when the main view first installs its ui.Context, so
+	// a startup deep link can wait for the window before posting to it.
+	ctxReady chan struct{}
+	ctxOnce  sync.Once
 	// online makes the auth forms log in on a server. It is set by main
 	// when the real app runs; the tests leave it off, on the seeded
 	// in-memory vault, so the views work without a network.
@@ -303,6 +318,9 @@ type app struct {
 	// toastFn, when set by a test, receives each toast instead of the
 	// window showing it.
 	toastFn func(title, description, kind string)
+	// openURLFn, when set by a test, receives each browser URL instead of
+	// opening the system browser.
+	openURLFn func(url string)
 
 	// store persists the account metadata, user-key-sealed tokens, and
 	// encrypted vault cache across restarts; nil in headless tests unless
@@ -331,6 +349,22 @@ type app struct {
 	prefQuickShortcut    *ui.Signal[string]
 	prefWeakThreshold    *ui.Signal[int]
 	prefHIBPEnabled      *ui.Signal[bool]
+
+	// Read-only local SSH agent: its lifecycle, a race-free snapshot of the
+	// unlocked SSH keys (private key copies are dropped on lock/sign-out),
+	// and the authorization prompt shown in the main window.
+	sshAgent                 *sshagent.Server
+	sshAgentEndpointOverride string
+	sshMu                    sync.RWMutex
+	sshUnlocked              bool
+	sshMode                  string
+	sshKeys                  []sshagent.Identity
+	sshPromptReq             *ui.Signal[*sshPromptRequest]
+	sshPromptSem             chan struct{}
+	prefSSHAgentEnabled      *ui.Signal[bool]
+	prefSSHAgentMode         *ui.Signal[string]
+	prefSSHAgentEndpoint     *ui.Signal[string]
+	prefSSHAgentErr          *ui.Signal[string]
 
 	// Security watchtower state: whether the middle/right panes show the
 	// report and one check's detail, which account/check is open, the item
@@ -558,14 +592,16 @@ func newApp() *app {
 		railWidth:     ui.NewSignal[float32](196),
 		listWidth:     ui.NewSignal[float32](266),
 
-		syncingSig:       ui.NewSignal(false),
-		syncStatus:       ui.NewSignal(""),
-		pushConnected:    ui.NewSignal(false),
-		loggingIn:        ui.NewSignal(false),
-		unlocking:        ui.NewSignal(false),
-		authErr:          ui.NewSignal(""),
-		twoFactor:        ui.NewSignal[*twoFactorPending](nil),
-		twoFactorSending: ui.NewSignal(false),
+		syncingSig:        ui.NewSignal(false),
+		syncStatus:        ui.NewSignal(""),
+		pushConnected:     ui.NewSignal(false),
+		loggingIn:         ui.NewSignal(false),
+		unlocking:         ui.NewSignal(false),
+		authErr:           ui.NewSignal(""),
+		twoFactor:         ui.NewSignal[*twoFactorPending](nil),
+		twoFactorSending:  ui.NewSignal(false),
+		twoFactorRemember: ui.NewSignal(false),
+		ctxReady:          make(chan struct{}),
 
 		prefs:                defaultPreferences(),
 		prefsTab:             ui.NewSignal(prefsGeneral),
@@ -585,6 +621,13 @@ func newApp() *app {
 		prefQuickShortcut:    ui.NewSignal(launcher.Shortcut),
 		prefWeakThreshold:    ui.NewSignal(security.DefaultWeakThreshold),
 		prefHIBPEnabled:      ui.NewSignal(false),
+
+		sshPromptReq:         ui.NewSignal[*sshPromptRequest](nil),
+		sshPromptSem:         make(chan struct{}, 1),
+		prefSSHAgentEnabled:  ui.NewSignal(false),
+		prefSSHAgentMode:     ui.NewSignal(string(sshagent.ModeAsk)),
+		prefSSHAgentEndpoint: ui.NewSignal(""),
+		prefSSHAgentErr:      ui.NewSignal(""),
 
 		wtActive:         ui.NewSignal(false),
 		wtSelected:       ui.NewSignal[security.CheckKind](""),
@@ -808,9 +851,21 @@ func (a *app) copyTextAs(text string, concealed bool) {
 	a.scheduleClipboardClear(text)
 }
 
-// openURL opens a page in the default browser.
-func openURL(url string) {
+// openURL opens a page in the default browser. It can be replaced in tests;
+// the URL itself is not logged because Duo and WebAuthn entry URLs carry
+// one-time request material.
+var openURL = func(url string) {
 	if err := mygo.Shell.OpenExternal(url); err != nil {
-		log.Printf("opening %s: %v", url, err)
+		log.Printf("opening browser link: %v", err)
 	}
+}
+
+// openExternalURL opens a page in the system browser, through the test
+// hook when one is installed.
+func (a *app) openExternalURL(url string) {
+	if a.openURLFn != nil {
+		a.openURLFn(url)
+		return
+	}
+	openURL(url)
 }

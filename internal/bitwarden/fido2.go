@@ -63,11 +63,11 @@ func decPasskeyFieldRaw(kp keyPair, raw json.RawMessage, requireEncrypted bool) 
 	return v, true, nil
 }
 
-// rawField finds a key in a passkey's JSON object. Vaultwarden 1.30.5
+// passkeyField finds a key in a passkey's JSON object. Vaultwarden 1.30.5
 // upper-cases the first letter of every nested key ("RpId",
 // "CredentialId"), while newer servers and Bitwarden use lower camel case,
 // so lookups match case-insensitively.
-func rawField(item map[string]json.RawMessage, key string) (json.RawMessage, bool) {
+func passkeyField(item map[string]json.RawMessage, key string) (json.RawMessage, bool) {
 	if raw, ok := item[key]; ok {
 		return raw, true
 	}
@@ -131,7 +131,7 @@ func decryptPasskeys(kp keyPair, raw json.RawMessage) ([]vault.Passkey, []json.R
 
 func decryptOnePasskey(kp keyPair, item map[string]json.RawMessage) (vault.Passkey, error) {
 	get := func(key string, encrypted bool) (string, error) {
-		raw, _ := rawField(item, key)
+		raw, _ := passkeyField(item, key)
 		v, _, err := decPasskeyFieldRaw(kp, raw, encrypted)
 		if err != nil {
 			return "", fmt.Errorf("%s: %w", key, err)
@@ -322,7 +322,7 @@ func encryptPasskeys(kp keyPair, passkeys []vault.Passkey, unreadable []json.Raw
 		created := ""
 		if !p.CreatedAt.IsZero() {
 			created = webauthn.TimeFormat(p.CreatedAt)
-		} else if existing, ok := rawField(obj, "creationDate"); ok {
+		} else if existing, ok := passkeyField(obj, "creationDate"); ok {
 			var s string
 			if json.Unmarshal(existing, &s) == nil {
 				created = s
