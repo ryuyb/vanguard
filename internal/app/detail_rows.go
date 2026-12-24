@@ -214,12 +214,49 @@ func (a *app) loginRows(c vault.Cipher) []detailRow {
 	}
 
 	for _, p := range l.Passkeys {
+		pk := p
+		var more []rowMenuAction
+		if canManagePasskeys(c) && pk.CredentialID != "" {
+			more = append(more,
+				staticMenuAction(locales.PasskeyRename(), func() { a.openEditPasskey(c, pk.CredentialID) }),
+				rowMenuAction{
+					label:  locales.PasskeyDelete,
+					do:     func() { a.deletePasskey(c, pk.CredentialID) },
+					danger: true,
+				},
+			)
+		}
+		site := pk.RpName
+		if site == "" {
+			site = pk.RpID
+		}
+		if site == "" {
+			site = locales.FieldPasskey()
+		}
 		rows = append(rows, detailRow{
-			label: locales.FieldPasskey(),
+			label:       locales.FieldPasskey(),
+			moreSubject: site,
 			value: func(a *app) {
 				ui.Row().Style(s.Align(s.Center), s.Gap(7)).Children(func() {
 					ui.Icon(passkeySVG).Style(s.Width(14), s.Height(14), s.TextColor(cTextMuted), s.NoShrink(true))
-					ui.Text(locales.DetailCreated(stamp(p.CreatedAt))).Style(fieldValueSm)
+					ui.Text(site).Style(fieldValueSm)
+					if pk.UserName != "" {
+						ui.Text("· "+pk.UserName).Style(fieldValueSm, s.TextColor(cTextSecondary))
+					}
+					ui.Text(locales.DetailCreated(stamp(pk.CreatedAt))).Style(fieldValueSm, s.TextColor(cTextSecondary))
+				})
+			},
+			more: more,
+		})
+	}
+	if canManagePasskeys(c) {
+		rows = append(rows, detailRow{
+			label: locales.DetailPasskeys(),
+			value: func(a *app) {
+				ui.Row().Style(heroButton, s.NoShrink(true)).Role(ui.RoleButton).Label(locales.PasskeyAdd()).Focusable().
+					OnClick(func() { a.openNewPasskey(c) }).Children(func() {
+					ui.Icon(plusSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
+					ui.Text(locales.PasskeyAdd()).Style(s.FontSize(12), s.FontWeight(s.Medium), s.TextColor(cTextPrimary))
 				})
 			},
 		})

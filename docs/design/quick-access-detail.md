@@ -67,7 +67,7 @@
 - `ScrollView`，左右 padding 20，内边距上下 10。
 - **一张卡片装全部字段**：0.5px `Border` 边框、圆角 10、`Overflow(Clip)`，行与行之间 0.5px 分隔线（直接复用主窗口 `fieldCard` / `cardRow` 的数值）。不分多卡——字段按固定顺序排下去就够。
 - 字段顺序沿用主窗口 `detail_rows.go`：
-  - Login：username → password → passkey（仅文字 "Passkey · 创建时间"）→ otp → website×N → custom fields → notes
+  - Login：username → password → passkey（仅文字 "依赖方 · Created 创建时间"）→ otp → website×N → custom fields → notes
   - Card：cardholder → number → expiry → security code → custom fields → notes
   - Identity：name → username → company → ssn → passport → license → email → phone → address → custom fields → notes
   - SSH key：private key → public key → fingerprint → custom fields → notes

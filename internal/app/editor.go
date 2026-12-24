@@ -213,6 +213,10 @@ func (a *app) dialogs() {
 		panel.Label(locales.OrgAdminDeleteButton())
 		a.orgDeleteDialog(panel, req)
 	})
+	ui.DialogFor(a.passkeyDialog, func(req *passkeyDialogRequest, panel ui.Element) {
+		panel.Style(dialogAnim)
+		a.passkeyEditor(panel, req)
+	})
 	ui.AlertDialog(a.confirmOpen, a.confirmTitle, a.confirmMessage,
 		ui.AlertButton{Label: locales.CommonCancel()},
 		ui.AlertButton{

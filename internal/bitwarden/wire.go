@@ -69,12 +69,6 @@ type WireURI struct {
 	Match *int   `json:"match"`
 }
 
-type WireFido2 struct {
-	RpID         string `json:"rpId"`
-	UserName     string `json:"userName"`
-	CreationDate string `json:"creationDate"`
-}
-
 type WireLogin struct {
 	Username             string          `json:"username"`
 	Password             string          `json:"password"`
@@ -614,16 +608,12 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 			}
 			if len(w.Login.Fido2Credentials) > 0 && string(w.Login.Fido2Credentials) != "null" {
 				l.Fido2 = append(json.RawMessage(nil), w.Login.Fido2Credentials...)
-				var passkeys []WireFido2
-				if json.Unmarshal(w.Login.Fido2Credentials, &passkeys) == nil {
-					for _, p := range passkeys {
-						l.Passkeys = append(l.Passkeys, vault.Passkey{
-							RpID:      p.RpID,
-							UserName:  p.UserName,
-							CreatedAt: parseWireTime(p.CreationDate),
-						})
-					}
+				passkeys, unreadable, err := decryptPasskeys(kp, w.Login.Fido2Credentials)
+				if err != nil {
+					return vault.Cipher{}, err
 				}
+				l.Passkeys = passkeys
+				l.UnreadablePasskeys = unreadable
 			}
 			c.Login = l
 		}
@@ -970,10 +960,16 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			uris = append(uris, m)
 		}
 		data["uris"] = uris
-		if len(l.Fido2) > 0 {
-			data["fido2Credentials"] = l.Fido2
+		passkeys, err := encryptPasskeys(kp, l.Passkeys, l.UnreadablePasskeys, len(l.Fido2) > 0)
+		if err != nil {
+			return nil, err
 		}
-		body["login"] = mergeWireObject(body["login"], data)
+		if passkeys != nil {
+			data["fido2Credentials"] = passkeys
+		} else {
+			delete(data, "fido2Credentials")
+		}
+		body["login"] = mergeWireObject(takeRawObject(body, "login"), data)
 	case vault.TypeNote:
 		body["secureNote"] = map[string]any{"type": 0}
 	case vault.TypeCard:
@@ -995,7 +991,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["card"] = mergeWireObject(body["card"], data)
+		body["card"] = mergeWireObject(takeRawObject(body, "card"), data)
 	case vault.TypeIdentity:
 		i := c.Identity
 		if i == nil {
@@ -1019,7 +1015,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["identity"] = mergeWireObject(body["identity"], data)
+		body["identity"] = mergeWireObject(takeRawObject(body, "identity"), data)
 	case vault.TypeSSHKey:
 		sk := c.SSHKey
 		if sk == nil {
@@ -1038,7 +1034,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["sshKey"] = mergeWireObject(body["sshKey"], data)
+		body["sshKey"] = mergeWireObject(takeRawObject(body, "sshKey"), data)
 	case vault.TypeBankAccount:
 		b := c.BankAccount
 		if b == nil {
@@ -1061,7 +1057,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["bankAccount"] = mergeWireObject(body["bankAccount"], data)
+		body["bankAccount"] = mergeWireObject(takeRawObject(body, "bankAccount"), data)
 	case vault.TypeDriversLicense:
 		d := c.DriversLicense
 		if d == nil {
@@ -1085,7 +1081,7 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["driversLicense"] = mergeWireObject(body["driversLicense"], data)
+		body["driversLicense"] = mergeWireObject(takeRawObject(body, "driversLicense"), data)
 	case vault.TypePassport:
 		p := c.Passport
 		if p == nil {
@@ -1111,14 +1107,35 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			}
 			data[pair.key] = enc
 		}
-		body["passport"] = mergeWireObject(body["passport"], data)
+		body["passport"] = mergeWireObject(takeRawObject(body, "passport"), data)
 	}
 	return body, nil
 }
 
+// takeRawObject returns and removes a type object from a raw cipher map,
+// matching the key case-insensitively: Vaultwarden 1.30.5 upper-cases the
+// first letter of every key ("Login" vs "login"), and leaving the old key
+// beside the lower-camel one would either lose its unknown fields or write
+// duplicates. The lower-camel object is added back by the caller.
+func takeRawObject(body map[string]any, key string) any {
+	if obj, ok := body[key]; ok {
+		delete(body, key)
+		return obj
+	}
+	for k, v := range body {
+		if strings.EqualFold(k, key) {
+			delete(body, k)
+			return v
+		}
+	}
+	return nil
+}
+
 // mergeWireObject puts data's keys into the type's existing wire object
 // when one came with the raw cipher, keeping any keys this version does not
-// model; without an existing object (a new item) it is data itself.
+// model; without an existing object (a new item) it is data itself. Keys
+// match case-insensitively so a PascalCase object from Vaultwarden 1.30.5
+// cannot leave both "Fido2Credentials" and "fido2Credentials" in one body.
 func mergeWireObject(existing any, data map[string]any) map[string]any {
 	obj, ok := existing.(map[string]any)
 	if !ok {
@@ -1126,6 +1143,13 @@ func mergeWireObject(existing any, data map[string]any) map[string]any {
 	}
 	out := make(map[string]any, len(obj)+len(data))
 	maps.Copy(out, obj)
-	maps.Copy(out, data)
+	for k, v := range data {
+		for existingKey := range out {
+			if strings.EqualFold(existingKey, k) {
+				delete(out, existingKey)
+			}
+		}
+		out[k] = v
+	}
 	return out
 }

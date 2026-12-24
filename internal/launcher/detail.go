@@ -204,7 +204,12 @@ func detailFields(c vault.Cipher) []detailField {
 			}
 		}
 		for _, p := range l.Passkeys {
-			add(detailField{label: locales.QaFieldPasskey(), value: locales.DetailCreated(formatDate(p.CreatedAt)), kind: fieldInfo, noCopy: true})
+			created := locales.DetailCreated(formatDate(p.CreatedAt))
+			value := created
+			if site := p.RpID; site != "" {
+				value = locales.PasskeySummary(site, created)
+			}
+			add(detailField{label: locales.QaFieldPasskey(), value: value, kind: fieldInfo, noCopy: true})
 		}
 		if l.TOTP != "" {
 			if hideSecrets {

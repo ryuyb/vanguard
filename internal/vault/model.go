@@ -149,14 +149,49 @@ type Login struct {
 	// Fido2 is the encrypted fido2Credentials array as the server keeps it:
 	// carried back on save so another client's passkeys survive an edit.
 	Fido2 json.RawMessage
+	// UnreadablePasskeys holds credential objects from fido2Credentials that
+	// could not be decoded (for example a corrupt encrypted field from another
+	// client). They stay raw and are written back unchanged so one bad
+	// credential never fails sync or loses the other credentials.
+	UnreadablePasskeys []json.RawMessage
 }
 
-// Passkey is one credential a login holds: the site it signs in to, and when
-// it was made.
+// Passkey is one WebAuthn credential a login holds, in the shape Bitwarden
+// stores in login.fido2Credentials. The private key (KeyValue) and user
+// handle are secrets kept only in memory and encrypted with the vault key on
+// the server; they must never be logged or written to unencrypted files.
 type Passkey struct {
-	RpID      string
-	UserName  string
-	CreatedAt time.Time
+	// CredentialID is the WebAuthn credential ID: a UUID string, or a
+	// "b64." prefixed base64url value for credentials made by other clients.
+	CredentialID string
+	// KeyType is "public-key"; KeyAlgorithm is "ECDSA"; KeyCurve is
+	// "P-256", "P-384" or "P-521".
+	KeyType      string
+	KeyAlgorithm string
+	KeyCurve     string
+	// KeyValue is the base64url PKCS#8 DER private key. Treat as secret.
+	KeyValue string
+	// RpID is the relying party the credential signs in to.
+	RpID            string
+	RpName          string
+	UserHandle      string
+	UserName        string
+	UserDisplayName string
+	// Counter is the WebAuthn signature counter; zero means not enforced.
+	Counter      uint32
+	Discoverable bool
+	CreatedAt    time.Time
+	// Raw is the credential's server JSON object (encrypted fields as sent),
+	// kept so unknown fields survive edits and deletions of other passkeys.
+	Raw json.RawMessage
+}
+
+// Clone returns a deep copy of the passkey's mutable byte slices.
+func (p Passkey) Clone() Passkey {
+	if p.Raw != nil {
+		p.Raw = append(json.RawMessage(nil), p.Raw...)
+	}
+	return p
 }
 
 // Card is the data of a Card. Its number and code are secrets.

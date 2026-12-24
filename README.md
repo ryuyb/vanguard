@@ -22,10 +22,14 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   server offers it.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
+- Create, rename and delete passkeys on login items: credentials use
+  Bitwarden's encrypted FIDO2 format so they sync with other clients, and
+  WebAuthn registration/assertion logic validates relying parties, user
+  handles and signature counters. The macOS AutoFill credential-provider
+  extension package lives under `internal/passkey/autofill/macos`.
 - Optionally serve the vault's SSH keys to local OpenSSH clients through a
   read-only SSH agent (Unix socket on macOS and Linux, named pipe on
-  Windows), asking before each signature or following the vault lock state.
-- Edits are patched onto the server's own copy, so fields this version
+  Windows), asking before each signature or following the vault lock state.- Edits are patched onto the server's own copy, so fields this version
   does not know survive a save, and an item changed on another device is
   refused rather than overwritten.
 - Changes made on another device arrive through the server's push socket,

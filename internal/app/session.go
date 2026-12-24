@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -768,6 +769,18 @@ func (a *app) reportWriteErrorForSlot(sl *accountSlot, err error) {
 		a.toast(locales.ToastStaleEditTitle(), locales.ToastStaleEditBody(), "error")
 		a.editing.Set(nil)
 		a.newOpen.Set(false)
+		if a.passkeyDialog != nil {
+			a.passkeyDialog.Set(nil)
+		}
+		if sl != nil {
+			a.beginSlotSyncWith(sl, true)
+		} else {
+			a.beginSyncQuiet()
+		}
+		return
+	}
+	if errors.Is(err, bitwarden.ErrPasskeyNotSupported) {
+		a.toast(locales.ToastPasskeyServerDroppedTitle(), locales.PasskeyErrServerUnsupported(), "error")
 		if sl != nil {
 			a.beginSlotSyncWith(sl, true)
 		} else {

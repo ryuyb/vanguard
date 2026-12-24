@@ -721,6 +721,144 @@
   "@fieldPasskey": {
     "description": "The label of the passkey row of a login."
   },
+  "detailPasskeys": "Passkeys",
+  "@detailPasskeys": {
+    "description": "The section label over a login's passkeys and the add-passkey action."
+  },
+  "passkeyAdd": "Add passkey…",
+  "@passkeyAdd": {
+    "description": "The button that creates a new passkey on a login item."
+  },
+  "passkeyAddTitle": "Create passkey",
+  "@passkeyAddTitle": {
+    "description": "The title of the dialog that creates a passkey on a login item."
+  },
+  "passkeyAddSubtitle": "Create a passkey for this login. Its private key is kept encrypted in your vault.",
+  "@passkeyAddSubtitle": {
+    "description": "The subtitle of the create-passkey dialog."
+  },
+  "passkeyEditTitle": "Passkey details",
+  "@passkeyEditTitle": {
+    "description": "The title of the dialog that renames a passkey."
+  },
+  "passkeyEditSubtitle": "Update the labels shown for this passkey. Its relying party and key can't be changed.",
+  "@passkeyEditSubtitle": {
+    "description": "The subtitle of the passkey details dialog."
+  },
+  "passkeyFieldRPID": "Relying party ID",
+  "@passkeyFieldRPID": {
+    "description": "The label of the passkey relying party ID field."
+  },
+  "passkeyFieldOrigin": "Origin",
+  "@passkeyFieldOrigin": {
+    "description": "The label of the passkey origin URL field."
+  },
+  "passkeyFieldSite": "Site",
+  "@passkeyFieldSite": {
+    "description": "The label of the passkey site name field."
+  },
+  "passkeyFieldUserName": "Account name",
+  "@passkeyFieldUserName": {
+    "description": "The label of the passkey account name field."
+  },
+  "passkeyFieldDisplayName": "Display name",
+  "@passkeyFieldDisplayName": {
+    "description": "The label of the passkey display name field."
+  },
+  "passkeyFieldRPIDPlaceholder": "example.com",
+  "@passkeyFieldRPIDPlaceholder": {
+    "description": "The placeholder of the passkey relying party ID field."
+  },
+  "passkeyFieldOriginPlaceholder": "https://example.com",
+  "@passkeyFieldOriginPlaceholder": {
+    "description": "The placeholder of the passkey origin field."
+  },
+  "passkeyRename": "Rename passkey…",
+  "@passkeyRename": {
+    "description": "The passkey row menu action that opens the rename dialog."
+  },
+  "passkeyDelete": "Delete passkey",
+  "@passkeyDelete": {
+    "description": "The passkey row menu action that deletes the passkey."
+  },
+  "passkeyDeleteTitle": "Delete passkey for {site}?",
+  "@passkeyDeleteTitle": {
+    "description": "The title of the confirmation before deleting a passkey.",
+    "placeholders": {
+      "site": { "type": "String", "example": "github.com" }
+    }
+  },
+  "passkeyDeleteMessage": "This removes the passkey from this login and syncs the deletion to your other devices. This can't be undone.",
+  "@passkeyDeleteMessage": {
+    "description": "The message of the confirmation before deleting a passkey."
+  },
+  "passkeySummary": "{site} · {created}",
+  "@passkeySummary": {
+    "description": "A passkey's relying party and creation time in one line.",
+    "placeholders": {
+      "site": { "type": "String", "example": "github.com" },
+      "created": { "type": "String", "example": "Created Dec 2, 2026" }
+    }
+  },
+  "passkeyErrRPID": "Enter a valid relying party ID, such as example.com.",
+  "@passkeyErrRPID": {
+    "description": "Validation error for the passkey relying party ID."
+  },
+  "passkeyErrOrigin": "Enter the site's https:// origin (http://localhost is allowed for local testing).",
+  "@passkeyErrOrigin": {
+    "description": "Validation error for the passkey origin URL."
+  },
+  "passkeyErrOriginMismatch": "That origin isn't allowed for this relying party ID.",
+  "@passkeyErrOriginMismatch": {
+    "description": "Validation error when the passkey origin does not match its relying party ID."
+  },
+  "passkeyErrAlgorithm": "This passkey's key type isn't supported.",
+  "@passkeyErrAlgorithm": {
+    "description": "Error when a passkey uses an unsupported algorithm."
+  },
+  "passkeyErrUserHandle": "The passkey user handle is invalid.",
+  "@passkeyErrUserHandle": {
+    "description": "Error when a passkey's user handle is invalid."
+  },
+  "passkeyErrInvalid": "The passkey couldn't be saved. Check its fields and try again.",
+  "@passkeyErrInvalid": {
+    "description": "Generic error when a passkey could not be created or updated."
+  },
+  "passkeyErrNameTooLong": "That name is too long (maximum 256 characters).",
+  "@passkeyErrNameTooLong": {
+    "description": "Error when a passkey label exceeds 256 characters."
+  },
+  "passkeyErrServerUnsupported": "The item was saved, but the server did not keep its passkey data. Your other changes are on the server; update the server and add the passkey again.",
+  "@passkeyErrServerUnsupported": {
+    "description": "Toast body when the server accepts a cipher write but drops its passkeys."
+  },
+  "toastPasskeyServerDroppedTitle": "Item saved without passkeys",
+  "@toastPasskeyServerDroppedTitle": {
+    "description": "Toast title when the server saved an item but dropped its passkeys."
+  },
+  "passkeyErrNotFound": "This passkey no longer exists on the item. It has been refreshed.",
+  "@passkeyErrNotFound": {
+    "description": "Error when the passkey being edited was removed or changed elsewhere."
+  },
+  "toastPasskeyCreatedTitle": "Passkey created",
+  "@toastPasskeyCreatedTitle": {
+    "description": "Toast title after creating a passkey."
+  },
+  "toastPasskeyCreatedBody": "The passkey for {site} is encrypted in this login.",
+  "@toastPasskeyCreatedBody": {
+    "description": "Toast body after creating a passkey.",
+    "placeholders": {
+      "site": { "type": "String", "example": "github.com" }
+    }
+  },
+  "toastPasskeyUpdatedTitle": "Passkey updated",
+  "@toastPasskeyUpdatedTitle": {
+    "description": "Toast title after renaming a passkey."
+  },
+  "toastPasskeyDeletedTitle": "Passkey deleted",
+  "@toastPasskeyDeletedTitle": {
+    "description": "Toast title after deleting a passkey."
+  },
   "fieldWebsites": "Websites",
   "@fieldWebsites": {
     "description": "The label of the websites rows of a login and of the websites field."
