@@ -699,8 +699,14 @@ func TestAppAuthApprovalReverifyLockRaceAndMultiAccountCleanup(t *testing.T) {
 	}
 	defer reqB.Cancel()
 
-	// Route push to Account A and Account B independently.
+	// Route push to Account A and Account B independently. Each push fetches
+	// asynchronously, so wait for Account A's dialog before pushing Account B:
+	// the first request to arrive is the one the dialog opens with.
 	a.handleSlotAuthRequestPush(slA)
+	waitScreen(t, tt, func() bool {
+		cur := a.authApprovalActive.Peek()
+		return cur != nil && cur.SlotID == slA.ID
+	})
 	a.handleSlotAuthRequestPush(slB)
 	waitScreen(t, tt, func() bool {
 		return a.authApprovalTotal.Peek() == 2 && a.authApprovalActive.Peek() != nil
