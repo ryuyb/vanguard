@@ -21,6 +21,8 @@ var (
 
 	trashSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>`))
 
+	archiveSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>`))
+
 	starSVG = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17.3l-5.38 2.85 1.03-6L3.3 9.9l6-.9z"/></svg>`))
 
 	// starFilledSVG is the favorite mark: filled, so a favorite reads as
@@ -110,6 +112,8 @@ func scopeIcon(sc vault.Scope) *ui.SVG {
 	switch sc {
 	case vault.ScopeFavorites:
 		return starSVG
+	case vault.ScopeArchive:
+		return archiveSVG
 	case vault.ScopeSend:
 		return sendSVG
 	case vault.ScopeTrash:

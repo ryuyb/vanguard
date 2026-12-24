@@ -180,6 +180,7 @@ type bwExportItem struct {
 	Name            string                    `json:"name"`
 	Notes           *string                   `json:"notes"`
 	Favorite        bool                      `json:"favorite"`
+	ArchivedDate    *string                   `json:"archivedDate,omitempty"`
 	Fields          []bwExportField           `json:"fields,omitempty"`
 	Attachments     []bwExportAttachment      `json:"attachments,omitempty"`
 	PasswordHistory []bwExportPasswordHistory `json:"passwordHistory,omitempty"`
@@ -264,6 +265,10 @@ func buildPlainBWDoc(v vault.Vault, includeTrash bool) (bwPlainDoc, ExportStats)
 			Name:     c.Name,
 			Notes:    strPtrOrNil(c.Notes),
 			Favorite: c.Favorite,
+		}
+		if c.ArchivedAt != nil {
+			ts := c.ArchivedAt.UTC().Format(time.RFC3339Nano)
+			item.ArchivedDate = &ts
 		}
 		if len(c.Fields) > 0 {
 			item.Fields = make([]bwExportField, 0, len(c.Fields))

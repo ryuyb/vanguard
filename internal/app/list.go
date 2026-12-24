@@ -79,6 +79,7 @@ func (a *app) items() {
 			a.categoryDropdown()
 		})
 		a.collectionBanner()
+		a.archiveBanner()
 		a.trashBanner()
 		a.itemList()
 	})
@@ -211,12 +212,34 @@ func collectionPermLabel(col vault.Collection) string {
 	}
 }
 
+// archiveBanner shows the archive count and quiet context while viewing the
+// Archive scope. Archived items stay preserved and are never bulk-emptied.
+func (a *app) archiveBanner() {
+	ui.Show(func() bool {
+		return a.scope.Get() == vault.ScopeArchive &&
+			a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeArchive}) > 0
+	}, func() {
+		ui.Row().Style(
+			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
+			s.Padding(6, 10), s.BorderWidth(0, 0, 1, 0), s.BorderColor(cDivider),
+			s.Background(cDetailBg),
+		).Children(func() {
+			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(5)).Children(func() {
+				ui.Icon(archiveSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted), s.NoShrink(true))
+				ui.Text(func() string {
+					return fmt.Sprintf("%s (%d)", locales.RailArchive(), a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeArchive}))
+				}).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
+			})
+		})
+	})
+}
+
 // trashBanner shows an "Empty trash" action bar at the top of the list while
 // viewing the Trash scope with at least one trashed item.
 func (a *app) trashBanner() {
 	ui.Show(func() bool {
 		return a.scope.Get() == vault.ScopeTrash &&
-			a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}) > 0
+			a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}) > 0
 	}, func() {
 		ui.Row().Style(
 			s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween),
@@ -224,7 +247,7 @@ func (a *app) trashBanner() {
 			s.Background(cDetailBg),
 		).Children(func() {
 			ui.Text(func() string {
-				return fmt.Sprintf("%s (%d)", locales.RailTrash(), a.vault.Get().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}))
+				return fmt.Sprintf("%s (%d)", locales.RailTrash(), a.displayVault().Count(vault.Filter{Vault: a.vaultFilter.Get(), Scope: vault.ScopeTrash}))
 			}).Style(s.FontSize(11.5), s.FontWeight(s.Medium), s.TextColor(cTextMuted))
 			ui.Row().Style(
 				s.Padding(3, 9), s.Radius(6),

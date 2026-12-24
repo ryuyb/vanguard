@@ -1607,5 +1607,23 @@
   "editorBirthPlacePlaceholder": "出生地",
   "editorNationalityPlaceholder": "国籍",
   "editorPassportTypePlaceholder": "护照类型",
-  "editorNationalIDPlaceholder": "身份证件号码"
+  "editorNationalIDPlaceholder": "身份证件号码",
+
+  "railArchive": "归档",
+  "detailArchive": "归档",
+  "detailUnarchive": "取消归档",
+  "detailArchivedBanner": "此项目已归档，默认不会出现在常规列表、快速访问和自动填充中。",
+  "detailArchivedDate": "归档于 {date}",
+  "detailNoArchivePermission": "你没有权限归档或取消归档此项目。",
+  "bulkArchive": "归档",
+  "bulkUnarchive": "取消归档",
+  "toastArchiveUnsupportedTitle": "无法归档",
+  "toastArchiveUnsupportedBody": "当前服务器版本不支持归档项目。",
+
+  "prefsTimeoutAction": "超时动作",
+  "prefsTimeoutActionDesc": "选择无操作、锁屏或休眠超时后是锁定保险库还是退出登录。",
+  "prefsTimeoutActionLock": "锁定",
+  "prefsTimeoutActionLogout": "退出登录",
+  "prefsTimeoutActionLogoutNote": "超时后将退出登录并清除本地密钥、令牌、PIN、触控 ID 与缓存数据，不会删除服务端账号。",
+  "accountTimeoutActionDesc": "选择此账号超时后是锁定还是退出登录，不影响其他账号。"
 }

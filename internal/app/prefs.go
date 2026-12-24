@@ -18,6 +18,20 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+// TimeoutAction values control what happens when inactivity, screen lock, or
+// sleep triggers the vault timeout. Lock is the default.
+const (
+	TimeoutActionLock   = "lock"
+	TimeoutActionLogout = "logout"
+)
+
+func normalizeTimeoutAction(action string) string {
+	if action == TimeoutActionLogout {
+		return TimeoutActionLogout
+	}
+	return TimeoutActionLock
+}
+
 // prefsState holds machine preferences and reactive mirrors for the standalone
 // Preferences window.
 type prefsState struct {
@@ -30,6 +44,7 @@ type prefsState struct {
 	prefLaunchAtLogin      *ui.Signal[bool]
 	prefStartMinimized     *ui.Signal[bool]
 	prefAutoLock           *ui.Signal[string]
+	prefTimeoutAction      *ui.Signal[string]
 	prefLockScreen         *ui.Signal[bool]
 	prefLockSleep          *ui.Signal[bool]
 	prefTouchID            *ui.Signal[bool]
@@ -54,6 +69,7 @@ func (s *prefsState) init() {
 	s.prefLaunchAtLogin = ui.NewSignal(false)
 	s.prefStartMinimized = ui.NewSignal(false)
 	s.prefAutoLock = ui.NewSignal("15 minutes")
+	s.prefTimeoutAction = ui.NewSignal(TimeoutActionLock)
 	s.prefLockScreen = ui.NewSignal(true)
 	s.prefLockSleep = ui.NewSignal(true)
 	s.prefTouchID = ui.NewSignal(false)
@@ -75,6 +91,7 @@ type Preferences struct {
 	ShowWebsiteIcons          bool   `json:"showWebsiteIcons"`          // fetch and show website logos for logins (off by default)
 	StartMinimized            bool   `json:"startMinimized"`            // hide main window when launched at login
 	AutoLockMinutes           int    `json:"autoLockMinutes"`           // 0 = never
+	AutoLockAction            string `json:"autoLockAction,omitempty"`  // "lock" (default) or "logout"
 	LockOnScreenLock          bool   `json:"lockOnScreenLock"`          // lock when the OS screen locks
 	LockOnSleep               bool   `json:"lockOnSleep"`               // lock when the computer sleeps
 	TouchIDUnlock             bool   `json:"touchIDUnlock"`             // unlock with macOS Touch ID
@@ -126,6 +143,7 @@ func defaultPreferences() Preferences {
 		Theme:                     "system",
 		StartMinimized:            false,
 		AutoLockMinutes:           15,
+		AutoLockAction:            TimeoutActionLock,
 		LockOnScreenLock:          true,
 		LockOnSleep:               true,
 		PINRequireMasterOnRestart: true,
@@ -148,6 +166,7 @@ func normalizePreferences(p Preferences) Preferences {
 	if p.AutoLockMinutes < 0 {
 		p.AutoLockMinutes = 15
 	}
+	p.AutoLockAction = normalizeTimeoutAction(p.AutoLockAction)
 	if p.ClipboardClearSecs < 0 {
 		p.ClipboardClearSecs = 30
 	}
@@ -271,6 +290,9 @@ func (a *app) syncPrefsSignals() {
 	}
 	a.prefStartMinimized.Set(a.prefs.StartMinimized)
 	a.prefAutoLock.Set(labelForInt(autoLockOptions, a.prefs.AutoLockMinutes))
+	if a.prefTimeoutAction != nil {
+		a.prefTimeoutAction.Set(normalizeTimeoutAction(a.prefs.AutoLockAction))
+	}
 	a.prefLockScreen.Set(a.prefs.LockOnScreenLock)
 	a.prefLockSleep.Set(a.prefs.LockOnSleep)
 	if a.prefTouchID != nil {
@@ -440,6 +462,53 @@ func (a *app) setAutoLockPreference(minutes int) {
 	a.savePreferences()
 }
 
+// slotTimeoutAction returns the effective timeout action ("lock" or "logout")
+// for sl, falling back to the machine default when sl has no per-account
+// override.
+func (a *app) slotTimeoutAction(sl *accountSlot) string {
+	if sl != nil && sl.TimeoutAction != "" {
+		return normalizeTimeoutAction(sl.TimeoutAction)
+	}
+	return normalizeTimeoutAction(a.prefs.AutoLockAction)
+}
+
+// setTimeoutActionPreference updates the default vault timeout action ("lock"
+// or "logout"). In single-account mode it also aligns the sole account slot so
+// Security preferences and Account details stay in sync.
+func (a *app) setTimeoutActionPreference(action string) {
+	action = normalizeTimeoutAction(action)
+	a.prefs.AutoLockAction = action
+	if a.prefTimeoutAction != nil {
+		a.prefTimeoutAction.Set(action)
+	}
+	if len(a.slots) == 1 {
+		a.slots[0].TimeoutAction = action
+		a.persistAllAccounts()
+		a.bumpAccountsRev()
+	}
+	a.savePreferences()
+}
+
+// setSlotTimeoutAction sets the timeout action for one specific account slot
+// without changing other accounts' timeout actions.
+func (a *app) setSlotTimeoutAction(sl *accountSlot, action string) {
+	if sl == nil {
+		a.setTimeoutActionPreference(action)
+		return
+	}
+	action = normalizeTimeoutAction(action)
+	sl.TimeoutAction = action
+	if len(a.slots) == 1 {
+		a.prefs.AutoLockAction = action
+		if a.prefTimeoutAction != nil {
+			a.prefTimeoutAction.Set(action)
+		}
+		a.savePreferences()
+	}
+	a.persistAllAccounts()
+	a.bumpAccountsRev()
+}
+
 func (a *app) setLockOnScreenLockPreference(on bool) {
 	a.prefs.LockOnScreenLock = on
 	a.prefLockScreen.Set(on)
@@ -529,14 +598,14 @@ func (a *app) handleScreenLockEvent() {
 	if !a.prefs.LockOnScreenLock {
 		return
 	}
-	a.post(a.lockAll)
+	a.post(a.handleTimeoutAll)
 }
 
 func (a *app) handleSleepEvent() {
 	if !a.prefs.LockOnSleep {
 		return
 	}
-	a.post(a.lockAll)
+	a.post(a.handleTimeoutAll)
 }
 
 func (a *app) checkIdleLock(idle time.Duration) {
@@ -548,10 +617,121 @@ func (a *app) checkIdleLock(idle time.Duration) {
 		return
 	}
 	a.post(func() {
-		if a.screen.Peek() == screenVault && (!a.locked.Peek() || a.hasAnyUnlockedAccountPeek()) {
-			a.lockAll()
+		if a.screen.Peek() == screenVault && a.hasPendingTimeoutActionPeek() {
+			a.handleTimeoutAll()
 		}
 	})
+}
+
+func (a *app) hasPendingTimeoutActionPeek() bool {
+	if !a.locked.Peek() {
+		return true
+	}
+	if len(a.slots) == 0 {
+		return a.slotTimeoutAction(nil) == TimeoutActionLogout
+	}
+	for _, sl := range a.slots {
+		if !sl.Locked.Peek() || a.slotTimeoutAction(sl) == TimeoutActionLogout {
+			return true
+		}
+	}
+	return false
+}
+
+// handleTimeoutAll applies each signed-in account's configured timeout action
+// ("lock" or "logout") consistently across single- and multi-account states.
+func (a *app) handleTimeoutAll() {
+	if a.screen.Peek() != screenVault {
+		return
+	}
+	if len(a.slots) == 0 {
+		if a.slotTimeoutAction(nil) == TimeoutActionLogout {
+			a.signOutForTimeout()
+			return
+		}
+		if !a.locked.Peek() {
+			a.lockAll()
+		}
+		return
+	}
+	snapshot := append([]*accountSlot(nil), a.slots...)
+	var toLock, toLogout []*accountSlot
+	for _, sl := range snapshot {
+		if a.slotTimeoutAction(sl) == TimeoutActionLogout {
+			toLogout = append(toLogout, sl)
+		} else {
+			toLock = append(toLock, sl)
+		}
+	}
+	if len(toLogout) == 0 {
+		a.lockAll()
+		return
+	}
+	for _, sl := range toLock {
+		if !sl.Locked.Peek() {
+			a.lockSlot(sl)
+		}
+	}
+	for _, sl := range toLogout {
+		a.signOutSlotForTimeout(sl)
+	}
+	if len(a.slots) > 0 && !a.hasAnyUnlockedAccountPeek() {
+		a.locked.Set(true)
+	}
+}
+
+// handleTimeoutSlot applies the configured timeout action to a single account
+// slot without disturbing any other signed-in account's session or data.
+func (a *app) handleTimeoutSlot(sl *accountSlot) {
+	if a.screen.Peek() != screenVault {
+		return
+	}
+	if sl == nil {
+		if len(a.slots) == 0 {
+			if a.slotTimeoutAction(nil) == TimeoutActionLogout {
+				a.signOutForTimeout()
+			} else if !a.locked.Peek() {
+				a.lock()
+			}
+			return
+		}
+		sl = a.activeSlot()
+	}
+	if sl == nil {
+		return
+	}
+	if a.slotTimeoutAction(sl) == TimeoutActionLogout {
+		a.signOutSlotForTimeout(sl)
+		return
+	}
+	if !sl.Locked.Peek() {
+		a.lockSlot(sl)
+	}
+}
+
+func (a *app) signOutForTimeout() {
+	if a.account.Server != "" {
+		a.server = a.account.Server
+	}
+	if a.rememberEmail && a.savedEmail == "" && a.account.Email != "" {
+		a.savedEmail = a.account.Email
+	}
+	a.signOut()
+}
+
+func (a *app) signOutSlotForTimeout(sl *accountSlot) {
+	if sl == nil {
+		a.signOutForTimeout()
+		return
+	}
+	// Never triggers server-side account deletion; preserves non-secret server
+	// and remembered-email fields for re-login while removing local keys,
+	// tokens, PIN/biometric envelopes, and caches for this account only.
+	opts := slotRemoval{}
+	if len(a.slots) <= 1 && sl.Account.Server != "" {
+		opts.prefillServer = sl.Account.Server
+	}
+	a.removeSlot(sl, opts)
 }
 
 // scheduleClipboardClear schedules clearing the clipboard after the configured

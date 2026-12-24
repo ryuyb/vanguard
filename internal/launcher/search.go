@@ -63,12 +63,12 @@ func (l *Launcher) cycleAccountScope() {
 
 // recentCiphers is the default list before a search: the items used last,
 // newest first, then favorites, then the latest changed, up to recentLimit.
-// Items in the trash are left out.
+// Items in the trash or archive are left out.
 func recentCiphers(v vault.Vault, recent []string) []vault.Cipher {
 	var out []vault.Cipher
 	seen := map[string]bool{}
 	add := func(c vault.Cipher) {
-		if len(out) == recentLimit || c.ID == "" || c.Deleted() || seen[c.ID] {
+		if len(out) == recentLimit || c.ID == "" || c.Deleted() || c.Archived() || seen[c.ID] {
 			return
 		}
 		seen[c.ID] = true
@@ -79,7 +79,7 @@ func recentCiphers(v vault.Vault, recent []string) []vault.Cipher {
 	}
 	favs := make([]vault.Cipher, 0, len(v.Ciphers))
 	for _, c := range v.Ciphers {
-		if c.Favorite && !c.Deleted() && !seen[c.ID] {
+		if c.Favorite && !c.Deleted() && !c.Archived() && !seen[c.ID] {
 			favs = append(favs, c)
 		}
 	}
@@ -91,7 +91,7 @@ func recentCiphers(v vault.Vault, recent []string) []vault.Cipher {
 	}
 	latest := make([]vault.Cipher, 0, len(v.Ciphers))
 	for _, c := range v.Ciphers {
-		if !c.Deleted() && !seen[c.ID] {
+		if !c.Deleted() && !c.Archived() && !seen[c.ID] {
 			latest = append(latest, c)
 		}
 	}
@@ -128,7 +128,7 @@ func filterCiphers(v vault.Vault, query string) []vault.Cipher {
 	}
 	var found []ranked
 	for _, c := range v.Ciphers {
-		if c.Deleted() {
+		if c.Deleted() || c.Archived() {
 			continue
 		}
 		name := strings.ToLower(c.Name)

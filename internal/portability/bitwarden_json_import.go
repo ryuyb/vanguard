@@ -125,11 +125,12 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 			continue
 		}
 		out := bwExportItem{
-			ID:       it.ID,
-			FolderID: it.FolderID,
-			Type:     it.Type,
-			Reprompt: it.Reprompt,
-			Favorite: it.Favorite,
+			ID:           it.ID,
+			FolderID:     it.FolderID,
+			Type:         it.Type,
+			Reprompt:     it.Reprompt,
+			Favorite:     it.Favorite,
+			ArchivedDate: it.ArchivedDate,
 		}
 		var err error
 		if out.Name, err = decFn(it.Name); err != nil {
@@ -362,6 +363,11 @@ func convertPlainBWDoc(doc bwPlainDoc, format Format, encrypted, passwordProtect
 			Notes:    derefStr(it.Notes),
 			Favorite: it.Favorite,
 			Reprompt: it.Reprompt,
+		}
+		if it.ArchivedDate != nil && strings.TrimSpace(*it.ArchivedDate) != "" {
+			if ts, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(*it.ArchivedDate)); err == nil {
+				c.ArchivedAt = &ts
+			}
 		}
 		for _, f := range it.Fields {
 			ft := vault.FieldText

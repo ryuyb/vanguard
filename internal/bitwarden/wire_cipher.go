@@ -101,6 +101,10 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		t := parseWireTime(*w.DeletedDate)
 		c.DeletedAt = &t
 	}
+	if w.ArchivedDate != nil && *w.ArchivedDate != "" {
+		t := parseWireTime(*w.ArchivedDate)
+		c.ArchivedAt = &t
+	}
 	if c.PasswordHistory, err = decryptPasswordHistory(kp, w.PasswordHistory); err != nil {
 		return vault.Cipher{}, err
 	}
@@ -369,6 +373,10 @@ var ErrUnsupportedType = errors.New("cipher type is not supported by this versio
 // cipher types (Vaultwarden 1.30.5 and earlier refuse types 6-8).
 var ErrServerUnsupportedType = errors.New("server does not support this item type")
 
+// ErrServerUnsupportedArchive is returned when the server does not support
+// archiving or unarchiving ciphers (for example Vaultwarden 1.30.5).
+var ErrServerUnsupportedArchive = errors.New("server does not support archiving items")
+
 // IsStaleEdit reports whether err is the server refusing an edit made from
 // an out-of-date copy: an item someone else changed since it was synced.
 // Vaultwarden answers 400 with "The client copy of this cipher is out of
@@ -449,6 +457,14 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 		body["lastKnownRevisionDate"] = c.RevisionDate
 	} else {
 		body["lastKnownRevisionDate"] = nil
+	}
+	// Preserve archivedDate consistently without duplicating PascalCase keys
+	// or adding the field on older servers when the item is not archived.
+	hadArchived := takeRawObject(body, "archivedDate") != nil
+	if c.ArchivedAt != nil {
+		body["archivedDate"] = FormatWireTime(*c.ArchivedAt)
+	} else if hadArchived {
+		body["archivedDate"] = nil
 	}
 	// Vaultwarden 2026.6 requires encryptedFor on every cipher write, the
 	// account the cipher is written for. That includes organization items,

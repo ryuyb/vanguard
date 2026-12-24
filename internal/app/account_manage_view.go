@@ -12,6 +12,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+type accountTimeoutPillMatch struct{}
+
+var accountTimeoutSegPill = s.Of(
+	prefsSegPillBase,
+	ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: accountTimeoutPillMatch{}}),
+)
+
 var (
 	accountTargetCard = s.Of(
 		s.Width(s.Fill), s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(10),
@@ -155,6 +162,40 @@ func (a *app) prefsAccountDetail(sl *accountSlot) {
 			prefsSettingRow(false, locales.AccountRowEmailChangeTitle(), locales.AccountRowEmailChangeDesc(), func() {
 				a.prefsAccountButton(locales.AccountChangeEmailButton(), canManage, false, func() {
 					a.openAccountDialog(acctDialogEmail, sl)
+				})
+			})
+			prefsSettingRow(false, locales.PrefsTimeoutAction(), locales.AccountTimeoutActionDesc(), func() {
+				curAction := func() string {
+					if a.accountsRev != nil {
+						a.accountsRev.Get()
+					}
+					if a.prefTimeoutAction != nil {
+						a.prefTimeoutAction.Get()
+					}
+					return a.slotTimeoutAction(sl)
+				}
+				ui.Row().Style(prefsSegTrack).Children(func() {
+					for _, opt := range []struct {
+						val, label string
+					}{
+						{TimeoutActionLock, locales.PrefsTimeoutActionLock()},
+						{TimeoutActionLogout, locales.PrefsTimeoutActionLogout()},
+					} {
+						val, label := opt.val, opt.label
+						ui.Row().Style(s.Dynamic(func() s.Attr {
+							if curAction() == val {
+								return prefsSegOptOn
+							}
+							return prefsSegOpt
+						})).Role(ui.RoleButton).Label(label).Focusable().
+							OnClick(func() { a.setSlotTimeoutAction(sl, val) }).
+							Children(func() {
+								ui.Show(func() bool { return curAction() == val }, func() {
+									ui.Box().Style(accountTimeoutSegPill)
+								})
+								ui.Text(label)
+							})
+					}
 				})
 			})
 		})

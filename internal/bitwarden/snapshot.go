@@ -332,6 +332,39 @@ func (s *Session) markWireCipherTrashed(id string, to bool) {
 	})
 }
 
+func (s *Session) markWireCipherArchived(id string, to bool) {
+	s.markWireCiphersArchived([]string{id}, to)
+}
+
+func (s *Session) markWireCiphersArchived(ids []string, to bool) {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	s.mutateSnapshot(func(snap *VaultSnapshot) {
+		ts := FormatWireTime(time.Now())
+		for i := range snap.Ciphers {
+			if !set[snap.Ciphers[i].ID] {
+				continue
+			}
+			if to {
+				t := ts
+				snap.Ciphers[i].ArchivedDate = &t
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) {
+					delete(m, "ArchivedDate")
+					m["archivedDate"] = t
+				})
+			} else {
+				snap.Ciphers[i].ArchivedDate = nil
+				patchRaw(&snap.Ciphers[i], func(m map[string]any) {
+					delete(m, "ArchivedDate")
+					m["archivedDate"] = nil
+				})
+			}
+		}
+	})
+}
+
 func (s *Session) removeWireCipher(id string) {
 	s.mutateSnapshot(func(snap *VaultSnapshot) {
 		out := snap.Ciphers[:0]

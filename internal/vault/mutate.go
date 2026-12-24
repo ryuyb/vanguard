@@ -23,6 +23,9 @@ func (v Vault) withCollections(cols []Collection) Vault {
 // Deleted reports whether the cipher is in the trash.
 func (c Cipher) Deleted() bool { return c.DeletedAt != nil }
 
+// Archived reports whether the cipher is archived.
+func (c Cipher) Archived() bool { return c.ArchivedAt != nil }
+
 // Add returns the vault with c added and the cipher as it was stored, its
 // ID made if it has none and its times set: a new item starts at the top
 // of its section only when it is a favorite, so its place is its name's.
@@ -39,14 +42,15 @@ func (v Vault) Add(c Cipher) (Vault, Cipher) {
 }
 
 // Put returns the vault with the cipher of ID replaced by c, its UpdatedAt
-// set; the item's CreatedAt and DeletedAt stay as they were. A cipher the
-// vault does not hold is left alone.
+// set; the item's CreatedAt, DeletedAt, and ArchivedAt stay as they were.
+// A cipher the vault does not hold is left alone.
 func (v Vault) Put(c Cipher) Vault {
 	ciphers := slices.Clone(v.Ciphers)
 	for i := range ciphers {
 		if ciphers[i].ID == c.ID {
 			c.CreatedAt = ciphers[i].CreatedAt
 			c.DeletedAt = ciphers[i].DeletedAt
+			c.ArchivedAt = ciphers[i].ArchivedAt
 			c.UpdatedAt = time.Now()
 			ciphers[i] = c
 			return v.withCiphers(ciphers)
@@ -63,8 +67,8 @@ func (v Vault) Remove(id string) Vault {
 	return v.withCiphers(ciphers)
 }
 
-// Trash puts the cipher of ID in the Trash, or takes it out when back is
-// true. Its UpdatedAt stays where it was: moving to the Trash is not an
+// Trash puts the cipher of ID in the Trash, or takes it out when to is
+// false. Its UpdatedAt stays where it was: moving to the Trash is not an
 // edit of what the item holds.
 func (v Vault) Trash(id string, to bool) Vault {
 	ciphers := slices.Clone(v.Ciphers)
@@ -74,10 +78,60 @@ func (v Vault) Trash(id string, to bool) Vault {
 		}
 		ciphers[i].DeletedAt = nil
 		if to {
-			now := time.Now()
+			now := time.Now().UTC()
 			ciphers[i].DeletedAt = &now
 		}
 		break
+	}
+	return v.withCiphers(ciphers)
+}
+
+// Archive moves the cipher of ID to the archive (to == true) or restores it
+// to the active vault (to == false). Trashed ciphers are left unchanged, and
+// UpdatedAt stays where it was.
+func (v Vault) Archive(id string, to bool) Vault {
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if ciphers[i].ID != id || ciphers[i].Deleted() {
+			continue
+		}
+		if to {
+			if ciphers[i].ArchivedAt == nil {
+				now := time.Now().UTC()
+				ciphers[i].ArchivedAt = &now
+			}
+		} else {
+			ciphers[i].ArchivedAt = nil
+		}
+		break
+	}
+	return v.withCiphers(ciphers)
+}
+
+// ArchiveMany moves every non-deleted cipher in ids to the archive (to == true)
+// or restores it to the active vault (to == false).
+func (v Vault) ArchiveMany(ids []string, to bool) Vault {
+	if len(ids) == 0 {
+		return v
+	}
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	now := time.Now().UTC()
+	ciphers := slices.Clone(v.Ciphers)
+	for i := range ciphers {
+		if !set[ciphers[i].ID] || ciphers[i].Deleted() {
+			continue
+		}
+		if to {
+			if ciphers[i].ArchivedAt == nil {
+				t := now
+				ciphers[i].ArchivedAt = &t
+			}
+		} else {
+			ciphers[i].ArchivedAt = nil
+		}
 	}
 	return v.withCiphers(ciphers)
 }

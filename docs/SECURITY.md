@@ -45,11 +45,18 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
 
 ## What the app does to limit exposure
 
-- **Locking** drops every key, the decrypted vault and the server
-  connection: `Session.DropKeys` clears the master key, the stretched key,
-  the user key and its halves, and (when sealed tokens are present) drops
-  the plaintext tokens from memory and from the HTTP client. Auto-lock after
-  inactivity, on OS screen lock, and on sleep are on by default.
+- **Locking and timeout actions**: locking drops every key, the decrypted
+  vault and the server connection: `Session.DropKeys` clears the master key,
+  the stretched key, the user key and its halves, and (when sealed tokens
+  are present) drops the plaintext tokens from memory and from the HTTP
+  client. Auto-lock after inactivity, on OS screen lock, and on sleep are on
+  by default, with a configurable timeout action (**Lock** by default, or
+  **Log out** globally or per account). When set to **Log out**, timing out
+  runs the same sign-out cleanup boundary for that account only — clearing
+  in-memory keys, OAuth tokens, PIN/Touch ID envelopes and local caches while
+  preserving non-secret server and remembered-email settings for re-login —
+  without deleting the account on the server or affecting other signed-in
+  accounts.
 - **Clipboard**: copying a secret — a password, one-time code, card number,
   security code, hidden custom field, SSN, passport/licence number, national
   identification number, bank account number, PIN, SWIFT code, IBAN, private

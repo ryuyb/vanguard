@@ -190,6 +190,74 @@ func (a *app) setFavoriteMany(ids []string, on bool) {
 	}
 }
 
+// archiveMany archives (to == true) or unarchives every eligible cipher in ids.
+func (a *app) archiveMany(ids []string, to bool) {
+	if len(ids) == 0 {
+		return
+	}
+	ids, skippedRO, skippedPerm := a.archivableIDs(ids)
+	a.noteBulkSkipped(skippedRO, skippedPerm)
+	if len(ids) == 0 {
+		return
+	}
+	vAll := a.displayVaultPeek()
+	filtered := make([]string, 0, len(ids))
+	for _, id := range ids {
+		c := vAll.ByID(id)
+		if c.ID != "" && !c.Deleted() && c.Archived() != to {
+			filtered = append(filtered, id)
+		}
+	}
+	if len(filtered) == 0 {
+		return
+	}
+	if len(filtered) == 1 {
+		if c := vAll.ByID(filtered[0]); c.ID != "" {
+			a.ArchiveCipher(c, to)
+			a.clearMultiSelection()
+		}
+		return
+	}
+	for _, grp := range a.groupCipherIDsBySlot(filtered) {
+		sl := grp.slot
+		cp := append([]string(nil), grp.ids...)
+		if sess := a.slotSession(sl); sess != nil {
+			if !a.ensureSlotSessionReady(sl) {
+				continue
+			}
+			runRemoteForSlot(a, sl, func(ctx context.Context) ([]vault.Cipher, error) {
+				return sess.ArchiveCiphers(ctx, cp, to)
+			}, func(stored []vault.Cipher) {
+				a.updateSlotVault(sl, func(v vault.Vault) vault.Vault {
+					if len(stored) > 0 {
+						for _, st := range stored {
+							v = v.Upsert(st)
+						}
+						return v
+					}
+					return v.ArchiveMany(cp, to)
+				})
+				a.clearMultiSelection()
+				a.selected.Set("")
+				if to {
+					for _, id := range cp {
+						a.watchtowerReturnIfNeeded(id)
+					}
+				}
+			})
+			continue
+		}
+		a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.ArchiveMany(cp, to) })
+		a.clearMultiSelection()
+		a.selected.Set("")
+		if to {
+			for _, id := range cp {
+				a.watchtowerReturnIfNeeded(id)
+			}
+		}
+	}
+}
+
 // trashMany moves all ciphers in ids to the trash (to == true) or restores them.
 func (a *app) trashMany(ids []string, to bool) {
 	if len(ids) == 0 {
@@ -364,6 +432,10 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 	}
 	v := a.displayVaultPeek()
 	allTrashed := true
+	allArchived := true
+	anyArchived := false
+	anyActive := false
+	anyArchivable := false
 	anyNotFav := false
 	anyPersonal := false
 	anyDeletable := false
@@ -374,11 +446,22 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 		}
 		if !c.Deleted() {
 			allTrashed = false
+			if c.Archived() {
+				anyArchived = true
+			} else {
+				allArchived = false
+				anyActive = true
+			}
+			if c.CanArchive() {
+				anyArchivable = true
+			}
+		} else {
+			allArchived = false
 		}
 		if !c.Favorite {
 			anyNotFav = true
 		}
-		if !c.IsOrg() && !c.ReadOnly() && !c.Deleted() {
+		if !c.IsOrg() && !c.ReadOnly() && !c.Deleted() && !c.Archived() {
 			anyPersonal = true
 		}
 		if c.CanDeleteIn(v) {
@@ -391,6 +474,14 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 		m.Item(locales.BulkDeleteForever()).Danger().Disabled(!anyDeletable).OnClick(func() { a.deleteManyForever(ids) })
 		return
 	}
+	if allArchived && anyArchived {
+		m.Item(locales.BulkUnarchive()).Disabled(!anyArchivable).OnClick(func() { a.archiveMany(ids, false) })
+		a.moveFolderSubmenu(m, ids, "", false)
+		m.Separator()
+		m.Item(locales.BulkMoveToTrash()).Danger().Disabled(!anyDeletable).OnClick(func() { a.trashMany(ids, true) })
+		m.Item(locales.BulkDeleteForever()).Danger().Disabled(!anyDeletable).OnClick(func() { a.deleteManyForever(ids) })
+		return
+	}
 	a.moveFolderSubmenu(m, ids, "", false)
 	if anyPersonal && len(v.WritableOrganizations()) > 0 {
 		m.Item(locales.BulkMoveToOrg()).OnClick(func() { a.openShareDialog(ids) })
@@ -399,6 +490,12 @@ func (a *app) bulkContextMenu(ids []string, m *ui.Menu) {
 		m.Item(locales.BulkFavorite()).OnClick(func() { a.setFavoriteMany(ids, true) })
 	} else {
 		m.Item(locales.BulkUnfavorite()).OnClick(func() { a.setFavoriteMany(ids, false) })
+	}
+	if anyActive {
+		m.Item(locales.BulkArchive()).Disabled(!anyArchivable).OnClick(func() { a.archiveMany(ids, true) })
+	}
+	if anyArchived {
+		m.Item(locales.BulkUnarchive()).Disabled(!anyArchivable).OnClick(func() { a.archiveMany(ids, false) })
 	}
 	m.Separator()
 	m.Item(locales.BulkMoveToTrash()).Danger().Disabled(!anyDeletable).OnClick(func() { a.trashMany(ids, true) })
@@ -417,8 +514,9 @@ func (a *app) bulkDetailView() {
 		ui.Text(locales.BulkSelectedHint()).Style(mutedText)
 
 		isTrash := func() bool { return a.scope.Get() == vault.ScopeTrash }
+		isArchive := func() bool { return a.scope.Get() == vault.ScopeArchive }
 
-		ui.Show(func() bool { return !isTrash() }, func() {
+		ui.Show(func() bool { return !isTrash() && !isArchive() }, func() {
 			ui.Column().Style(s.Align(s.Center), s.Gap(10), s.PaddingTop(6)).Children(func() {
 				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
 					ui.Row().Style(dlgCancel).Role(ui.RoleButton).Label(locales.DetailMoveToFolder()).Focusable().
@@ -466,10 +564,40 @@ func (a *app) bulkDetailView() {
 								ui.Text(locales.BulkMoveToOrg())
 							})
 					})
+					ui.Row().Style(dlgCancel).Role(ui.RoleButton).Label(locales.BulkArchive()).Focusable().
+						OnClick(func() { a.archiveMany(a.activeSelectionIDs(), true) }).
+						Children(func() {
+							ui.Icon(archiveSVG).Style(s.Width(13), s.Height(13), s.TextColor(cTextSecondary))
+							ui.Text(locales.BulkArchive())
+						})
 					ui.Row().Style(dlgCancel, s.TextColor(cDanger), s.BorderColor(cDanger.Alpha(0.35))).
 						Role(ui.RoleButton).Label(locales.BulkMoveToTrash()).Focusable().
 						OnClick(func() { a.trashMany(a.activeSelectionIDs(), true) }).
 						Children(func() { ui.Text(locales.BulkMoveToTrash()) })
+					ui.Row().Style(dlgCancel).Role(ui.RoleButton).Label(locales.BulkClearSelection()).Focusable().
+						OnClick(func() {
+							a.clearMultiSelection()
+							a.selected.Set("")
+						}).
+						Children(func() { ui.Text(locales.BulkClearSelection()) })
+				})
+			})
+		})
+
+		ui.Show(isArchive, func() {
+			ui.Column().Style(s.Align(s.Center), s.Gap(10), s.PaddingTop(6)).Children(func() {
+				ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
+					ui.Row().Style(dlgSave).Role(ui.RoleButton).Label(locales.BulkUnarchive()).Focusable().
+						OnClick(func() { a.archiveMany(a.activeSelectionIDs(), false) }).
+						Children(func() { ui.Text(locales.BulkUnarchive()) })
+					ui.Row().Style(dlgCancel, s.TextColor(cDanger), s.BorderColor(cDanger.Alpha(0.35))).
+						Role(ui.RoleButton).Label(locales.BulkMoveToTrash()).Focusable().
+						OnClick(func() { a.trashMany(a.activeSelectionIDs(), true) }).
+						Children(func() { ui.Text(locales.BulkMoveToTrash()) })
+					ui.Row().Style(dlgCancel, s.TextColor(cDanger), s.BorderColor(cDanger.Alpha(0.35))).
+						Role(ui.RoleButton).Label(locales.BulkDeleteForever()).Focusable().
+						OnClick(func() { a.deleteManyForever(a.activeSelectionIDs()) }).
+						Children(func() { ui.Text(locales.BulkDeleteForever()) })
 					ui.Row().Style(dlgCancel).Role(ui.RoleButton).Label(locales.BulkClearSelection()).Focusable().
 						OnClick(func() {
 							a.clearMultiSelection()

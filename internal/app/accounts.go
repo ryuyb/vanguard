@@ -46,6 +46,9 @@ type accountSlot struct {
 	// EncryptedTwoFactorToken is the trusted-device token sealed with the
 	// account's user key, kept in state.json only while it is still valid.
 	EncryptedTwoFactorToken string
+	// TimeoutAction overrides the default vault timeout action ("lock" or
+	// "logout") for this account when non-empty.
+	TimeoutAction string
 
 	// Independent sync and SignalR push state.
 	Syncing       atomic.Bool

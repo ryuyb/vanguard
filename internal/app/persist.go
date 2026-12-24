@@ -158,6 +158,7 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		EncryptedPrivateKey:     encPrivateKey,
 		EncryptedTokens:         sealed,
 		EncryptedTwoFactorToken: sl.EncryptedTwoFactorToken,
+		TimeoutAction:           sl.TimeoutAction,
 		SyncedAt:                syncedAt,
 	}
 }
@@ -661,6 +662,9 @@ func (a *app) restorePersisted() bool {
 			Label:  acc.Label,
 		}, sess, vault.Vault{}, true, acc.LegacyRoot || (migratedV1 && idx == 0), colorIdx)
 		sl.EncryptedTwoFactorToken = acc.EncryptedTwoFactorToken
+		if acc.TimeoutAction != "" {
+			sl.TimeoutAction = normalizeTimeoutAction(acc.TimeoutAction)
+		}
 		sl.LastSyncedAt = acc.SyncedAt
 		a.wireSlotSessionPersistence(sl)
 		a.slots = append(a.slots, sl)

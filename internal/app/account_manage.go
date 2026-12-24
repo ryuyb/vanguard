@@ -813,9 +813,11 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	if sl == nil {
 		return
 	}
+	prevActive := a.activeSlot()
+	isLast := len(a.slots) <= 1
+	wasActive := prevActive == nil || prevActive.ID == sl.ID
 	a.clearWatchtowerSession()
 	a.cancelSSHAgentPending()
-	isLast := len(a.slots) <= 1
 	if a.accountDialogOpen != nil && a.accountDialogOpen.Peek() &&
 		a.accountDialogSlot != nil && a.accountDialogSlot.Peek() == sl.ID {
 		a.closeAccountDialog()
@@ -823,20 +825,25 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	if opts.prefillEmail != "" {
 		a.savedEmail = opts.prefillEmail
 		a.rememberEmail = true
+	} else if isLast && a.rememberEmail && a.savedEmail == "" && sl.Account.Email != "" {
+		a.savedEmail = sl.Account.Email
 	}
 	if opts.prefillServer != "" {
 		a.server = opts.prefillServer
+	} else if isLast && sl.Account.Server != "" {
+		a.server = sl.Account.Server
 	}
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
 	a.clearSlotBiometricsOnSignOut(sl, isLast)
 	a.clearSlotPINOnSignOut(sl, isLast)
 	a.unlocking.Set(false)
+	sl.Account.MasterPassword = ""
 	if sl.Session != nil {
 		sl.Session.ForgetSecrets()
 		sl.Session = nil
-		sl.Vault.Set(vault.Vault{})
 	}
+	sl.Vault.Set(vault.Vault{})
 	filtered := a.slots[:0]
 	for _, s := range a.slots {
 		if s.ID != sl.ID {
@@ -871,6 +878,21 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 
 	if len(a.slots) == 1 {
 		a.mergedAccounts.Set(false)
+	}
+	// If another account was actively focused and remains signed in, leave its
+	// session, view, and filters completely undisturbed.
+	if !wasActive && prevActive != nil {
+		a.clearPersistedSlot(sl)
+		a.refreshLauncherVault()
+		a.refreshSSHAgentState()
+		a.scheduleWatchtowerScan(0, false)
+		a.syncFileMenuState()
+		a.bumpAccountsRev()
+		if opts.forceLogin {
+			a.authErr.Set(opts.authErr)
+			a.screen.Set(screenLogin)
+		}
+		return
 	}
 	next := a.slots[0]
 	for _, cand := range a.slots {

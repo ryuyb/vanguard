@@ -352,8 +352,9 @@ func (a *app) signOut() {
 	a.clearBiometricsOnSignOut()
 	a.clearPINOnSignOut()
 	a.unlocking.Set(false)
+	a.account.MasterPassword = ""
 	if a.session != nil {
-		a.session.DropKeys()
+		a.session.ForgetSecrets()
 		a.session = nil
 		a.vault.Set(vault.Vault{})
 	}

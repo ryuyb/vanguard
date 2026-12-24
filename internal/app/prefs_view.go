@@ -13,10 +13,11 @@ import (
 )
 
 type (
-	prefsThemePillMatch   struct{}
-	prefsLocalePillMatch  struct{}
-	prefsSSHModePillMatch struct{}
-	prefsWeakPillMatch    struct{}
+	prefsThemePillMatch         struct{}
+	prefsLocalePillMatch        struct{}
+	prefsTimeoutActionPillMatch struct{}
+	prefsSSHModePillMatch       struct{}
+	prefsWeakPillMatch          struct{}
 )
 
 type prefsTab int
@@ -140,6 +141,10 @@ var (
 	prefsLocaleSegPill = s.Of(
 		prefsSegPillBase,
 		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsLocalePillMatch{}}),
+	)
+	prefsTimeoutActionSegPill = s.Of(
+		prefsSegPillBase,
+		ui.Animate(&ui.Transition{Animation: ui.Snappy, Match: prefsTimeoutActionPillMatch{}}),
 	)
 	prefsSSHModeSegPill = s.Of(
 		prefsSegPillBase,
@@ -542,6 +547,34 @@ func (a *app) prefsSecurityTab() {
 				}
 			})
 			ui.Select(sel, optionLabels(autoLockOptions)).Label(locales.PrefsLockAfter()).Style(prefsSelect)
+		})
+		prefsSettingRow(false, locales.PrefsTimeoutAction(), locales.PrefsTimeoutActionDesc(), func() {
+			ui.Row().Style(prefsSegTrack).Children(func() {
+				for _, opt := range []struct {
+					val, label string
+				}{
+					{TimeoutActionLock, locales.PrefsTimeoutActionLock()},
+					{TimeoutActionLogout, locales.PrefsTimeoutActionLogout()},
+				} {
+					val, label := opt.val, opt.label
+					ui.Row().Style(s.Dynamic(func() s.Attr {
+						if a.prefTimeoutAction.Get() == val {
+							return prefsSegOptOn
+						}
+						return prefsSegOpt
+					})).Role(ui.RoleButton).Label(label).Focusable().
+						OnClick(func() { a.setTimeoutActionPreference(val) }).
+						Children(func() {
+							ui.Show(func() bool { return a.prefTimeoutAction.Get() == val }, func() {
+								ui.Box().Style(prefsTimeoutActionSegPill)
+							})
+							ui.Text(label)
+						})
+				}
+			})
+		})
+		ui.Show(func() bool { return a.prefTimeoutAction.Get() == TimeoutActionLogout }, func() {
+			ui.Text(locales.PrefsTimeoutActionLogoutNote()).Style(prefsInlineWarn, s.Wrap(true))
 		})
 		prefsSettingRow(false, locales.PrefsLockOnScreenLock(), locales.PrefsLockOnScreenLockDesc(), func() {
 			sw := ui.NewSignal(a.prefLockScreen.Peek())

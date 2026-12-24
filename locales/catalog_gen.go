@@ -24829,3 +24829,269 @@ func EditorNationalIDPlaceholder() string {
 func (msgs Messages) EditorNationalIDPlaceholder() string {
 	return Catalog.Format(msgs.locale, "editorNationalIDPlaceholder", nil)
 }
+
+// RailArchive says "Archive"
+// in the language the app shows.
+//
+// Sidebar entry for archived vault items.
+func RailArchive() string {
+	return Catalog.Say("railArchive", nil)
+}
+
+// RailArchive says "Archive"
+// in the language of msgs.
+//
+// Sidebar entry for archived vault items.
+func (msgs Messages) RailArchive() string {
+	return Catalog.Format(msgs.locale, "railArchive", nil)
+}
+
+// DetailArchive says "Archive"
+// in the language the app shows.
+//
+// Action menu item to move a vault item to the archive.
+func DetailArchive() string {
+	return Catalog.Say("detailArchive", nil)
+}
+
+// DetailArchive says "Archive"
+// in the language of msgs.
+//
+// Action menu item to move a vault item to the archive.
+func (msgs Messages) DetailArchive() string {
+	return Catalog.Format(msgs.locale, "detailArchive", nil)
+}
+
+// DetailUnarchive says "Unarchive"
+// in the language the app shows.
+//
+// Button and action menu item to restore an archived item back to the
+// active vault.
+func DetailUnarchive() string {
+	return Catalog.Say("detailUnarchive", nil)
+}
+
+// DetailUnarchive says "Unarchive"
+// in the language of msgs.
+//
+// Button and action menu item to restore an archived item back to the
+// active vault.
+func (msgs Messages) DetailUnarchive() string {
+	return Catalog.Format(msgs.locale, "detailUnarchive", nil)
+}
+
+// DetailArchivedBanner says "This item is archived and hidden from normal lists, Quick Access, and AutoFill."
+// in the language the app shows.
+//
+// Informational banner shown in the detail pane for an archived item.
+func DetailArchivedBanner() string {
+	return Catalog.Say("detailArchivedBanner", nil)
+}
+
+// DetailArchivedBanner says "This item is archived and hidden from normal lists, Quick Access, and AutoFill."
+// in the language of msgs.
+//
+// Informational banner shown in the detail pane for an archived item.
+func (msgs Messages) DetailArchivedBanner() string {
+	return Catalog.Format(msgs.locale, "detailArchivedBanner", nil)
+}
+
+// DetailArchivedDate says "Archived {date}"
+// in the language the app shows.
+//
+// Footer metadata showing when an item was archived.
+func DetailArchivedDate(date string) string {
+	return Catalog.Say("detailArchivedDate", map[string]any{"date": date})
+}
+
+// DetailArchivedDate says "Archived {date}"
+// in the language of msgs.
+//
+// Footer metadata showing when an item was archived.
+func (msgs Messages) DetailArchivedDate(date string) string {
+	return Catalog.Format(msgs.locale, "detailArchivedDate", map[string]any{"date": date})
+}
+
+// DetailNoArchivePermission says "You do not have permission to archive or unarchive this item."
+// in the language the app shows.
+//
+// Toast body when the user tries to archive or unarchive a view-only
+// organization item.
+func DetailNoArchivePermission() string {
+	return Catalog.Say("detailNoArchivePermission", nil)
+}
+
+// DetailNoArchivePermission says "You do not have permission to archive or unarchive this item."
+// in the language of msgs.
+//
+// Toast body when the user tries to archive or unarchive a view-only
+// organization item.
+func (msgs Messages) DetailNoArchivePermission() string {
+	return Catalog.Format(msgs.locale, "detailNoArchivePermission", nil)
+}
+
+// BulkArchive says "Archive"
+// in the language the app shows.
+//
+// Bulk action to archive multiple selected items.
+func BulkArchive() string {
+	return Catalog.Say("bulkArchive", nil)
+}
+
+// BulkArchive says "Archive"
+// in the language of msgs.
+//
+// Bulk action to archive multiple selected items.
+func (msgs Messages) BulkArchive() string {
+	return Catalog.Format(msgs.locale, "bulkArchive", nil)
+}
+
+// BulkUnarchive says "Unarchive"
+// in the language the app shows.
+//
+// Bulk action to restore multiple selected items from the archive.
+func BulkUnarchive() string {
+	return Catalog.Say("bulkUnarchive", nil)
+}
+
+// BulkUnarchive says "Unarchive"
+// in the language of msgs.
+//
+// Bulk action to restore multiple selected items from the archive.
+func (msgs Messages) BulkUnarchive() string {
+	return Catalog.Format(msgs.locale, "bulkUnarchive", nil)
+}
+
+// ToastArchiveUnsupportedTitle says "Archive unavailable"
+// in the language the app shows.
+//
+// Toast title when the server does not support archiving items.
+func ToastArchiveUnsupportedTitle() string {
+	return Catalog.Say("toastArchiveUnsupportedTitle", nil)
+}
+
+// ToastArchiveUnsupportedTitle says "Archive unavailable"
+// in the language of msgs.
+//
+// Toast title when the server does not support archiving items.
+func (msgs Messages) ToastArchiveUnsupportedTitle() string {
+	return Catalog.Format(msgs.locale, "toastArchiveUnsupportedTitle", nil)
+}
+
+// ToastArchiveUnsupportedBody says "This server version does not support archiving items."
+// in the language the app shows.
+//
+// Toast body when the server does not support archiving items.
+func ToastArchiveUnsupportedBody() string {
+	return Catalog.Say("toastArchiveUnsupportedBody", nil)
+}
+
+// ToastArchiveUnsupportedBody says "This server version does not support archiving items."
+// in the language of msgs.
+//
+// Toast body when the server does not support archiving items.
+func (msgs Messages) ToastArchiveUnsupportedBody() string {
+	return Catalog.Format(msgs.locale, "toastArchiveUnsupportedBody", nil)
+}
+
+// PrefsTimeoutAction says "Timeout action"
+// in the language the app shows.
+//
+// Setting title for choosing whether timeout locks the vault or logs out.
+func PrefsTimeoutAction() string {
+	return Catalog.Say("prefsTimeoutAction", nil)
+}
+
+// PrefsTimeoutAction says "Timeout action"
+// in the language of msgs.
+//
+// Setting title for choosing whether timeout locks the vault or logs out.
+func (msgs Messages) PrefsTimeoutAction() string {
+	return Catalog.Format(msgs.locale, "prefsTimeoutAction", nil)
+}
+
+// PrefsTimeoutActionDesc says "Choose whether inactivity, screen lock, or sleep locks the vault or logs out."
+// in the language the app shows.
+//
+// Setting description for the vault timeout action in Preferences.
+func PrefsTimeoutActionDesc() string {
+	return Catalog.Say("prefsTimeoutActionDesc", nil)
+}
+
+// PrefsTimeoutActionDesc says "Choose whether inactivity, screen lock, or sleep locks the vault or logs out."
+// in the language of msgs.
+//
+// Setting description for the vault timeout action in Preferences.
+func (msgs Messages) PrefsTimeoutActionDesc() string {
+	return Catalog.Format(msgs.locale, "prefsTimeoutActionDesc", nil)
+}
+
+// PrefsTimeoutActionLock says "Lock"
+// in the language the app shows.
+//
+// Timeout action option that locks the vault while keeping the session.
+func PrefsTimeoutActionLock() string {
+	return Catalog.Say("prefsTimeoutActionLock", nil)
+}
+
+// PrefsTimeoutActionLock says "Lock"
+// in the language of msgs.
+//
+// Timeout action option that locks the vault while keeping the session.
+func (msgs Messages) PrefsTimeoutActionLock() string {
+	return Catalog.Format(msgs.locale, "prefsTimeoutActionLock", nil)
+}
+
+// PrefsTimeoutActionLogout says "Log out"
+// in the language the app shows.
+//
+// Timeout action option that logs out and clears local keys, tokens, and
+// caches.
+func PrefsTimeoutActionLogout() string {
+	return Catalog.Say("prefsTimeoutActionLogout", nil)
+}
+
+// PrefsTimeoutActionLogout says "Log out"
+// in the language of msgs.
+//
+// Timeout action option that logs out and clears local keys, tokens, and
+// caches.
+func (msgs Messages) PrefsTimeoutActionLogout() string {
+	return Catalog.Format(msgs.locale, "prefsTimeoutActionLogout", nil)
+}
+
+// PrefsTimeoutActionLogoutNote says "Timing out logs out and clears local keys, tokens, PIN, Touch ID, and cached vault data. Your account on the server i…"
+// in the language the app shows.
+//
+// Inline warning shown in Preferences when Log out is selected as the
+// timeout action.
+func PrefsTimeoutActionLogoutNote() string {
+	return Catalog.Say("prefsTimeoutActionLogoutNote", nil)
+}
+
+// PrefsTimeoutActionLogoutNote says "Timing out logs out and clears local keys, tokens, PIN, Touch ID, and cached vault data. Your account on the server i…"
+// in the language of msgs.
+//
+// Inline warning shown in Preferences when Log out is selected as the
+// timeout action.
+func (msgs Messages) PrefsTimeoutActionLogoutNote() string {
+	return Catalog.Format(msgs.locale, "prefsTimeoutActionLogoutNote", nil)
+}
+
+// AccountTimeoutActionDesc says "Choose whether timeout locks or logs out this account alone."
+// in the language the app shows.
+//
+// Setting description for the per-account timeout action in Account
+// details.
+func AccountTimeoutActionDesc() string {
+	return Catalog.Say("accountTimeoutActionDesc", nil)
+}
+
+// AccountTimeoutActionDesc says "Choose whether timeout locks or logs out this account alone."
+// in the language of msgs.
+//
+// Setting description for the per-account timeout action in Account
+// details.
+func (msgs Messages) AccountTimeoutActionDesc() string {
+	return Catalog.Format(msgs.locale, "accountTimeoutActionDesc", nil)
+}

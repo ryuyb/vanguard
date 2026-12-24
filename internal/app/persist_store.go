@@ -106,6 +106,7 @@ type persistedAccount struct {
 	EncryptedPrivateKey     string              `json:"encryptedPrivateKey,omitempty"`
 	EncryptedTokens         string              `json:"encryptedTokens,omitempty"`
 	EncryptedTwoFactorToken string              `json:"encryptedTwoFactorToken,omitempty"`
+	TimeoutAction           string              `json:"timeoutAction,omitempty"`
 	SyncedAt                time.Time           `json:"syncedAt,omitzero"`
 }
 

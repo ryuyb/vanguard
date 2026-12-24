@@ -545,6 +545,51 @@ func (a *app) removeFolder(f vault.Folder) {
 	})
 }
 
+// ArchiveCipher moves c to the archive (to == true) or restores it to the
+// active vault (to == false). When backed by a server session, local state
+// updates only after the server confirms so older servers without archive
+// support or stale conflicts never diverge from the server.
+func (a *app) ArchiveCipher(c vault.Cipher, to bool) {
+	if !a.canArchiveCipher(c) {
+		return
+	}
+	if c.Archived() == to {
+		return
+	}
+	sl := a.slotForCipher(c.ID)
+	sess := a.session
+	if sl != nil {
+		sess = sl.Session
+	}
+	if sess != nil {
+		if !a.ensureSlotSessionReady(sl) {
+			return
+		}
+		id := c.ID
+		runRemoteForSlot(a, sl, func(ctx context.Context) (vault.Cipher, error) {
+			return sess.ArchiveCipher(ctx, id, to)
+		}, func(stored vault.Cipher) {
+			a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Upsert(stored) })
+			if a.selected.Peek() == id {
+				a.selected.Set("")
+				a.selectedAccount.Set("")
+			}
+			if to {
+				a.watchtowerReturnIfNeeded(id)
+			}
+		})
+		return
+	}
+	a.updateSlotVault(sl, func(v vault.Vault) vault.Vault { return v.Archive(c.ID, to) })
+	if a.selected.Peek() == c.ID {
+		a.selected.Set("")
+		a.selectedAccount.Set("")
+	}
+	if to {
+		a.watchtowerReturnIfNeeded(c.ID)
+	}
+}
+
 // TrashCipher moves c to the trash, or restores it when it is there. The
 // choice is cleared when it was the item acted on.
 func (a *app) TrashCipher(c vault.Cipher, to bool) {
@@ -628,12 +673,19 @@ func (a *app) editCipher(c vault.Cipher) {
 	})
 }
 
-// showNew clears the filter that would hide a just-made item: the trash,
-// a vault, collection, type or folder it does not match, or a search.
+// showNew clears the filter that would hide a just-made or opened item: the
+// trash, archive, send, vault, collection, type, folder, or search.
 func (a *app) showNew(c vault.Cipher) {
 	a.leaveWatchtower()
-	if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeSend {
-		a.scope.Set(vault.ScopeAll)
+	switch {
+	case c.Deleted():
+		a.scope.Set(vault.ScopeTrash)
+	case c.Archived():
+		a.scope.Set(vault.ScopeArchive)
+	default:
+		if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeArchive || sc == vault.ScopeSend {
+			a.scope.Set(vault.ScopeAll)
+		}
 	}
 	if vf := a.vaultFilter.Peek(); vf != "" {
 		if (vf == vault.VaultPersonal && c.IsOrg()) || (vf != vault.VaultPersonal && c.OrganizationID != vf) {
@@ -713,6 +765,7 @@ func (a *app) itemEditor(panel ui.Element, orig vault.Cipher) {
 		c.ID = orig.ID
 		c.CreatedAt = orig.CreatedAt
 		c.DeletedAt = orig.DeletedAt
+		c.ArchivedAt = orig.ArchivedAt
 		additions, removed := d.attachmentChanges()
 		a.commitWithAttachments(c, true, additions, removed)
 		a.editing.Set(nil)

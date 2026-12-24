@@ -122,9 +122,10 @@ func (a *app) computeWatchtowerReports() []wtAccountReport {
 }
 
 // watchtowerLoginEligible reports whether a cipher participates in the
-// Watchtower checks: an active, readable login that holds a password.
+// Watchtower checks: an active (neither trashed nor archived), readable login
+// that holds a password.
 func watchtowerLoginEligible(c vault.Cipher) bool {
-	return c.Type == vault.TypeLogin && c.DeletedAt == nil && !c.ReadOnly() && c.Login != nil && c.Login.Password != ""
+	return c.Type == vault.TypeLogin && c.DeletedAt == nil && c.ArchivedAt == nil && !c.ReadOnly() && c.Login != nil && c.Login.Password != ""
 }
 
 // vaultSecurityItems collects the eligible logins from a vault. Passwords
@@ -578,7 +579,7 @@ func hashWatchtowerVault(h hash.Hash, v vault.Vault) {
 	fmt.Fprintf(h, "@%d;", v.Security.SyncedAt.UnixNano())
 	for _, c := range v.Ciphers {
 		if !watchtowerLoginEligible(c) {
-			fmt.Fprintf(h, "-%s|%d|%v|%v;", c.ID, c.Type, c.DeletedAt != nil, c.ReadOnly())
+			fmt.Fprintf(h, "-%s|%d|%v|%v|%v;", c.ID, c.Type, c.DeletedAt != nil, c.ArchivedAt != nil, c.ReadOnly())
 			continue
 		}
 		fmt.Fprintf(h, "+%s|%d|%d|%s;", c.ID, c.UpdatedAt.UnixNano(), c.Type, c.Login.Password)

@@ -215,6 +215,8 @@ func matchToken(tok SearchToken, c Cipher, v Vault) bool {
 			return c.Reprompt != 0
 		case "trash", "deleted":
 			return c.Deleted()
+		case "archived", "archive":
+			return c.Archived()
 		case "shared", "org", "organization":
 			return c.OrganizationID != ""
 		case "personal", "mine":

@@ -235,6 +235,7 @@ type WireCipher struct {
 	CreationDate        string                 `json:"creationDate"`
 	RevisionDate        string                 `json:"revisionDate"`
 	DeletedDate         *string                `json:"deletedDate"`
+	ArchivedDate        *string                `json:"archivedDate,omitempty"`
 	PasswordHistory     []WirePasswordHistory  `json:"passwordHistory"`
 	// Raw is the cipher's JSON exactly as the server sent it, captured by
 	// UnmarshalJSON. An edit patches this object instead of rebuilding one

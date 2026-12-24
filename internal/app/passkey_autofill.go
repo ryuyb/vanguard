@@ -158,7 +158,7 @@ func (e *passkeyAutoFillEnv) Logins(context.Context) ([]autofill.Login, error) {
 	}
 	out := make([]autofill.Login, 0, len(v.Ciphers))
 	for _, c := range v.Ciphers {
-		if c.Type != vault.TypeLogin || c.Login == nil || c.Deleted() || !c.CanViewPassword() {
+		if c.Type != vault.TypeLogin || c.Login == nil || c.Deleted() || c.Archived() || !c.CanViewPassword() {
 			continue
 		}
 		passkeys := make([]vault.Passkey, 0, len(c.Login.Passkeys))

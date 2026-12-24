@@ -6335,5 +6335,74 @@
   "editorNationalIDPlaceholder": "National ID number",
   "@editorNationalIDPlaceholder": {
     "description": "Placeholder in a passport's national identification number field."
+  },
+
+  "railArchive": "Archive",
+  "@railArchive": {
+    "description": "Sidebar entry for archived vault items."
+  },
+  "detailArchive": "Archive",
+  "@detailArchive": {
+    "description": "Action menu item to move a vault item to the archive."
+  },
+  "detailUnarchive": "Unarchive",
+  "@detailUnarchive": {
+    "description": "Button and action menu item to restore an archived item back to the active vault."
+  },
+  "detailArchivedBanner": "This item is archived and hidden from normal lists, Quick Access, and AutoFill.",
+  "@detailArchivedBanner": {
+    "description": "Informational banner shown in the detail pane for an archived item."
+  },
+  "detailArchivedDate": "Archived {date}",
+  "@detailArchivedDate": {
+    "description": "Footer metadata showing when an item was archived.",
+    "placeholders": {
+      "date": { "type": "String", "example": "Dec 24, 2026" }
+    }
+  },
+  "detailNoArchivePermission": "You do not have permission to archive or unarchive this item.",
+  "@detailNoArchivePermission": {
+    "description": "Toast body when the user tries to archive or unarchive a view-only organization item."
+  },
+  "bulkArchive": "Archive",
+  "@bulkArchive": {
+    "description": "Bulk action to archive multiple selected items."
+  },
+  "bulkUnarchive": "Unarchive",
+  "@bulkUnarchive": {
+    "description": "Bulk action to restore multiple selected items from the archive."
+  },
+  "toastArchiveUnsupportedTitle": "Archive unavailable",
+  "@toastArchiveUnsupportedTitle": {
+    "description": "Toast title when the server does not support archiving items."
+  },
+  "toastArchiveUnsupportedBody": "This server version does not support archiving items.",
+  "@toastArchiveUnsupportedBody": {
+    "description": "Toast body when the server does not support archiving items."
+  },
+
+  "prefsTimeoutAction": "Timeout action",
+  "@prefsTimeoutAction": {
+    "description": "Setting title for choosing whether timeout locks the vault or logs out."
+  },
+  "prefsTimeoutActionDesc": "Choose whether inactivity, screen lock, or sleep locks the vault or logs out.",
+  "@prefsTimeoutActionDesc": {
+    "description": "Setting description for the vault timeout action in Preferences."
+  },
+  "prefsTimeoutActionLock": "Lock",
+  "@prefsTimeoutActionLock": {
+    "description": "Timeout action option that locks the vault while keeping the session."
+  },
+  "prefsTimeoutActionLogout": "Log out",
+  "@prefsTimeoutActionLogout": {
+    "description": "Timeout action option that logs out and clears local keys, tokens, and caches."
+  },
+  "prefsTimeoutActionLogoutNote": "Timing out logs out and clears local keys, tokens, PIN, Touch ID, and cached vault data. Your account on the server is never deleted.",
+  "@prefsTimeoutActionLogoutNote": {
+    "description": "Inline warning shown in Preferences when Log out is selected as the timeout action."
+  },
+  "accountTimeoutActionDesc": "Choose whether timeout locks or logs out this account alone.",
+  "@accountTimeoutActionDesc": {
+    "description": "Setting description for the per-account timeout action in Account details."
   }
 }

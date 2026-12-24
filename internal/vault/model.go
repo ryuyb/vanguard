@@ -401,6 +401,8 @@ type Cipher struct {
 	Reprompt int
 	// DeletedAt is when the item went to the trash, nil while it shows.
 	DeletedAt *time.Time
+	// ArchivedAt is when the item was moved to the archive, nil while active.
+	ArchivedAt *time.Time
 
 	// OrganizationID is empty for personal items and the owning organization's
 	// UUID for shared organization items. CollectionIDs lists the collections
@@ -486,6 +488,13 @@ func (c Cipher) CanModifyPersonalMeta() bool {
 	return c.Type.Supported()
 }
 
+// CanArchive reports whether the user can archive or unarchive this cipher.
+// Unsupported newer cipher types, trashed ciphers, and view-only organization
+// ciphers cannot be archived or unarchived.
+func (c Cipher) CanArchive() bool {
+	return c.CanEdit() && !c.Deleted()
+}
+
 // CanDeleteIn reports whether the user can soft-delete (trash) or permanently
 // delete this cipher within vault v.
 func (c Cipher) CanDeleteIn(v Vault) bool {
@@ -561,8 +570,8 @@ func (c *Cipher) RecordPasswordHistory(oldPassword string, at time.Time) {
 }
 
 // Clone returns a deep copy of c ready to be saved as a new item: ID,
-// attachments, passkeys, password history, trash state, and timestamps are
-// cleared, and suffix (e.g. " - Clone") is appended to the name.
+// attachments, passkeys, password history, trash state, archive state, and
+// timestamps are cleared, and suffix (e.g. " - Clone") is appended to the name.
 func (c Cipher) Clone(suffix string) Cipher {
 	cp := Cipher{
 		Type:     c.Type,
@@ -747,13 +756,15 @@ func (c Collection) CanEditItems() bool {
 	return !c.ReadOnly || c.Manage
 }
 
-// Scope is the rail's choice: the whole vault, its favorites, or its trash.
-// It is not a type and not a folder: those filter within it.
+// Scope is the rail's choice: the whole vault, its favorites, its archive,
+// its sends, or its trash. It is not a type and not a folder: those filter
+// within it.
 type Scope string
 
 const (
 	ScopeAll       Scope = "all"
 	ScopeFavorites Scope = "favorites"
+	ScopeArchive   Scope = "archive"
 	ScopeSend      Scope = "send"
 	ScopeTrash     Scope = "trash"
 )

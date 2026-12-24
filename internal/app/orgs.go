@@ -87,7 +87,7 @@ func (a *app) openShareDialog(ids []string) {
 	hasAttachments := false
 	for _, id := range ids {
 		c := v.ByID(id)
-		if c.ID == "" || c.ReadOnly() || c.IsOrg() || c.Deleted() {
+		if c.ID == "" || c.ReadOnly() || c.IsOrg() || c.Deleted() || c.Archived() {
 			continue
 		}
 		if len(c.Attachments) > 0 {

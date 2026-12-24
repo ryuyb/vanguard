@@ -105,8 +105,11 @@ type Client struct {
 	transport TransportOptions
 	deviceID  string
 	// serverVersion is the Bitwarden API version /api/config reported
-	// (empty when it did not answer or named none).
-	serverVersion string
+	// (empty when it did not answer or named none). archiveFeatureKnown /
+	// archiveSupported track the pm-19148-innovation-archive feature flag.
+	serverVersion       string
+	archiveFeatureKnown bool
+	archiveSupported    bool
 	// mu guards access and refresh when a goroutine refreshes the token
 	// while another request is being sent.
 	mu      sync.Mutex
@@ -259,8 +262,9 @@ func (c *Client) initEndpoints(ctx context.Context) {
 		return
 	}
 	var cfg struct {
-		Version     string `json:"version"`
-		Environment struct {
+		Version       string          `json:"version"`
+		FeatureStates map[string]bool `json:"featureStates"`
+		Environment   struct {
 			API           string `json:"api"`
 			Identity      string `json:"identity"`
 			Notifications string `json:"notifications"`
@@ -273,6 +277,10 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	}
 	c.mu.Lock()
 	c.serverVersion = cfg.Version
+	if supported, ok := cfg.FeatureStates["pm-19148-innovation-archive"]; ok {
+		c.archiveFeatureKnown = true
+		c.archiveSupported = supported
+	}
 	if cfg.Environment.API != "" {
 		c.ep.API = strings.TrimRight(cfg.Environment.API, "/")
 	}
@@ -334,8 +342,9 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 		return
 	}
 	var cfg struct {
-		Version     string `json:"version"`
-		Environment struct {
+		Version       string          `json:"version"`
+		FeatureStates map[string]bool `json:"featureStates"`
+		Environment   struct {
 			Icons string `json:"icons"`
 		} `json:"environment"`
 	}
@@ -343,6 +352,10 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 		c.mu.Lock()
 		if cfg.Version != "" {
 			c.serverVersion = cfg.Version
+		}
+		if supported, ok := cfg.FeatureStates["pm-19148-innovation-archive"]; ok {
+			c.archiveFeatureKnown = true
+			c.archiveSupported = supported
 		}
 		if cfg.Environment.Icons != "" {
 			c.ep.Icons = strings.TrimRight(cfg.Environment.Icons, "/")
@@ -373,6 +386,39 @@ func (c *Client) supportsNewCipherTypes() bool {
 		return true
 	}
 	return parts[0] > 2026 || (parts[0] == 2026 && (parts[1] > 6 || (parts[1] == 6 && parts[2] >= 0)))
+}
+
+// SupportsArchive reports whether the server supports archiving ciphers via
+// PUT /api/ciphers/{id}/archive and /ciphers/archive. Vaultwarden 1.36.0+
+// (including 1.37.5, API 2026.6.0) advertises featureStates["pm-19148-innovation-archive"];
+// older servers (1.30.5, API 2023.9.1) do not expose archive endpoints.
+// A server that did not report feature flags or a version is assumed capable
+// until an archive route answers 404/422.
+func (c *Client) SupportsArchive() bool {
+	c.mu.Lock()
+	known, supported, ver := c.archiveFeatureKnown, c.archiveSupported, c.serverVersion
+	c.mu.Unlock()
+	if known {
+		return supported
+	}
+	parts, ok := parseAPIVersion(ver)
+	if !ok {
+		return true
+	}
+	return parts[0] > 2026 || (parts[0] == 2026 && parts[1] >= 4)
+}
+
+func (c *Client) isArchiveKnownSupported() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.archiveFeatureKnown && c.archiveSupported
+}
+
+func (c *Client) markArchiveUnsupported() {
+	c.mu.Lock()
+	c.archiveFeatureKnown = true
+	c.archiveSupported = false
+	c.mu.Unlock()
 }
 
 // parseAPIVersion splits a Bitwarden API version string ("2026.6.0") into

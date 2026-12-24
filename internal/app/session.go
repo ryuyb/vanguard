@@ -627,6 +627,10 @@ func (a *app) reportWriteErrorForSlot(sl *accountSlot, err error) {
 		}
 		return
 	}
+	if errors.Is(err, bitwarden.ErrServerUnsupportedArchive) {
+		a.toast(locales.ToastArchiveUnsupportedTitle(), locales.ToastArchiveUnsupportedBody(), "error")
+		return
+	}
 	a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
 }
 

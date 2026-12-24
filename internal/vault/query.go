@@ -61,7 +61,11 @@ func (f Filter) keepsIn(c Cipher, folders, collections map[string]bool, v Vault,
 	case ScopeSend:
 		return false
 	case ScopeFavorites:
-		if !c.Favorite || c.DeletedAt != nil {
+		if !c.Favorite || c.DeletedAt != nil || c.ArchivedAt != nil {
+			return false
+		}
+	case ScopeArchive:
+		if c.ArchivedAt == nil || c.DeletedAt != nil {
 			return false
 		}
 	case ScopeTrash:
@@ -69,7 +73,7 @@ func (f Filter) keepsIn(c Cipher, folders, collections map[string]bool, v Vault,
 			return false
 		}
 	default:
-		if c.DeletedAt != nil {
+		if c.DeletedAt != nil || c.ArchivedAt != nil {
 			return false
 		}
 	}
@@ -339,22 +343,31 @@ func (v Vault) ByID(id string) Cipher {
 }
 
 // SearchAll returns every cipher matching query across the whole vault.
-// Unless the query explicitly asks for is:trash, trashed items are excluded.
+// Unless the query explicitly asks for is:trash or is:archived, trashed and
+// archived items are excluded.
 func (v Vault) SearchAll(query string) []Cipher {
 	parsed := ParseQuery(query)
 	if parsed.Empty() {
 		return nil
 	}
 	includeTrash := false
+	includeArchived := false
 	for _, tok := range parsed.Tokens {
-		if tok.Key == "is" && (tok.Value == "trash" || tok.Value == "deleted") && !tok.Negate {
-			includeTrash = true
-			break
+		if tok.Key == "is" && !tok.Negate {
+			switch tok.Value {
+			case "trash", "deleted":
+				includeTrash = true
+			case "archived", "archive":
+				includeArchived = true
+			}
 		}
 	}
 	var out []Cipher
 	for _, c := range v.Ciphers {
 		if c.Deleted() && !includeTrash {
+			continue
+		}
+		if c.Archived() && !c.Deleted() && !includeArchived {
 			continue
 		}
 		if parsed.Matches(c, v) {

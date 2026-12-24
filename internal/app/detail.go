@@ -87,6 +87,9 @@ func (a *app) detailView(c vault.Cipher) {
 		} else if !c.CanViewPassword() {
 			a.hiddenSecretsBanner()
 		}
+		if c.Archived() && !c.Deleted() {
+			a.archivedBanner(c)
+		}
 		ui.ScrollView().Style(s.Grow(1), s.Basis(0)).Children(func() {
 			ui.Column().Style(s.Grow(0), s.Width(s.Fill)).Children(func() {
 				ui.Column().Style(contentCol).Children(func() {
@@ -97,6 +100,35 @@ func (a *app) detailView(c vault.Cipher) {
 			})
 		})
 		a.meta(c)
+	})
+}
+
+// archivedBanner shows that the item is in the Archive (excluded from normal
+// views, Quick Access, and autofill) and offers one-click Unarchive when
+// permitted.
+func (a *app) archivedBanner(c vault.Cipher) {
+	ui.Row().Style(
+		s.Direction(s.Horizontal), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(9),
+		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
+		s.Padding(8, 12), s.Radius(10),
+		s.Background(cInputBg),
+		s.BorderWidth(1), s.BorderColor(cCardBorder),
+		s.Margin(6, 28, 0, 28),
+	).Children(func() {
+		ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9), s.Grow(1), s.Basis(0)).Children(func() {
+			ui.Icon(archiveSVG).Style(s.Width(14), s.Height(14), s.TextColor(cTextMuted), s.NoShrink(true))
+			ui.Text(locales.DetailArchivedBanner()).Style(
+				s.FontSize(12), s.TextColor(cTextSecondary), s.LineHeight(1.4), s.Wrap(true), s.Grow(1), s.Basis(0),
+			)
+		})
+		if c.CanArchive() {
+			ui.Row().Style(heroButton, s.NoShrink(true)).
+				Role(ui.RoleButton).Label(locales.DetailUnarchive()).Focusable().
+				OnClick(func() { a.ArchiveCipher(c, false) }).
+				Children(func() {
+					ui.Text(locales.DetailUnarchive())
+				})
+		}
 	})
 }
 
@@ -257,10 +289,26 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
 		return
 	}
-	v := a.vault.Peek()
+	v := a.displayVaultPeek()
 	if c.Deleted() {
 		m.Item(locales.DetailRestore()).Disabled(!c.CanRestoreIn(v)).OnClick(func() { a.TrashCipher(c, false) })
 		m.Separator()
+		m.Item(locales.DetailDeleteForever()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.deleteForever(c) })
+		return
+	}
+	if c.Archived() {
+		m.Item(locales.DetailUnarchive()).Disabled(!c.CanArchive()).OnClick(func() { a.ArchiveCipher(c, false) })
+		if c.CanEdit() {
+			m.Item(locales.DetailEditItem()).OnClick(func() { a.editCipher(c) })
+		}
+		if c.CanClone() {
+			m.Item(locales.DetailCloneItem()).OnClick(func() { a.cloneCipher(c) })
+		} else {
+			m.Item(locales.DetailCloneItem()).Disabled(true)
+		}
+		a.moveFolderSubmenu(m, []string{c.ID}, c.FolderID, true)
+		m.Separator()
+		m.Item(locales.DetailMoveToTrash()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.TrashCipher(c, true) })
 		m.Item(locales.DetailDeleteForever()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.deleteForever(c) })
 		return
 	}
@@ -283,6 +331,7 @@ func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 	if c.CanEdit() {
 		m.Item(locales.DetailAddAttachment()).OnClick(func() { a.attachFileToCipher(c) })
 	}
+	m.Item(locales.DetailArchive()).Disabled(!c.CanArchive()).OnClick(func() { a.ArchiveCipher(c, true) })
 	m.Separator()
 	m.Item(locales.DetailMoveToTrash()).Danger().Disabled(!c.CanDeleteIn(v)).OnClick(func() { a.TrashCipher(c, true) })
 }
@@ -491,7 +540,7 @@ func (a *app) orgCollectionsCard(c vault.Cipher) {
 				).Role(ui.RoleButton).Label(func() string {
 					return a.vault.Get().CollectionName(colID)
 				}).Focusable().OnClick(func() {
-					if a.scope.Peek() == vault.ScopeTrash {
+					if sc := a.scope.Peek(); sc == vault.ScopeTrash || sc == vault.ScopeArchive {
 						a.scope.Set(vault.ScopeAll)
 					}
 					a.folder.Set("")
@@ -519,6 +568,9 @@ func (a *app) meta(c vault.Cipher) {
 		ui.Text(func() string {
 			return locales.DetailEditedAndCreated(stamp(c.UpdatedAt), stamp(c.CreatedAt))
 		}).Style(metaText)
+		if c.ArchivedAt != nil {
+			ui.Text(locales.DetailArchivedDate(stamp(*c.ArchivedAt))).Style(metaText)
+		}
 		if c.Login != nil && !c.Login.PasswordRevisionDate.IsZero() {
 			ui.Text(locales.DetailPasswordChanged(stamp(c.Login.PasswordRevisionDate))).Style(metaText)
 		}

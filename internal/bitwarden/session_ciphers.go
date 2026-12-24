@@ -329,6 +329,105 @@ func (s *Session) PartialCipher(ctx context.Context, id, folderID string, favori
 	return out, nil
 }
 
+// SupportsArchive reports whether the session's server supports archiving
+// ciphers.
+func (s *Session) SupportsArchive() bool {
+	return s.API == nil || s.API.SupportsArchive()
+}
+
+func (s *Session) ArchiveCipher(ctx context.Context, id string, archive bool) (vault.Cipher, error) {
+	if s.API != nil {
+		s.API.ensureAPIVersion(ctx)
+		if !s.API.SupportsArchive() {
+			return vault.Cipher{}, ErrServerUnsupportedArchive
+		}
+	}
+	suffix := "/unarchive"
+	if archive {
+		suffix = "/archive"
+	}
+	var w WireCipher
+	if err := s.API.do(ctx, http.MethodPut, s.API.ep.API+"/ciphers/"+id+suffix, nil, nil, &w); err != nil {
+		var ae *APIError
+		if errors.As(err, &ae) && ae.Status == http.StatusNotFound && (s.API == nil || !s.API.isArchiveKnownSupported()) {
+			if s.API != nil {
+				s.API.markArchiveUnsupported()
+			}
+			return vault.Cipher{}, ErrServerUnsupportedArchive
+		}
+		return vault.Cipher{}, err
+	}
+	if w.ID != "" {
+		out, err := s.decryptCipher(w)
+		if err != nil {
+			return vault.Cipher{}, err
+		}
+		s.upsertWireCipher(w)
+		return out, nil
+	}
+	s.markWireCipherArchived(id, archive)
+	if snapCipher, ok := s.wireCipherByID(id); ok {
+		return s.decryptCipher(snapCipher)
+	}
+	return vault.Cipher{ID: id}, nil
+}
+
+// ArchiveCiphers archives (archive == true) or unarchives multiple ciphers in
+// one request via PUT /api/ciphers/archive or /api/ciphers/unarchive.
+func (s *Session) ArchiveCiphers(ctx context.Context, ids []string, archive bool) ([]vault.Cipher, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	if s.API != nil {
+		s.API.ensureAPIVersion(ctx)
+		if !s.API.SupportsArchive() {
+			return nil, ErrServerUnsupportedArchive
+		}
+	}
+	path := "/ciphers/unarchive"
+	if archive {
+		path = "/ciphers/archive"
+	}
+	body := map[string]any{"ids": ids}
+	var resp struct {
+		Data []WireCipher `json:"data"`
+	}
+	if err := s.API.do(ctx, http.MethodPut, s.API.ep.API+path, body, nil, &resp); err != nil {
+		var ae *APIError
+		if errors.As(err, &ae) && (ae.Status == http.StatusNotFound || ae.Status == http.StatusUnprocessableEntity) &&
+			(s.API == nil || !s.API.isArchiveKnownSupported()) {
+			if s.API != nil {
+				s.API.markArchiveUnsupported()
+			}
+			return nil, ErrServerUnsupportedArchive
+		}
+		return nil, err
+	}
+	if len(resp.Data) > 0 {
+		out := make([]vault.Cipher, 0, len(resp.Data))
+		for _, w := range resp.Data {
+			c, err := s.decryptCipher(w)
+			if err != nil {
+				return nil, err
+			}
+			s.upsertWireCipher(w)
+			out = append(out, c)
+		}
+		return out, nil
+	}
+	s.markWireCiphersArchived(ids, archive)
+	out := make([]vault.Cipher, 0, len(ids))
+	for _, id := range ids {
+		if snapCipher, ok := s.wireCipherByID(id); ok {
+			c, err := s.decryptCipher(snapCipher)
+			if err == nil {
+				out = append(out, c)
+			}
+		}
+	}
+	return out, nil
+}
+
 func (s *Session) TrashCipher(ctx context.Context, id string, to bool) error {
 	if to {
 		if err := s.API.do(ctx, "PUT", s.API.ep.API+"/ciphers/"+id+"/delete", nil, nil, nil); err != nil {

@@ -75,11 +75,11 @@ func (r *sshPromptRequest) resolve(ok bool) {
 	r.decision <- ok
 }
 
-// appendSSHKeys collects the SSH key items of one vault. Trashed items are
-// skipped; the private key is never copied into logs.
+// appendSSHKeys collects the SSH key items of one vault. Trashed and archived
+// items are skipped; the private key is never copied into logs.
 func appendSSHKeys(dst []sshagent.Identity, slotID, accountLabel string, v vault.Vault) []sshagent.Identity {
 	for _, c := range v.Ciphers {
-		if c.Type != vault.TypeSSHKey || c.SSHKey == nil || c.Deleted() {
+		if c.Type != vault.TypeSSHKey || c.SSHKey == nil || c.Deleted() || c.Archived() {
 			continue
 		}
 		if strings.TrimSpace(c.SSHKey.PrivateKey) == "" {

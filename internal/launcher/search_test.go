@@ -103,3 +103,20 @@ func TestUsed(t *testing.T) {
 		t.Errorf("after reusing a: %q", recent)
 	}
 }
+
+func TestArchivedExcludedFromQuickAccess(t *testing.T) {
+	now := time.Now().UTC()
+	v := vault.Vault{Ciphers: []vault.Cipher{
+		{ID: "active", Type: vault.TypeLogin, Name: "GitHub Active", Login: &vault.Login{Username: "u1"}},
+		{ID: "arch", Type: vault.TypeLogin, Name: "GitHub Archived", Favorite: true, ArchivedAt: &now, Login: &vault.Login{Username: "u2"}},
+	}}
+	if got := recentCiphers(v, []string{"arch", "active"}); len(got) != 1 || got[0].ID != "active" {
+		t.Fatalf("recentCiphers included archived: %+v", got)
+	}
+	if got := filterCiphers(v, "GitHub"); len(got) != 1 || got[0].ID != "active" {
+		t.Fatalf("filterCiphers(GitHub) included archived: %+v", got)
+	}
+	if got := filterCiphers(v, "is:archived"); len(got) != 0 {
+		t.Fatalf("filterCiphers(is:archived) returned archived item: %+v", got)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
@@ -536,5 +537,28 @@ func TestExportSkipsHiddenPasswordOrgCiphers(t *testing.T) {
 		if strings.Contains(string(data), "must-not-export") {
 			t.Fatalf("Export(%v) leaked hidden org password", format)
 		}
+	}
+}
+
+func TestBitwardenJSONPreservesArchivedDate(t *testing.T) {
+	archivedAt := time.Date(2026, 12, 20, 10, 30, 0, 0, time.UTC)
+	v := vault.Vault{
+		Ciphers: []vault.Cipher{
+			{ID: "a1", Type: vault.TypeNote, Name: "Archived Note", Notes: "keep", ArchivedAt: &archivedAt},
+		},
+	}
+	data, stats, err := Export(v, ExportOptions{Format: FormatBitwardenJSON})
+	if err != nil {
+		t.Fatalf("export json: %v", err)
+	}
+	if stats.ExportedCiphers != 1 {
+		t.Fatalf("stats = %+v, want 1 exported", stats)
+	}
+	bundle, err := Parse(data, ParseOptions{Filename: "backup.json"})
+	if err != nil {
+		t.Fatalf("parse json: %v", err)
+	}
+	if len(bundle.Items) != 1 || !bundle.Items[0].Cipher.Archived() {
+		t.Fatalf("parsed archived item = %+v", bundle.Items)
 	}
 }

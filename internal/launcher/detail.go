@@ -134,7 +134,7 @@ func (l *Launcher) detailCipher() vault.Cipher {
 		return vault.Cipher{}
 	}
 	c := l.vault.Get().ByID(id)
-	if c.ID == "" || c.Deleted() {
+	if c.ID == "" || c.Deleted() || c.Archived() {
 		return vault.Cipher{}
 	}
 	return c

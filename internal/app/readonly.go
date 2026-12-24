@@ -80,6 +80,29 @@ func (a *app) restorableIDs(ids []string) (out []string, skippedReadOnly, skippe
 	return out, skippedReadOnly, skippedPerm
 }
 
+// archivableIDs keeps IDs that the current user has permission to archive or
+// unarchive (excluding unsupported cipher types, trashed items, and view-only
+// organization ciphers).
+func (a *app) archivableIDs(ids []string) (out []string, skippedReadOnly, skippedPerm bool) {
+	v := a.displayVaultPeek()
+	for _, id := range ids {
+		c := v.ByID(id)
+		if c.ID == "" || c.Deleted() {
+			continue
+		}
+		if c.ReadOnly() {
+			skippedReadOnly = true
+			continue
+		}
+		if !c.CanArchive() {
+			skippedPerm = true
+			continue
+		}
+		out = append(out, id)
+	}
+	return out, skippedReadOnly, skippedPerm
+}
+
 // refuseReadOnly tells the user why nothing happened to an unsupported-type
 // item, and returns false for a guard's early return.
 func (a *app) refuseReadOnly() bool {
@@ -132,6 +155,20 @@ func (a *app) canCloneCipher(c vault.Cipher) bool {
 	}
 	if !c.CanClone() {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailHiddenNoClone(), "")
+		return false
+	}
+	return true
+}
+
+// canArchiveCipher is the guard for archiving or unarchiving a cipher:
+// refuses unsupported cipher types, trashed items, and view-only organization
+// ciphers.
+func (a *app) canArchiveCipher(c vault.Cipher) bool {
+	if c.ReadOnly() {
+		return a.refuseReadOnly()
+	}
+	if !c.CanArchive() {
+		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoArchivePermission(), "")
 		return false
 	}
 	return true
