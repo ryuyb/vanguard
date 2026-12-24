@@ -69,12 +69,6 @@ type WireURI struct {
 	Match *int   `json:"match"`
 }
 
-type WireFido2 struct {
-	RpID         string `json:"rpId"`
-	UserName     string `json:"userName"`
-	CreationDate string `json:"creationDate"`
-}
-
 type WireLogin struct {
 	Username             string          `json:"username"`
 	Password             string          `json:"password"`
@@ -569,16 +563,11 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 			}
 			if len(w.Login.Fido2Credentials) > 0 && string(w.Login.Fido2Credentials) != "null" {
 				l.Fido2 = append(json.RawMessage(nil), w.Login.Fido2Credentials...)
-				var passkeys []WireFido2
-				if json.Unmarshal(w.Login.Fido2Credentials, &passkeys) == nil {
-					for _, p := range passkeys {
-						l.Passkeys = append(l.Passkeys, vault.Passkey{
-							RpID:      p.RpID,
-							UserName:  p.UserName,
-							CreatedAt: parseWireTime(p.CreationDate),
-						})
-					}
+				passkeys, err := decryptPasskeys(kp, w.Login.Fido2Credentials)
+				if err != nil {
+					return vault.Cipher{}, err
 				}
+				l.Passkeys = passkeys
 			}
 			c.Login = l
 		}
@@ -835,8 +824,14 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			uris = append(uris, m)
 		}
 		data["uris"] = uris
-		if len(l.Fido2) > 0 {
-			data["fido2Credentials"] = l.Fido2
+		passkeys, err := encryptPasskeys(kp, l.Passkeys, len(l.Fido2) > 0)
+		if err != nil {
+			return nil, err
+		}
+		if passkeys != nil {
+			data["fido2Credentials"] = passkeys
+		} else {
+			delete(data, "fido2Credentials")
 		}
 		body["login"] = mergeWireObject(body["login"], data)
 	case vault.TypeNote:

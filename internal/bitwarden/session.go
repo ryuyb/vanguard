@@ -607,8 +607,25 @@ func (s *Session) CreateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 	if err != nil {
 		return vault.Cipher{}, err
 	}
+	if err := ensurePasskeysKept(c, out); err != nil {
+		return vault.Cipher{}, err
+	}
 	s.upsertWireCipher(w)
 	return out, nil
+}
+
+func ensurePasskeysKept(sent, stored vault.Cipher) error {
+	var sentPasskeys, storedPasskeys []vault.Passkey
+	if sent.Login != nil {
+		sentPasskeys = sent.Login.Passkeys
+	}
+	if stored.Login != nil {
+		storedPasskeys = stored.Login.Passkeys
+	}
+	if !passkeysKept(sentPasskeys, storedPasskeys) {
+		return ErrPasskeyNotSupported
+	}
+	return nil
 }
 
 // UpdateCipherCollections updates the collections an organization cipher is
@@ -843,6 +860,9 @@ func (s *Session) UpdateCipher(ctx context.Context, c vault.Cipher) (vault.Ciphe
 	}
 	out, err := s.decryptCipher(w)
 	if err != nil {
+		return vault.Cipher{}, err
+	}
+	if err := ensurePasskeysKept(c, out); err != nil {
 		return vault.Cipher{}, err
 	}
 	s.upsertWireCipher(w)
