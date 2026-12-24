@@ -390,6 +390,7 @@ func (a *app) submitTwoFactor(provider, code string, remember bool) {
 			a.twoFactor.Set(nil)
 			a.twoFactorRemember.Set(false)
 			a.openRemoteSession(sess, v)
+			a.saveAccountDeviceTrust(a.slotForSession(sess), sess, "two_factor")
 			a.adoptDeviceTokenAfterLogin(sess, remember, false)
 		})
 	}()

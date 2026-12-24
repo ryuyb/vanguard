@@ -83,6 +83,9 @@ type app struct {
 	generatorUIState
 	portabilityState
 	twoFactorState
+	newDeviceState
+	deviceLoginState
+	authApprovalState
 	prefsState
 	sshAgentRuntime
 	passkeyAutoFillRuntime
@@ -347,6 +350,9 @@ func newApp() *app {
 	a.generatorUIState.init()
 	a.portabilityState.init()
 	a.twoFactorState.init()
+	a.newDeviceState.init()
+	a.deviceLoginState.init()
+	a.authApprovalState.init()
 	a.prefsState.init()
 	a.sshAgentRuntime.init()
 	a.passkeyAutoFillRuntime.init()
@@ -354,16 +360,18 @@ func newApp() *app {
 	a.biometricState.init()
 	a.pinState.init()
 	a.fallbackSlot = &accountSlot{
-		LegacyRoot:    true,
-		Vault:         a.vault,
-		Locked:        a.locked,
-		SyncingSig:    a.syncingSig,
-		SyncStatus:    a.syncStatus,
-		PushConnected: a.pushConnected,
-		BioCanUnlock:  a.bioCanUnlock,
-		BioModeSig:    a.bioModeSig,
-		PINCanUnlock:  a.pinCanUnlock,
-		PINModeSig:    a.pinModeSig,
+		LegacyRoot:          true,
+		Vault:               a.vault,
+		Locked:              a.locked,
+		SyncingSig:          a.syncingSig,
+		SyncStatus:          a.syncStatus,
+		PushConnected:       a.pushConnected,
+		BioCanUnlock:        a.bioCanUnlock,
+		BioModeSig:          a.bioModeSig,
+		PINCanUnlock:        a.pinCanUnlock,
+		PINModeSig:          a.pinModeSig,
+		PendingAuthRequests: ui.NewSignalFunc[[]bitwarden.AuthRequest](nil, sameAuthRequests),
+		DeviceTrusted:       ui.NewSignal(false),
 	}
 	a.shown = ui.NewMemoFunc(func() []vault.Cipher {
 		v := a.displayVault()

@@ -133,12 +133,13 @@ func newUserDataStore() *persistStore {
 	return newPersistStore(dir)
 }
 
-func (p *persistStore) statePath() string      { return filepath.Join(p.dir, "state.json") }
-func (p *persistStore) vaultCachePath() string { return filepath.Join(p.dir, "vault-cache.json") }
-func (p *persistStore) recentPath() string     { return filepath.Join(p.dir, "recent-apps.json") }
-func (p *persistStore) touchIDPath() string    { return filepath.Join(p.dir, "touchid.json") }
-func (p *persistStore) pinPath() string        { return filepath.Join(p.dir, "pin.json") }
-func (p *persistStore) iconCacheDir() string   { return filepath.Join(p.dir, "icon-cache") }
+func (p *persistStore) statePath() string       { return filepath.Join(p.dir, "state.json") }
+func (p *persistStore) vaultCachePath() string  { return filepath.Join(p.dir, "vault-cache.json") }
+func (p *persistStore) recentPath() string      { return filepath.Join(p.dir, "recent-apps.json") }
+func (p *persistStore) touchIDPath() string     { return filepath.Join(p.dir, "touchid.json") }
+func (p *persistStore) pinPath() string         { return filepath.Join(p.dir, "pin.json") }
+func (p *persistStore) deviceTrustPath() string { return filepath.Join(p.dir, "device-trust.json") }
+func (p *persistStore) iconCacheDir() string    { return filepath.Join(p.dir, "icon-cache") }
 
 func (p *persistStore) generatorHistoryPath() string {
 	return filepath.Join(p.dir, "generator-history.json")
@@ -167,6 +168,50 @@ func (p *persistStore) pinPathFor(accountID string, legacyRoot bool) string {
 		return p.pinPath()
 	}
 	return filepath.Join(p.accountDir(accountID), "pin.json")
+}
+
+func (p *persistStore) deviceTrustPathFor(accountID string, legacyRoot bool) string {
+	if accountID == "" || legacyRoot {
+		return p.deviceTrustPath()
+	}
+	return filepath.Join(p.accountDir(accountID), "device-trust.json")
+}
+
+func (p *persistStore) loadDeviceTrustFor(accountID string, legacyRoot bool) (crypto.DeviceTrustEnvelope, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := os.ReadFile(p.deviceTrustPathFor(accountID, legacyRoot))
+	if err != nil {
+		return crypto.DeviceTrustEnvelope{}, err
+	}
+	var env crypto.DeviceTrustEnvelope
+	if err := json.Unmarshal(data, &env); err != nil {
+		return crypto.DeviceTrustEnvelope{}, err
+	}
+	return env, nil
+}
+
+func (p *persistStore) saveDeviceTrustFor(accountID string, legacyRoot bool, env crypto.DeviceTrustEnvelope) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	data, err := json.MarshalIndent(env, "", "  ")
+	if err != nil {
+		return err
+	}
+	return writeFileAtomic(p.deviceTrustPathFor(accountID, legacyRoot), data, 0o600)
+}
+
+func (p *persistStore) removeDeviceTrustFor(accountID string, legacyRoot bool) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := os.Remove(p.deviceTrustPathFor(accountID, legacyRoot)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+func (p *persistStore) removeDeviceTrust() error {
+	return p.removeDeviceTrustFor("", true)
 }
 
 // generatorHistoryPathFor is the per-account encrypted generator history
@@ -310,7 +355,7 @@ func (p *persistStore) removeAccountFiles(accountID string, legacyRoot bool) err
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if accountID == "" || legacyRoot {
-		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath(), p.generatorHistoryPath()} {
+		for _, path := range []string{p.vaultCachePath(), p.touchIDPath(), p.pinPath(), p.generatorHistoryPath(), p.deviceTrustPath()} {
 			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}

@@ -233,6 +233,7 @@ func (a *app) dialogs() {
 	a.importDialog()
 	a.hibpDialog(a.hibpDialogMain)
 	a.repromptDialog()
+	a.authApprovalDialog()
 	a.sshPromptDialog()
 	a.passwordHistoryDialog()
 	a.sendDialogs()

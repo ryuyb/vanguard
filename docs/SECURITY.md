@@ -24,6 +24,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | User key for PIN | `pin.json` (0600) | Argon2id (64 MiB, 3 iterations, 4 lanes) + AES-256-GCM envelope of the user key. In the default *session* mode the PIN is only an in-memory envelope and `pin.json` holds the user-key-encrypted PIN for silent re-hydration after a restart; in *persistent* mode the Argon2id envelope is stored for cold-start PIN unlock. Five consecutive wrong attempts destroy the PIN credentials. |
 | Vault cache | `vault-cache.json` (0600) | The server's sync payload exactly as it arrived: every name, username, password, site, note and custom field is still an EncString encrypted under the user key. Item IDs, types, dates and folder IDs are visible. |
 | Generator history | `generator-history.json` (0600; per account under `accounts/<accountId>/`, or at the root for the legacy first account) | Up to 20 recent generated secrets, encrypted with AES-256-GCM under an HKDF-SHA256 key derived from the unlocked user key; the header (version, account, user, server, nonce) is bound into the AAD and holds no secrets. Locking clears it from memory; sign-out, account removal, or Clear deletes the file. |
+| Trusted-device material | `device-trust.json` (0600; per account under `accounts/<accountId>/`, or at the root for the legacy first account) | Local device-verification metadata sealed with AES-256-GCM under an HKDF-SHA256 key derived from the account's user key, with account, server, email, and device ID authenticated in the AAD. Written only after a verified sign-in succeeds; never written on cancelled, failed, or expired challenges. Sign-out or explicit trust revocation deletes this file and clears the server-side device token binding (`PUT /api/devices/identifier/{id}/clear-token`) for that account alone. |
 | Account state | `state.json` (0600) | Server address, e-mail, KDF parameters, the wrapped user key, the user-key-sealed OAuth tokens (`encryptedTokens`), preferences, and optional server connection options (see below). Never holds the master password, master key, user key, or plaintext tokens. |
 | Refresh token / access token | Memory while unlocked; on disk only inside `encryptedTokens` in `state.json` | Encrypted with the user key (AES-256-CBC + HMAC-SHA256). Dropped from memory when locking (`Session.DropKeys`) and cleared from the HTTP client. |
 | Server connection options (extra request headers, private CA certificate) | `state.json` | Plain text in the user's private data directory. The headers are a reverse-proxy credential (for example a Cloudflare Access token), not vault material; see "Server connection options" below for what the app does and does not protect. |
@@ -181,6 +182,28 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   challenges again or when "Remember this device" is not chosen. Codes,
   Duo tokens, WebAuthn assertions and the remembered token are never logged
   or written in plaintext, and the master password is never stored.
+- **New-device email verification & Login with Device**: when the token
+  endpoint answers a `device_error` / new-device verification challenge for
+  an unrecognized device, the client blocks entry to the vault until an
+  emailed `newDeviceOtp` code succeeds (and supports resending via
+  `/api/accounts/resend-new-device-otp` when exposed by the server, without
+  bypassing verification). Cancelling, closing, or letting a code expire
+  scrubs the in-memory password and writes no trusted-device state. For
+  passwordless **Log in with device** (`/api/auth-requests`), the requesting
+  device generates a fresh ephemeral RSA-2048 key pair and a 25-character
+  random access code in memory, derives a 5-word EFF fingerprint matching
+  code from `HKDF-Expand(SHA-256(spkiDER), email)`, and polls until the
+  request is approved, denied, cancelled, or expired. Each request is
+  strictly single-use (anti-replay): completing, cancelling, denying, or
+  timing out immediately zeroes the ephemeral private key and access code.
+  On the approving device, requests are routed strictly per account slot,
+  refused whenever the target account is locked (re-checked before and after
+  re-verification), and require explicit local re-verification (offline
+  master password check or Touch ID) before wrapping the user key under the
+  requesting device's ephemeral RSA public key (type 4 RSA-OAEP). Neither
+  the master password, master password hash, plaintext user key, nor
+  decrypted vault is ever transmitted; the 5-word matching code is for
+  visual confirmation only and is never accepted as a sole credential.
 - **Security watchtower and breach monitoring**: weak-password
   scoring, reused-password grouping and the account's
   two-step-login status are evaluated on this device from decrypted data

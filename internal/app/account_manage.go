@@ -835,6 +835,7 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 	}
 	a.stopSlotPush(sl)
 	sl.SyncPending.Store(false)
+	a.clearSlotDeviceTrustOnSignOut(sl, sl.Session)
 	a.clearSlotBiometricsOnSignOut(sl, isLast)
 	a.clearSlotPINOnSignOut(sl, isLast)
 	a.unlocking.Set(false)
@@ -868,6 +869,8 @@ func (a *app) removeSlot(sl *accountSlot, opts slotRemoval) {
 		a.clearPersistedSlot(sl)
 		a.clearGeneratorHistoryOnLock()
 		a.resetTwoFactorState()
+		a.resetNewDeviceState()
+		a.resetDeviceLoginState()
 		a.authErr.Set(opts.authErr)
 		a.screen.Set(screenLogin)
 		a.resetVaultView()

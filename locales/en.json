@@ -6404,5 +6404,281 @@
   "accountTimeoutActionDesc": "Choose whether timeout locks or logs out this account alone.",
   "@accountTimeoutActionDesc": {
     "description": "Setting description for the per-account timeout action in Account details."
+  },
+
+  "newDeviceTitle": "Verify new device",
+  "@newDeviceTitle": {
+    "description": "Heading of the new-device email verification screen."
+  },
+  "newDeviceSubtitle": "This server doesn't recognize this device yet. Enter the verification code sent to {email} ({server}).",
+  "@newDeviceSubtitle": {
+    "description": "Subtitle on the new-device verification screen.",
+    "placeholders": {
+      "email": { "type": "String", "example": "you@example.com" },
+      "server": { "type": "String", "example": "vault.example.com" }
+    }
+  },
+  "newDeviceResentSubtitle": "A fresh verification code was requested for {email}. Check your inbox and enter the newest code.",
+  "@newDeviceResentSubtitle": {
+    "description": "Subtitle after resending the new-device verification email.",
+    "placeholders": {
+      "email": { "type": "String", "example": "you@example.com" }
+    }
+  },
+  "newDeviceCodeLabel": "Email verification code",
+  "@newDeviceCodeLabel": {
+    "description": "Label of the new-device verification code field."
+  },
+  "newDeviceCodePlaceholder": "Enter verification code",
+  "@newDeviceCodePlaceholder": {
+    "description": "Placeholder of the new-device verification code field."
+  },
+  "newDeviceResend": "Resend code",
+  "@newDeviceResend": {
+    "description": "Button to request a fresh new-device email verification code."
+  },
+  "newDeviceResending": "Sending…",
+  "@newDeviceResending": {
+    "description": "Label while resending the new-device email verification code."
+  },
+  "newDeviceVerify": "Verify device",
+  "@newDeviceVerify": {
+    "description": "Primary submit button on the new-device verification screen."
+  },
+  "newDeviceVerifying": "Verifying…",
+  "@newDeviceVerifying": {
+    "description": "Primary button label while verifying the new-device code."
+  },
+  "newDeviceBack": "Cancel and return to sign in",
+  "@newDeviceBack": {
+    "description": "Link to cancel new-device verification and go back to login."
+  },
+  "newDeviceRememberNote": "Once verified, the server remembers this device according to its rules. Closing or cancelling leaves no trusted-device state behind.",
+  "@newDeviceRememberNote": {
+    "description": "Security note on the new-device verification screen."
+  },
+  "newDeviceErrCodeRequired": "Enter the verification code sent to your email.",
+  "@newDeviceErrCodeRequired": {
+    "description": "Validation error when the new-device code input is empty."
+  },
+  "newDeviceErrCodeInvalid": "That verification code wasn't accepted. Check the code or request a new one.",
+  "@newDeviceErrCodeInvalid": {
+    "description": "Error when the server rejects a new-device email code."
+  },
+  "newDeviceErrCodeExpired": "That verification code has expired. Request a new code to continue.",
+  "@newDeviceErrCodeExpired": {
+    "description": "Error when the server reports an expired new-device email code."
+  },
+  "newDeviceErrResendUnsupported": "This server doesn't support resending the verification code separately. Cancel and sign in again to request a new code.",
+  "@newDeviceErrResendUnsupported": {
+    "description": "Error when the server lacks the resend-new-device-otp endpoint."
+  },
+
+  "deviceLoginButton": "Log in with device",
+  "@deviceLoginButton": {
+    "description": "Secondary button on the login screen to start passwordless device-approved login."
+  },
+  "deviceLoginTitle": "Log in with device",
+  "@deviceLoginTitle": {
+    "description": "Heading of the passwordless device login waiting screen."
+  },
+  "deviceLoginWaiting": "Waiting for approval on another unlocked device…",
+  "@deviceLoginWaiting": {
+    "description": "Status text while waiting for an approving device."
+  },
+  "deviceLoginStarting": "Sending login request…",
+  "@deviceLoginStarting": {
+    "description": "Status text while creating the auth request on the server."
+  },
+  "deviceLoginCompleting": "Approved. Opening your vault…",
+  "@deviceLoginCompleting": {
+    "description": "Status text after the approving device approved the request."
+  },
+  "deviceLoginPhraseLabel": "Matching code",
+  "@deviceLoginPhraseLabel": {
+    "description": "Label above the 5-word fingerprint phrase matching code."
+  },
+  "deviceLoginPhraseHint": "Confirm this 5-word code matches the prompt on your other unlocked device. The code is for your confirmation only and never signs in on its own.",
+  "@deviceLoginPhraseHint": {
+    "description": "Explanation under the matching code on the requesting device."
+  },
+  "deviceLoginAccountLabel": "Account",
+  "@deviceLoginAccountLabel": {
+    "description": "Metadata row label for account email."
+  },
+  "deviceLoginServerLabel": "Server",
+  "@deviceLoginServerLabel": {
+    "description": "Metadata row label for server address."
+  },
+  "deviceLoginDeviceLabel": "Requesting device",
+  "@deviceLoginDeviceLabel": {
+    "description": "Metadata row label for source device."
+  },
+  "deviceLoginDenied": "This login request was denied on your other device. No session was created.",
+  "@deviceLoginDenied": {
+    "description": "Status message when the approving device denied the request."
+  },
+  "deviceLoginExpired": "This login request timed out before it was approved. No session was created.",
+  "@deviceLoginExpired": {
+    "description": "Status message when the login request expired or timed out."
+  },
+  "deviceLoginErrUnsupported": "This server doesn't support Log in with device.",
+  "@deviceLoginErrUnsupported": {
+    "description": "Error when the server disabled or lacks /api/auth-requests."
+  },
+  "deviceLoginErrUnknownDevice": "This server requires this device to be recognized first. Sign in with your master password once on this device before using Log in with device.",
+  "@deviceLoginErrUnknownDevice": {
+    "description": "Error when Vaultwarden 1.32+ rejects Login with Device from an unknown device."
+  },
+  "deviceLoginErrInvalidKey": "The approval response couldn't be verified and was discarded. Try again.",
+  "@deviceLoginErrInvalidKey": {
+    "description": "Error when the RSA-encrypted approval key fails decryption or verification."
+  },
+  "deviceLoginRetry": "Send another request",
+  "@deviceLoginRetry": {
+    "description": "Button to start a fresh Login-with-Device request after denial or timeout."
+  },
+  "deviceLoginCancel": "Cancel request",
+  "@deviceLoginCancel": {
+    "description": "Button to cancel a pending Login-with-Device request."
+  },
+  "deviceLoginBackToPassword": "Back to master password",
+  "@deviceLoginBackToPassword": {
+    "description": "Link to return to the master password sign-in form."
+  },
+
+  "authApprovalBadge": "{count, plural, one {# login request} other {# login requests}}",
+  "@authApprovalBadge": {
+    "description": "Top-bar pill shown when unlocked accounts have pending Login-with-Device requests.",
+    "placeholders": {
+      "count": { "type": "int", "example": "1" }
+    }
+  },
+  "authApprovalTitle": "Approve login request?",
+  "@authApprovalTitle": {
+    "description": "Title of the Login-with-Device approval modal dialog."
+  },
+  "authApprovalSubtitle": "Another device is asking to sign in without a master password. Only approve if you recognize it and the matching code is identical.",
+  "@authApprovalSubtitle": {
+    "description": "Subtitle of the Login-with-Device approval modal dialog."
+  },
+  "authApprovalQueue": "{current} of {total}",
+  "@authApprovalQueue": {
+    "description": "Queue counter when multiple login requests are pending.",
+    "placeholders": {
+      "current": { "type": "int", "example": "1" },
+      "total": { "type": "int", "example": "2" }
+    }
+  },
+  "authApprovalSourceLabel": "Source device",
+  "@authApprovalSourceLabel": {
+    "description": "Label for the requesting device type and IP in the approval dialog."
+  },
+  "authApprovalRequestedAtLabel": "Requested",
+  "@authApprovalRequestedAtLabel": {
+    "description": "Label for the request timestamp in the approval dialog."
+  },
+  "authApprovalReverifyLabel": "Verify with master password to approve",
+  "@authApprovalReverifyLabel": {
+    "description": "Label above the local re-verification master password field before approving."
+  },
+  "authApprovalReverifyHint": "Checked locally on this device only. Your master password is never sent to the server or the requesting device.",
+  "@authApprovalReverifyHint": {
+    "description": "Security note under the re-verification field."
+  },
+  "authApprovalTouchIDButton": "Verify with Touch ID & Approve",
+  "@authApprovalTouchIDButton": {
+    "description": "Button to re-verify locally with Touch ID and approve the login request."
+  },
+  "authApprovalApproveButton": "Approve login",
+  "@authApprovalApproveButton": {
+    "description": "Primary button to approve a pending Login-with-Device request after re-verification."
+  },
+  "authApprovalApproving": "Approving…",
+  "@authApprovalApproving": {
+    "description": "Button label while verifying and sending the approval."
+  },
+  "authApprovalDenyButton": "Deny",
+  "@authApprovalDenyButton": {
+    "description": "Button to explicitly deny a pending Login-with-Device request."
+  },
+  "authApprovalDenying": "Denying…",
+  "@authApprovalDenying": {
+    "description": "Button label while sending the denial."
+  },
+  "authApprovalErrLocked": "This account is locked and cannot approve login requests.",
+  "@authApprovalErrLocked": {
+    "description": "Error when attempting to approve a login request on a locked account."
+  },
+  "authApprovalErrPasswordRequired": "Enter this account's master password to confirm approval.",
+  "@authApprovalErrPasswordRequired": {
+    "description": "Error when clicking Approve without entering the master password."
+  },
+  "authApprovalErrWrongPassword": "Incorrect master password for this account.",
+  "@authApprovalErrWrongPassword": {
+    "description": "Error when local re-verification fails."
+  },
+  "authApprovalErrAlreadyHandled": "This login request was already handled or has expired.",
+  "@authApprovalErrAlreadyHandled": {
+    "description": "Error when approving or denying a request that is no longer pending."
+  },
+  "authApprovalToastApprovedTitle": "Login approved",
+  "@authApprovalToastApprovedTitle": {
+    "description": "Toast title after approving a device login request."
+  },
+  "authApprovalToastApprovedBody": "Approved device login for {email}.",
+  "@authApprovalToastApprovedBody": {
+    "description": "Toast body after approving a device login request.",
+    "placeholders": {
+      "email": { "type": "String", "example": "you@example.com" }
+    }
+  },
+  "authApprovalToastDeniedTitle": "Login denied",
+  "@authApprovalToastDeniedTitle": {
+    "description": "Toast title after denying a device login request."
+  },
+  "authApprovalToastDeniedBody": "Denied device login request for {email}.",
+  "@authApprovalToastDeniedBody": {
+    "description": "Toast body after denying a device login request.",
+    "placeholders": {
+      "email": { "type": "String", "example": "you@example.com" }
+    }
+  },
+
+  "accountRowLoginRequestsTitle": "Device login requests",
+  "@accountRowLoginRequestsTitle": {
+    "description": "Account detail row title for checking pending passwordless login requests."
+  },
+  "accountRowLoginRequestsDesc": "Check for pending Log in with device requests targeting this unlocked account.",
+  "@accountRowLoginRequestsDesc": {
+    "description": "Account detail row description for checking pending login requests."
+  },
+  "accountCheckLoginRequestsButton": "Check requests",
+  "@accountCheckLoginRequestsButton": {
+    "description": "Button to poll pending device login requests for this account."
+  },
+  "accountNoPendingRequests": "No pending login requests for this account.",
+  "@accountNoPendingRequests": {
+    "description": "Inline notice when checking pending login requests finds none."
+  },
+  "accountRowDeviceTrustTitle": "Trusted device material",
+  "@accountRowDeviceTrustTitle": {
+    "description": "Account detail row title for local trusted-device material and revocation."
+  },
+  "accountRowDeviceTrustTrustedDesc": "This device holds local trust material for this account. Revoking clears it and any remembered-device token for this account alone.",
+  "@accountRowDeviceTrustTrustedDesc": {
+    "description": "Account detail row description when local device trust material exists."
+  },
+  "accountRowDeviceTrustUntrustedDesc": "No local trusted-device material is currently stored for this account.",
+  "@accountRowDeviceTrustUntrustedDesc": {
+    "description": "Account detail row description when no local device trust material exists."
+  },
+  "accountRevokeDeviceTrustButton": "Revoke trust",
+  "@accountRevokeDeviceTrustButton": {
+    "description": "Button to revoke local trusted-device material for one account."
+  },
+  "accountNoticeDeviceTrustRevoked": "Cleared local trusted-device material for this account.",
+  "@accountNoticeDeviceTrustRevoked": {
+    "description": "Inline notice after revoking device trust for one account."
   }
 }

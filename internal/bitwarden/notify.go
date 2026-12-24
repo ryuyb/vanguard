@@ -40,8 +40,8 @@ const (
 	updateSyncSendCreate                  = 12
 	updateSyncSendUpdate                  = 13
 	updateSyncSendDelete                  = 14
-	updateAuthRequest                     = 15
-	updateAuthRequestResp                 = 16
+	UpdateAuthRequest                     = 15
+	UpdateAuthRequestResponse             = 16
 	updateSyncOrgCollectionCreate         = 17
 	updateSyncOrgStatusChanged            = 18
 	updateSyncOrgCollectionSettingChanged = 19
@@ -100,7 +100,7 @@ func (e PushEvent) IsSend() bool {
 // vault-wide sync.
 func (e PushEvent) NeedsSync() bool {
 	switch e.Type {
-	case UpdateLogOut, updateSyncSettings:
+	case UpdateLogOut, updateSyncSettings, UpdateAuthRequest, UpdateAuthRequestResponse:
 		return false
 	}
 	return true

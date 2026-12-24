@@ -300,10 +300,12 @@ func (a *app) finishRemoteUnlockSlot(sl *accountSlot, sess *bitwarden.Session, c
 	sl.Locked.Set(false)
 	a.bioAutoPromptArmed = false
 	a.refreshSlotBiometricState(sl)
+	a.refreshSlotDeviceTrustState(sl)
 	a.hydrateSessionPINForSlot(sl, sess)
 	if sess.HasTokens() {
 		a.startSlotPush(sl)
 		a.beginSlotSyncWith(sl, true)
+		a.refreshSlotAuthRequests(sl, false, false)
 	} else {
 		sl.SyncStatus.Set(locales.SyncSessionExpired())
 	}
@@ -423,6 +425,10 @@ func (a *app) startSlotPush(sl *accountSlot) {
 						a.signOutSlot(sl)
 					}
 				})
+				return
+			}
+			if ev.Type == bitwarden.UpdateAuthRequest {
+				a.post(func() { a.handleSlotAuthRequestPush(sl) })
 				return
 			}
 			if !ev.NeedsSync() {
@@ -671,10 +677,12 @@ func (a *app) openRemoteSession(sess *bitwarden.Session, v vault.Vault) {
 	a.syncFileMenuState()
 	a.refreshSlotBiometricState(sl)
 	a.refreshSlotPINState(sl)
+	a.refreshSlotDeviceTrustState(sl)
 	a.projectSlot(sl)
 	a.reloadGeneratorHistory()
 	a.applySyncedVaultToSlot(sl, v)
 	a.startSlotPush(sl)
+	a.refreshSlotAuthRequests(sl, false, false)
 	a.syncStatus.Set(locales.SyncSynced(clock(time.Now())))
 }
 
@@ -704,6 +712,13 @@ func (a *app) remoteSignIn(email, password, server string) {
 				})
 				return
 			}
+			if nd, isNewDevice := bitwarden.IsNewDeviceChallenge(err); isNewDevice {
+				a.post(func() {
+					a.loggingIn.Set(false)
+					a.beginNewDeviceVerification(email, password, server, nd)
+				})
+				return
+			}
 			a.post(func() {
 				a.loggingIn.Set(false)
 				a.authErr.Set(twoFactorLoginError(err))
@@ -724,6 +739,7 @@ func (a *app) remoteSignIn(email, password, server string) {
 			a.authErr.Set("")
 			a.rememberEmailAndServer(email, server)
 			a.openRemoteSession(sess, v)
+			a.saveAccountDeviceTrust(a.slotForSession(sess), sess, "password")
 			a.adoptDeviceTokenAfterLogin(sess, false, usedTrust)
 		})
 	}()

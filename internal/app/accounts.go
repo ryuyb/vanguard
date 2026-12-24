@@ -71,6 +71,11 @@ type accountSlot struct {
 	PINSessionKey pinSessionVault
 	PINCanUnlock  *ui.Signal[bool]
 	PINModeSig    *ui.Signal[string]
+
+	// Independent Login-with-Device pending requests and local device-trust state.
+	PendingAuthRequests *ui.Signal[[]bitwarden.AuthRequest]
+	DeviceTrusted       *ui.Signal[bool]
+	AuthPollCancel      context.CancelFunc
 }
 
 // globalSearchItem pairs a cipher with its owning account for cross-account
@@ -107,22 +112,36 @@ func newAccountSlot(id string, acc account, sess *bitwarden.Session, v vault.Vau
 	}
 	acc.Name = name
 	return &accountSlot{
-		ID:            id,
-		LegacyRoot:    legacyRoot,
-		ColorIndex:    colorIdx,
-		Account:       acc,
-		User:          user{Name: name, Email: acc.Email},
-		Session:       sess,
-		Vault:         ui.NewSignalFunc(v, sameVault),
-		Locked:        ui.NewSignal(locked),
-		SyncingSig:    ui.NewSignal(false),
-		SyncStatus:    ui.NewSignal(""),
-		PushConnected: ui.NewSignal(false),
-		BioCanUnlock:  ui.NewSignal(false),
-		BioModeSig:    ui.NewSignal(""),
-		PINCanUnlock:  ui.NewSignal(false),
-		PINModeSig:    ui.NewSignal(""),
+		ID:                  id,
+		LegacyRoot:          legacyRoot,
+		ColorIndex:          colorIdx,
+		Account:             acc,
+		User:                user{Name: name, Email: acc.Email},
+		Session:             sess,
+		Vault:               ui.NewSignalFunc(v, sameVault),
+		Locked:              ui.NewSignal(locked),
+		SyncingSig:          ui.NewSignal(false),
+		SyncStatus:          ui.NewSignal(""),
+		PushConnected:       ui.NewSignal(false),
+		BioCanUnlock:        ui.NewSignal(false),
+		BioModeSig:          ui.NewSignal(""),
+		PINCanUnlock:        ui.NewSignal(false),
+		PINModeSig:          ui.NewSignal(""),
+		PendingAuthRequests: ui.NewSignalFunc[[]bitwarden.AuthRequest](nil, sameAuthRequests),
+		DeviceTrusted:       ui.NewSignal(false),
 	}
+}
+
+func sameAuthRequests(x, y []bitwarden.AuthRequest) bool {
+	if len(x) != len(y) {
+		return false
+	}
+	for i := range x {
+		if x[i].ID != y[i].ID || x[i].FingerprintPhrase != y[i].FingerprintPhrase || x[i].ResponseDate != y[i].ResponseDate {
+			return false
+		}
+	}
+	return true
 }
 
 func (sl *accountSlot) displayLabel() string {
@@ -797,6 +816,8 @@ func (a *app) openAddAccountDialog() {
 	a.globalOpen.Set(false)
 	a.authErr.Set("")
 	a.twoFactor.Set(nil)
+	a.resetNewDeviceState()
+	a.resetDeviceLoginState()
 	a.addAccountAdded.Set(nil)
 	a.addAccountOpen.Set(true)
 }
@@ -804,6 +825,8 @@ func (a *app) openAddAccountDialog() {
 func (a *app) closeAddAccountDialog() {
 	a.addAccountOpen.Set(false)
 	a.twoFactor.Set(nil)
+	a.resetNewDeviceState()
+	a.resetDeviceLoginState()
 	a.authErr.Set("")
 	a.addAccountAdded.Set(nil)
 }

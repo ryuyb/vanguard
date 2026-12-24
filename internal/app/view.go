@@ -47,6 +47,10 @@ func (a *app) view() {
 			a.lockedView()
 		case keyTwoFactor:
 			a.twoFactorView()
+		case keyNewDevice:
+			a.newDeviceView()
+		case keyDeviceLogin:
+			a.deviceLoginView()
 		default:
 			a.vaultView()
 		}
@@ -79,8 +83,8 @@ func (a *app) vaultView() {
 			return false
 		}
 		return a.folderDialog.Peek() == nil && a.assignDialog.Peek() == nil && a.shareDialog.Peek() == nil &&
-			a.collectionDialog.Peek() == nil && a.repromptReq.Peek() == nil && !a.confirmOpen.Peek() &&
-			!a.importOpen.Peek() && !a.exportOpen.Peek() && !a.transportOpen.Peek()
+			a.collectionDialog.Peek() == nil && a.repromptReq.Peek() == nil && a.authApprovalActive.Peek() == nil &&
+			!a.confirmOpen.Peek() && !a.importOpen.Peek() && !a.exportOpen.Peek() && !a.transportOpen.Peek()
 	}
 	ui.Shortcut(0, ui.KeyR, func() {
 		if generatorOnPage() {
@@ -200,6 +204,7 @@ func (a *app) topBar() {
 		).Children(func() {
 			a.globalField()
 		})
+		a.authApprovalBadge()
 		a.syncIndicator()
 		ui.Row().Style(topNewButton).
 			Tooltip(func() string {

@@ -107,9 +107,14 @@ type Client struct {
 	// serverVersion is the Bitwarden API version /api/config reported
 	// (empty when it did not answer or named none). archiveFeatureKnown /
 	// archiveSupported track the pm-19148-innovation-archive feature flag.
-	serverVersion       string
-	archiveFeatureKnown bool
-	archiveSupported    bool
+	serverName             string
+	serverVersion          string
+	featureStates          map[string]bool
+	archiveFeatureKnown    bool
+	archiveSupported       bool
+	pendingAuthReqFallback bool
+	authReqUnsupported     bool
+	devicesUnsupported     bool
 	// mu guards access and refresh when a goroutine refreshes the token
 	// while another request is being sent.
 	mu      sync.Mutex
@@ -264,7 +269,10 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	var cfg struct {
 		Version       string          `json:"version"`
 		FeatureStates map[string]bool `json:"featureStates"`
-		Environment   struct {
+		Server        struct {
+			Name string `json:"name"`
+		} `json:"server"`
+		Environment struct {
 			API           string `json:"api"`
 			Identity      string `json:"identity"`
 			Notifications string `json:"notifications"`
@@ -276,7 +284,12 @@ func (c *Client) initEndpoints(ctx context.Context) {
 		return
 	}
 	c.mu.Lock()
+	c.serverName = strings.TrimSpace(cfg.Server.Name)
 	c.serverVersion = cfg.Version
+	if len(cfg.FeatureStates) > 0 {
+		c.featureStates = make(map[string]bool, len(cfg.FeatureStates))
+		maps.Copy(c.featureStates, cfg.FeatureStates)
+	}
 	if supported, ok := cfg.FeatureStates["pm-19148-innovation-archive"]; ok {
 		c.archiveFeatureKnown = true
 		c.archiveSupported = supported
@@ -344,14 +357,26 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 	var cfg struct {
 		Version       string          `json:"version"`
 		FeatureStates map[string]bool `json:"featureStates"`
-		Environment   struct {
+		Server        struct {
+			Name string `json:"name"`
+		} `json:"server"`
+		Environment struct {
 			Icons string `json:"icons"`
 		} `json:"environment"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&cfg) == nil {
 		c.mu.Lock()
+		if cfg.Server.Name != "" {
+			c.serverName = strings.TrimSpace(cfg.Server.Name)
+		}
 		if cfg.Version != "" {
 			c.serverVersion = cfg.Version
+		}
+		if len(cfg.FeatureStates) > 0 {
+			if c.featureStates == nil {
+				c.featureStates = make(map[string]bool, len(cfg.FeatureStates))
+			}
+			maps.Copy(c.featureStates, cfg.FeatureStates)
 		}
 		if supported, ok := cfg.FeatureStates["pm-19148-innovation-archive"]; ok {
 			c.archiveFeatureKnown = true
@@ -515,16 +540,22 @@ func (c *Client) do(ctx context.Context, method, rawURL string, body any, header
 func parseAPIError(status int, data []byte) *APIError {
 	e := &APIError{Status: status}
 	var body struct {
-		Message          string                     `json:"message"`
-		Error            string                     `json:"error"`
-		ErrorDescription string                     `json:"error_description"`
-		Validation       map[string][]string        `json:"validationErrors"`
-		TwoFactor        json.RawMessage            `json:"TwoFactorProviders"`
-		TwoFactorModels  map[string]json.RawMessage `json:"TwoFactorProviders2"`
+		Message          string `json:"message"`
+		Error            string `json:"error"`
+		ErrorDescription string `json:"error_description"`
+		ErrorModel       *struct {
+			Message string `json:"message"`
+		} `json:"errorModel"`
+		Validation      map[string][]string        `json:"validationErrors"`
+		TwoFactor       json.RawMessage            `json:"TwoFactorProviders"`
+		TwoFactorModels map[string]json.RawMessage `json:"TwoFactorProviders2"`
 	}
 	if json.Unmarshal(data, &body) == nil {
 		e.Code = body.Error
 		e.Message = body.Message
+		if e.Message == "" && body.ErrorModel != nil {
+			e.Message = body.ErrorModel.Message
+		}
 		if e.Message == "" {
 			e.Message = body.ErrorDescription
 		}
@@ -668,6 +699,23 @@ func (t *tokenResponse) encryptedUserKey() string {
 	return t.Key
 }
 
+func (t *tokenResponse) kdfParams() crypto.KDFParams {
+	if o := t.UserDecryptionOptions.MasterPasswordUnlock; o != nil && o.KDF.Iterations > 0 {
+		return crypto.KDFParams{
+			Type:        o.KDF.Type,
+			Iterations:  o.KDF.Iterations,
+			Memory:      o.KDF.Memory,
+			Parallelism: o.KDF.Parallelism,
+		}
+	}
+	return crypto.KDFParams{
+		Type:        t.KDF,
+		Iterations:  t.KDFIterations,
+		Memory:      t.KDFMemory,
+		Parallelism: t.KDFParallelism,
+	}
+}
+
 // login exchanges the email and master password hash for tokens. The
 // device claims and scope are required by the token endpoint. When the
 // account has two-step verification enabled, the answer is a
@@ -702,6 +750,10 @@ func (c *Client) tokenExchange(ctx context.Context, form url.Values) (*tokenResp
 		if ch := parseTwoFactorChallenge(ae); ch != nil {
 			ch.WebVaultURL = c.ep.Vault
 			return nil, ch
+		}
+		if nd := parseNewDeviceChallenge(ae); nd != nil {
+			nd.Server = c.server
+			return nil, nd
 		}
 		return nil, ae
 	}

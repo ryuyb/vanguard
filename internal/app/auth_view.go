@@ -413,6 +413,61 @@ func (a *app) loginView() {
 				submit()
 			}
 		})
+		if a.online {
+			ui.Row().Style(authTouchIDBtn).
+				Role(ui.RoleButton).
+				Label(locales.DeviceLoginButton()).
+				Focusable().
+				OnClick(func() {
+					if a.loggingIn.Peek() {
+						return
+					}
+					e := strings.TrimSpace(email.Peek())
+					srv, srvOK := normalizeServer(server.Peek())
+					ok := true
+					switch {
+					case e == "":
+						emailErr.Set(locales.AuthErrEmailRequired())
+						ok = false
+					case !validEmail(e):
+						emailErr.Set(locales.AuthErrEmailInvalid())
+						ok = false
+					default:
+						emailErr.Set("")
+					}
+					switch {
+					case strings.TrimSpace(server.Peek()) == "":
+						serverErr.Set(locales.AuthErrServerRequired())
+						ok = false
+					case !srvOK:
+						serverErr.Set(locales.AuthErrServerInvalid())
+						ok = false
+					default:
+						serverErr.Set("")
+					}
+					pwErr.Set("")
+					if !ok {
+						return
+					}
+					if a.addAccountContinue != nil {
+						a.addAccountContinue.Set(keepAdding.Peek())
+					}
+					if !adding {
+						a.rememberEmail = remember.Peek()
+						if a.rememberEmail {
+							a.savedEmail = e
+						} else {
+							a.savedEmail = ""
+						}
+					}
+					a.authErr.Set("")
+					a.startDeviceLogin(e, srv)
+				}).
+				Children(func() {
+					ui.Icon(shieldSVG).Style(s.Width(15), s.Height(15), s.TextColor(cAccent), s.NoShrink(true))
+					ui.Text(locales.DeviceLoginButton())
+				})
+		}
 		if adding {
 			ui.Row().Style(authAlt, s.Gap(12)).Children(func() {
 				ui.Link(func() string {

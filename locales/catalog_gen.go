@@ -25095,3 +25095,1031 @@ func AccountTimeoutActionDesc() string {
 func (msgs Messages) AccountTimeoutActionDesc() string {
 	return Catalog.Format(msgs.locale, "accountTimeoutActionDesc", nil)
 }
+
+// NewDeviceTitle says "Verify new device"
+// in the language the app shows.
+//
+// Heading of the new-device email verification screen.
+func NewDeviceTitle() string {
+	return Catalog.Say("newDeviceTitle", nil)
+}
+
+// NewDeviceTitle says "Verify new device"
+// in the language of msgs.
+//
+// Heading of the new-device email verification screen.
+func (msgs Messages) NewDeviceTitle() string {
+	return Catalog.Format(msgs.locale, "newDeviceTitle", nil)
+}
+
+// NewDeviceSubtitle says "This server doesn't recognize this device yet. Enter the verification code sent to {email} ({server})."
+// in the language the app shows.
+//
+// Subtitle on the new-device verification screen.
+func NewDeviceSubtitle(email string, server string) string {
+	return Catalog.Say("newDeviceSubtitle", map[string]any{"email": email, "server": server})
+}
+
+// NewDeviceSubtitle says "This server doesn't recognize this device yet. Enter the verification code sent to {email} ({server})."
+// in the language of msgs.
+//
+// Subtitle on the new-device verification screen.
+func (msgs Messages) NewDeviceSubtitle(email string, server string) string {
+	return Catalog.Format(msgs.locale, "newDeviceSubtitle", map[string]any{"email": email, "server": server})
+}
+
+// NewDeviceResentSubtitle says "A fresh verification code was requested for {email}. Check your inbox and enter the newest code."
+// in the language the app shows.
+//
+// Subtitle after resending the new-device verification email.
+func NewDeviceResentSubtitle(email string) string {
+	return Catalog.Say("newDeviceResentSubtitle", map[string]any{"email": email})
+}
+
+// NewDeviceResentSubtitle says "A fresh verification code was requested for {email}. Check your inbox and enter the newest code."
+// in the language of msgs.
+//
+// Subtitle after resending the new-device verification email.
+func (msgs Messages) NewDeviceResentSubtitle(email string) string {
+	return Catalog.Format(msgs.locale, "newDeviceResentSubtitle", map[string]any{"email": email})
+}
+
+// NewDeviceCodeLabel says "Email verification code"
+// in the language the app shows.
+//
+// Label of the new-device verification code field.
+func NewDeviceCodeLabel() string {
+	return Catalog.Say("newDeviceCodeLabel", nil)
+}
+
+// NewDeviceCodeLabel says "Email verification code"
+// in the language of msgs.
+//
+// Label of the new-device verification code field.
+func (msgs Messages) NewDeviceCodeLabel() string {
+	return Catalog.Format(msgs.locale, "newDeviceCodeLabel", nil)
+}
+
+// NewDeviceCodePlaceholder says "Enter verification code"
+// in the language the app shows.
+//
+// Placeholder of the new-device verification code field.
+func NewDeviceCodePlaceholder() string {
+	return Catalog.Say("newDeviceCodePlaceholder", nil)
+}
+
+// NewDeviceCodePlaceholder says "Enter verification code"
+// in the language of msgs.
+//
+// Placeholder of the new-device verification code field.
+func (msgs Messages) NewDeviceCodePlaceholder() string {
+	return Catalog.Format(msgs.locale, "newDeviceCodePlaceholder", nil)
+}
+
+// NewDeviceResend says "Resend code"
+// in the language the app shows.
+//
+// Button to request a fresh new-device email verification code.
+func NewDeviceResend() string {
+	return Catalog.Say("newDeviceResend", nil)
+}
+
+// NewDeviceResend says "Resend code"
+// in the language of msgs.
+//
+// Button to request a fresh new-device email verification code.
+func (msgs Messages) NewDeviceResend() string {
+	return Catalog.Format(msgs.locale, "newDeviceResend", nil)
+}
+
+// NewDeviceResending says "Sending…"
+// in the language the app shows.
+//
+// Label while resending the new-device email verification code.
+func NewDeviceResending() string {
+	return Catalog.Say("newDeviceResending", nil)
+}
+
+// NewDeviceResending says "Sending…"
+// in the language of msgs.
+//
+// Label while resending the new-device email verification code.
+func (msgs Messages) NewDeviceResending() string {
+	return Catalog.Format(msgs.locale, "newDeviceResending", nil)
+}
+
+// NewDeviceVerify says "Verify device"
+// in the language the app shows.
+//
+// Primary submit button on the new-device verification screen.
+func NewDeviceVerify() string {
+	return Catalog.Say("newDeviceVerify", nil)
+}
+
+// NewDeviceVerify says "Verify device"
+// in the language of msgs.
+//
+// Primary submit button on the new-device verification screen.
+func (msgs Messages) NewDeviceVerify() string {
+	return Catalog.Format(msgs.locale, "newDeviceVerify", nil)
+}
+
+// NewDeviceVerifying says "Verifying…"
+// in the language the app shows.
+//
+// Primary button label while verifying the new-device code.
+func NewDeviceVerifying() string {
+	return Catalog.Say("newDeviceVerifying", nil)
+}
+
+// NewDeviceVerifying says "Verifying…"
+// in the language of msgs.
+//
+// Primary button label while verifying the new-device code.
+func (msgs Messages) NewDeviceVerifying() string {
+	return Catalog.Format(msgs.locale, "newDeviceVerifying", nil)
+}
+
+// NewDeviceBack says "Cancel and return to sign in"
+// in the language the app shows.
+//
+// Link to cancel new-device verification and go back to login.
+func NewDeviceBack() string {
+	return Catalog.Say("newDeviceBack", nil)
+}
+
+// NewDeviceBack says "Cancel and return to sign in"
+// in the language of msgs.
+//
+// Link to cancel new-device verification and go back to login.
+func (msgs Messages) NewDeviceBack() string {
+	return Catalog.Format(msgs.locale, "newDeviceBack", nil)
+}
+
+// NewDeviceRememberNote says "Once verified, the server remembers this device according to its rules. Closing or cancelling leaves no trusted-devic…"
+// in the language the app shows.
+//
+// Security note on the new-device verification screen.
+func NewDeviceRememberNote() string {
+	return Catalog.Say("newDeviceRememberNote", nil)
+}
+
+// NewDeviceRememberNote says "Once verified, the server remembers this device according to its rules. Closing or cancelling leaves no trusted-devic…"
+// in the language of msgs.
+//
+// Security note on the new-device verification screen.
+func (msgs Messages) NewDeviceRememberNote() string {
+	return Catalog.Format(msgs.locale, "newDeviceRememberNote", nil)
+}
+
+// NewDeviceErrCodeRequired says "Enter the verification code sent to your email."
+// in the language the app shows.
+//
+// Validation error when the new-device code input is empty.
+func NewDeviceErrCodeRequired() string {
+	return Catalog.Say("newDeviceErrCodeRequired", nil)
+}
+
+// NewDeviceErrCodeRequired says "Enter the verification code sent to your email."
+// in the language of msgs.
+//
+// Validation error when the new-device code input is empty.
+func (msgs Messages) NewDeviceErrCodeRequired() string {
+	return Catalog.Format(msgs.locale, "newDeviceErrCodeRequired", nil)
+}
+
+// NewDeviceErrCodeInvalid says "That verification code wasn't accepted. Check the code or request a new one."
+// in the language the app shows.
+//
+// Error when the server rejects a new-device email code.
+func NewDeviceErrCodeInvalid() string {
+	return Catalog.Say("newDeviceErrCodeInvalid", nil)
+}
+
+// NewDeviceErrCodeInvalid says "That verification code wasn't accepted. Check the code or request a new one."
+// in the language of msgs.
+//
+// Error when the server rejects a new-device email code.
+func (msgs Messages) NewDeviceErrCodeInvalid() string {
+	return Catalog.Format(msgs.locale, "newDeviceErrCodeInvalid", nil)
+}
+
+// NewDeviceErrCodeExpired says "That verification code has expired. Request a new code to continue."
+// in the language the app shows.
+//
+// Error when the server reports an expired new-device email code.
+func NewDeviceErrCodeExpired() string {
+	return Catalog.Say("newDeviceErrCodeExpired", nil)
+}
+
+// NewDeviceErrCodeExpired says "That verification code has expired. Request a new code to continue."
+// in the language of msgs.
+//
+// Error when the server reports an expired new-device email code.
+func (msgs Messages) NewDeviceErrCodeExpired() string {
+	return Catalog.Format(msgs.locale, "newDeviceErrCodeExpired", nil)
+}
+
+// NewDeviceErrResendUnsupported says "This server doesn't support resending the verification code separately. Cancel and sign in again to request a new code."
+// in the language the app shows.
+//
+// Error when the server lacks the resend-new-device-otp endpoint.
+func NewDeviceErrResendUnsupported() string {
+	return Catalog.Say("newDeviceErrResendUnsupported", nil)
+}
+
+// NewDeviceErrResendUnsupported says "This server doesn't support resending the verification code separately. Cancel and sign in again to request a new code."
+// in the language of msgs.
+//
+// Error when the server lacks the resend-new-device-otp endpoint.
+func (msgs Messages) NewDeviceErrResendUnsupported() string {
+	return Catalog.Format(msgs.locale, "newDeviceErrResendUnsupported", nil)
+}
+
+// DeviceLoginButton says "Log in with device"
+// in the language the app shows.
+//
+// Secondary button on the login screen to start passwordless
+// device-approved login.
+func DeviceLoginButton() string {
+	return Catalog.Say("deviceLoginButton", nil)
+}
+
+// DeviceLoginButton says "Log in with device"
+// in the language of msgs.
+//
+// Secondary button on the login screen to start passwordless
+// device-approved login.
+func (msgs Messages) DeviceLoginButton() string {
+	return Catalog.Format(msgs.locale, "deviceLoginButton", nil)
+}
+
+// DeviceLoginTitle says "Log in with device"
+// in the language the app shows.
+//
+// Heading of the passwordless device login waiting screen.
+func DeviceLoginTitle() string {
+	return Catalog.Say("deviceLoginTitle", nil)
+}
+
+// DeviceLoginTitle says "Log in with device"
+// in the language of msgs.
+//
+// Heading of the passwordless device login waiting screen.
+func (msgs Messages) DeviceLoginTitle() string {
+	return Catalog.Format(msgs.locale, "deviceLoginTitle", nil)
+}
+
+// DeviceLoginWaiting says "Waiting for approval on another unlocked device…"
+// in the language the app shows.
+//
+// Status text while waiting for an approving device.
+func DeviceLoginWaiting() string {
+	return Catalog.Say("deviceLoginWaiting", nil)
+}
+
+// DeviceLoginWaiting says "Waiting for approval on another unlocked device…"
+// in the language of msgs.
+//
+// Status text while waiting for an approving device.
+func (msgs Messages) DeviceLoginWaiting() string {
+	return Catalog.Format(msgs.locale, "deviceLoginWaiting", nil)
+}
+
+// DeviceLoginStarting says "Sending login request…"
+// in the language the app shows.
+//
+// Status text while creating the auth request on the server.
+func DeviceLoginStarting() string {
+	return Catalog.Say("deviceLoginStarting", nil)
+}
+
+// DeviceLoginStarting says "Sending login request…"
+// in the language of msgs.
+//
+// Status text while creating the auth request on the server.
+func (msgs Messages) DeviceLoginStarting() string {
+	return Catalog.Format(msgs.locale, "deviceLoginStarting", nil)
+}
+
+// DeviceLoginCompleting says "Approved. Opening your vault…"
+// in the language the app shows.
+//
+// Status text after the approving device approved the request.
+func DeviceLoginCompleting() string {
+	return Catalog.Say("deviceLoginCompleting", nil)
+}
+
+// DeviceLoginCompleting says "Approved. Opening your vault…"
+// in the language of msgs.
+//
+// Status text after the approving device approved the request.
+func (msgs Messages) DeviceLoginCompleting() string {
+	return Catalog.Format(msgs.locale, "deviceLoginCompleting", nil)
+}
+
+// DeviceLoginPhraseLabel says "Matching code"
+// in the language the app shows.
+//
+// Label above the 5-word fingerprint phrase matching code.
+func DeviceLoginPhraseLabel() string {
+	return Catalog.Say("deviceLoginPhraseLabel", nil)
+}
+
+// DeviceLoginPhraseLabel says "Matching code"
+// in the language of msgs.
+//
+// Label above the 5-word fingerprint phrase matching code.
+func (msgs Messages) DeviceLoginPhraseLabel() string {
+	return Catalog.Format(msgs.locale, "deviceLoginPhraseLabel", nil)
+}
+
+// DeviceLoginPhraseHint says "Confirm this 5-word code matches the prompt on your other unlocked device. The code is for your confirmation only and…"
+// in the language the app shows.
+//
+// Explanation under the matching code on the requesting device.
+func DeviceLoginPhraseHint() string {
+	return Catalog.Say("deviceLoginPhraseHint", nil)
+}
+
+// DeviceLoginPhraseHint says "Confirm this 5-word code matches the prompt on your other unlocked device. The code is for your confirmation only and…"
+// in the language of msgs.
+//
+// Explanation under the matching code on the requesting device.
+func (msgs Messages) DeviceLoginPhraseHint() string {
+	return Catalog.Format(msgs.locale, "deviceLoginPhraseHint", nil)
+}
+
+// DeviceLoginAccountLabel says "Account"
+// in the language the app shows.
+//
+// Metadata row label for account email.
+func DeviceLoginAccountLabel() string {
+	return Catalog.Say("deviceLoginAccountLabel", nil)
+}
+
+// DeviceLoginAccountLabel says "Account"
+// in the language of msgs.
+//
+// Metadata row label for account email.
+func (msgs Messages) DeviceLoginAccountLabel() string {
+	return Catalog.Format(msgs.locale, "deviceLoginAccountLabel", nil)
+}
+
+// DeviceLoginServerLabel says "Server"
+// in the language the app shows.
+//
+// Metadata row label for server address.
+func DeviceLoginServerLabel() string {
+	return Catalog.Say("deviceLoginServerLabel", nil)
+}
+
+// DeviceLoginServerLabel says "Server"
+// in the language of msgs.
+//
+// Metadata row label for server address.
+func (msgs Messages) DeviceLoginServerLabel() string {
+	return Catalog.Format(msgs.locale, "deviceLoginServerLabel", nil)
+}
+
+// DeviceLoginDeviceLabel says "Requesting device"
+// in the language the app shows.
+//
+// Metadata row label for source device.
+func DeviceLoginDeviceLabel() string {
+	return Catalog.Say("deviceLoginDeviceLabel", nil)
+}
+
+// DeviceLoginDeviceLabel says "Requesting device"
+// in the language of msgs.
+//
+// Metadata row label for source device.
+func (msgs Messages) DeviceLoginDeviceLabel() string {
+	return Catalog.Format(msgs.locale, "deviceLoginDeviceLabel", nil)
+}
+
+// DeviceLoginDenied says "This login request was denied on your other device. No session was created."
+// in the language the app shows.
+//
+// Status message when the approving device denied the request.
+func DeviceLoginDenied() string {
+	return Catalog.Say("deviceLoginDenied", nil)
+}
+
+// DeviceLoginDenied says "This login request was denied on your other device. No session was created."
+// in the language of msgs.
+//
+// Status message when the approving device denied the request.
+func (msgs Messages) DeviceLoginDenied() string {
+	return Catalog.Format(msgs.locale, "deviceLoginDenied", nil)
+}
+
+// DeviceLoginExpired says "This login request timed out before it was approved. No session was created."
+// in the language the app shows.
+//
+// Status message when the login request expired or timed out.
+func DeviceLoginExpired() string {
+	return Catalog.Say("deviceLoginExpired", nil)
+}
+
+// DeviceLoginExpired says "This login request timed out before it was approved. No session was created."
+// in the language of msgs.
+//
+// Status message when the login request expired or timed out.
+func (msgs Messages) DeviceLoginExpired() string {
+	return Catalog.Format(msgs.locale, "deviceLoginExpired", nil)
+}
+
+// DeviceLoginErrUnsupported says "This server doesn't support Log in with device."
+// in the language the app shows.
+//
+// Error when the server disabled or lacks /api/auth-requests.
+func DeviceLoginErrUnsupported() string {
+	return Catalog.Say("deviceLoginErrUnsupported", nil)
+}
+
+// DeviceLoginErrUnsupported says "This server doesn't support Log in with device."
+// in the language of msgs.
+//
+// Error when the server disabled or lacks /api/auth-requests.
+func (msgs Messages) DeviceLoginErrUnsupported() string {
+	return Catalog.Format(msgs.locale, "deviceLoginErrUnsupported", nil)
+}
+
+// DeviceLoginErrUnknownDevice says "This server requires this device to be recognized first. Sign in with your master password once on this device before…"
+// in the language the app shows.
+//
+// Error when Vaultwarden 1.32+ rejects Login with Device from an unknown
+// device.
+func DeviceLoginErrUnknownDevice() string {
+	return Catalog.Say("deviceLoginErrUnknownDevice", nil)
+}
+
+// DeviceLoginErrUnknownDevice says "This server requires this device to be recognized first. Sign in with your master password once on this device before…"
+// in the language of msgs.
+//
+// Error when Vaultwarden 1.32+ rejects Login with Device from an unknown
+// device.
+func (msgs Messages) DeviceLoginErrUnknownDevice() string {
+	return Catalog.Format(msgs.locale, "deviceLoginErrUnknownDevice", nil)
+}
+
+// DeviceLoginErrInvalidKey says "The approval response couldn't be verified and was discarded. Try again."
+// in the language the app shows.
+//
+// Error when the RSA-encrypted approval key fails decryption or
+// verification.
+func DeviceLoginErrInvalidKey() string {
+	return Catalog.Say("deviceLoginErrInvalidKey", nil)
+}
+
+// DeviceLoginErrInvalidKey says "The approval response couldn't be verified and was discarded. Try again."
+// in the language of msgs.
+//
+// Error when the RSA-encrypted approval key fails decryption or
+// verification.
+func (msgs Messages) DeviceLoginErrInvalidKey() string {
+	return Catalog.Format(msgs.locale, "deviceLoginErrInvalidKey", nil)
+}
+
+// DeviceLoginRetry says "Send another request"
+// in the language the app shows.
+//
+// Button to start a fresh Login-with-Device request after denial or
+// timeout.
+func DeviceLoginRetry() string {
+	return Catalog.Say("deviceLoginRetry", nil)
+}
+
+// DeviceLoginRetry says "Send another request"
+// in the language of msgs.
+//
+// Button to start a fresh Login-with-Device request after denial or
+// timeout.
+func (msgs Messages) DeviceLoginRetry() string {
+	return Catalog.Format(msgs.locale, "deviceLoginRetry", nil)
+}
+
+// DeviceLoginCancel says "Cancel request"
+// in the language the app shows.
+//
+// Button to cancel a pending Login-with-Device request.
+func DeviceLoginCancel() string {
+	return Catalog.Say("deviceLoginCancel", nil)
+}
+
+// DeviceLoginCancel says "Cancel request"
+// in the language of msgs.
+//
+// Button to cancel a pending Login-with-Device request.
+func (msgs Messages) DeviceLoginCancel() string {
+	return Catalog.Format(msgs.locale, "deviceLoginCancel", nil)
+}
+
+// DeviceLoginBackToPassword says "Back to master password"
+// in the language the app shows.
+//
+// Link to return to the master password sign-in form.
+func DeviceLoginBackToPassword() string {
+	return Catalog.Say("deviceLoginBackToPassword", nil)
+}
+
+// DeviceLoginBackToPassword says "Back to master password"
+// in the language of msgs.
+//
+// Link to return to the master password sign-in form.
+func (msgs Messages) DeviceLoginBackToPassword() string {
+	return Catalog.Format(msgs.locale, "deviceLoginBackToPassword", nil)
+}
+
+// AuthApprovalBadge says "{count, plural, one {# login request} other {# login requests}}"
+// in the language the app shows.
+//
+// Top-bar pill shown when unlocked accounts have pending Login-with-Device
+// requests.
+func AuthApprovalBadge(count int) string {
+	return Catalog.Say("authApprovalBadge", map[string]any{"count": count})
+}
+
+// AuthApprovalBadge says "{count, plural, one {# login request} other {# login requests}}"
+// in the language of msgs.
+//
+// Top-bar pill shown when unlocked accounts have pending Login-with-Device
+// requests.
+func (msgs Messages) AuthApprovalBadge(count int) string {
+	return Catalog.Format(msgs.locale, "authApprovalBadge", map[string]any{"count": count})
+}
+
+// AuthApprovalTitle says "Approve login request?"
+// in the language the app shows.
+//
+// Title of the Login-with-Device approval modal dialog.
+func AuthApprovalTitle() string {
+	return Catalog.Say("authApprovalTitle", nil)
+}
+
+// AuthApprovalTitle says "Approve login request?"
+// in the language of msgs.
+//
+// Title of the Login-with-Device approval modal dialog.
+func (msgs Messages) AuthApprovalTitle() string {
+	return Catalog.Format(msgs.locale, "authApprovalTitle", nil)
+}
+
+// AuthApprovalSubtitle says "Another device is asking to sign in without a master password. Only approve if you recognize it and the matching code…"
+// in the language the app shows.
+//
+// Subtitle of the Login-with-Device approval modal dialog.
+func AuthApprovalSubtitle() string {
+	return Catalog.Say("authApprovalSubtitle", nil)
+}
+
+// AuthApprovalSubtitle says "Another device is asking to sign in without a master password. Only approve if you recognize it and the matching code…"
+// in the language of msgs.
+//
+// Subtitle of the Login-with-Device approval modal dialog.
+func (msgs Messages) AuthApprovalSubtitle() string {
+	return Catalog.Format(msgs.locale, "authApprovalSubtitle", nil)
+}
+
+// AuthApprovalQueue says "{current} of {total}"
+// in the language the app shows.
+//
+// Queue counter when multiple login requests are pending.
+func AuthApprovalQueue(current int, total int) string {
+	return Catalog.Say("authApprovalQueue", map[string]any{"current": current, "total": total})
+}
+
+// AuthApprovalQueue says "{current} of {total}"
+// in the language of msgs.
+//
+// Queue counter when multiple login requests are pending.
+func (msgs Messages) AuthApprovalQueue(current int, total int) string {
+	return Catalog.Format(msgs.locale, "authApprovalQueue", map[string]any{"current": current, "total": total})
+}
+
+// AuthApprovalSourceLabel says "Source device"
+// in the language the app shows.
+//
+// Label for the requesting device type and IP in the approval dialog.
+func AuthApprovalSourceLabel() string {
+	return Catalog.Say("authApprovalSourceLabel", nil)
+}
+
+// AuthApprovalSourceLabel says "Source device"
+// in the language of msgs.
+//
+// Label for the requesting device type and IP in the approval dialog.
+func (msgs Messages) AuthApprovalSourceLabel() string {
+	return Catalog.Format(msgs.locale, "authApprovalSourceLabel", nil)
+}
+
+// AuthApprovalRequestedAtLabel says "Requested"
+// in the language the app shows.
+//
+// Label for the request timestamp in the approval dialog.
+func AuthApprovalRequestedAtLabel() string {
+	return Catalog.Say("authApprovalRequestedAtLabel", nil)
+}
+
+// AuthApprovalRequestedAtLabel says "Requested"
+// in the language of msgs.
+//
+// Label for the request timestamp in the approval dialog.
+func (msgs Messages) AuthApprovalRequestedAtLabel() string {
+	return Catalog.Format(msgs.locale, "authApprovalRequestedAtLabel", nil)
+}
+
+// AuthApprovalReverifyLabel says "Verify with master password to approve"
+// in the language the app shows.
+//
+// Label above the local re-verification master password field before
+// approving.
+func AuthApprovalReverifyLabel() string {
+	return Catalog.Say("authApprovalReverifyLabel", nil)
+}
+
+// AuthApprovalReverifyLabel says "Verify with master password to approve"
+// in the language of msgs.
+//
+// Label above the local re-verification master password field before
+// approving.
+func (msgs Messages) AuthApprovalReverifyLabel() string {
+	return Catalog.Format(msgs.locale, "authApprovalReverifyLabel", nil)
+}
+
+// AuthApprovalReverifyHint says "Checked locally on this device only. Your master password is never sent to the server or the requesting device."
+// in the language the app shows.
+//
+// Security note under the re-verification field.
+func AuthApprovalReverifyHint() string {
+	return Catalog.Say("authApprovalReverifyHint", nil)
+}
+
+// AuthApprovalReverifyHint says "Checked locally on this device only. Your master password is never sent to the server or the requesting device."
+// in the language of msgs.
+//
+// Security note under the re-verification field.
+func (msgs Messages) AuthApprovalReverifyHint() string {
+	return Catalog.Format(msgs.locale, "authApprovalReverifyHint", nil)
+}
+
+// AuthApprovalTouchIDButton says "Verify with Touch ID & Approve"
+// in the language the app shows.
+//
+// Button to re-verify locally with Touch ID and approve the login request.
+func AuthApprovalTouchIDButton() string {
+	return Catalog.Say("authApprovalTouchIDButton", nil)
+}
+
+// AuthApprovalTouchIDButton says "Verify with Touch ID & Approve"
+// in the language of msgs.
+//
+// Button to re-verify locally with Touch ID and approve the login request.
+func (msgs Messages) AuthApprovalTouchIDButton() string {
+	return Catalog.Format(msgs.locale, "authApprovalTouchIDButton", nil)
+}
+
+// AuthApprovalApproveButton says "Approve login"
+// in the language the app shows.
+//
+// Primary button to approve a pending Login-with-Device request after
+// re-verification.
+func AuthApprovalApproveButton() string {
+	return Catalog.Say("authApprovalApproveButton", nil)
+}
+
+// AuthApprovalApproveButton says "Approve login"
+// in the language of msgs.
+//
+// Primary button to approve a pending Login-with-Device request after
+// re-verification.
+func (msgs Messages) AuthApprovalApproveButton() string {
+	return Catalog.Format(msgs.locale, "authApprovalApproveButton", nil)
+}
+
+// AuthApprovalApproving says "Approving…"
+// in the language the app shows.
+//
+// Button label while verifying and sending the approval.
+func AuthApprovalApproving() string {
+	return Catalog.Say("authApprovalApproving", nil)
+}
+
+// AuthApprovalApproving says "Approving…"
+// in the language of msgs.
+//
+// Button label while verifying and sending the approval.
+func (msgs Messages) AuthApprovalApproving() string {
+	return Catalog.Format(msgs.locale, "authApprovalApproving", nil)
+}
+
+// AuthApprovalDenyButton says "Deny"
+// in the language the app shows.
+//
+// Button to explicitly deny a pending Login-with-Device request.
+func AuthApprovalDenyButton() string {
+	return Catalog.Say("authApprovalDenyButton", nil)
+}
+
+// AuthApprovalDenyButton says "Deny"
+// in the language of msgs.
+//
+// Button to explicitly deny a pending Login-with-Device request.
+func (msgs Messages) AuthApprovalDenyButton() string {
+	return Catalog.Format(msgs.locale, "authApprovalDenyButton", nil)
+}
+
+// AuthApprovalDenying says "Denying…"
+// in the language the app shows.
+//
+// Button label while sending the denial.
+func AuthApprovalDenying() string {
+	return Catalog.Say("authApprovalDenying", nil)
+}
+
+// AuthApprovalDenying says "Denying…"
+// in the language of msgs.
+//
+// Button label while sending the denial.
+func (msgs Messages) AuthApprovalDenying() string {
+	return Catalog.Format(msgs.locale, "authApprovalDenying", nil)
+}
+
+// AuthApprovalErrLocked says "This account is locked and cannot approve login requests."
+// in the language the app shows.
+//
+// Error when attempting to approve a login request on a locked account.
+func AuthApprovalErrLocked() string {
+	return Catalog.Say("authApprovalErrLocked", nil)
+}
+
+// AuthApprovalErrLocked says "This account is locked and cannot approve login requests."
+// in the language of msgs.
+//
+// Error when attempting to approve a login request on a locked account.
+func (msgs Messages) AuthApprovalErrLocked() string {
+	return Catalog.Format(msgs.locale, "authApprovalErrLocked", nil)
+}
+
+// AuthApprovalErrPasswordRequired says "Enter this account's master password to confirm approval."
+// in the language the app shows.
+//
+// Error when clicking Approve without entering the master password.
+func AuthApprovalErrPasswordRequired() string {
+	return Catalog.Say("authApprovalErrPasswordRequired", nil)
+}
+
+// AuthApprovalErrPasswordRequired says "Enter this account's master password to confirm approval."
+// in the language of msgs.
+//
+// Error when clicking Approve without entering the master password.
+func (msgs Messages) AuthApprovalErrPasswordRequired() string {
+	return Catalog.Format(msgs.locale, "authApprovalErrPasswordRequired", nil)
+}
+
+// AuthApprovalErrWrongPassword says "Incorrect master password for this account."
+// in the language the app shows.
+//
+// Error when local re-verification fails.
+func AuthApprovalErrWrongPassword() string {
+	return Catalog.Say("authApprovalErrWrongPassword", nil)
+}
+
+// AuthApprovalErrWrongPassword says "Incorrect master password for this account."
+// in the language of msgs.
+//
+// Error when local re-verification fails.
+func (msgs Messages) AuthApprovalErrWrongPassword() string {
+	return Catalog.Format(msgs.locale, "authApprovalErrWrongPassword", nil)
+}
+
+// AuthApprovalErrAlreadyHandled says "This login request was already handled or has expired."
+// in the language the app shows.
+//
+// Error when approving or denying a request that is no longer pending.
+func AuthApprovalErrAlreadyHandled() string {
+	return Catalog.Say("authApprovalErrAlreadyHandled", nil)
+}
+
+// AuthApprovalErrAlreadyHandled says "This login request was already handled or has expired."
+// in the language of msgs.
+//
+// Error when approving or denying a request that is no longer pending.
+func (msgs Messages) AuthApprovalErrAlreadyHandled() string {
+	return Catalog.Format(msgs.locale, "authApprovalErrAlreadyHandled", nil)
+}
+
+// AuthApprovalToastApprovedTitle says "Login approved"
+// in the language the app shows.
+//
+// Toast title after approving a device login request.
+func AuthApprovalToastApprovedTitle() string {
+	return Catalog.Say("authApprovalToastApprovedTitle", nil)
+}
+
+// AuthApprovalToastApprovedTitle says "Login approved"
+// in the language of msgs.
+//
+// Toast title after approving a device login request.
+func (msgs Messages) AuthApprovalToastApprovedTitle() string {
+	return Catalog.Format(msgs.locale, "authApprovalToastApprovedTitle", nil)
+}
+
+// AuthApprovalToastApprovedBody says "Approved device login for {email}."
+// in the language the app shows.
+//
+// Toast body after approving a device login request.
+func AuthApprovalToastApprovedBody(email string) string {
+	return Catalog.Say("authApprovalToastApprovedBody", map[string]any{"email": email})
+}
+
+// AuthApprovalToastApprovedBody says "Approved device login for {email}."
+// in the language of msgs.
+//
+// Toast body after approving a device login request.
+func (msgs Messages) AuthApprovalToastApprovedBody(email string) string {
+	return Catalog.Format(msgs.locale, "authApprovalToastApprovedBody", map[string]any{"email": email})
+}
+
+// AuthApprovalToastDeniedTitle says "Login denied"
+// in the language the app shows.
+//
+// Toast title after denying a device login request.
+func AuthApprovalToastDeniedTitle() string {
+	return Catalog.Say("authApprovalToastDeniedTitle", nil)
+}
+
+// AuthApprovalToastDeniedTitle says "Login denied"
+// in the language of msgs.
+//
+// Toast title after denying a device login request.
+func (msgs Messages) AuthApprovalToastDeniedTitle() string {
+	return Catalog.Format(msgs.locale, "authApprovalToastDeniedTitle", nil)
+}
+
+// AuthApprovalToastDeniedBody says "Denied device login request for {email}."
+// in the language the app shows.
+//
+// Toast body after denying a device login request.
+func AuthApprovalToastDeniedBody(email string) string {
+	return Catalog.Say("authApprovalToastDeniedBody", map[string]any{"email": email})
+}
+
+// AuthApprovalToastDeniedBody says "Denied device login request for {email}."
+// in the language of msgs.
+//
+// Toast body after denying a device login request.
+func (msgs Messages) AuthApprovalToastDeniedBody(email string) string {
+	return Catalog.Format(msgs.locale, "authApprovalToastDeniedBody", map[string]any{"email": email})
+}
+
+// AccountRowLoginRequestsTitle says "Device login requests"
+// in the language the app shows.
+//
+// Account detail row title for checking pending passwordless login
+// requests.
+func AccountRowLoginRequestsTitle() string {
+	return Catalog.Say("accountRowLoginRequestsTitle", nil)
+}
+
+// AccountRowLoginRequestsTitle says "Device login requests"
+// in the language of msgs.
+//
+// Account detail row title for checking pending passwordless login
+// requests.
+func (msgs Messages) AccountRowLoginRequestsTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowLoginRequestsTitle", nil)
+}
+
+// AccountRowLoginRequestsDesc says "Check for pending Log in with device requests targeting this unlocked account."
+// in the language the app shows.
+//
+// Account detail row description for checking pending login requests.
+func AccountRowLoginRequestsDesc() string {
+	return Catalog.Say("accountRowLoginRequestsDesc", nil)
+}
+
+// AccountRowLoginRequestsDesc says "Check for pending Log in with device requests targeting this unlocked account."
+// in the language of msgs.
+//
+// Account detail row description for checking pending login requests.
+func (msgs Messages) AccountRowLoginRequestsDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowLoginRequestsDesc", nil)
+}
+
+// AccountCheckLoginRequestsButton says "Check requests"
+// in the language the app shows.
+//
+// Button to poll pending device login requests for this account.
+func AccountCheckLoginRequestsButton() string {
+	return Catalog.Say("accountCheckLoginRequestsButton", nil)
+}
+
+// AccountCheckLoginRequestsButton says "Check requests"
+// in the language of msgs.
+//
+// Button to poll pending device login requests for this account.
+func (msgs Messages) AccountCheckLoginRequestsButton() string {
+	return Catalog.Format(msgs.locale, "accountCheckLoginRequestsButton", nil)
+}
+
+// AccountNoPendingRequests says "No pending login requests for this account."
+// in the language the app shows.
+//
+// Inline notice when checking pending login requests finds none.
+func AccountNoPendingRequests() string {
+	return Catalog.Say("accountNoPendingRequests", nil)
+}
+
+// AccountNoPendingRequests says "No pending login requests for this account."
+// in the language of msgs.
+//
+// Inline notice when checking pending login requests finds none.
+func (msgs Messages) AccountNoPendingRequests() string {
+	return Catalog.Format(msgs.locale, "accountNoPendingRequests", nil)
+}
+
+// AccountRowDeviceTrustTitle says "Trusted device material"
+// in the language the app shows.
+//
+// Account detail row title for local trusted-device material and
+// revocation.
+func AccountRowDeviceTrustTitle() string {
+	return Catalog.Say("accountRowDeviceTrustTitle", nil)
+}
+
+// AccountRowDeviceTrustTitle says "Trusted device material"
+// in the language of msgs.
+//
+// Account detail row title for local trusted-device material and
+// revocation.
+func (msgs Messages) AccountRowDeviceTrustTitle() string {
+	return Catalog.Format(msgs.locale, "accountRowDeviceTrustTitle", nil)
+}
+
+// AccountRowDeviceTrustTrustedDesc says "This device holds local trust material for this account. Revoking clears it and any remembered-device token for this …"
+// in the language the app shows.
+//
+// Account detail row description when local device trust material exists.
+func AccountRowDeviceTrustTrustedDesc() string {
+	return Catalog.Say("accountRowDeviceTrustTrustedDesc", nil)
+}
+
+// AccountRowDeviceTrustTrustedDesc says "This device holds local trust material for this account. Revoking clears it and any remembered-device token for this …"
+// in the language of msgs.
+//
+// Account detail row description when local device trust material exists.
+func (msgs Messages) AccountRowDeviceTrustTrustedDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowDeviceTrustTrustedDesc", nil)
+}
+
+// AccountRowDeviceTrustUntrustedDesc says "No local trusted-device material is currently stored for this account."
+// in the language the app shows.
+//
+// Account detail row description when no local device trust material
+// exists.
+func AccountRowDeviceTrustUntrustedDesc() string {
+	return Catalog.Say("accountRowDeviceTrustUntrustedDesc", nil)
+}
+
+// AccountRowDeviceTrustUntrustedDesc says "No local trusted-device material is currently stored for this account."
+// in the language of msgs.
+//
+// Account detail row description when no local device trust material
+// exists.
+func (msgs Messages) AccountRowDeviceTrustUntrustedDesc() string {
+	return Catalog.Format(msgs.locale, "accountRowDeviceTrustUntrustedDesc", nil)
+}
+
+// AccountRevokeDeviceTrustButton says "Revoke trust"
+// in the language the app shows.
+//
+// Button to revoke local trusted-device material for one account.
+func AccountRevokeDeviceTrustButton() string {
+	return Catalog.Say("accountRevokeDeviceTrustButton", nil)
+}
+
+// AccountRevokeDeviceTrustButton says "Revoke trust"
+// in the language of msgs.
+//
+// Button to revoke local trusted-device material for one account.
+func (msgs Messages) AccountRevokeDeviceTrustButton() string {
+	return Catalog.Format(msgs.locale, "accountRevokeDeviceTrustButton", nil)
+}
+
+// AccountNoticeDeviceTrustRevoked says "Cleared local trusted-device material for this account."
+// in the language the app shows.
+//
+// Inline notice after revoking device trust for one account.
+func AccountNoticeDeviceTrustRevoked() string {
+	return Catalog.Say("accountNoticeDeviceTrustRevoked", nil)
+}
+
+// AccountNoticeDeviceTrustRevoked says "Cleared local trusted-device material for this account."
+// in the language of msgs.
+//
+// Inline notice after revoking device trust for one account.
+func (msgs Messages) AccountNoticeDeviceTrustRevoked() string {
+	return Catalog.Format(msgs.locale, "accountNoticeDeviceTrustRevoked", nil)
+}

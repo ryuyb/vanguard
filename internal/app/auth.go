@@ -46,6 +46,8 @@ const (
 	keyVault
 	keyLocked
 	keyTwoFactor
+	keyNewDevice
+	keyDeviceLogin
 )
 
 // authKey is the screen the window shows. It reads its signals, so the
@@ -55,12 +57,24 @@ func (a *app) authKey() int {
 		if a.twoFactor.Get() != nil {
 			return keyTwoFactor
 		}
+		if a.newDevice.Get() != nil {
+			return keyNewDevice
+		}
+		if a.deviceLogin.Get() != nil {
+			return keyDeviceLogin
+		}
 		return keyLogin
 	}
 	switch a.screen.Get() {
 	case screenLogin:
 		if a.twoFactor.Get() != nil {
 			return keyTwoFactor
+		}
+		if a.newDevice.Get() != nil {
+			return keyNewDevice
+		}
+		if a.deviceLogin.Get() != nil {
+			return keyDeviceLogin
 		}
 		return keyLogin
 	case screenRegister:
@@ -153,6 +167,15 @@ func (a *app) resetVaultView() {
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.twoFactor.Set(nil)
 	a.twoFactorSending.Set(false)
+	a.newDeviceGen.Add(1)
+	if p := a.newDevice.Peek(); p != nil {
+		p.Password = ""
+	}
+	a.newDevice.Set(nil)
+	a.newDeviceSending.Set(false)
+	a.deviceLoginGen.Add(1)
+	a.stopDeviceLoginRequest()
+	a.deviceLogin.Set(nil)
 	if a.hibpDialogMain != nil {
 		a.hibpDialogMain.Set(hibpDialogClosed)
 	}
@@ -183,6 +206,7 @@ func (a *app) lockSlot(sl *accountSlot) {
 	a.cancelBiometricPrompt()
 	a.bioAutoPromptArmed = false
 	a.stopSlotPush(sl)
+	a.clearSlotAuthApprovalState(sl)
 	sl.SyncPending.Store(false)
 	a.closeTransientUIOnLock()
 	if a.isActiveOrFallback(sl) {
@@ -240,6 +264,7 @@ func (a *app) lockAll() {
 	a.resetWebsiteIconsMemory()
 	for _, sl := range a.slots {
 		a.stopSlotPush(sl)
+		a.clearSlotAuthApprovalState(sl)
 		sl.SyncPending.Store(false)
 		if sl.Session != nil {
 			a.sealSlotSessionKeyForLock(sl)
@@ -288,6 +313,7 @@ func (a *app) closeTransientUIOnLock() {
 	a.dragOverTarget.Set("")
 	a.closePortabilityDialogs()
 	a.closeAccountDialogForLock()
+	a.closeAuthApprovalDialog()
 	a.resetOrgAdminUI()
 	a.revealed = map[string]*ui.Signal[bool]{}
 	a.clearWatchtowerSession()
@@ -353,6 +379,7 @@ func (a *app) signOut() {
 	a.clearPINOnSignOut()
 	a.unlocking.Set(false)
 	a.account.MasterPassword = ""
+	a.clearSlotDeviceTrustOnSignOut(a.fallbackSlot, a.session)
 	if a.session != nil {
 		a.session.ForgetSecrets()
 		a.session = nil
@@ -368,6 +395,8 @@ func (a *app) signOut() {
 	a.locked.Set(false)
 	a.bioAutoPromptArmed = false
 	a.resetTwoFactorState()
+	a.resetNewDeviceState()
+	a.resetDeviceLoginState()
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
 	a.refreshLauncherVault()

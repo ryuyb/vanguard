@@ -513,6 +513,9 @@ func (a *app) clearPersistedSession() {
 	if err := a.store.removePIN(); err != nil {
 		log.Printf("removing pin enrollment: %v", err)
 	}
+	if err := a.store.removeDeviceTrust(); err != nil {
+		log.Printf("removing device trust: %v", err)
+	}
 	if err := a.store.removeGeneratorHistory(); err != nil {
 		log.Printf("removing generator history: %v", err)
 	}
@@ -694,6 +697,7 @@ func (a *app) restorePersisted() bool {
 	for _, sl := range a.slots {
 		a.refreshSlotBiometricState(sl)
 		a.refreshSlotPINState(sl)
+		a.refreshSlotDeviceTrustState(sl)
 	}
 	a.projectSlot(active)
 	return true

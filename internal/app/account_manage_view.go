@@ -164,6 +164,28 @@ func (a *app) prefsAccountDetail(sl *accountSlot) {
 					a.openAccountDialog(acctDialogEmail, sl)
 				})
 			})
+			prefsSettingRow(false, locales.AccountRowLoginRequestsTitle(), locales.AccountRowLoginRequestsDesc(), func() {
+				a.prefsAccountButton(locales.AccountCheckLoginRequestsButton(), canManage, false, func() {
+					a.refreshSlotAuthRequests(sl, true, true)
+				})
+			})
+			prefsSettingRow(false, locales.AccountRowDeviceTrustTitle(), func() string {
+				if sl.DeviceTrusted != nil && sl.DeviceTrusted.Peek() {
+					return locales.AccountRowDeviceTrustTrustedDesc()
+				}
+				return locales.AccountRowDeviceTrustUntrustedDesc()
+			}(), func() {
+				canRevoke := func() bool {
+					if a.accountsRev != nil {
+						a.accountsRev.Get()
+					}
+					trusted := sl.DeviceTrusted != nil && sl.DeviceTrusted.Get()
+					return trusted || sl.EncryptedTwoFactorToken != ""
+				}
+				a.prefsAccountButton(locales.AccountRevokeDeviceTrustButton(), canRevoke, false, func() {
+					a.revokeSlotDeviceTrust(sl)
+				})
+			})
 			prefsSettingRow(false, locales.PrefsTimeoutAction(), locales.AccountTimeoutActionDesc(), func() {
 				curAction := func() string {
 					if a.accountsRev != nil {
