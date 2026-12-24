@@ -4,6 +4,23 @@ All notable changes to vanguard are documented here. The section of a
 version is the release notes the update window shows; its heading must read
 `## [<version>] - <date>` or `## <version>`.
 
+## [0.6.0] - 2026-12-24
+
+- Preferences › Security can now hide the security checkup where it is not
+  wanted: one switch turns off the Watchtower shield button and item hints
+  in Quick Access, another turns off the weak, reused and breached password
+  notes in the main window's item detail pane. Both default to on, so
+  existing installs keep their behavior.
+- Preferences › Security is reordered: password health and breach checks
+  now sit right after Appearance and Startup, ahead of biometrics, auto-lock,
+  clipboard and SSH agent.
+- macOS builds are signed with a long-lived self-signed certificate instead
+  of ad-hoc signing, so TCC permissions (Accessibility, and the AutoFill
+  extension once provisioned) survive rebuilds and upgrades. Release builds
+  import the certificate from repository secrets and fall back to ad-hoc
+  signing when it is not set; `scripts/create-macos-signing-cert.sh` creates
+  one locally for development.
+
 ## [0.5.0] - 2026-12-24
 
 - Passkeys: the macOS AutoFill credential-provider extension is now built
