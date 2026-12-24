@@ -591,7 +591,9 @@ func TestSSHAgentPreferencesUIAndPersistence(t *testing.T) {
 	a.sshAgentEndpointOverride = shortAgentEndpoint(t)
 	t.Cleanup(func() { a.stopSSHAgent() })
 	a.prefsTab.Set(prefsSecurity)
-	tt := ui.NewTester(a.prefsView, 720, 520)
+	// The real Preferences window size: the SSH agent section sits at the
+	// bottom of Security, reached by scrolling like a user would.
+	tt := ui.NewTester(a.prefsView, 720, 560)
 	tt.Frame()
 
 	for _, want := range []string{"SSH AGENT", "Local SSH agent"} {
@@ -610,6 +612,7 @@ func TestSSHAgentPreferencesUIAndPersistence(t *testing.T) {
 			t.Fatalf("enabled preferences missing %q: %q", want, tt.Texts())
 		}
 	}
+	tt.Scroll(ui.Point{X: 520, Y: 420}, 0, 2000)
 	if err := tt.Click("Follow vault lock"); err != nil {
 		t.Fatal(err)
 	}
@@ -658,9 +661,17 @@ func TestSSHAgentEnableErrorShownAndReverted(t *testing.T) {
 	if !strings.Contains(a.prefSSHAgentErr.Peek(), "SSH agent") {
 		t.Fatalf("start error not shown: %q", a.prefSSHAgentErr.Peek())
 	}
-	if st := a.sshAgentState(); len(st.Keys) != 0 {
+	if st := a.sshAgentState(); st.Unlocked || len(st.Keys) != 0 {
 		t.Fatalf("keys retained after failed start: %+v", st)
 	}
+	// Even with the preference flag set, no snapshot is held without a
+	// running endpoint (covers the startup/preferences retry paths).
+	a.prefs.SSHAgentEnabled = true
+	a.refreshSSHAgentState()
+	if st := a.sshAgentState(); st.Unlocked || len(st.Keys) != 0 {
+		t.Fatalf("keys repopulated without a running endpoint: %+v", st)
+	}
+	a.prefs.SSHAgentEnabled = false
 	if b, err := os.ReadFile(endpoint); err != nil || string(b) != "not a socket" {
 		t.Fatalf("endpoint file changed: %q, %v", b, err)
 	}

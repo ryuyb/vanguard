@@ -147,6 +147,8 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   client disconnect, a 60-second timeout, vault lock or sign-out produce no
   signature. The optional *follow vault lock* mode signs without prompting
   only while the vault is unlocked and refuses immediately once locked.
+  Unlock state and key presence are re-checked before and after signing; a
+  signature computed across a lock is discarded rather than returned.
   Endpoint files are removed when the agent is disabled or the app quits,
   and socket permissions restrict access to the current OS user. Private
   key material, sign data and signatures are never logged.

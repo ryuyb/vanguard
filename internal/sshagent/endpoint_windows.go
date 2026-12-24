@@ -21,28 +21,38 @@ import (
 // without a TCP port. The pipe's security descriptor allows only the current
 // user and SYSTEM.
 func DefaultEndpoint() (string, error) {
-	suffix := currentUserSID()
-	if suffix == "" {
-		suffix = "owner"
+	sid, err := currentUserSID()
+	if err != nil {
+		return "", err
 	}
-	return `\\.\pipe\vanguard-ssh-agent-` + suffix, nil
+	return `\\.\pipe\vanguard-ssh-agent-` + sid, nil
 }
 
-func currentUserSID() string {
+// currentUserSID returns the SID the pipe name and security descriptor are
+// bound to. It fails closed when the token has no user SID rather than
+// falling back to a predictable name or a broad ACL.
+func currentUserSID() (string, error) {
 	tu, err := windows.GetCurrentProcessToken().GetTokenUser()
-	if err != nil || tu == nil || tu.User.Sid == nil {
-		return ""
+	if err != nil {
+		return "", fmt.Errorf("ssh agent: current user SID: %w", err)
 	}
-	return tu.User.Sid.String()
+	if tu == nil || tu.User.Sid == nil {
+		return "", errors.New("ssh agent: current user SID is unavailable")
+	}
+	sid := tu.User.Sid.String()
+	if sid == "" {
+		return "", errors.New("ssh agent: current user SID is empty")
+	}
+	return sid, nil
 }
 
 func listen(endpoint string) (net.Listener, string, error) {
 	if !strings.HasPrefix(strings.ToLower(endpoint), `\\.\pipe\`) {
 		return nil, "", fmt.Errorf("ssh agent: Windows endpoint %q must be a named pipe", endpoint)
 	}
-	user := currentUserSID()
-	if user == "" {
-		user = "OW"
+	user, err := currentUserSID()
+	if err != nil {
+		return nil, "", err
 	}
 	sddl := "D:P(A;;GA;;;SY)(A;;GA;;;" + user + ")"
 	sd, err := windows.SecurityDescriptorFromString(sddl)

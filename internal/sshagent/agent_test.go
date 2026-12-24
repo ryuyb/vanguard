@@ -684,6 +684,20 @@ func TestMalformedRequestsAreRefused(t *testing.T) {
 		t.Fatalf("connection unusable after malformed request: %v", err)
 	}
 
+	// A valid sign request with trailing garbage bytes is refused.
+	trailing := ssh.Marshal(signRequest{KeyBlob: key.blob, Data: []byte("trailing")})
+	trailing = append(trailing, 0x00)
+	if err := writeFrame(conn, append([]byte{msgSignRequest}, trailing...)); err != nil {
+		t.Fatal(err)
+	}
+	resp, err = readFrame(conn, defaultMaxRequestBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp) != 1 || resp[0] != msgFailure {
+		t.Fatalf("trailing-garbage sign reply = %v, want failure", resp)
+	}
+
 	// An oversized length closes the connection rather than allocating.
 	conn2, err := net.Dial("unix", endpoint)
 	if err != nil {
@@ -775,6 +789,46 @@ func TestLogsNeverContainSecrets(t *testing.T) {
 		if secret != "" && strings.Contains(out, secret) {
 			t.Fatalf("log output leaked secret %q: %s", secret, out)
 		}
+	}
+}
+
+func TestConcurrentStartStopIsSerialized(t *testing.T) {
+	key := newEd25519Key(t, "Work key")
+	endpoint := shortSocket(t)
+	srv := New(Options{
+		Endpoint: endpoint,
+		State: func() State {
+			return State{Unlocked: true, Mode: ModeVaultLock, Keys: []Identity{key.identity}}
+		},
+		Logf: func(string, ...any) {},
+	})
+	const workers = 6
+	errs := make(chan error, workers)
+	for range workers {
+		go func() {
+			for range 5 {
+				if _, err := srv.Start(); err != nil {
+					errs <- err
+					return
+				}
+				if err := srv.Stop(); err != nil {
+					errs <- err
+					return
+				}
+			}
+			errs <- nil
+		}()
+	}
+	for range workers {
+		if err := <-errs; err != nil {
+			t.Fatalf("concurrent Start/Stop: %v", err)
+		}
+	}
+	if srv.Endpoint() != "" {
+		t.Fatalf("Endpoint after all stops = %q", srv.Endpoint())
+	}
+	if _, err := os.Lstat(endpoint); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("endpoint left behind: %v", err)
 	}
 }
 

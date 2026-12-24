@@ -84,7 +84,9 @@ func (a *app) refreshSSHAgentState() {
 	if mode != string(sshagent.ModeVaultLock) {
 		mode = string(sshagent.ModeAsk)
 	}
-	if a.sshAgent == nil && !a.prefs.SSHAgentEnabled {
+	if a.sshAgent == nil {
+		// No running endpoint: never hold a key snapshot, even if the
+		// preference is on but startup failed or retry has not succeeded.
 		a.sshMu.Lock()
 		for i := range a.sshKeys {
 			a.sshKeys[i].PrivateKey = ""
@@ -140,18 +142,22 @@ func (a *app) startSSHAgent() error {
 		}
 		return nil
 	}
-	a.refreshSSHAgentState()
 	srv := sshagent.New(sshagent.Options{
 		Endpoint:  a.sshAgentEndpointOverride,
 		State:     a.sshAgentState,
 		Authorize: a.authorizeSSHSign,
 		Logf:      func(format string, args ...any) { log.Printf(format, args...) },
 	})
+	// Publish the server before refreshing so the snapshot is built for a
+	// running endpoint; roll both back if Start fails.
+	a.sshAgent = srv
+	a.refreshSSHAgentState()
 	endpoint, err := srv.Start()
 	if err != nil {
+		a.sshAgent = nil
+		a.clearSSHAgentKeys()
 		return err
 	}
-	a.sshAgent = srv
 	if a.prefSSHAgentEndpoint != nil {
 		a.prefSSHAgentEndpoint.Set(endpoint)
 	}
@@ -159,6 +165,15 @@ func (a *app) startSSHAgent() error {
 		a.prefSSHAgentErr.Set("")
 	}
 	return nil
+}
+
+// reportSSHAgentStartError records a start failure and ensures no key
+// snapshot is kept while the endpoint is not running.
+func (a *app) reportSSHAgentStartError(err error) {
+	a.clearSSHAgentKeys()
+	if a.prefSSHAgentErr != nil {
+		a.prefSSHAgentErr.Set(locales.PrefsSSHAgentStartErr(err.Error()))
+	}
 }
 
 // stopSSHAgent closes the listener, removes the endpoint and denies any
@@ -215,10 +230,7 @@ func (a *app) setSSHAgentEnabledPreference(on bool) error {
 		a.prefs.SSHAgentEnabled = true
 		if err := a.startSSHAgent(); err != nil {
 			a.prefs.SSHAgentEnabled = false
-			a.clearSSHAgentKeys()
-			if a.prefSSHAgentErr != nil {
-				a.prefSSHAgentErr.Set(locales.PrefsSSHAgentStartErr(err.Error()))
-			}
+			a.reportSSHAgentStartError(err)
 			if a.prefSSHAgentEnabled != nil {
 				a.prefSSHAgentEnabled.Set(false)
 			}

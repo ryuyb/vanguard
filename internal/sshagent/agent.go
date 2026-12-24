@@ -118,6 +118,10 @@ type Options struct {
 type Server struct {
 	opts Options
 
+	// lifeMu serializes Start and Stop so a concurrent restart cannot race
+	// with a stop that is waiting for connections to finish.
+	lifeMu sync.Mutex
+
 	mu         sync.Mutex
 	ln         net.Listener
 	endpoint   string
@@ -158,6 +162,8 @@ func (s *Server) logf(format string, args ...any) {
 // Start creates the endpoint and begins accepting clients. It returns the
 // endpoint clients pass as SSH_AUTH_SOCK.
 func (s *Server) Start() (string, error) {
+	s.lifeMu.Lock()
+	defer s.lifeMu.Unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.ln != nil {
@@ -197,6 +203,8 @@ func (s *Server) Endpoint() string {
 // Stop closes the endpoint, cancels pending prompts, and removes the
 // endpoint file. It is safe to call more than once.
 func (s *Server) Stop() error {
+	s.lifeMu.Lock()
+	defer s.lifeMu.Unlock()
 	s.mu.Lock()
 	if s.ln == nil {
 		s.mu.Unlock()
@@ -482,10 +490,11 @@ type signRequest struct {
 
 func (s *Server) signRequest(connClosed <-chan struct{}, body []byte) []byte {
 	var req signRequest
+	// ssh.Unmarshal rejects both short payloads and trailing bytes, so a
+	// malformed sign request is refused before any key lookup or prompt.
 	if err := ssh.Unmarshal(body, &req); err != nil {
 		return failure()
 	}
-	// A failed parse of the trailing bytes means a malformed request.
 	st := s.currentState()
 	if !st.Unlocked || len(req.KeyBlob) == 0 {
 		return failure()
@@ -525,18 +534,12 @@ func (s *Server) signRequest(connClosed <-chan struct{}, body []byte) []byte {
 		if !s.authorize(connClosed, prompt) {
 			return failure()
 		}
-		// The vault may have locked while the prompt was open; refuse in
-		// that case instead of signing with a stale snapshot.
-		st = s.currentState()
-		if !st.Unlocked || !hasIdentity(st.Keys, *match, req.KeyBlob) {
-			return failure()
-		}
-	} else {
-		// Follow-vault-lock mode: re-check right before signing.
-		st = s.currentState()
-		if !st.Unlocked || !hasIdentity(st.Keys, *match, req.KeyBlob) {
-			return failure()
-		}
+	}
+	// The vault may have locked while the prompt was open, or right before
+	// signing in follow-vault-lock mode; refuse instead of signing with a
+	// stale snapshot.
+	if !s.stillUnlocked(*match, req.KeyBlob) {
+		return failure()
 	}
 
 	sig, err := signWith(pk.signer, req.Data, alg)
@@ -544,11 +547,24 @@ func (s *Server) signRequest(connClosed <-chan struct{}, body []byte) []byte {
 		s.logf("ssh agent: signing failed: %v", err)
 		return failure()
 	}
+	// Re-check after signing too: a lock that completed while the signature
+	// was being computed must not release that signature to the client.
+	if !s.stillUnlocked(*match, req.KeyBlob) {
+		clear(sig.Blob)
+		return failure()
+	}
 	sigBlob := ssh.Marshal(sig)
 	out := make([]byte, 0, len(sigBlob)+5)
 	out = append(out, msgSignResponse)
 	out = append(out, ssh.Marshal(struct{ SigBlob []byte }{sigBlob})...)
 	return out
+}
+
+// stillUnlocked reports whether want is still present in an unlocked vault
+// snapshot.
+func (s *Server) stillUnlocked(want Identity, blob []byte) bool {
+	st := s.currentState()
+	return st.Unlocked && hasIdentity(st.Keys, want, blob)
 }
 
 // authorize runs the user prompt with timeout, client-disconnect and server

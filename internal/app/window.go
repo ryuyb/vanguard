@@ -53,7 +53,7 @@ func (a *app) openPreferencesWindow() {
 	a.refreshPINState()
 	if a.prefs.SSHAgentEnabled && a.sshAgent == nil {
 		if err := a.startSSHAgent(); err != nil {
-			a.prefSSHAgentErr.Set(locales.PrefsSSHAgentStartErr(err.Error()))
+			a.reportSSHAgentStartError(err)
 		}
 	}
 	a.refreshAutoPasteStatus()
@@ -151,7 +151,7 @@ func (a *app) ready() {
 	if a.prefs.SSHAgentEnabled {
 		if err := a.startSSHAgent(); err != nil {
 			log.Printf("starting ssh agent: %v", err)
-			a.prefSSHAgentErr.Set(locales.PrefsSSHAgentStartErr(err.Error()))
+			a.reportSSHAgentStartError(err)
 		}
 	}
 	a.initBiometrics()
