@@ -1,7 +1,7 @@
 # 导入与导出设计（跨格式迁移与 Argon2id 加密备份）
 
 > 状态：已实现（V1 覆盖 Cipher 附件管理、Bitwarden 加密/明文 JSON、Bitwarden ZIP 含附件、Bitwarden CSV、1Password `.1pux` 含附件/CSV、Apple 密码/Safari CSV、Chrome/Edge/Brave/Firefox CSV，以及三处统一入口、空态引导与递进式弹窗 UI）。
-> 目标：为 Vanguard 提供零外部重依赖、安全可控的保险库备份导出、多来源迁移导入与 Cipher 附件端到端加解密能力，完整保留全部 5 种项目类型（登录、安全笔记、卡片、身份信息、SSH 密钥）、文件附件与嵌套文件夹结构，并与现有 Vaultwarden / Bitwarden 协议及离线缓存机制无缝协作。
+> 目标：为 Vanguard 提供零外部重依赖、安全可控的保险库备份导出、多来源迁移导入与 Cipher 附件端到端加解密能力，完整保留全部 8 种项目类型（登录、安全笔记、卡片、身份信息、SSH 密钥、银行账户、驾照、护照）、文件附件与嵌套文件夹结构，并与现有 Vaultwarden / Bitwarden 协议及离线缓存机制无缝协作。
 
 ## 1. 入口规划（三处协同 + 空态引导）
 
@@ -22,10 +22,10 @@
 
 | 格式 | 扩展名 | 说明 |
 |---|---|---|
-| **Bitwarden 加密 JSON（密码保护，默认推荐）** | `.json` | `encrypted: true, passwordProtected: true`，默认使用 **Argon2id**（`iterations=3, memory=64 MiB, parallelism=4`）+ HKDF-SHA256 + `AES-256-CBC/HMAC-SHA256` 独立密码加密，无损保留全部 5 种类型与文件夹（不含文件附件），可跨账号、跨服务器导入。 |
-| **Bitwarden 明文 JSON** | `.json` | `encrypted: false`，无损保留全部 5 种类型、多 URI/匹配规则、自定义字段、TOTP、收藏、二次验证与文件夹层级。UI 明确提示明文风险。 |
+| **Bitwarden 加密 JSON（密码保护，默认推荐）** | `.json` | `encrypted: true, passwordProtected: true`，默认使用 **Argon2id**（`iterations=3, memory=64 MiB, parallelism=4`）+ HKDF-SHA256 + `AES-256-CBC/HMAC-SHA256` 独立密码加密，无损保留全部 8 种类型与文件夹（不含文件附件），可跨账号、跨服务器导入。 |
+| **Bitwarden 明文 JSON** | `.json` | `encrypted: false`，无损保留全部 8 种类型、多 URI/匹配规则、自定义字段、TOTP、收藏、二次验证与文件夹层级。UI 明确提示明文风险。 |
 | **Bitwarden ZIP（含附件）** | `.zip` | 将明文 `data.json` 与 `attachments/<cipherId>/<fileName>` 打包为标准 ZIP 压缩包，按需下载并解密全部附件后写入。UI 明确提示明文风险。 |
-| **Bitwarden CSV** | `.csv` | 标准 11 列 CSV（含文件夹、多 URI、自定义字段与 TOTP）。仅导出登录与安全笔记，UI 明确说明限制与明文风险。 |
+| **Bitwarden CSV** | `.csv` | 标准 11 列 CSV（含文件夹、多 URI、自定义字段与 TOTP）。按官方格式仅导出登录与安全笔记，其余类型计入跳过数量并在 UI 明确提示限制与明文风险。 |
 
 ### 导入格式（自动识别 + 手动指定，6 大来源）
 
@@ -33,7 +33,8 @@
 2. **Bitwarden ZIP（`.zip`）**：自动识别包含 `data.json` 与 `attachments/` 的 Bitwarden 导出包，无损恢复全部项目及文件附件。
 3. **Bitwarden CSV（`.csv`）**：完整解析标准 11 列，兼容 UTF-8 BOM、多 URI 换行/逗号分隔及 `name: value` 自定义字段。
 4. **1Password（`.1pux` 与 `.csv`）**：
-   - `.1pux`：使用 Go 标准库 `archive/zip` + `encoding/json` 解析 `export.data`，无损映射登录（含多 URL、TOTP、自定义字段）、安全笔记、信用卡、身份信息（含结构化地址）、SSH 密钥、收藏、Vault/标签路径，并自动提取 `files/` 目录下的文档与字段附件。
+   - `.1pux`：使用 Go 标准库 `archive/zip` + `encoding/json` 解析 `export.data`，无损映射登录（含多 URL、TOTP、自定义字段）、安全笔记、信用卡、身份信息（含结构化地址）、SSH 密钥、银行账户（101）、驾照（103）、护照（106）、收藏、Vault/标签路径，并自动提取 `files/` 目录下的文档与字段附件。新类型中未映射的源字段会保留为自定义字段并在导入警告中列出。
+   - Bitwarden JSON / ZIP 导入新类型时，未识别的载荷字段会产生明确的导入警告，不会静默丢弃来源信息。
    - `.csv`：解析 1Password 标准导出 CSV（`Title,Url,Username,Password,OTPAuth,Favorite,Archived,Tags,Notes` 等）。
 5. **Apple 密码 / Safari CSV（`.csv`）**：解析 `Title,URL,Username,Password,Notes,OTPAuth`，完整保留 TOTP。
 6. **主流浏览器 CSV（`.csv`）**：

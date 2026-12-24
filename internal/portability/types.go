@@ -106,11 +106,14 @@ type ImportBundle struct {
 
 // TypeCounts counts items by vault.CipherType.
 type TypeCounts struct {
-	Login    int
-	Note     int
-	Card     int
-	Identity int
-	SSHKey   int
+	Login          int
+	Note           int
+	Card           int
+	Identity       int
+	SSHKey         int
+	BankAccount    int
+	DriversLicense int
+	Passport       int
 }
 
 // Add increments the counter for t.
@@ -126,12 +129,19 @@ func (c *TypeCounts) Add(t vault.CipherType) {
 		c.Identity++
 	case vault.TypeSSHKey:
 		c.SSHKey++
+	case vault.TypeBankAccount:
+		c.BankAccount++
+	case vault.TypeDriversLicense:
+		c.DriversLicense++
+	case vault.TypePassport:
+		c.Passport++
 	}
 }
 
 // Total returns the sum of all type counters.
 func (c TypeCounts) Total() int {
-	return c.Login + c.Note + c.Card + c.Identity + c.SSHKey
+	return c.Login + c.Note + c.Card + c.Identity + c.SSHKey +
+		c.BankAccount + c.DriversLicense + c.Passport
 }
 
 // ImportPlan captures the resolved folder merges and duplicate skips against a

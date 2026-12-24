@@ -10,6 +10,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
 
 	"vanguard/internal/vault"
 )
@@ -193,6 +194,10 @@ const (
 	opCatPassword   = "005"
 	opCatDocument   = "006"
 	opCatSSHKey     = "114"
+
+	opCatBankAccount    = "101"
+	opCatDriversLicense = "103"
+	opCatPassport       = "106"
 )
 
 func parse1PUX(data []byte) (*ImportBundle, error) {
@@ -556,6 +561,156 @@ func convert1PUXItem(row int, it onepuxItem, filesByDocID map[string]*zip.File) 
 		base.Name = fallbackItemName(base.Name, "", "")
 		base.SSHKey = sk
 
+	case opCatBankAccount:
+		base.Type = vault.TypeBankAccount
+		b := &vault.BankAccount{}
+		for _, sec := range it.Details.Sections {
+			for _, f := range sec.Fields {
+				val, kind, ok := decode1PUXFieldValue(f.Value)
+				if !ok {
+					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
+						if !extractDoc(docID, fn) {
+							warnings = append(warnings, ImportWarning{
+								Row: row, ItemName: base.Name,
+								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
+							})
+						}
+					}
+					continue
+				}
+				switch strings.ToLower(strings.TrimSpace(f.ID)) {
+				case "bankname":
+					b.BankName = val
+				case "owner":
+					b.NameOnAccount = val
+				case "accounttype":
+					b.AccountType = normalize1PUXBankAccountType(val)
+				case "accountno":
+					b.AccountNumber = val
+				case "routingno":
+					b.RoutingNumber = val
+				case "swift":
+					b.SwiftCode = val
+				case "iban":
+					b.IBAN = val
+				case "telephonepin":
+					b.PIN = val
+				case "branchphone":
+					b.BankContactPhone = val
+				default:
+					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+					warnings = append(warnings, ImportWarning{
+						Row: row, ItemName: base.Name,
+						Message: fmt.Sprintf("Unsupported 1Password bank account field %q was kept as a custom field", f.Title),
+					})
+				}
+			}
+		}
+		base.Name = fallbackItemName(base.Name, "", b.NameOnAccount)
+		base.BankAccount = b
+
+	case opCatDriversLicense:
+		base.Type = vault.TypeDriversLicense
+		d := &vault.DriversLicense{}
+		for _, sec := range it.Details.Sections {
+			for _, f := range sec.Fields {
+				val, kind, ok := decode1PUXFieldValue(f.Value)
+				if !ok {
+					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
+						if !extractDoc(docID, fn) {
+							warnings = append(warnings, ImportWarning{
+								Row: row, ItemName: base.Name,
+								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
+							})
+						}
+					}
+					continue
+				}
+				switch strings.ToLower(strings.TrimSpace(f.ID)) {
+				case "fullname":
+					d.FirstName, d.MiddleName, d.LastName = split1PUXPersonName(val)
+				case "number":
+					d.LicenseNumber = val
+				case "birthdate":
+					d.DateOfBirth = format1PUXDate(val, kind)
+				case "class":
+					d.LicenseClass = val
+				case "country":
+					d.IssuingCountry = val
+				case "state":
+					d.IssuingState = val
+				case "issue_date":
+					d.IssueDate = format1PUXDate(val, kind)
+				case "expiry_date":
+					d.ExpirationDate = format1PUXDate(val, kind)
+				case "issuing_authority":
+					d.IssuingAuthority = val
+				default:
+					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+					warnings = append(warnings, ImportWarning{
+						Row: row, ItemName: base.Name,
+						Message: fmt.Sprintf("Unsupported 1Password driver's license field %q was kept as a custom field", f.Title),
+					})
+				}
+			}
+		}
+		base.Name = fallbackItemName(base.Name, "", strings.TrimSpace(d.FirstName+" "+d.LastName))
+		base.DriversLicense = d
+
+	case opCatPassport:
+		base.Type = vault.TypePassport
+		p := &vault.Passport{}
+		for _, sec := range it.Details.Sections {
+			for _, f := range sec.Fields {
+				val, kind, ok := decode1PUXFieldValue(f.Value)
+				if !ok {
+					if docID, fn, isFile := decode1PUXFileRef(f.Value); isFile {
+						if !extractDoc(docID, fn) {
+							warnings = append(warnings, ImportWarning{
+								Row: row, ItemName: base.Name,
+								Message: fmt.Sprintf("Attachment %q was not found in .1pux archive", f.Title),
+							})
+						}
+					}
+					continue
+				}
+				switch strings.ToLower(strings.TrimSpace(f.ID)) {
+				case "type":
+					p.PassportType = val
+				case "issuing_country":
+					p.IssuingCountry = val
+				case "number":
+					p.PassportNumber = val
+				case "fullname":
+					first, middle, last := split1PUXPersonName(val)
+					p.GivenName = strings.TrimSpace(first + " " + middle)
+					p.Surname = last
+				case "sex":
+					p.Sex = val
+				case "nationality":
+					p.Nationality = val
+				case "issuing_authority":
+					p.IssuingAuthority = val
+				case "birthdate":
+					p.DateOfBirth = format1PUXDate(val, kind)
+				case "birthplace":
+					p.BirthPlace = val
+				case "issue_date":
+					p.IssueDate = format1PUXDate(val, kind)
+				case "expiry_date":
+					p.ExpirationDate = format1PUXDate(val, kind)
+				default:
+					base.Fields = append(base.Fields, make1PUXCustomField(f.Title, f.ID, val, kind))
+					warnings = append(warnings, ImportWarning{
+						Row: row, ItemName: base.Name,
+						Message: fmt.Sprintf("Unsupported 1Password passport field %q was kept as a custom field", f.Title),
+					})
+				}
+			}
+		}
+		base.Name = fallbackItemName(base.Name, "", strings.TrimSpace(p.GivenName+" "+p.Surname))
+		base.Passport = p
+
 	default:
 		base.Type = vault.TypeNote
 		if it.CategoryUUID != opCatSecureNote && it.CategoryUUID != "" {
@@ -729,4 +884,77 @@ func split1PUXMonthYear(raw string) (month, year string) {
 		return strings.TrimLeft(strings.TrimSpace(parts[0]), "0"), strings.TrimSpace(parts[1])
 	}
 	return "", s
+}
+
+// split1PUXPersonName splits a single full-name field as 1Password
+// stores it: first word as the given name, a middle word when there are
+// three or more, and the remaining words as the family name.
+func split1PUXPersonName(full string) (first, middle, last string) {
+	parts := strings.Fields(strings.TrimSpace(full))
+	switch len(parts) {
+	case 0:
+		return "", "", ""
+	case 1:
+		return parts[0], "", ""
+	case 2:
+		return parts[0], "", parts[1]
+	default:
+		return parts[0], parts[1], strings.Join(parts[2:], " ")
+	}
+}
+
+// normalize1PUXBankAccountType maps 1Password's account type labels
+// to the camelCase values Bitwarden stores for a bank account.
+func normalize1PUXBankAccountType(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case "checking":
+		return "checking"
+	case "savings":
+		return "savings"
+	case "certificateofdeposit", "certificate of deposit":
+		return "certificateOfDeposit"
+	case "lineofcredit", "line of credit":
+		return "lineOfCredit"
+	case "investmentbrokerage", "investment brokerage":
+		return "investmentBrokerage"
+	case "moneymarket", "money market":
+		return "moneyMarket"
+	}
+	return "other"
+}
+
+// format1PUXDate turns an 1Password date field into the YYYY-MM-DD
+// string Bitwarden stores in dedicated item types: an epoch-seconds date is
+// read in UTC, and a month/year pair becomes the last day of that month.
+func format1PUXDate(val, kind string) string {
+	switch kind {
+	case "date":
+		secs, err := strconv.ParseInt(strings.TrimSpace(val), 10, 64)
+		if err != nil {
+			return strings.TrimSpace(val)
+		}
+		return time.Unix(secs, 0).UTC().Format("2006-01-02")
+	case "monthYear":
+		s := strings.TrimSpace(val)
+		if len(s) == 6 {
+			year, errY := strconv.Atoi(s[:4])
+			month, errM := strconv.Atoi(s[4:6])
+			if errY == nil && errM == nil && month >= 1 && month <= 12 {
+				last := time.Date(year, time.Month(month)+1, 0, 0, 0, 0, 0, time.UTC)
+				return last.Format("2006-01-02")
+			}
+		}
+		monthStr, yearStr := split1PUXMonthYear(val)
+		if monthStr == "" || yearStr == "" {
+			return s
+		}
+		m, errM := strconv.Atoi(monthStr)
+		y, errY := strconv.Atoi(yearStr)
+		if errM != nil || errY != nil {
+			return s
+		}
+		last := time.Date(y, time.Month(m)+1, 0, 0, 0, 0, 0, time.UTC)
+		return last.Format("2006-01-02")
+	}
+	return strings.TrimSpace(val)
 }

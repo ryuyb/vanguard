@@ -24,6 +24,12 @@ func typeGroupLabel(t vault.CipherType) string {
 		return locales.TypeIdentities()
 	case vault.TypeSSHKey:
 		return locales.TypeSSHKeys()
+	case vault.TypeBankAccount:
+		return locales.TypeBankAccounts()
+	case vault.TypeDriversLicense:
+		return locales.TypeDriversLicenses()
+	case vault.TypePassport:
+		return locales.TypePassports()
 	}
 	return locales.TypeItems()
 }
@@ -41,6 +47,12 @@ func typeNounLabel(t vault.CipherType) string {
 		return locales.TypeNounIdentity()
 	case vault.TypeSSHKey:
 		return locales.TypeNounSSHKey()
+	case vault.TypeBankAccount:
+		return locales.TypeNounBankAccount()
+	case vault.TypeDriversLicense:
+		return locales.TypeNounDriversLicense()
+	case vault.TypePassport:
+		return locales.TypeNounPassport()
 	}
 	return locales.TypeNounItem()
 }

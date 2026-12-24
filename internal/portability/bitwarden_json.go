@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -75,6 +76,85 @@ type bwExportSSHKey struct {
 	KeyFingerprint *string `json:"keyFingerprint"`
 }
 
+type bwExportBankAccount struct {
+	BankName         *string `json:"bankName"`
+	NameOnAccount    *string `json:"nameOnAccount"`
+	AccountType      *string `json:"accountType"`
+	AccountNumber    *string `json:"accountNumber"`
+	RoutingNumber    *string `json:"routingNumber"`
+	BranchNumber     *string `json:"branchNumber"`
+	PIN              *string `json:"pin"`
+	SwiftCode        *string `json:"swiftCode"`
+	IBAN             *string `json:"iban"`
+	BankContactPhone *string `json:"bankContactPhone"`
+	raw              json.RawMessage
+}
+
+type bwExportDriversLicense struct {
+	FirstName        *string `json:"firstName"`
+	MiddleName       *string `json:"middleName"`
+	LastName         *string `json:"lastName"`
+	DateOfBirth      *string `json:"dateOfBirth"`
+	LicenseNumber    *string `json:"licenseNumber"`
+	IssuingCountry   *string `json:"issuingCountry"`
+	IssuingState     *string `json:"issuingState"`
+	IssueDate        *string `json:"issueDate"`
+	ExpirationDate   *string `json:"expirationDate"`
+	IssuingAuthority *string `json:"issuingAuthority"`
+	LicenseClass     *string `json:"licenseClass"`
+	raw              json.RawMessage
+}
+
+type bwExportPassport struct {
+	Surname                      *string `json:"surname"`
+	GivenName                    *string `json:"givenName"`
+	DateOfBirth                  *string `json:"dateOfBirth"`
+	Sex                          *string `json:"sex"`
+	BirthPlace                   *string `json:"birthPlace"`
+	Nationality                  *string `json:"nationality"`
+	IssuingCountry               *string `json:"issuingCountry"`
+	PassportNumber               *string `json:"passportNumber"`
+	PassportType                 *string `json:"passportType"`
+	NationalIdentificationNumber *string `json:"nationalIdentificationNumber"`
+	IssuingAuthority             *string `json:"issuingAuthority"`
+	IssueDate                    *string `json:"issueDate"`
+	ExpirationDate               *string `json:"expirationDate"`
+	raw                          json.RawMessage
+}
+
+func (b *bwExportBankAccount) UnmarshalJSON(data []byte) error {
+	type plain bwExportBankAccount
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*b = bwExportBankAccount(p)
+	b.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+func (d *bwExportDriversLicense) UnmarshalJSON(data []byte) error {
+	type plain bwExportDriversLicense
+	var p plain
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*d = bwExportDriversLicense(p)
+	d.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+func (p *bwExportPassport) UnmarshalJSON(data []byte) error {
+	type plain bwExportPassport
+	var v plain
+	if err := json.Unmarshal(data, &v); err != nil {
+		return err
+	}
+	*p = bwExportPassport(v)
+	p.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
 type bwExportField struct {
 	Name     string  `json:"name"`
 	Value    *string `json:"value"`
@@ -111,6 +191,9 @@ type bwExportItem struct {
 	Card            *bwExportCard             `json:"card,omitempty"`
 	Identity        *bwExportIdentity         `json:"identity,omitempty"`
 	SSHKey          *bwExportSSHKey           `json:"sshKey,omitempty"`
+	BankAccount     *bwExportBankAccount      `json:"bankAccount,omitempty"`
+	DriversLicense  *bwExportDriversLicense   `json:"driversLicense,omitempty"`
+	Passport        *bwExportPassport         `json:"passport,omitempty"`
 }
 
 type bwPlainDoc struct {
@@ -300,6 +383,61 @@ func buildPlainBWDoc(v vault.Vault, includeTrash bool) (bwPlainDoc, ExportStats)
 				PrivateKey:     strPtrOrNil(sk.PrivateKey),
 				PublicKey:      strPtrOrNil(sk.PublicKey),
 				KeyFingerprint: strPtrOrNil(sk.KeyFingerprint),
+			}
+		case vault.TypeBankAccount:
+			b := c.BankAccount
+			if b == nil {
+				b = &vault.BankAccount{}
+			}
+			item.BankAccount = &bwExportBankAccount{
+				BankName:         strPtrOrNil(b.BankName),
+				NameOnAccount:    strPtrOrNil(b.NameOnAccount),
+				AccountType:      strPtrOrNil(b.AccountType),
+				AccountNumber:    strPtrOrNil(b.AccountNumber),
+				RoutingNumber:    strPtrOrNil(b.RoutingNumber),
+				BranchNumber:     strPtrOrNil(b.BranchNumber),
+				PIN:              strPtrOrNil(b.PIN),
+				SwiftCode:        strPtrOrNil(b.SwiftCode),
+				IBAN:             strPtrOrNil(b.IBAN),
+				BankContactPhone: strPtrOrNil(b.BankContactPhone),
+			}
+		case vault.TypeDriversLicense:
+			d := c.DriversLicense
+			if d == nil {
+				d = &vault.DriversLicense{}
+			}
+			item.DriversLicense = &bwExportDriversLicense{
+				FirstName:        strPtrOrNil(d.FirstName),
+				MiddleName:       strPtrOrNil(d.MiddleName),
+				LastName:         strPtrOrNil(d.LastName),
+				DateOfBirth:      strPtrOrNil(d.DateOfBirth),
+				LicenseNumber:    strPtrOrNil(d.LicenseNumber),
+				IssuingCountry:   strPtrOrNil(d.IssuingCountry),
+				IssuingState:     strPtrOrNil(d.IssuingState),
+				IssueDate:        strPtrOrNil(d.IssueDate),
+				ExpirationDate:   strPtrOrNil(d.ExpirationDate),
+				IssuingAuthority: strPtrOrNil(d.IssuingAuthority),
+				LicenseClass:     strPtrOrNil(d.LicenseClass),
+			}
+		case vault.TypePassport:
+			p := c.Passport
+			if p == nil {
+				p = &vault.Passport{}
+			}
+			item.Passport = &bwExportPassport{
+				Surname:                      strPtrOrNil(p.Surname),
+				GivenName:                    strPtrOrNil(p.GivenName),
+				DateOfBirth:                  strPtrOrNil(p.DateOfBirth),
+				Sex:                          strPtrOrNil(p.Sex),
+				BirthPlace:                   strPtrOrNil(p.BirthPlace),
+				Nationality:                  strPtrOrNil(p.Nationality),
+				IssuingCountry:               strPtrOrNil(p.IssuingCountry),
+				PassportNumber:               strPtrOrNil(p.PassportNumber),
+				PassportType:                 strPtrOrNil(p.PassportType),
+				NationalIdentificationNumber: strPtrOrNil(p.NationalIdentificationNumber),
+				IssuingAuthority:             strPtrOrNil(p.IssuingAuthority),
+				IssueDate:                    strPtrOrNil(p.IssueDate),
+				ExpirationDate:               strPtrOrNil(p.ExpirationDate),
 			}
 		}
 		doc.Items = append(doc.Items, item)
@@ -649,6 +787,64 @@ func parseBitwardenAccountEncryptedJSON(data []byte, decFn func(string) (string,
 			}
 			out.SSHKey = sk
 		}
+		if it.BankAccount != nil {
+			src, dst := it.BankAccount, &bwExportBankAccount{}
+			for _, pair := range []struct {
+				dst **string
+				src *string
+			}{
+				{&dst.BankName, src.BankName}, {&dst.NameOnAccount, src.NameOnAccount},
+				{&dst.AccountType, src.AccountType}, {&dst.AccountNumber, src.AccountNumber},
+				{&dst.RoutingNumber, src.RoutingNumber}, {&dst.BranchNumber, src.BranchNumber},
+				{&dst.PIN, src.PIN}, {&dst.SwiftCode, src.SwiftCode},
+				{&dst.IBAN, src.IBAN}, {&dst.BankContactPhone, src.BankContactPhone},
+			} {
+				if *pair.dst, err = decOpt(pair.src); err != nil {
+					return nil, ErrAccountKeyMismatch
+				}
+			}
+			out.BankAccount = dst
+		}
+		if it.DriversLicense != nil {
+			src, dst := it.DriversLicense, &bwExportDriversLicense{}
+			for _, pair := range []struct {
+				dst **string
+				src *string
+			}{
+				{&dst.FirstName, src.FirstName}, {&dst.MiddleName, src.MiddleName},
+				{&dst.LastName, src.LastName}, {&dst.DateOfBirth, src.DateOfBirth},
+				{&dst.LicenseNumber, src.LicenseNumber}, {&dst.IssuingCountry, src.IssuingCountry},
+				{&dst.IssuingState, src.IssuingState}, {&dst.IssueDate, src.IssueDate},
+				{&dst.ExpirationDate, src.ExpirationDate}, {&dst.IssuingAuthority, src.IssuingAuthority},
+				{&dst.LicenseClass, src.LicenseClass},
+			} {
+				if *pair.dst, err = decOpt(pair.src); err != nil {
+					return nil, ErrAccountKeyMismatch
+				}
+			}
+			out.DriversLicense = dst
+		}
+		if it.Passport != nil {
+			src, dst := it.Passport, &bwExportPassport{}
+			for _, pair := range []struct {
+				dst **string
+				src *string
+			}{
+				{&dst.Surname, src.Surname}, {&dst.GivenName, src.GivenName},
+				{&dst.DateOfBirth, src.DateOfBirth}, {&dst.Sex, src.Sex},
+				{&dst.BirthPlace, src.BirthPlace}, {&dst.Nationality, src.Nationality},
+				{&dst.IssuingCountry, src.IssuingCountry}, {&dst.PassportNumber, src.PassportNumber},
+				{&dst.PassportType, src.PassportType},
+				{&dst.NationalIdentificationNumber, src.NationalIdentificationNumber},
+				{&dst.IssuingAuthority, src.IssuingAuthority}, {&dst.IssueDate, src.IssueDate},
+				{&dst.ExpirationDate, src.ExpirationDate},
+			} {
+				if *pair.dst, err = decOpt(pair.src); err != nil {
+					return nil, ErrAccountKeyMismatch
+				}
+			}
+			out.Passport = dst
+		}
 		plainDoc.Items = append(plainDoc.Items, out)
 	}
 
@@ -688,9 +884,7 @@ func convertPlainBWDoc(doc bwPlainDoc, format Format, encrypted, passwordProtect
 			continue
 		}
 		ct := vault.CipherType(it.Type)
-		switch ct {
-		case vault.TypeLogin, vault.TypeNote, vault.TypeCard, vault.TypeIdentity, vault.TypeSSHKey:
-		default:
+		if !ct.Supported() {
 			bundle.Warnings = append(bundle.Warnings, ImportWarning{
 				Row:      i + 1,
 				ItemName: it.Name,
@@ -804,6 +998,66 @@ func convertPlainBWDoc(doc bwPlainDoc, format Format, encrypted, passwordProtect
 				sk.KeyFingerprint = derefStr(it.SSHKey.KeyFingerprint)
 			}
 			c.SSHKey = sk
+		case vault.TypeBankAccount:
+			b := &vault.BankAccount{}
+			if src := it.BankAccount; src != nil {
+				b.BankName = derefStr(src.BankName)
+				b.NameOnAccount = derefStr(src.NameOnAccount)
+				b.AccountType = derefStr(src.AccountType)
+				b.AccountNumber = derefStr(src.AccountNumber)
+				b.RoutingNumber = derefStr(src.RoutingNumber)
+				b.BranchNumber = derefStr(src.BranchNumber)
+				b.PIN = derefStr(src.PIN)
+				b.SwiftCode = derefStr(src.SwiftCode)
+				b.IBAN = derefStr(src.IBAN)
+				b.BankContactPhone = derefStr(src.BankContactPhone)
+				warnUnknownPayload(bundle, i+1, c.Name, "bank account", src.raw,
+					"bankName", "nameOnAccount", "accountType", "accountNumber",
+					"routingNumber", "branchNumber", "pin", "swiftCode", "iban", "bankContactPhone")
+			}
+			c.BankAccount = b
+		case vault.TypeDriversLicense:
+			d := &vault.DriversLicense{}
+			if src := it.DriversLicense; src != nil {
+				d.FirstName = derefStr(src.FirstName)
+				d.MiddleName = derefStr(src.MiddleName)
+				d.LastName = derefStr(src.LastName)
+				d.DateOfBirth = derefStr(src.DateOfBirth)
+				d.LicenseNumber = derefStr(src.LicenseNumber)
+				d.IssuingCountry = derefStr(src.IssuingCountry)
+				d.IssuingState = derefStr(src.IssuingState)
+				d.IssueDate = derefStr(src.IssueDate)
+				d.ExpirationDate = derefStr(src.ExpirationDate)
+				d.IssuingAuthority = derefStr(src.IssuingAuthority)
+				d.LicenseClass = derefStr(src.LicenseClass)
+				warnUnknownPayload(bundle, i+1, c.Name, "driver's license", src.raw,
+					"firstName", "middleName", "lastName", "dateOfBirth", "licenseNumber",
+					"issuingCountry", "issuingState", "issueDate", "expirationDate",
+					"issuingAuthority", "licenseClass")
+			}
+			c.DriversLicense = d
+		case vault.TypePassport:
+			p := &vault.Passport{}
+			if src := it.Passport; src != nil {
+				p.Surname = derefStr(src.Surname)
+				p.GivenName = derefStr(src.GivenName)
+				p.DateOfBirth = derefStr(src.DateOfBirth)
+				p.Sex = derefStr(src.Sex)
+				p.BirthPlace = derefStr(src.BirthPlace)
+				p.Nationality = derefStr(src.Nationality)
+				p.IssuingCountry = derefStr(src.IssuingCountry)
+				p.PassportNumber = derefStr(src.PassportNumber)
+				p.PassportType = derefStr(src.PassportType)
+				p.NationalIdentificationNumber = derefStr(src.NationalIdentificationNumber)
+				p.IssuingAuthority = derefStr(src.IssuingAuthority)
+				p.IssueDate = derefStr(src.IssueDate)
+				p.ExpirationDate = derefStr(src.ExpirationDate)
+				warnUnknownPayload(bundle, i+1, c.Name, "passport", src.raw,
+					"surname", "givenName", "dateOfBirth", "sex", "birthPlace", "nationality",
+					"issuingCountry", "passportNumber", "passportType",
+					"nationalIdentificationNumber", "issuingAuthority", "issueDate", "expirationDate")
+			}
+			c.Passport = p
 		}
 		c.Name = fallbackItemName(c.Name, firstURI, firstUser)
 
@@ -821,4 +1075,31 @@ func convertPlainBWDoc(doc bwPlainDoc, format Format, encrypted, passwordProtect
 		return nil, ErrEmptyImport
 	}
 	return bundle, nil
+}
+
+// warnUnknownPayload records one warning per source field a new-type payload
+// carries that this version does not map, so an import never silently drops
+// data from a newer client's export.
+func warnUnknownPayload(bundle *ImportBundle, row int, itemName, kind string, raw json.RawMessage, known ...string) {
+	if len(raw) == 0 || bundle == nil {
+		return
+	}
+	var m map[string]json.RawMessage
+	if json.Unmarshal(raw, &m) != nil {
+		return
+	}
+	var unknown []string
+	for k := range m {
+		if !slices.Contains(known, k) {
+			unknown = append(unknown, k)
+		}
+	}
+	slices.Sort(unknown)
+	for _, k := range unknown {
+		bundle.Warnings = append(bundle.Warnings, ImportWarning{
+			Row:      row,
+			ItemName: itemName,
+			Message:  fmt.Sprintf("Unsupported %s field %q was skipped", kind, k),
+		})
+	}
 }

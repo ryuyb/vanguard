@@ -316,6 +316,18 @@ func (c *Client) supportsAccountKeyWrapping() bool {
 	return parts[0] > 2025 || (parts[0] == 2025 && parts[1] >= 12)
 }
 
+// supportsNewCipherTypes reports whether the server stores the dedicated
+// bank account, driver's license and passport cipher types (6, 7 and 8).
+// Vaultwarden 1.37.5 (API 2026.6.0) does; 1.30.5 (API 2023.9.1) answers
+// "Invalid type". A server that did not name a version is assumed current.
+func (c *Client) supportsNewCipherTypes() bool {
+	parts, ok := parseAPIVersion(c.serverVersion)
+	if !ok {
+		return true
+	}
+	return parts[0] > 2026 || (parts[0] == 2026 && (parts[1] > 6 || (parts[1] == 6 && parts[2] >= 0)))
+}
+
 // parseAPIVersion splits a Bitwarden API version string ("2026.6.0") into
 // major, minor and patch numbers.
 func parseAPIVersion(v string) ([3]int, bool) {

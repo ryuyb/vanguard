@@ -358,22 +358,26 @@ func wireFromBody(body map[string]any) bitwarden.WireCipher {
 	var wc bitwarden.WireCipher
 	// The request has the same keys as the response except for the dates.
 	var req struct {
-		Type     int                     `json:"type"`
-		Name     string                  `json:"name"`
-		Notes    *string                 `json:"notes"`
-		FolderID *string                 `json:"folderId"`
-		Favorite bool                    `json:"favorite"`
-		Reprompt int                     `json:"reprompt"`
-		Fields   []bitwarden.WireField   `json:"fields"`
-		Login    *bitwarden.WireLogin    `json:"login"`
-		Card     *bitwarden.WireCard     `json:"card"`
-		Identity *bitwarden.WireIdentity `json:"identity"`
-		SSHKey   *bitwarden.WireSSHKey   `json:"sshKey"`
+		Type           int                           `json:"type"`
+		Name           string                        `json:"name"`
+		Notes          *string                       `json:"notes"`
+		FolderID       *string                       `json:"folderId"`
+		Favorite       bool                          `json:"favorite"`
+		Reprompt       int                           `json:"reprompt"`
+		Fields         []bitwarden.WireField         `json:"fields"`
+		Login          *bitwarden.WireLogin          `json:"login"`
+		Card           *bitwarden.WireCard           `json:"card"`
+		Identity       *bitwarden.WireIdentity       `json:"identity"`
+		SSHKey         *bitwarden.WireSSHKey         `json:"sshKey"`
+		BankAccount    *bitwarden.WireBankAccount    `json:"bankAccount"`
+		DriversLicense *bitwarden.WireDriversLicense `json:"driversLicense"`
+		Passport       *bitwarden.WirePassport       `json:"passport"`
 	}
 	_ = json.Unmarshal(raw, &req)
 	wc.Type, wc.Name, wc.Notes, wc.FolderID = req.Type, req.Name, req.Notes, req.FolderID
 	wc.Favorite, wc.Reprompt, wc.Fields = req.Favorite, req.Reprompt, req.Fields
 	wc.Login, wc.Card, wc.Identity, wc.SSHKey = req.Login, req.Card, req.Identity, req.SSHKey
+	wc.BankAccount, wc.DriversLicense, wc.Passport = req.BankAccount, req.DriversLicense, req.Passport
 	now := bitwarden.FormatWireTime(time.Now())
 	wc.CreationDate, wc.RevisionDate = now, now
 	return wc

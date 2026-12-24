@@ -71,6 +71,9 @@
   - Card：cardholder → number → expiry → security code → custom fields → notes
   - Identity：name → username → company → ssn → passport → license → email → phone → address → custom fields → notes
   - SSH key：private key → public key → fingerprint → custom fields → notes
+  - Bank account：bank name → name on account → account type → account number（遮罩）→ routing number → branch number → PIN（遮罩）→ SWIFT code（遮罩）→ IBAN（遮罩）→ bank phone → custom fields → notes
+  - Driver's license：first name → middle name → last name → license number（遮罩）→ date of birth → issuing country → issuing state → issuing authority → issue date → expiration date → license class → custom fields → notes
+  - Passport：given name → surname → date of birth → sex → place of birth → nationality → passport number（遮罩）→ passport type → national ID number（遮罩）→ issuing country → issuing authority → issue date → expiration date → custom fields → notes
   - Note：notes → custom fields
 - 空字段不渲染；完全没字段时字段区显示一行 muted 文案 "No fields to show."。
 
