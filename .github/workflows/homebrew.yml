@@ -1,0 +1,53 @@
+name: Homebrew cask
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to point the cask at (defaults to the latest published)
+        required: false
+  schedule:
+    - cron: "37 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: homebrew-cask
+  cancel-in-progress: true
+
+jobs:
+  update:
+    # Prerelease tags are not what the cask installs.
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Regenerate Casks/vanguard.rb
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag="${INPUT_TAG:-${RELEASE_TAG:-}}"
+          if [ -n "$tag" ]; then
+            scripts/update-homebrew-cask.sh "$tag"
+          else
+            scripts/update-homebrew-cask.sh
+          fi
+      - name: Commit and push
+        run: |
+          if git diff --quiet -- Casks/vanguard.rb; then
+            echo "Casks/vanguard.rb is up to date."
+            exit 0
+          fi
+          version="$(sed -n 's/^  version "\(.*\)"$/\1/p' Casks/vanguard.rb)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/vanguard.rb
+          git commit -m "chore: update Homebrew cask to $version"
+          git push
