@@ -54,8 +54,11 @@ var (
 )
 
 var (
-	sshKeyColor = s.LightDark(s.Hex("#7C3AED"), s.Hex("#A78BFA"))
-	noteColor   = Teal
+	sshKeyColor         = s.LightDark(s.Hex("#7C3AED"), s.Hex("#A78BFA"))
+	noteColor           = Teal
+	bankAccountColor    = s.LightDark(s.Hex("#0E7490"), s.Hex("#22D3EE"))
+	driversLicenseColor = s.LightDark(s.Hex("#BE185D"), s.Hex("#F472B6"))
+	passportColor       = s.LightDark(s.Hex("#4338CA"), s.Hex("#A5B4FC"))
 )
 
 // TypeColor is the color of a type: its icon in the list, the detail header,
@@ -72,6 +75,12 @@ func TypeColor(t vault.CipherType) s.Color {
 		return sshKeyColor
 	case vault.TypeNote:
 		return noteColor
+	case vault.TypeBankAccount:
+		return bankAccountColor
+	case vault.TypeDriversLicense:
+		return driversLicenseColor
+	case vault.TypePassport:
+		return passportColor
 	}
 	return TextMuted
 }
@@ -159,6 +168,10 @@ var (
 	SSHIcon      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="3.5"/><path d="M10 13L20 3M17 6l3 3M14 9l3 3"/></svg>`))
 	NoteIcon     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v6h6"/><path d="M8 14h8M8 18h5"/></svg>`))
 	OrgIcon      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>`))
+
+	BankIcon     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M9 10v8M15 10v8M19 10v8"/><path d="M3 21h18M2 18h20"/></svg>`))
+	LicenseIcon  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8" cy="11" r="2.2"/><path d="M5 16c.4-1.4 1.6-2.2 3-2.2s2.6.8 3 2.2"/><path d="M14 9h4.5M14 12h4.5M14 15h3"/></svg>`))
+	PassportIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><circle cx="12" cy="10" r="3.2"/><path d="M8.8 10h6.4M12 6.8c1.2 1.4 1.2 5 0 6.4M12 6.8c-1.2 1.4-1.2 5 0 6.4"/><path d="M8 18h8"/></svg>`))
 )
 
 // TypeIcon is the icon of a type: the list's rows, the detail's header and
@@ -175,6 +188,12 @@ func TypeIcon(t vault.CipherType) *ui.SVG {
 		return SSHIcon
 	case vault.TypeNote:
 		return NoteIcon
+	case vault.TypeBankAccount:
+		return BankIcon
+	case vault.TypeDriversLicense:
+		return LicenseIcon
+	case vault.TypePassport:
+		return PassportIcon
 	}
 	return AllIcon
 }

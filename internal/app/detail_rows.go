@@ -77,6 +77,12 @@ func (a *app) cardRows(c vault.Cipher) []detailRow {
 		return a.identityRows(c)
 	case c.SSHKey != nil:
 		return a.sshRows(c)
+	case c.BankAccount != nil:
+		return a.bankAccountRows(c)
+	case c.DriversLicense != nil:
+		return a.driversLicenseRows(c)
+	case c.Passport != nil:
+		return a.passportRows(c)
 	case c.Type == vault.TypeNote:
 		return a.noteRows(c)
 	}
@@ -507,6 +513,169 @@ func (a *app) sshRows(c vault.Cipher) []detailRow {
 			},
 		})
 	}
+	return rows
+}
+
+// plainRow builds a non-secret field row: its value copies normally.
+func (a *app) plainRow(label, value string, mono bool) detailRow {
+	return detailRow{
+		label: label,
+		value: func(a *app) { ui.Text(value).Style(valueStyle(fieldValueSm, mono)) },
+		primary: &rowAction{
+			cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
+			do: func() { a.copyText(value) },
+		},
+	}
+}
+
+// bankAccountRows are a bank account's fields in Bitwarden's order.
+func (a *app) bankAccountRows(c vault.Cipher) []detailRow {
+	b := c.BankAccount
+	var rows []detailRow
+	add := func(label, value string, secret, mono bool) {
+		if value == "" {
+			return
+		}
+		if !secret {
+			rows = append(rows, a.plainRow(label, value, mono))
+			return
+		}
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(label, "••••••••••••"))
+			return
+		}
+		shown := a.reveal("bank:" + c.ID + ":" + label)
+		rows = append(rows, detailRow{
+			label: label,
+			value: func(a *app) {
+				ui.Text(func() string {
+					if shown.Get() {
+						return value
+					}
+					return masked(value)
+				}).Style(valueStyle(fieldValueSm, mono))
+			},
+			primary: &rowAction{
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
+				do: func() { a.withReprompt(c, func() { a.copySecretText(value) }) },
+			},
+			more: []rowMenuAction{
+				a.revealMenuAction(c, shown, locales.DetailShowValue(), locales.DetailHideValue()),
+			},
+		})
+	}
+	add(locales.FieldBankName(), b.BankName, false, false)
+	add(locales.FieldNameOnAccount(), b.NameOnAccount, false, false)
+	add(locales.FieldBankAccountType(), b.AccountType, false, false)
+	add(locales.FieldAccountNumber(), b.AccountNumber, true, true)
+	add(locales.FieldRoutingNumber(), b.RoutingNumber, false, true)
+	add(locales.FieldBranchNumber(), b.BranchNumber, false, true)
+	add(locales.FieldPIN(), b.PIN, true, true)
+	add(locales.FieldSwiftCode(), b.SwiftCode, true, true)
+	add(locales.FieldIBAN(), b.IBAN, true, true)
+	add(locales.FieldBankContactPhone(), b.BankContactPhone, false, false)
+	return rows
+}
+
+// driversLicenseRows are a driver's license's fields in Bitwarden's order.
+func (a *app) driversLicenseRows(c vault.Cipher) []detailRow {
+	d := c.DriversLicense
+	var rows []detailRow
+	add := func(label, value string, secret, mono bool) {
+		if value == "" {
+			return
+		}
+		if !secret {
+			rows = append(rows, a.plainRow(label, value, mono))
+			return
+		}
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(label, "••••••••••••"))
+			return
+		}
+		shown := a.reveal("license:" + c.ID + ":" + label)
+		rows = append(rows, detailRow{
+			label: label,
+			value: func(a *app) {
+				ui.Text(func() string {
+					if shown.Get() {
+						return value
+					}
+					return masked(value)
+				}).Style(valueStyle(fieldValueSm, mono))
+			},
+			primary: &rowAction{
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
+				do: func() { a.withReprompt(c, func() { a.copySecretText(value) }) },
+			},
+			more: []rowMenuAction{
+				a.revealMenuAction(c, shown, locales.DetailShowValue(), locales.DetailHideValue()),
+			},
+		})
+	}
+	add(locales.FieldFirstName(), d.FirstName, false, false)
+	add(locales.FieldMiddleName(), d.MiddleName, false, false)
+	add(locales.FieldLastName(), d.LastName, false, false)
+	add(locales.FieldLicenseNumber(), d.LicenseNumber, true, true)
+	add(locales.FieldDateOfBirth(), d.DateOfBirth, false, false)
+	add(locales.FieldIssuingCountry(), d.IssuingCountry, false, false)
+	add(locales.FieldIssuingState(), d.IssuingState, false, false)
+	add(locales.FieldIssuingAuthority(), d.IssuingAuthority, false, false)
+	add(locales.FieldIssueDate(), d.IssueDate, false, false)
+	add(locales.FieldExpirationDate(), d.ExpirationDate, false, false)
+	add(locales.FieldLicenseClass(), d.LicenseClass, false, false)
+	return rows
+}
+
+// passportRows are a passport's fields in Bitwarden's order.
+func (a *app) passportRows(c vault.Cipher) []detailRow {
+	p := c.Passport
+	var rows []detailRow
+	add := func(label, value string, secret, mono bool) {
+		if value == "" {
+			return
+		}
+		if !secret {
+			rows = append(rows, a.plainRow(label, value, mono))
+			return
+		}
+		if !c.CanViewPassword() {
+			rows = append(rows, hiddenSecretRow(label, "••••••••••••"))
+			return
+		}
+		shown := a.reveal("passport:" + c.ID + ":" + label)
+		rows = append(rows, detailRow{
+			label: label,
+			value: func(a *app) {
+				ui.Text(func() string {
+					if shown.Get() {
+						return value
+					}
+					return masked(value)
+				}).Style(valueStyle(fieldValueSm, mono))
+			},
+			primary: &rowAction{
+				cue: locales.DetailCopyCue(), label: locales.DetailCopyField(strings.ToLower(label)),
+				do: func() { a.withReprompt(c, func() { a.copySecretText(value) }) },
+			},
+			more: []rowMenuAction{
+				a.revealMenuAction(c, shown, locales.DetailShowValue(), locales.DetailHideValue()),
+			},
+		})
+	}
+	add(locales.FieldGivenName(), p.GivenName, false, false)
+	add(locales.FieldSurname(), p.Surname, false, false)
+	add(locales.FieldDateOfBirth(), p.DateOfBirth, false, false)
+	add(locales.FieldSex(), p.Sex, false, false)
+	add(locales.FieldBirthPlace(), p.BirthPlace, false, false)
+	add(locales.FieldNationality(), p.Nationality, false, false)
+	add(locales.FieldPassportNumber(), p.PassportNumber, true, true)
+	add(locales.FieldPassportType(), p.PassportType, false, false)
+	add(locales.FieldNationalIDNumber(), p.NationalIdentificationNumber, true, true)
+	add(locales.FieldIssuingCountry(), p.IssuingCountry, false, false)
+	add(locales.FieldIssuingAuthority(), p.IssuingAuthority, false, false)
+	add(locales.FieldIssueDate(), p.IssueDate, false, false)
+	add(locales.FieldExpirationDate(), p.ExpirationDate, false, false)
 	return rows
 }
 

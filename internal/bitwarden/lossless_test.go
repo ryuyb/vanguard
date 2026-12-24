@@ -130,9 +130,9 @@ func TestCipherEditDropsStaleDataBlob(t *testing.T) {
 func TestUnsupportedCipherTypeReadOnly(t *testing.T) {
 	s := encSession(t, "user-1")
 	raw := map[string]any{
-		"id": "c-bank", "type": 6, "name": s.mustEnc(t, "Bank account"),
+		"id": "c-future", "type": 9, "name": s.mustEnc(t, "Future item"),
 		"revisionDate": "2026-12-01T10:00:00.000000Z",
-		"bankAccount":  map[string]any{"iban": s.mustEnc(t, "DE00")},
+		"futureData":   map[string]any{"secret": s.mustEnc(t, "kept")},
 	}
 	b, _ := json.Marshal(raw)
 	var w WireCipher
@@ -143,11 +143,11 @@ func TestUnsupportedCipherTypeReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decryptCipher unsupported type: %v", err)
 	}
-	if c.Type != vault.CipherType(6) || c.Name != "Bank account" {
+	if c.Type != vault.CipherType(9) || c.Name != "Future item" {
 		t.Fatalf("cipher = %+v", c)
 	}
 	if !c.ReadOnly() {
-		t.Fatal("type 6 cipher is not ReadOnly")
+		t.Fatal("type 9 cipher is not ReadOnly")
 	}
 	if len(c.Raw) == 0 {
 		t.Fatal("unsupported cipher lost its raw JSON")
@@ -241,5 +241,140 @@ func TestIsStaleEdit(t *testing.T) {
 	}
 	if IsStaleEdit(context.DeadlineExceeded) {
 		t.Fatal("non-API error treated as stale")
+	}
+}
+
+// The dedicated payload objects survive an edit with unknown properties kept:
+// a newer server's extra field inside bankAccount, driversLicense or passport
+// is not dropped when this app re-encrypts the item.
+func TestCipherNewTypesPreserveUnknownFields(t *testing.T) {
+	s := encSession(t, "user-1")
+	enc := func(v string) string {
+		t.Helper()
+		e, err := s.Enc(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e
+	}
+	cases := []struct {
+		name    string
+		typ     int
+		payload string
+		fields  map[string]string
+		unknown string
+	}{
+		{
+			name: "bank", typ: int(vault.TypeBankAccount), payload: "bankAccount", unknown: "futureBankProp",
+			fields: map[string]string{
+				"bankName": enc("Bank"), "nameOnAccount": enc("Avery"), "accountType": enc("checking"),
+				"accountNumber": enc("123456"), "routingNumber": enc("111000999"), "branchNumber": enc("42"),
+				"pin": enc("9999"), "swiftCode": enc("SWIFT"), "iban": enc("DE00"), "bankContactPhone": enc("555"),
+			},
+		},
+		{
+			name: "license", typ: int(vault.TypeDriversLicense), payload: "driversLicense", unknown: "futureLicenseProp",
+			fields: map[string]string{
+				"firstName": enc("Avery"), "middleName": enc("M"), "lastName": enc("Chen"),
+				"dateOfBirth": enc("1990-01-02"), "licenseNumber": enc("D123"), "issuingCountry": enc("China"),
+				"issuingState": enc("Beijing"), "issueDate": enc("2024-01-01"), "expirationDate": enc("2034-01-01"),
+				"issuingAuthority": enc("Bureau"), "licenseClass": enc("C1"),
+			},
+		},
+		{
+			name: "passport", typ: int(vault.TypePassport), payload: "passport", unknown: "futurePassportProp",
+			fields: map[string]string{
+				"surname": enc("Chen"), "givenName": enc("Avery"), "dateOfBirth": enc("1990-01-02"),
+				"sex": enc("F"), "birthPlace": enc("Beijing"), "nationality": enc("China"),
+				"issuingCountry": enc("China"), "passportNumber": enc("P123"), "passportType": enc("Regular"),
+				"nationalIdentificationNumber": enc("ID123"), "issuingAuthority": enc("Authority"),
+				"issueDate": enc("2020-01-01"), "expirationDate": enc("2030-01-01"),
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			payload := map[string]any{tc.unknown: "kept"}
+			for k, v := range tc.fields {
+				payload[k] = v
+			}
+			raw := map[string]any{
+				"id": "c-1", "type": tc.typ, "name": enc("Item " + tc.name),
+				"revisionDate": "2026-12-01T10:00:00.000000Z",
+				tc.payload:     payload,
+			}
+			b, _ := json.Marshal(raw)
+			var w WireCipher
+			if err := json.Unmarshal(b, &w); err != nil {
+				t.Fatal(err)
+			}
+			c, err := s.decryptCipher(w)
+			if err != nil {
+				t.Fatalf("decryptCipher: %v", err)
+			}
+			if c.ReadOnly() {
+				t.Fatalf("type %d is still read-only", tc.typ)
+			}
+			body, err := s.encryptCipher(c)
+			if err != nil {
+				t.Fatalf("encryptCipher: %v", err)
+			}
+			gotPayload, ok := body[tc.payload].(map[string]any)
+			if !ok {
+				t.Fatalf("payload %q missing from body: %+v", tc.payload, body)
+			}
+			if gotPayload[tc.unknown] != "kept" {
+				t.Fatalf("unknown payload field lost: %+v", gotPayload)
+			}
+			// The encrypted payload still decrypts to the fields.
+			rebuilt, _ := json.Marshal(body)
+			var w2 WireCipher
+			if err := json.Unmarshal(rebuilt, &w2); err != nil {
+				t.Fatal(err)
+			}
+			c2, err := s.decryptCipher(w2)
+			if err != nil {
+				t.Fatalf("decrypt back: %v", err)
+			}
+			switch tc.typ {
+			case int(vault.TypeBankAccount):
+				if c2.BankAccount == nil || c2.BankAccount.AccountNumber != "123456" || c2.BankAccount.PIN != "9999" {
+					t.Fatalf("bank decrypted = %+v", c2.BankAccount)
+				}
+			case int(vault.TypeDriversLicense):
+				if c2.DriversLicense == nil || c2.DriversLicense.LicenseNumber != "D123" {
+					t.Fatalf("license decrypted = %+v", c2.DriversLicense)
+				}
+			case int(vault.TypePassport):
+				if c2.Passport == nil || c2.Passport.PassportNumber != "P123" || c2.Passport.NationalIdentificationNumber != "ID123" {
+					t.Fatalf("passport decrypted = %+v", c2.Passport)
+				}
+			}
+		})
+	}
+}
+
+// The server version gates the dedicated cipher types: Vaultwarden 1.37.5
+// (API 2026.6.0) accepts them, while 1.30.5 (API 2023.9.1) refuses them;
+// the client turns that into a clear error before sending a write.
+func TestNewCipherTypesServerVersionGate(t *testing.T) {
+	s := encSession(t, "user-1")
+	c := vault.Cipher{Type: vault.TypeBankAccount, Name: "Bank", BankAccount: &vault.BankAccount{BankName: "B"}}
+
+	s.API = NewClient("https://vault.example.com")
+	s.API.serverVersion = "2023.9.1"
+	if _, err := s.encryptCipher(c); !errors.Is(err, ErrServerUnsupportedType) {
+		t.Fatalf("old server encryptCipher error = %v, want ErrServerUnsupportedType", err)
+	}
+
+	s.API.serverVersion = "2026.6.0"
+	if _, err := s.encryptCipher(c); err != nil {
+		t.Fatalf("current server encryptCipher: %v", err)
+	}
+
+	// An older server still accepts the original five types.
+	s.API.serverVersion = "2023.9.1"
+	if _, err := s.encryptCipher(vault.Cipher{Type: vault.TypeLogin, Name: "Login"}); err != nil {
+		t.Fatalf("old server rejected login: %v", err)
 	}
 }

@@ -50,7 +50,8 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   the plaintext tokens from memory and from the HTTP client. Auto-lock after
   inactivity, on OS screen lock, and on sleep are on by default.
 - **Clipboard**: copying a secret — a password, one-time code, card number,
-  security code, hidden custom field, SSN/passport/licence number, private
+  security code, hidden custom field, SSN, passport/licence number, national
+  identification number, bank account number, PIN, SWIFT code, IBAN, private
   key, or any note — writes the clipboard with the platform's
   confidential-content mark: macOS's `org.nspasteboard.ConcealedType`
   (written for this host only, which keeps it off Universal Clipboard),
@@ -104,13 +105,16 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   made elsewhere; the app names the conflict, closes the editor and resyncs.
   The `data` blob newer servers include is dropped from the request, since
   sent back unchanged it would win over the fields just edited.
-- **Unknown item types are read-only**: an item whose numeric type this
-  version does not know (newer servers add types 6–8 and beyond) is kept and
-  shown by its common fields (name, folder, favorite) but its type-specific
-  payload is left encrypted and unread. Editing, moving, trashing, deleting,
-  cloning, attaching and exporting it are refused, and the app shows a
-  read-only badge and hint; its encrypted data stays intact on the server
-  and in the raw cache snapshot. Bulk actions skip it with a note.
+- **Unknown item types are read-only**: all eight standard types (login,
+  secure note, card, identity, SSH key, bank account, driver's license and
+  passport) are modelled and editable, including preserving unknown fields
+  inside their payloads. An item whose numeric type is beyond those (a newer
+  server's future type) is kept and shown by its common fields (name, folder,
+  favorite) but its type-specific payload is left encrypted and unread.
+  Editing, moving, trashing, deleting, cloning, attaching and exporting it
+  are refused, and the app shows a read-only badge and hint; its encrypted
+  data stays intact on the server and in the raw cache snapshot. Bulk actions
+  skip it with a note.
 - **Two-step sign-in**: when the token endpoint answers `invalid_grant` with
   `TwoFactorProviders`, the app asks for the code: authenticator app (TOTP),
   emailed code (requested from `/api/two-factor/send-email-login`), or a

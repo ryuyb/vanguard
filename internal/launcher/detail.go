@@ -295,6 +295,91 @@ func detailFields(c vault.Cipher) []detailField {
 		if k.KeyFingerprint != "" {
 			add(detailField{label: locales.QaFieldFingerprint(), value: k.KeyFingerprint, kind: fieldPlain, mono: true})
 		}
+	case c.BankAccount != nil:
+		b := c.BankAccount
+		addBank := func(label, text string, secret, mono bool) {
+			if text == "" {
+				return
+			}
+			lbl := strings.ToLower(label)
+			if secret && hideSecrets {
+				add(hiddenField(lbl))
+				return
+			}
+			f := detailField{label: lbl, value: text, kind: fieldPlain, mono: mono}
+			if secret {
+				f.kind, f.mask = fieldSecret, maskText(text)
+			}
+			add(f)
+		}
+		addBank(locales.FieldBankName(), b.BankName, false, false)
+		addBank(locales.FieldNameOnAccount(), b.NameOnAccount, false, false)
+		addBank(locales.FieldBankAccountType(), b.AccountType, false, false)
+		addBank(locales.FieldAccountNumber(), b.AccountNumber, true, true)
+		addBank(locales.FieldRoutingNumber(), b.RoutingNumber, false, true)
+		addBank(locales.FieldBranchNumber(), b.BranchNumber, false, true)
+		addBank(locales.FieldPIN(), b.PIN, true, true)
+		addBank(locales.FieldSwiftCode(), b.SwiftCode, true, true)
+		addBank(locales.FieldIBAN(), b.IBAN, true, true)
+		addBank(locales.FieldBankContactPhone(), b.BankContactPhone, false, false)
+	case c.DriversLicense != nil:
+		d := c.DriversLicense
+		addDL := func(label, text string, secret, mono bool) {
+			if text == "" {
+				return
+			}
+			lbl := strings.ToLower(label)
+			if secret && hideSecrets {
+				add(hiddenField(lbl))
+				return
+			}
+			f := detailField{label: lbl, value: text, kind: fieldPlain, mono: mono}
+			if secret {
+				f.kind, f.mask = fieldSecret, maskText(text)
+			}
+			add(f)
+		}
+		addDL(locales.FieldFirstName(), d.FirstName, false, false)
+		addDL(locales.FieldMiddleName(), d.MiddleName, false, false)
+		addDL(locales.FieldLastName(), d.LastName, false, false)
+		addDL(locales.FieldLicenseNumber(), d.LicenseNumber, true, true)
+		addDL(locales.FieldDateOfBirth(), d.DateOfBirth, false, false)
+		addDL(locales.FieldIssuingCountry(), d.IssuingCountry, false, false)
+		addDL(locales.FieldIssuingState(), d.IssuingState, false, false)
+		addDL(locales.FieldIssuingAuthority(), d.IssuingAuthority, false, false)
+		addDL(locales.FieldIssueDate(), d.IssueDate, false, false)
+		addDL(locales.FieldExpirationDate(), d.ExpirationDate, false, false)
+		addDL(locales.FieldLicenseClass(), d.LicenseClass, false, false)
+	case c.Passport != nil:
+		p := c.Passport
+		addPP := func(label, text string, secret, mono bool) {
+			if text == "" {
+				return
+			}
+			lbl := strings.ToLower(label)
+			if secret && hideSecrets {
+				add(hiddenField(lbl))
+				return
+			}
+			f := detailField{label: lbl, value: text, kind: fieldPlain, mono: mono}
+			if secret {
+				f.kind, f.mask = fieldSecret, maskText(text)
+			}
+			add(f)
+		}
+		addPP(locales.FieldGivenName(), p.GivenName, false, false)
+		addPP(locales.FieldSurname(), p.Surname, false, false)
+		addPP(locales.FieldDateOfBirth(), p.DateOfBirth, false, false)
+		addPP(locales.FieldSex(), p.Sex, false, false)
+		addPP(locales.FieldBirthPlace(), p.BirthPlace, false, false)
+		addPP(locales.FieldNationality(), p.Nationality, false, false)
+		addPP(locales.FieldPassportNumber(), p.PassportNumber, true, true)
+		addPP(locales.FieldPassportType(), p.PassportType, false, false)
+		addPP(locales.FieldNationalIDNumber(), p.NationalIdentificationNumber, true, true)
+		addPP(locales.FieldIssuingCountry(), p.IssuingCountry, false, false)
+		addPP(locales.FieldIssuingAuthority(), p.IssuingAuthority, false, false)
+		addPP(locales.FieldIssueDate(), p.IssueDate, false, false)
+		addPP(locales.FieldExpirationDate(), p.ExpirationDate, false, false)
 	}
 	for _, f := range c.Fields {
 		if f.Type == vault.FieldLinked {
