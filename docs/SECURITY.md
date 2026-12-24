@@ -122,7 +122,10 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   get a one-shot 127.0.0.1 page that frames Duo's own prompt), and WebAuthn
   opens the server-hosted `webauthn-connector.html` page so the platform
   authenticator sees the server's RP ID. The browser returns results through
-  `bitwarden://duo-callback` or `bitwarden://webauthn-callback`; no page is
+  `bitwarden://duo-callback` or `bitwarden://webauthn-callback`, which are
+  accepted only for a prompt the app opened and has not timed out or
+  cancelled; both providers also accept a manually pasted callback or code
+  as a fallback when the system hands the scheme elsewhere. No page is
   embedded in the app and no master password or vault credential enters it.
   "Remember this device" sends the server's `TwoFactorToken` back only in
   request forms when present; the app seals it with the account's user key

@@ -43,11 +43,14 @@ type twoFactorPending struct {
 	// Duo challenge data, copied from the server's TwoFactorProviders2:
 	// current servers send DuoAuthURL (Duo OIDC), older ones send
 	// DuoHost and DuoSignature (legacy Duo Web). DuoOpened records that the
-	// browser was opened for this challenge so the button can say "again".
+	// browser was opened for this challenge and DuoWaiter is the wait
+	// generation that opened it, so a callback that was not requested (or
+	// arrived after a timeout/cancel) is ignored.
 	DuoAuthURL   string
 	DuoHost      string
 	DuoSignature string
 	DuoOpened    bool
+	DuoWaiter    uint64
 
 	// YubiKeyNFC is the Nfc hint the server sent; it does not change the
 	// OTP entry flow.
@@ -55,12 +58,13 @@ type twoFactorPending struct {
 
 	// WebAuthnOptions is the raw PublicKeyCredentialRequestOptions JSON and
 	// WebAuthnTimeout how long it stays valid. WebVaultURL is the base the
-	// server-hosted connector page is under. WebAuthnOpened records that
-	// the browser was opened for this challenge.
+	// server-hosted connector page is under. WebAuthnOpened and
+	// WebAuthnWaiter mirror DuoOpened/DuoWaiter for the WebAuthn callback.
 	WebAuthnOptions json.RawMessage
 	WebAuthnTimeout time.Duration
 	WebVaultURL     string
 	WebAuthnOpened  bool
+	WebAuthnWaiter  uint64
 }
 
 // supportedTwoFactorProviders returns the supported providers present in
@@ -268,6 +272,9 @@ func (a *app) armTwoFactorTimer(id uint64, d time.Duration, msg string) {
 			if a.twoFactor.Peek() == nil {
 				return
 			}
+			// Invalidate this wait so a late deep link cannot be accepted
+			// after the prompt timed out.
+			a.cancelTwoFactorWaits()
 			a.authErr.Set(msg)
 		})
 	})
@@ -475,6 +482,7 @@ func (a *app) openDuoNow() {
 		cp := *p
 		cp.Provider = bitwarden.TwoFactorDuo
 		cp.DuoOpened = true
+		cp.DuoWaiter = id
 		a.twoFactor.Set(&cp)
 		a.openExternalURL(raw)
 		a.armTwoFactorTimer(id, duoChallengeTimeout, locales.TwoFactorDuoErrTimeout())
@@ -502,6 +510,7 @@ func (a *app) openDuoNow() {
 	cp := *p
 	cp.Provider = bitwarden.TwoFactorDuo
 	cp.DuoOpened = true
+	cp.DuoWaiter = id
 	a.twoFactor.Set(&cp)
 	a.openExternalURL(session.URL)
 	go func() {
@@ -562,6 +571,7 @@ func (a *app) openWebAuthnNow() {
 	cp := *p
 	cp.Provider = bitwarden.TwoFactorWebAuthn
 	cp.WebAuthnOpened = true
+	cp.WebAuthnWaiter = id
 	a.twoFactor.Set(&cp)
 	a.openExternalURL(connectorURL)
 	timeout := p.WebAuthnTimeout
@@ -619,6 +629,9 @@ func (a *app) handleDeepLink(raw string) {
 		if p.Provider != "" && p.Provider != bitwarden.TwoFactorDuo {
 			return
 		}
+		if !p.DuoOpened || p.DuoWaiter == 0 || a.twoFactorWaiter.Load() != p.DuoWaiter {
+			return
+		}
 		code, state, err := bitwarden.ParseDuoCallbackURL(u)
 		if err != nil {
 			a.authErr.Set(locales.TwoFactorDuoCallbackInvalid())
@@ -633,18 +646,40 @@ func (a *app) handleDeepLink(raw string) {
 		if p.Provider != "" && p.Provider != bitwarden.TwoFactorWebAuthn {
 			return
 		}
-		q := u.Query()
-		if errText := strings.TrimSpace(q.Get("error")); errText != "" {
-			a.authErr.Set(twoFactorWebAuthnBrowserError(errText))
+		if !p.WebAuthnOpened || p.WebAuthnWaiter == 0 || a.twoFactorWaiter.Load() != p.WebAuthnWaiter {
 			return
 		}
-		token, err := bitwarden.ValidateWebAuthnAssertion(q.Get("data"))
+		data, browserErr, err := bitwarden.ParseWebAuthnCallbackInput(raw)
 		if err != nil {
 			a.authErr.Set(locales.TwoFactorWebAuthnErrInvalid())
 			return
 		}
-		a.submitTwoFactor(bitwarden.TwoFactorWebAuthn, token, a.twoFactorRemember.Peek())
+		if browserErr != "" {
+			a.authErr.Set(twoFactorWebAuthnBrowserError(browserErr))
+			return
+		}
+		a.submitTwoFactor(bitwarden.TwoFactorWebAuthn, data, a.twoFactorRemember.Peek())
 	}
+}
+
+// submitWebAuthnCallbackInput accepts a pasted WebAuthn callback URL or
+// assertion, for when the system did not hand the deep link back to the app.
+func (a *app) submitWebAuthnCallbackInput(text string) bool {
+	p := a.twoFactor.Peek()
+	if p == nil || !slices.Contains(p.Providers, bitwarden.TwoFactorWebAuthn) {
+		return false
+	}
+	data, browserErr, err := bitwarden.ParseWebAuthnCallbackInput(text)
+	if err != nil {
+		a.authErr.Set(locales.TwoFactorWebAuthnCallbackInvalid())
+		return false
+	}
+	if browserErr != "" {
+		a.authErr.Set(twoFactorWebAuthnBrowserError(browserErr))
+		return false
+	}
+	a.submitTwoFactor(bitwarden.TwoFactorWebAuthn, data, a.twoFactorRemember.Peek())
+	return true
 }
 
 // submitDuoCallbackInput accepts a pasted Duo callback URL or code|state
@@ -810,6 +845,8 @@ func (a *app) twoFactorView() {
 	codeErr := ui.NewSignal("")
 	duoManualOpen := ui.NewSignal(false)
 	duoCallback := ui.NewSignal("")
+	webAuthnManualOpen := ui.NewSignal(false)
+	webAuthnCallback := ui.NewSignal("")
 
 	// When the pending challenge changes (a new one opened, refreshed, or
 	// the chosen provider switched), keep the local provider signal in step.
@@ -839,11 +876,17 @@ func (a *app) twoFactorView() {
 		codeErr.Set("")
 		duoManualOpen.Set(false)
 		duoCallback.Set("")
+		webAuthnManualOpen.Set(false)
+		webAuthnCallback.Set("")
 		a.authErr.Set("")
 		a.cancelTwoFactorWaits()
 		if cur := a.twoFactor.Peek(); cur != nil {
 			cp := *cur
 			cp.Provider = next
+			cp.DuoOpened = false
+			cp.DuoWaiter = 0
+			cp.WebAuthnOpened = false
+			cp.WebAuthnWaiter = 0
 			a.twoFactor.Set(&cp)
 		}
 	}
@@ -1014,6 +1057,34 @@ func (a *app) twoFactorView() {
 						ui.Row().Style(authAlt).Children(func() {
 							ui.Link(locales.TwoFactorDuoCallbackSubmit(), "").OnClick(func() {
 								a.submitDuoCallbackInput(duoCallback.Peek())
+							}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+						})
+					})
+				})
+
+				// WebAuthn: the server-hosted connector returns through the
+				// same deep-link mechanism; a pasted callback URL or
+				// assertion is the fallback when the scheme is taken.
+				ui.Show(func() bool { return provider.Get() == bitwarden.TwoFactorWebAuthn }, func() {
+					ui.Show(func() bool { return !webAuthnManualOpen.Get() }, func() {
+						ui.Row().Style(authAlt).Children(func() {
+							ui.Link(locales.TwoFactorWebAuthnUseCallback(), "").OnClick(func() {
+								webAuthnManualOpen.Set(true)
+								a.authErr.Set("")
+							}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
+						})
+					})
+					ui.Show(func() bool { return webAuthnManualOpen.Get() }, func() {
+						ui.Field(locales.TwoFactorWebAuthnCallbackLabel(), func() {
+							ui.TextInput(webAuthnCallback).
+								Placeholder(locales.TwoFactorWebAuthnCallbackPlaceholder()).
+								OnSubmit(func() { a.submitWebAuthnCallbackInput(webAuthnCallback.Peek()) }).
+								OnChange(func() { a.authErr.Set("") }).
+								Style(authInputMono)
+						})
+						ui.Row().Style(authAlt).Children(func() {
+							ui.Link(locales.TwoFactorWebAuthnCallbackSubmit(), "").OnClick(func() {
+								a.submitWebAuthnCallbackInput(webAuthnCallback.Peek())
 							}).Style(s.FontSize(12.5), s.FontWeight(s.Semibold), s.TextColor(cAccent))
 						})
 					})

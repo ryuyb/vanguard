@@ -255,22 +255,22 @@ func TestOpenSessionWithTwoFactorProviders(t *testing.T) {
 
 func TestDeviceTrustSkipsChallenge(t *testing.T) {
 	ctx := context.Background()
-	email, password := "avery@example.com", "master-pw"
+	email, accountInput := "avery@example.com", "master-pw"
 	f := newProviderTwoFactorServer(t, []string{"0"}, map[string]any{"0": nil}, func(provider, token string) bool {
 		return provider == "5" && token == "trusted-device-1"
 	})
 	defer f.close()
-	seedProviderAccount(t, f, email, password, "trusted-device-1")
+	seedProviderAccount(t, f, email, accountInput, "trusted-device-1")
 
 	respBody := f.tokenBody
 	// The first attempt has no trust token, so it gets a challenge.
-	if _, err := OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, DeviceTrust{}); err == nil {
+	if _, err := OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, DeviceTrust{}); err == nil {
 		t.Fatal("expected a two-factor challenge without a trusted device")
 	}
 	// Build the seal without running the token endpoint again; the fake
 	// server only accepts the remembered provider below.
 	kdf := crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: 1000}
-	mk, err := crypto.DeriveMasterKey(password, email, kdf)
+	mk, err := crypto.DeriveMasterKey(accountInput, email, kdf)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestDeviceTrustSkipsChallenge(t *testing.T) {
 	}
 
 	before := f.formCount()
-	sess2, err := OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, DeviceTrust{
+	sess2, err := OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, DeviceTrust{
 		EncryptedToken:   sealed,
 		EncryptedUserKey: wrappedFrom,
 	})
@@ -324,7 +324,7 @@ func TestDeviceTrustSkipsChallenge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, DeviceTrust{
+	_, err = OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, DeviceTrust{
 		EncryptedToken:   staleSealed,
 		EncryptedUserKey: wrappedFrom,
 	})
@@ -335,7 +335,7 @@ func TestDeviceTrustSkipsChallenge(t *testing.T) {
 	// A token that cannot be unsealed falls back to a normal login and
 	// creates no session of its own.
 	before = f.formCount()
-	_, err = OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, DeviceTrust{
+	_, err = OpenSessionWithTransportAndDeviceTrust(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, DeviceTrust{
 		EncryptedToken:   sealed,
 		EncryptedUserKey: "not-a-wrapped-key",
 	})
@@ -359,6 +359,9 @@ func TestDuoValidationAndCallbacks(t *testing.T) {
 		"https://evil.example.com/oauth/v1/authorize?x=1",
 		"https://api-1234.duosecurity.com.evil.com/oauth/v1/authorize?x=1",
 		"https://api-1234.duosecurity.com/frame/web/v1/auth?x=1",
+		"https://api-1234.duosecurity.com/oauth/v1/authorize?client_id=x",
+		"https://api-1234.duosecurity.com/oauth/v1/authorize?request=y",
+		"https://api-1234.duosecurity.com/oauth/v1/authorize",
 		"",
 	} {
 		if _, err := ValidateDuoAuthURL(bad); err == nil {
@@ -490,6 +493,32 @@ func TestWebAuthnHelpers(t *testing.T) {
 	} {
 		if _, err := ValidateWebAuthnAssertion(bad); err == nil {
 			t.Errorf("bad assertion accepted: %q", bad)
+		}
+	}
+
+	// Pasted callbacks accept the deep link, a query string, or raw JSON.
+	for _, input := range []string{
+		"bitwarden://webauthn-callback?data=" + url.QueryEscape(good),
+		"vanguard://webauthn-callback?data=" + url.QueryEscape(good),
+		"?data=" + url.QueryEscape(good),
+		good,
+	} {
+		token, browserErr, err := ParseWebAuthnCallbackInput(input)
+		if err != nil || browserErr != "" {
+			t.Errorf("ParseWebAuthnCallbackInput(%q) = %q, %q, %v", input, token, browserErr, err)
+			continue
+		}
+		if !strings.Contains(token, `"clientDataJson":"Y2xpZW50"`) {
+			t.Errorf("normalized paste = %q", token)
+		}
+	}
+	data, browserErr, err := ParseWebAuthnCallbackInput("bitwarden://webauthn-callback?error=NotAllowedError")
+	if err != nil || data != "" || !strings.Contains(browserErr, "NotAllowed") {
+		t.Fatalf("error callback = %q, %q, %v", data, browserErr, err)
+	}
+	for _, bad := range []string{"", "not a callback", "bitwarden://webauthn-callback", "ftp://webauthn-callback?data=x", "bitwarden://webauthn-callback?data=not-json"} {
+		if _, _, err := ParseWebAuthnCallbackInput(bad); err == nil {
+			t.Errorf("bad WebAuthn callback accepted: %q", bad)
 		}
 	}
 }

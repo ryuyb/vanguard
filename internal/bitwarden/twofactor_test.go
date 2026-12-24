@@ -161,11 +161,11 @@ func TestLoginAnswersTwoFactorChallenge(t *testing.T) {
 func TestOpenSessionWithTwoFactor(t *testing.T) {
 	f := newTwoFactorServer(t)
 	defer f.close()
-	email, password := "avery@example.com", "master-pw"
-	seedTwoFactorAccount(t, f, email, password)
+	email, accountInput := "avery@example.com", "master-pw"
+	seedTwoFactorAccount(t, f, email, accountInput)
 
 	ctx := context.Background()
-	sess, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{
+	sess, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, TwoFactorCredentials{
 		Provider: TwoFactorAuthenticator, Code: "123456", Remember: true,
 	})
 	if err != nil {
@@ -185,7 +185,7 @@ func TestOpenSessionWithTwoFactor(t *testing.T) {
 	}
 
 	// A wrong code answers the challenge again.
-	_, err = OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{
+	_, err = OpenSessionWithTwoFactor(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, TwoFactorCredentials{
 		Provider: TwoFactorAuthenticator, Code: "000000",
 	})
 	if _, ok := IsTwoFactorChallenge(err); !ok {
@@ -193,10 +193,10 @@ func TestOpenSessionWithTwoFactor(t *testing.T) {
 	}
 
 	// An unsupported provider or an empty code is refused before any request.
-	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "4", Code: "123456"}); err == nil {
+	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "4", Code: "123456"}); err == nil {
 		t.Fatal("unsupported provider accepted")
 	}
-	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, password, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "0", Code: "  "}); err == nil {
+	if _, err := OpenSessionWithTwoFactor(ctx, f.srv.URL, email, accountInput, "dev-1", TransportOptions{}, TwoFactorCredentials{Provider: "0", Code: "  "}); err == nil {
 		t.Fatal("empty code accepted")
 	}
 }

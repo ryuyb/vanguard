@@ -120,7 +120,7 @@ func startDuoLegacySession(host, duoSig, appSig string, timeout time.Duration, t
 				_, _ = io.WriteString(w, page)
 			}
 		case basePath + "result":
-			handleDuoLoopbackReply(w, r, func(reply duoLegacyTokenReply) {
+			handleDuoLoopbackReply(w, r, addr, func(reply duoLegacyTokenReply) {
 				if strings.TrimSpace(reply.Error) != "" {
 					send(duoLegacyResult{Err: classifyDuoPageError(reply.Error)})
 					return
@@ -133,7 +133,7 @@ func startDuoLegacySession(host, duoSig, appSig string, timeout time.Duration, t
 				send(duoLegacyResult{Token: token})
 			})
 		case basePath + "error":
-			handleDuoLoopbackReply(w, r, func(reply duoLegacyTokenReply) {
+			handleDuoLoopbackReply(w, r, addr, func(reply duoLegacyTokenReply) {
 				send(duoLegacyResult{Err: classifyDuoPageError(reply.Error)})
 			})
 		default:
@@ -169,9 +169,13 @@ func startDuoLegacySession(host, duoSig, appSig string, timeout time.Duration, t
 	return &duoLegacySession{URL: pageURL, cancel: cancel, done: done}, nil
 }
 
-func handleDuoLoopbackReply(w http.ResponseWriter, r *http.Request, onReply func(duoLegacyTokenReply)) {
+func handleDuoLoopbackReply(w http.ResponseWriter, r *http.Request, addr string, onReply func(duoLegacyTokenReply)) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if origin := r.Header.Get("Origin"); origin != "" && origin != "http://"+addr {
+		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

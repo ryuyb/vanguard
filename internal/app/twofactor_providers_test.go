@@ -171,6 +171,12 @@ func TestTwoFactorDuoAuthURLSignIn(t *testing.T) {
 	if !tt.HasText("Duo") || !tt.HasText("Open Duo") {
 		t.Fatalf("Duo screen missing: %q", tt.Texts())
 	}
+	// A callback before the prompt is opened is ignored.
+	a.handleDeepLink("bitwarden://duo-callback?code=duo-code&state=duo-state")
+	tt.Frame()
+	if a.loggingIn.Peek() || a.session != nil {
+		t.Fatal("unopened Duo callback started a sign-in")
+	}
 	if err := tt.Click("Open Duo"); err != nil {
 		t.Fatal(err)
 	}
@@ -210,11 +216,20 @@ func TestTwoFactorDuoRejectsUntrustedURLAndBadCallback(t *testing.T) {
 		t.Fatalf("untrusted URL opened: %v", opened)
 	}
 
-	// A malformed callback is refused before any server request.
+	// A deep link that arrives before any browser prompt was opened is
+	// ignored: a local app or page cannot interrupt the pending sign-in.
 	p.DuoAuthURL = "https://api-1234.duosecurity.com/oauth/v1/authorize?client_id=x&request=y"
 	a.twoFactor.Set(p)
+	a.authErr.Set("")
 	tt.Frame()
-	a.handleDeepLink("bitwarden://duo-callback?code=only")
+	a.handleDeepLink("bitwarden://duo-callback?code=code&state=state")
+	tt.Frame()
+	if a.loggingIn.Peek() || a.authErr.Peek() != "" || a.twoFactor.Peek() == nil {
+		t.Fatalf("unopened deep link changed the flow: err=%q", a.authErr.Peek())
+	}
+
+	// A malformed pasted callback is refused before any server request.
+	a.submitDuoCallbackInput("bitwarden://duo-callback?code=only")
 	tt.Frame()
 	if !tt.HasText("isn't a valid Duo callback") {
 		t.Fatalf("bad callback message missing: %q", tt.Texts())
@@ -290,6 +305,38 @@ func TestTwoFactorDuoLegacyBrowserSession(t *testing.T) {
 	}
 
 	postURL := pageURL + "result"
+	beforeForms := f.formCount()
+	// Forged cross-origin or non-loopback Host replies are refused.
+	req, err := http.NewRequest(http.MethodPost, postURL, strings.NewReader(`{"token":"`+wantToken+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", "https://evil.example")
+	if resp, err := http.DefaultClient.Do(req); err != nil {
+		t.Fatalf("POST with forged Origin: %v", err)
+	} else {
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusForbidden {
+			t.Fatalf("forged Origin status = %d, want 403", resp.StatusCode)
+		}
+	}
+	req, err = http.NewRequest(http.MethodPost, postURL, strings.NewReader(`{"token":"`+wantToken+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "evil.example"
+	if resp, err := http.DefaultClient.Do(req); err != nil {
+		t.Fatalf("POST with forged Host: %v", err)
+	} else {
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("forged Host status = %d, want 404", resp.StatusCode)
+		}
+	}
+	if f.formCount() != beforeForms {
+		t.Fatal("forged loopback reply submitted to the server")
+	}
+
 	resp, err = http.Post(postURL, "application/json", strings.NewReader(`{"token":"`+wantToken+`"}`))
 	if err != nil {
 		t.Fatalf("POST Duo result: %v", err)
@@ -394,6 +441,13 @@ func TestTwoFactorWebAuthnTimeoutAndInvalidCallback(t *testing.T) {
 	a.screen.Set(screenLogin)
 	tt := ui.NewTester(a.view, 1080, 680)
 	tt.Frame()
+	assertion := `{"id":"cred","rawId":"Y3JlZA","type":"public-key","response":{"authenticatorData":"YXV0aA","clientDataJson":"Y2xpZW50","signature":"c2ln"}}`
+	// A deep link before the browser was opened is ignored.
+	a.handleDeepLink("bitwarden://webauthn-callback?data=" + url.QueryEscape(assertion))
+	tt.Frame()
+	if a.loggingIn.Peek() || a.authErr.Peek() != "" || a.session != nil {
+		t.Fatalf("unopened WebAuthn deep link changed the flow: err=%q", a.authErr.Peek())
+	}
 	if err := tt.Click("Use security key"); err != nil {
 		t.Fatal(err)
 	}
@@ -401,10 +455,23 @@ func TestTwoFactorWebAuthnTimeoutAndInvalidCallback(t *testing.T) {
 	if opened != 1 || a.session != nil {
 		t.Fatalf("opened=%d session=%v", opened, a.session)
 	}
-	a.handleDeepLink("bitwarden://webauthn-callback?data=not-json")
+	// A callback that arrives after the timeout is ignored.
+	a.handleDeepLink("bitwarden://webauthn-callback?data=" + url.QueryEscape(assertion))
 	tt.Frame()
-	if !strings.Contains(a.authErr.Peek(), "invalid security key response") {
-		t.Fatalf("invalid assertion message = %q", a.authErr.Peek())
+	if !strings.Contains(a.authErr.Peek(), "timed out") {
+		t.Fatalf("late WebAuthn callback changed the error to %q", a.authErr.Peek())
+	}
+	if a.loggingIn.Peek() || a.session != nil {
+		t.Fatal("late WebAuthn callback started a sign-in")
+	}
+
+	// The manual fallback still reports malformed pasted callbacks.
+	if a.submitWebAuthnCallbackInput("bitwarden://webauthn-callback?data=not-json") {
+		t.Fatal("malformed pasted WebAuthn callback accepted")
+	}
+	tt.Frame()
+	if !strings.Contains(a.authErr.Peek(), "isn't a valid WebAuthn callback") {
+		t.Fatalf("invalid pasted callback message = %q", a.authErr.Peek())
 	}
 	if a.loggingIn.Peek() || a.session != nil {
 		t.Fatal("invalid WebAuthn callback started a sign-in")
@@ -420,6 +487,79 @@ func TestTwoFactorWebAuthnTimeoutAndInvalidCallback(t *testing.T) {
 	}
 	if opened != 1 {
 		t.Fatal("provider without challenge options opened the browser")
+	}
+}
+
+func TestTwoFactorWebAuthnManualCallbackPaste(t *testing.T) {
+	f := newFakeServer(t)
+	defer f.close()
+	options := map[string]any{"challenge": "Y2hhbGxlbmdl", "timeout": 30000, "rpId": "vault.example.com", "allowCredentials": []any{}}
+	f.twoFactorProviders = []string{"7"}
+	f.twoFactorData = map[string]any{"7": options}
+	f.twoFactorVerify = func(provider, token, remember string) bool {
+		var obj map[string]any
+		if json.Unmarshal([]byte(token), &obj) != nil {
+			return false
+		}
+		resp, _ := obj["response"].(map[string]any)
+		return provider == "7" && obj["type"] == "public-key" && obj["id"] == "cred" && resp["signature"] == "c2ln"
+	}
+	var opened []string
+	a, tt := signInToTwoFactor(t, f, func(a *app) {
+		a.openURLFn = func(raw string) { opened = append(opened, raw) }
+	})
+	assertion := `{"id":"cred","rawId":"Y3JlZA","type":"public-key","response":{"authenticatorData":"YXV0aA","clientDataJson":"Y2xpZW50","signature":"c2ln"}}`
+	callback := "bitwarden://webauthn-callback?data=" + url.QueryEscape(assertion)
+	if err := tt.Click("Having trouble? Paste the callback URL"); err != nil {
+		t.Fatal(err)
+	}
+	clickLabel(t, tt, "WebAuthn callback URL or assertion")
+	tt.Type("not a callback")
+	if err := tt.Click("Continue"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if !tt.HasText("isn't a valid WebAuthn callback") {
+		t.Fatalf("invalid paste message missing: %q", tt.Texts())
+	}
+	if a.loggingIn.Peek() || len(opened) != 0 {
+		t.Fatal("invalid paste opened the browser or started a sign-in")
+	}
+	clickLabel(t, tt, "WebAuthn callback URL or assertion")
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type(callback)
+	if err := tt.Click("Continue"); err != nil {
+		t.Fatal(err)
+	}
+	waitScreen(t, tt, func() bool { return a.screen.Peek() == screenVault })
+	if a.session == nil || a.session.Locked() {
+		t.Fatal("no session after manual WebAuthn callback")
+	}
+	if form := f.lastForm(); form.Get("twoFactorProvider") != "7" {
+		t.Fatalf("manual WebAuthn form = %v", form)
+	}
+}
+
+func TestTwoFactorDuoDeepLinkAfterTimeoutIgnored(t *testing.T) {
+	oldTimeout := duoChallengeTimeout
+	duoChallengeTimeout = 25 * time.Millisecond
+	defer func() { duoChallengeTimeout = oldTimeout }()
+	a := newApp()
+	a.openURLFn = func(string) {}
+	a.twoFactor.Set(fakePending("2"))
+	tt := ui.NewTester(a.view, 1080, 680)
+	tt.Frame()
+	if err := tt.Click("Open Duo"); err != nil {
+		t.Fatal(err)
+	}
+	waitScreen(t, tt, func() bool { return strings.Contains(a.authErr.Peek(), "timed out") })
+	a.handleDeepLink("bitwarden://duo-callback?code=c&state=s")
+	tt.Frame()
+	if !strings.Contains(a.authErr.Peek(), "timed out") {
+		t.Fatalf("late Duo callback changed the error to %q", a.authErr.Peek())
+	}
+	if a.loggingIn.Peek() || a.session != nil {
+		t.Fatal("late Duo callback started a sign-in")
 	}
 }
 

@@ -3287,6 +3287,26 @@
   "@twoFactorWebAuthnErrUnsupported": {
     "description": "Error when the browser does not support WebAuthn."
   },
+  "twoFactorWebAuthnUseCallback": "Having trouble? Paste the callback URL",
+  "@twoFactorWebAuthnUseCallback": {
+    "description": "Link that reveals the manual WebAuthn callback entry field."
+  },
+  "twoFactorWebAuthnCallbackLabel": "WebAuthn callback URL or assertion",
+  "@twoFactorWebAuthnCallbackLabel": {
+    "description": "Label of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackPlaceholder": "bitwarden://webauthn-callback?data=…",
+  "@twoFactorWebAuthnCallbackPlaceholder": {
+    "description": "Placeholder of the manual WebAuthn callback field."
+  },
+  "twoFactorWebAuthnCallbackSubmit": "Continue",
+  "@twoFactorWebAuthnCallbackSubmit": {
+    "description": "Button that submits a pasted WebAuthn callback."
+  },
+  "twoFactorWebAuthnCallbackInvalid": "That isn't a valid WebAuthn callback. Copy the address from your browser and try again.",
+  "@twoFactorWebAuthnCallbackInvalid": {
+    "description": "Error when a pasted WebAuthn callback URL or assertion is malformed."
+  },
   "twoFactorWebAuthnConnectorHeader": "Verify your identity",
   "@twoFactorWebAuthnConnectorHeader": {
     "description": "Heading shown on the server-hosted WebAuthn connector page."

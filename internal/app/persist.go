@@ -588,13 +588,6 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 	if syncedAt.IsZero() {
 		syncedAt = time.Now().UTC()
 	}
-	twoFactorToken := sl.EncryptedTwoFactorToken
-	if twoFactorToken == "" && sess != nil && !sess.Locked() {
-		if enc, err := sess.SealTwoFactorToken(); err == nil && enc != "" {
-			twoFactorToken = enc
-			sl.EncryptedTwoFactorToken = enc
-		}
-	}
 	return persistedAccount{
 		ID:                      sl.ID,
 		LegacyRoot:              sl.LegacyRoot,
@@ -611,7 +604,7 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		KeyBindingHash:          bindingHash,
 		EncryptedPrivateKey:     encPrivateKey,
 		EncryptedTokens:         sealed,
-		EncryptedTwoFactorToken: twoFactorToken,
+		EncryptedTwoFactorToken: sl.EncryptedTwoFactorToken,
 		SyncedAt:                syncedAt,
 	}
 }
@@ -763,19 +756,6 @@ func (a *app) clearDeviceTrust(server, email string) {
 	}
 }
 
-// sealedTwoFactorTokenForSession seals a session's memory-only token for
-// the legacy single-account persistence path.
-func (a *app) sealedTwoFactorTokenForSession(sess *bitwarden.Session) string {
-	if sess == nil || sess.Locked() {
-		return ""
-	}
-	enc, err := sess.SealTwoFactorToken()
-	if err != nil {
-		return ""
-	}
-	return enc
-}
-
 // persistAllAccounts writes all signed-in remote accounts, active selection,
 // and form state to state.json.
 func (a *app) persistAllAccounts() {
@@ -905,21 +885,20 @@ func (a *app) persistActiveSession(sess *bitwarden.Session) {
 	a.lastSyncedAt = syncedAt
 	id := makeAccountID(sess.Server(), sess.UserID, sess.Email)
 	acc := &persistedAccount{
-		ID:                      id,
-		LegacyRoot:              true,
-		Server:                  sess.Server(),
-		Endpoints:               sess.Endpoints(),
-		Email:                   sess.Email,
-		UserID:                  sess.UserID,
-		Name:                    a.account.Name,
-		Hint:                    a.account.Hint,
-		KDF:                     sess.KDF,
-		EncryptedUserKey:        sess.EncryptedUserKey,
-		KeyBindingHash:          sess.KeyBindingHash,
-		EncryptedPrivateKey:     sess.EncryptedPrivateKey,
-		EncryptedTokens:         sealed,
-		EncryptedTwoFactorToken: a.sealedTwoFactorTokenForSession(sess),
-		SyncedAt:                syncedAt,
+		ID:                  id,
+		LegacyRoot:          true,
+		Server:              sess.Server(),
+		Endpoints:           sess.Endpoints(),
+		Email:               sess.Email,
+		UserID:              sess.UserID,
+		Name:                a.account.Name,
+		Hint:                a.account.Hint,
+		KDF:                 sess.KDF,
+		EncryptedUserKey:    sess.EncryptedUserKey,
+		KeyBindingHash:      sess.KeyBindingHash,
+		EncryptedPrivateKey: sess.EncryptedPrivateKey,
+		EncryptedTokens:     sealed,
+		SyncedAt:            syncedAt,
 	}
 	if err := a.store.updateState(func(st *persistedState) {
 		st.Version = persistVersion

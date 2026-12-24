@@ -502,6 +502,10 @@ func ValidateDuoAuthURL(raw string) (string, error) {
 	if u.Path != "/oauth/v1/authorize" {
 		return "", errors.New("duo auth url is not the authorize endpoint")
 	}
+	q := u.Query()
+	if strings.TrimSpace(q.Get("client_id")) == "" || strings.TrimSpace(q.Get("request")) == "" {
+		return "", errors.New("duo auth url is missing the authorization request")
+	}
 	return raw, nil
 }
 
@@ -678,6 +682,60 @@ func BuildWebAuthnConnectorURL(vaultBase string, options json.RawMessage, text W
 	q.Set("parent", parent.String())
 	base.RawQuery = q.Encode()
 	return base.String(), nil
+}
+
+// ParseWebAuthnCallbackInput reads a WebAuthn connector callback from what
+// the user pasted: a callback URL (bitwarden:///vanguard://webauthn-callback,
+// or an http(s) connector URL), a query string, or a raw assertion JSON
+// object. It returns the normalized assertion data, or the browser error
+// string the connector reported.
+func ParseWebAuthnCallbackInput(raw string) (data, browserError string, err error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", "", errors.New("webauthn callback is empty")
+	}
+	var q url.Values
+	switch {
+	case strings.Contains(raw, "://"):
+		u, err := url.Parse(raw)
+		if err != nil || u.Host == "" && u.Path == "" {
+			return "", "", errors.New("webauthn callback url is malformed")
+		}
+		switch strings.ToLower(u.Scheme) {
+		case "bitwarden", "vanguard", "https", "http":
+		default:
+			return "", "", errors.New("webauthn callback url is not supported")
+		}
+		q = u.Query()
+	case strings.HasPrefix(raw, "?"), strings.Contains(raw, "="):
+		q, err = url.ParseQuery(strings.TrimPrefix(raw, "?"))
+		if err != nil {
+			return "", "", errors.New("webauthn callback query is malformed")
+		}
+	case strings.HasPrefix(raw, "{"):
+		normalized, err := ValidateWebAuthnAssertion(raw)
+		if err != nil {
+			return "", "", errors.New("webauthn callback assertion is invalid")
+		}
+		return normalized, "", nil
+	default:
+		return "", "", errors.New("webauthn callback is malformed")
+	}
+	if errText := strings.TrimSpace(q.Get("error")); errText != "" {
+		if len(errText) > 512 {
+			errText = errText[:512]
+		}
+		return "", errText, nil
+	}
+	assertion := strings.TrimSpace(q.Get("data"))
+	if assertion == "" {
+		return "", "", errors.New("webauthn callback has no assertion")
+	}
+	normalized, err := ValidateWebAuthnAssertion(assertion)
+	if err != nil {
+		return "", "", errors.New("webauthn callback assertion is invalid")
+	}
+	return normalized, "", nil
 }
 
 // ValidateWebAuthnAssertion checks a WebAuthn assertion JSON returned by

@@ -12068,6 +12068,86 @@ func (msgs Messages) TwoFactorWebAuthnErrUnsupported() string {
 	return Catalog.Format(msgs.locale, "twoFactorWebAuthnErrUnsupported", nil)
 }
 
+// TwoFactorWebAuthnUseCallback says "Having trouble? Paste the callback URL"
+// in the language the app shows.
+//
+// Link that reveals the manual WebAuthn callback entry field.
+func TwoFactorWebAuthnUseCallback() string {
+	return Catalog.Say("twoFactorWebAuthnUseCallback", nil)
+}
+
+// TwoFactorWebAuthnUseCallback says "Having trouble? Paste the callback URL"
+// in the language of msgs.
+//
+// Link that reveals the manual WebAuthn callback entry field.
+func (msgs Messages) TwoFactorWebAuthnUseCallback() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnUseCallback", nil)
+}
+
+// TwoFactorWebAuthnCallbackLabel says "WebAuthn callback URL or assertion"
+// in the language the app shows.
+//
+// Label of the manual WebAuthn callback field.
+func TwoFactorWebAuthnCallbackLabel() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackLabel", nil)
+}
+
+// TwoFactorWebAuthnCallbackLabel says "WebAuthn callback URL or assertion"
+// in the language of msgs.
+//
+// Label of the manual WebAuthn callback field.
+func (msgs Messages) TwoFactorWebAuthnCallbackLabel() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackLabel", nil)
+}
+
+// TwoFactorWebAuthnCallbackPlaceholder says "bitwarden://webauthn-callback?data=…"
+// in the language the app shows.
+//
+// Placeholder of the manual WebAuthn callback field.
+func TwoFactorWebAuthnCallbackPlaceholder() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackPlaceholder", nil)
+}
+
+// TwoFactorWebAuthnCallbackPlaceholder says "bitwarden://webauthn-callback?data=…"
+// in the language of msgs.
+//
+// Placeholder of the manual WebAuthn callback field.
+func (msgs Messages) TwoFactorWebAuthnCallbackPlaceholder() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackPlaceholder", nil)
+}
+
+// TwoFactorWebAuthnCallbackSubmit says "Continue"
+// in the language the app shows.
+//
+// Button that submits a pasted WebAuthn callback.
+func TwoFactorWebAuthnCallbackSubmit() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackSubmit", nil)
+}
+
+// TwoFactorWebAuthnCallbackSubmit says "Continue"
+// in the language of msgs.
+//
+// Button that submits a pasted WebAuthn callback.
+func (msgs Messages) TwoFactorWebAuthnCallbackSubmit() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackSubmit", nil)
+}
+
+// TwoFactorWebAuthnCallbackInvalid says "That isn't a valid WebAuthn callback. Copy the address from your browser and try again."
+// in the language the app shows.
+//
+// Error when a pasted WebAuthn callback URL or assertion is malformed.
+func TwoFactorWebAuthnCallbackInvalid() string {
+	return Catalog.Say("twoFactorWebAuthnCallbackInvalid", nil)
+}
+
+// TwoFactorWebAuthnCallbackInvalid says "That isn't a valid WebAuthn callback. Copy the address from your browser and try again."
+// in the language of msgs.
+//
+// Error when a pasted WebAuthn callback URL or assertion is malformed.
+func (msgs Messages) TwoFactorWebAuthnCallbackInvalid() string {
+	return Catalog.Format(msgs.locale, "twoFactorWebAuthnCallbackInvalid", nil)
+}
+
 // TwoFactorWebAuthnConnectorHeader says "Verify your identity"
 // in the language the app shows.
 //
