@@ -225,6 +225,7 @@ type app struct {
 	collectionDialog *ui.Signal[*collectionRequest]
 	repromptReq      *ui.Signal[*repromptRequest]
 	historyCipher    *ui.Signal[*vault.Cipher]
+	passkeyDialog    *ui.Signal[*passkeyDialogRequest]
 	// confirmOpen asks about an irreversible action, whose title and
 	// message are confirmTitle and confirmMessage and whose action is
 	// confirmDo.
@@ -482,6 +483,7 @@ func newApp() *app {
 		collectionDialog: ui.NewSignal[*collectionRequest](nil),
 		repromptReq:      ui.NewSignal[*repromptRequest](nil),
 		historyCipher:    ui.NewSignal[*vault.Cipher](nil),
+		passkeyDialog:    ui.NewSignal[*passkeyDialogRequest](nil),
 		confirmOpen:      ui.NewSignal(false),
 		confirmTitle:     ui.NewSignal(""),
 		confirmMessage:   ui.NewSignal(""),

@@ -29,7 +29,7 @@ Problems in Vaultwarden or Bitwarden themselves belong to those projects.
 | Server connection options (extra request headers, private CA certificate) | `state.json` | Plain text in the user's private data directory. The headers are a reverse-proxy credential (for example a Cloudflare Access token), not vault material; see "Server connection options" below for what the app does and does not protect. |
 | Attachments | On the server; decrypted copies only while downloaded | Each attachment has its own 64-byte key (encrypted with the vault key) and is uploaded/downloaded as an encrypted buffer (type 2 EncArrayBuffer, AES-256-CBC + HMAC-SHA256). A downloaded copy is written with 0600 permissions at the path the user chose in the Save dialog; the plaintext in memory is cleared after the write. |
 | One-time codes (TOTP) | Inside the login item, encrypted with the vault key | Computed locally from the `otpauth://` secret; never sent to the server. |
-| Passkeys | Inside the login item (`login.fido2Credentials`) | Encrypted with the vault key like any other field. vanguard shows a passkey's creation date in the item's details but does not register or use passkeys yet. |
+| Passkeys | Inside the login item (`login.fido2Credentials`) | Every credential field (credential ID, private key, relying party, user handle, username, counter, discoverable flag) is encrypted with the vault key; only `creationDate` is clear. The PKCS#8 private key is decoded into memory only while signing, cleared immediately, and never logged, copied to the clipboard, or written to unencrypted files. The macOS AutoFill extension never receives private keys: it asks the main app over XPC, which authorizes the user before decrypting a locked vault. |
 | Breach-check prefix cache | Memory only, while unlocked | Five-character SHA-1 prefixes of vault passwords and the suffix→count rows returned by Have I Been Pwned, kept in an LRU of at most 256 prefixes for 24 hours. Cleared on lock, sign-out or when breach checks are turned off; never logged and never written to disk. |
 
 Files live in `PathUserData` (`~/Library/Application Support/vanguard` on
@@ -94,6 +94,25 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   system keychain. Both are stored in `state.json` in plain text; do not put
   vault material in them. The dialog validates header names, single-line
   values and that the PEM parses before saving.
+- **Passkeys**: login items create, rename and delete passkeys stored in
+  Bitwarden's `login.fido2Credentials` format (ES256/ES384/ES512, stored as
+  base64url PKCS#8). WebAuthn registration and assertion logic in
+  `internal/webauthn` validates the relying party ID against the origin,
+  challenge, client-data type, user presence/verification flags, user handle,
+  allowed/excluded credential lists, and the signature counter (advancing it
+  only when it was non-zero). Credential IDs from other clients (`b64.`
+  prefix) and unknown per-credential server fields are preserved. If a server
+  accepts a cipher write but drops the passkeys from its answer, the save is
+  reported as unsupported instead of silently losing them; a stale edit
+  triggers the same conflict toast and resync as any other edit. Deleting a
+  passkey needs the confirmation dialog and writes an explicit empty array so
+  the deletion syncs. macOS AutoFill requests are handled by
+  `internal/passkey/autofill`: a locked vault is unlocked with local
+  authorization (Touch ID) before any passkey is read; discovery offers only
+  discoverable credentials for the exact relying party; assertions check the
+  allowed list and user handle and enforce required user verification and
+  reprompt logins. The no-interaction path never authorizes, never decrypts a
+  locked vault, and returns `userInteractionRequired` instead.
 - **Edits patch the server's own JSON**: the wire cipher is kept exactly as
   the server sent it (`vault.Cipher.Raw`), and an edit is applied onto that
   object — so fields this version does not model (a per-item `key`, a newer
@@ -234,8 +253,13 @@ This section records what is not yet done, so the gaps are explicit:
   during sync and cannot be decrypted.
 - Two-step sign-in completes the authenticator app, email and recovery-code
   providers; Duo, YubiKey and WebAuthn two-step login are not supported.
-- Passkeys are shown but not created or used; there is no browser
-  extension, AutoFill credential provider, CLI, or SSH agent.
+- Passkeys can be created, renamed, deleted and asserted through the passkey
+  service, and the macOS Credential Provider extension lives in
+  `internal/passkey/autofill/macos/`. MyGo does not build macOS app-extension
+  bundles, so the `.appex` target and the XPC host still have to be embedded
+  by the macOS signing pipeline before Safari/System AutoFill lists Vanguard;
+  until then passkeys are managed inside Vanguard and tested through the
+  AutoFill service. There is no browser extension, CLI, or SSH agent yet.
 - The app is ad hoc signed and not notarized, so Gatekeeper requires
   clearing the quarantine flag on first launch (see README).
 - The refresh token is sealed with the user key in `state.json` rather than

@@ -157,6 +157,9 @@ func (a *app) resetVaultView() {
 	a.collectionDialog.Set(nil)
 	a.repromptReq.Set(nil)
 	a.historyCipher.Set(nil)
+	if a.passkeyDialog != nil {
+		a.passkeyDialog.Set(nil)
+	}
 	a.confirmOpen.Set(false)
 	a.closePortabilityDialogs()
 	a.resetOrgAdminUI()
@@ -297,6 +300,9 @@ func (a *app) closeTransientUIOnLock() {
 	a.collectionDialog.Set(nil)
 	a.repromptReq.Set(nil)
 	a.historyCipher.Set(nil)
+	if a.passkeyDialog != nil {
+		a.passkeyDialog.Set(nil)
+	}
 	a.confirmOpen.Set(false)
 	a.clearMultiSelection()
 	a.dragOverTarget.Set("")

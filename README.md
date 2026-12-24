@@ -20,6 +20,11 @@ panel opens over whatever you are doing, as 1Password's Quick Access does.
   authenticator app code, an emailed code or a recovery code.
 - Unlock with Touch ID on macOS, or with a PIN on macOS, Windows and
   Linux.
+- Create, rename and delete passkeys on login items: credentials use
+  Bitwarden's encrypted FIDO2 format so they sync with other clients, and
+  WebAuthn registration/assertion logic validates relying parties, user
+  handles and signature counters. The macOS AutoFill credential-provider
+  extension package lives under `internal/passkey/autofill/macos`.
 - Edits are patched onto the server's own copy, so fields this version
   does not know survive a save, and an item changed on another device is
   refused rather than overwritten.

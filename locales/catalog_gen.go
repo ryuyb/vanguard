@@ -2624,6 +2624,504 @@ func (msgs Messages) FieldPasskey() string {
 	return Catalog.Format(msgs.locale, "fieldPasskey", nil)
 }
 
+// DetailPasskeys says "Passkeys"
+// in the language the app shows.
+//
+// The section label over a login's passkeys and the add-passkey action.
+func DetailPasskeys() string {
+	return Catalog.Say("detailPasskeys", nil)
+}
+
+// DetailPasskeys says "Passkeys"
+// in the language of msgs.
+//
+// The section label over a login's passkeys and the add-passkey action.
+func (msgs Messages) DetailPasskeys() string {
+	return Catalog.Format(msgs.locale, "detailPasskeys", nil)
+}
+
+// PasskeyAdd says "Add passkey…"
+// in the language the app shows.
+//
+// The button that creates a new passkey on a login item.
+func PasskeyAdd() string {
+	return Catalog.Say("passkeyAdd", nil)
+}
+
+// PasskeyAdd says "Add passkey…"
+// in the language of msgs.
+//
+// The button that creates a new passkey on a login item.
+func (msgs Messages) PasskeyAdd() string {
+	return Catalog.Format(msgs.locale, "passkeyAdd", nil)
+}
+
+// PasskeyAddTitle says "Create passkey"
+// in the language the app shows.
+//
+// The title of the dialog that creates a passkey on a login item.
+func PasskeyAddTitle() string {
+	return Catalog.Say("passkeyAddTitle", nil)
+}
+
+// PasskeyAddTitle says "Create passkey"
+// in the language of msgs.
+//
+// The title of the dialog that creates a passkey on a login item.
+func (msgs Messages) PasskeyAddTitle() string {
+	return Catalog.Format(msgs.locale, "passkeyAddTitle", nil)
+}
+
+// PasskeyAddSubtitle says "Create a passkey for this login. Its private key is kept encrypted in your vault."
+// in the language the app shows.
+//
+// The subtitle of the create-passkey dialog.
+func PasskeyAddSubtitle() string {
+	return Catalog.Say("passkeyAddSubtitle", nil)
+}
+
+// PasskeyAddSubtitle says "Create a passkey for this login. Its private key is kept encrypted in your vault."
+// in the language of msgs.
+//
+// The subtitle of the create-passkey dialog.
+func (msgs Messages) PasskeyAddSubtitle() string {
+	return Catalog.Format(msgs.locale, "passkeyAddSubtitle", nil)
+}
+
+// PasskeyEditTitle says "Passkey details"
+// in the language the app shows.
+//
+// The title of the dialog that renames a passkey.
+func PasskeyEditTitle() string {
+	return Catalog.Say("passkeyEditTitle", nil)
+}
+
+// PasskeyEditTitle says "Passkey details"
+// in the language of msgs.
+//
+// The title of the dialog that renames a passkey.
+func (msgs Messages) PasskeyEditTitle() string {
+	return Catalog.Format(msgs.locale, "passkeyEditTitle", nil)
+}
+
+// PasskeyEditSubtitle says "Update the labels shown for this passkey. Its relying party and key can't be changed."
+// in the language the app shows.
+//
+// The subtitle of the passkey details dialog.
+func PasskeyEditSubtitle() string {
+	return Catalog.Say("passkeyEditSubtitle", nil)
+}
+
+// PasskeyEditSubtitle says "Update the labels shown for this passkey. Its relying party and key can't be changed."
+// in the language of msgs.
+//
+// The subtitle of the passkey details dialog.
+func (msgs Messages) PasskeyEditSubtitle() string {
+	return Catalog.Format(msgs.locale, "passkeyEditSubtitle", nil)
+}
+
+// PasskeyFieldRPID says "Relying party ID"
+// in the language the app shows.
+//
+// The label of the passkey relying party ID field.
+func PasskeyFieldRPID() string {
+	return Catalog.Say("passkeyFieldRPID", nil)
+}
+
+// PasskeyFieldRPID says "Relying party ID"
+// in the language of msgs.
+//
+// The label of the passkey relying party ID field.
+func (msgs Messages) PasskeyFieldRPID() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldRPID", nil)
+}
+
+// PasskeyFieldOrigin says "Origin"
+// in the language the app shows.
+//
+// The label of the passkey origin URL field.
+func PasskeyFieldOrigin() string {
+	return Catalog.Say("passkeyFieldOrigin", nil)
+}
+
+// PasskeyFieldOrigin says "Origin"
+// in the language of msgs.
+//
+// The label of the passkey origin URL field.
+func (msgs Messages) PasskeyFieldOrigin() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldOrigin", nil)
+}
+
+// PasskeyFieldSite says "Site"
+// in the language the app shows.
+//
+// The label of the passkey site name field.
+func PasskeyFieldSite() string {
+	return Catalog.Say("passkeyFieldSite", nil)
+}
+
+// PasskeyFieldSite says "Site"
+// in the language of msgs.
+//
+// The label of the passkey site name field.
+func (msgs Messages) PasskeyFieldSite() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldSite", nil)
+}
+
+// PasskeyFieldUserName says "Account name"
+// in the language the app shows.
+//
+// The label of the passkey account name field.
+func PasskeyFieldUserName() string {
+	return Catalog.Say("passkeyFieldUserName", nil)
+}
+
+// PasskeyFieldUserName says "Account name"
+// in the language of msgs.
+//
+// The label of the passkey account name field.
+func (msgs Messages) PasskeyFieldUserName() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldUserName", nil)
+}
+
+// PasskeyFieldDisplayName says "Display name"
+// in the language the app shows.
+//
+// The label of the passkey display name field.
+func PasskeyFieldDisplayName() string {
+	return Catalog.Say("passkeyFieldDisplayName", nil)
+}
+
+// PasskeyFieldDisplayName says "Display name"
+// in the language of msgs.
+//
+// The label of the passkey display name field.
+func (msgs Messages) PasskeyFieldDisplayName() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldDisplayName", nil)
+}
+
+// PasskeyFieldRPIDPlaceholder says "example.com"
+// in the language the app shows.
+//
+// The placeholder of the passkey relying party ID field.
+func PasskeyFieldRPIDPlaceholder() string {
+	return Catalog.Say("passkeyFieldRPIDPlaceholder", nil)
+}
+
+// PasskeyFieldRPIDPlaceholder says "example.com"
+// in the language of msgs.
+//
+// The placeholder of the passkey relying party ID field.
+func (msgs Messages) PasskeyFieldRPIDPlaceholder() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldRPIDPlaceholder", nil)
+}
+
+// PasskeyFieldOriginPlaceholder says "https://example.com"
+// in the language the app shows.
+//
+// The placeholder of the passkey origin field.
+func PasskeyFieldOriginPlaceholder() string {
+	return Catalog.Say("passkeyFieldOriginPlaceholder", nil)
+}
+
+// PasskeyFieldOriginPlaceholder says "https://example.com"
+// in the language of msgs.
+//
+// The placeholder of the passkey origin field.
+func (msgs Messages) PasskeyFieldOriginPlaceholder() string {
+	return Catalog.Format(msgs.locale, "passkeyFieldOriginPlaceholder", nil)
+}
+
+// PasskeyRename says "Rename passkey…"
+// in the language the app shows.
+//
+// The passkey row menu action that opens the rename dialog.
+func PasskeyRename() string {
+	return Catalog.Say("passkeyRename", nil)
+}
+
+// PasskeyRename says "Rename passkey…"
+// in the language of msgs.
+//
+// The passkey row menu action that opens the rename dialog.
+func (msgs Messages) PasskeyRename() string {
+	return Catalog.Format(msgs.locale, "passkeyRename", nil)
+}
+
+// PasskeyDelete says "Delete passkey"
+// in the language the app shows.
+//
+// The passkey row menu action that deletes the passkey.
+func PasskeyDelete() string {
+	return Catalog.Say("passkeyDelete", nil)
+}
+
+// PasskeyDelete says "Delete passkey"
+// in the language of msgs.
+//
+// The passkey row menu action that deletes the passkey.
+func (msgs Messages) PasskeyDelete() string {
+	return Catalog.Format(msgs.locale, "passkeyDelete", nil)
+}
+
+// PasskeyDeleteTitle says "Delete passkey for {site}?"
+// in the language the app shows.
+//
+// The title of the confirmation before deleting a passkey.
+func PasskeyDeleteTitle(site string) string {
+	return Catalog.Say("passkeyDeleteTitle", map[string]any{"site": site})
+}
+
+// PasskeyDeleteTitle says "Delete passkey for {site}?"
+// in the language of msgs.
+//
+// The title of the confirmation before deleting a passkey.
+func (msgs Messages) PasskeyDeleteTitle(site string) string {
+	return Catalog.Format(msgs.locale, "passkeyDeleteTitle", map[string]any{"site": site})
+}
+
+// PasskeyDeleteMessage says "This removes the passkey from this login and syncs the deletion to your other devices. This can't be undone."
+// in the language the app shows.
+//
+// The message of the confirmation before deleting a passkey.
+func PasskeyDeleteMessage() string {
+	return Catalog.Say("passkeyDeleteMessage", nil)
+}
+
+// PasskeyDeleteMessage says "This removes the passkey from this login and syncs the deletion to your other devices. This can't be undone."
+// in the language of msgs.
+//
+// The message of the confirmation before deleting a passkey.
+func (msgs Messages) PasskeyDeleteMessage() string {
+	return Catalog.Format(msgs.locale, "passkeyDeleteMessage", nil)
+}
+
+// PasskeySummary says "{site} · {created}"
+// in the language the app shows.
+//
+// A passkey's relying party and creation time in one line.
+func PasskeySummary(site string, created string) string {
+	return Catalog.Say("passkeySummary", map[string]any{"site": site, "created": created})
+}
+
+// PasskeySummary says "{site} · {created}"
+// in the language of msgs.
+//
+// A passkey's relying party and creation time in one line.
+func (msgs Messages) PasskeySummary(site string, created string) string {
+	return Catalog.Format(msgs.locale, "passkeySummary", map[string]any{"site": site, "created": created})
+}
+
+// PasskeyErrRPID says "Enter a valid relying party ID, such as example.com."
+// in the language the app shows.
+//
+// Validation error for the passkey relying party ID.
+func PasskeyErrRPID() string {
+	return Catalog.Say("passkeyErrRPID", nil)
+}
+
+// PasskeyErrRPID says "Enter a valid relying party ID, such as example.com."
+// in the language of msgs.
+//
+// Validation error for the passkey relying party ID.
+func (msgs Messages) PasskeyErrRPID() string {
+	return Catalog.Format(msgs.locale, "passkeyErrRPID", nil)
+}
+
+// PasskeyErrOrigin says "Enter the site's https:// origin (http://localhost is allowed for local testing)."
+// in the language the app shows.
+//
+// Validation error for the passkey origin URL.
+func PasskeyErrOrigin() string {
+	return Catalog.Say("passkeyErrOrigin", nil)
+}
+
+// PasskeyErrOrigin says "Enter the site's https:// origin (http://localhost is allowed for local testing)."
+// in the language of msgs.
+//
+// Validation error for the passkey origin URL.
+func (msgs Messages) PasskeyErrOrigin() string {
+	return Catalog.Format(msgs.locale, "passkeyErrOrigin", nil)
+}
+
+// PasskeyErrOriginMismatch says "That origin isn't allowed for this relying party ID."
+// in the language the app shows.
+//
+// Validation error when the passkey origin does not match its relying party
+// ID.
+func PasskeyErrOriginMismatch() string {
+	return Catalog.Say("passkeyErrOriginMismatch", nil)
+}
+
+// PasskeyErrOriginMismatch says "That origin isn't allowed for this relying party ID."
+// in the language of msgs.
+//
+// Validation error when the passkey origin does not match its relying party
+// ID.
+func (msgs Messages) PasskeyErrOriginMismatch() string {
+	return Catalog.Format(msgs.locale, "passkeyErrOriginMismatch", nil)
+}
+
+// PasskeyErrAlgorithm says "This passkey's key type isn't supported."
+// in the language the app shows.
+//
+// Error when a passkey uses an unsupported algorithm.
+func PasskeyErrAlgorithm() string {
+	return Catalog.Say("passkeyErrAlgorithm", nil)
+}
+
+// PasskeyErrAlgorithm says "This passkey's key type isn't supported."
+// in the language of msgs.
+//
+// Error when a passkey uses an unsupported algorithm.
+func (msgs Messages) PasskeyErrAlgorithm() string {
+	return Catalog.Format(msgs.locale, "passkeyErrAlgorithm", nil)
+}
+
+// PasskeyErrUserHandle says "The passkey user handle is invalid."
+// in the language the app shows.
+//
+// Error when a passkey's user handle is invalid.
+func PasskeyErrUserHandle() string {
+	return Catalog.Say("passkeyErrUserHandle", nil)
+}
+
+// PasskeyErrUserHandle says "The passkey user handle is invalid."
+// in the language of msgs.
+//
+// Error when a passkey's user handle is invalid.
+func (msgs Messages) PasskeyErrUserHandle() string {
+	return Catalog.Format(msgs.locale, "passkeyErrUserHandle", nil)
+}
+
+// PasskeyErrInvalid says "The passkey couldn't be saved. Check its fields and try again."
+// in the language the app shows.
+//
+// Generic error when a passkey could not be created or updated.
+func PasskeyErrInvalid() string {
+	return Catalog.Say("passkeyErrInvalid", nil)
+}
+
+// PasskeyErrInvalid says "The passkey couldn't be saved. Check its fields and try again."
+// in the language of msgs.
+//
+// Generic error when a passkey could not be created or updated.
+func (msgs Messages) PasskeyErrInvalid() string {
+	return Catalog.Format(msgs.locale, "passkeyErrInvalid", nil)
+}
+
+// PasskeyErrNameTooLong says "That name is too long (maximum 256 characters)."
+// in the language the app shows.
+//
+// Error when a passkey label exceeds 256 characters.
+func PasskeyErrNameTooLong() string {
+	return Catalog.Say("passkeyErrNameTooLong", nil)
+}
+
+// PasskeyErrNameTooLong says "That name is too long (maximum 256 characters)."
+// in the language of msgs.
+//
+// Error when a passkey label exceeds 256 characters.
+func (msgs Messages) PasskeyErrNameTooLong() string {
+	return Catalog.Format(msgs.locale, "passkeyErrNameTooLong", nil)
+}
+
+// PasskeyErrServerUnsupported says "The server didn't keep the passkey data. Nothing was silently removed; update the server and try again."
+// in the language the app shows.
+//
+// Toast when the server omits passkeys after a save.
+func PasskeyErrServerUnsupported() string {
+	return Catalog.Say("passkeyErrServerUnsupported", nil)
+}
+
+// PasskeyErrServerUnsupported says "The server didn't keep the passkey data. Nothing was silently removed; update the server and try again."
+// in the language of msgs.
+//
+// Toast when the server omits passkeys after a save.
+func (msgs Messages) PasskeyErrServerUnsupported() string {
+	return Catalog.Format(msgs.locale, "passkeyErrServerUnsupported", nil)
+}
+
+// PasskeyErrNotFound says "This passkey no longer exists on the item. It has been refreshed."
+// in the language the app shows.
+//
+// Error when the passkey being edited was removed or changed elsewhere.
+func PasskeyErrNotFound() string {
+	return Catalog.Say("passkeyErrNotFound", nil)
+}
+
+// PasskeyErrNotFound says "This passkey no longer exists on the item. It has been refreshed."
+// in the language of msgs.
+//
+// Error when the passkey being edited was removed or changed elsewhere.
+func (msgs Messages) PasskeyErrNotFound() string {
+	return Catalog.Format(msgs.locale, "passkeyErrNotFound", nil)
+}
+
+// ToastPasskeyCreatedTitle says "Passkey created"
+// in the language the app shows.
+//
+// Toast title after creating a passkey.
+func ToastPasskeyCreatedTitle() string {
+	return Catalog.Say("toastPasskeyCreatedTitle", nil)
+}
+
+// ToastPasskeyCreatedTitle says "Passkey created"
+// in the language of msgs.
+//
+// Toast title after creating a passkey.
+func (msgs Messages) ToastPasskeyCreatedTitle() string {
+	return Catalog.Format(msgs.locale, "toastPasskeyCreatedTitle", nil)
+}
+
+// ToastPasskeyCreatedBody says "The passkey for {site} is encrypted in this login."
+// in the language the app shows.
+//
+// Toast body after creating a passkey.
+func ToastPasskeyCreatedBody(site string) string {
+	return Catalog.Say("toastPasskeyCreatedBody", map[string]any{"site": site})
+}
+
+// ToastPasskeyCreatedBody says "The passkey for {site} is encrypted in this login."
+// in the language of msgs.
+//
+// Toast body after creating a passkey.
+func (msgs Messages) ToastPasskeyCreatedBody(site string) string {
+	return Catalog.Format(msgs.locale, "toastPasskeyCreatedBody", map[string]any{"site": site})
+}
+
+// ToastPasskeyUpdatedTitle says "Passkey updated"
+// in the language the app shows.
+//
+// Toast title after renaming a passkey.
+func ToastPasskeyUpdatedTitle() string {
+	return Catalog.Say("toastPasskeyUpdatedTitle", nil)
+}
+
+// ToastPasskeyUpdatedTitle says "Passkey updated"
+// in the language of msgs.
+//
+// Toast title after renaming a passkey.
+func (msgs Messages) ToastPasskeyUpdatedTitle() string {
+	return Catalog.Format(msgs.locale, "toastPasskeyUpdatedTitle", nil)
+}
+
+// ToastPasskeyDeletedTitle says "Passkey deleted"
+// in the language the app shows.
+//
+// Toast title after deleting a passkey.
+func ToastPasskeyDeletedTitle() string {
+	return Catalog.Say("toastPasskeyDeletedTitle", nil)
+}
+
+// ToastPasskeyDeletedTitle says "Passkey deleted"
+// in the language of msgs.
+//
+// Toast title after deleting a passkey.
+func (msgs Messages) ToastPasskeyDeletedTitle() string {
+	return Catalog.Format(msgs.locale, "toastPasskeyDeletedTitle", nil)
+}
+
 // FieldWebsites says "Websites"
 // in the language the app shows.
 //
