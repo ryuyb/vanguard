@@ -27,16 +27,19 @@ const (
 	// MaxSSOCallbackTimeout caps caller-provided SSO timeouts.
 	MaxSSOCallbackTimeout = 10 * time.Minute
 
-	// ssoCallbackPath is the exact loopback path registered as redirect_uri.
-	ssoCallbackPath = "/sso-callback"
-
-	// ssoClientID is the public native desktop client identifier. No client
-	// secret is ever embedded or sent by this client.
-	ssoClientID = "desktop"
+	// ssoClientID is the public loopback OAuth client identifier supported by
+	// both Bitwarden Server and Vaultwarden 1.37.5+ for local HTTP callbacks
+	// on http://localhost:8065..8070 ("desktop" redirects to bitwarden://).
+	// No client secret is ever embedded or sent by this client.
+	ssoClientID = "cli"
 
 	// defaultSSOScope is the OAuth scope requested from Bitwarden/Vaultwarden.
 	defaultSSOScope = "api offline_access"
 )
+
+// ssoLoopbackPorts are the exact loopback ports allowed by Bitwarden Server
+// and Vaultwarden 1.37.5+ for client_id=cli redirect_uri=http://localhost:<port>.
+var ssoLoopbackPorts = []int{8065, 8066, 8067, 8068, 8069, 8070}
 
 var (
 	// ErrSSOUnsupported reports a server that does not support or has not
@@ -817,15 +820,15 @@ type SSOAuthFlow struct {
 	OrgIdentifier string
 	OrgName       string
 
-	client      *Client
-	authURL     string
-	redirectURI string
-	boundAddr   string
-	scope       string
-	expiresAt   time.Time
-	pageTexts   SSOCallbackPageTexts
+	client       *Client
+	authURL      string
+	redirectURI  string
+	allowedHosts map[string]bool
+	scope        string
+	expiresAt    time.Time
+	pageTexts    SSOCallbackPageTexts
 
-	ln     net.Listener
+	lns    []net.Listener
 	srv    *http.Server
 	cancel context.CancelFunc
 	done   chan ssoCallbackOutcome
@@ -873,20 +876,15 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 		return nil, err
 	}
 
-	bindAddr := strings.TrimSpace(p.LoopbackAddr)
-	if bindAddr == "" {
-		bindAddr = "127.0.0.1:0"
-	}
-	if err := validateLoopbackBindAddr(bindAddr); err != nil {
-		return nil, err
-	}
-
-	ln, err := net.Listen("tcp", bindAddr)
+	lns, port, redirectURI, err := listenSSOLoopback(strings.TrimSpace(p.LoopbackAddr))
 	if err != nil {
 		return nil, err
 	}
-	boundAddr := ln.Addr().String()
-	redirectURI := "http://" + boundAddr + ssoCallbackPath
+	closeAll := func() {
+		for _, ln := range lns {
+			_ = ln.Close()
+		}
+	}
 
 	ep := api.Endpoints()
 	scope := firstNonEmpty(preval.Scope, defaultSSOScope)
@@ -901,7 +899,7 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 		Email:         NormalizeEmail(p.Email),
 	})
 	if err != nil {
-		_ = ln.Close()
+		closeAll()
 		return nil, err
 	}
 
@@ -914,6 +912,12 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 	}
 	waitCtx, cancel := context.WithTimeout(context.Background(), timeout)
 
+	allowedHosts := map[string]bool{
+		"localhost:" + port: true,
+		"127.0.0.1:" + port: true,
+		"[::1]:" + port:     true,
+	}
+
 	flow := &SSOAuthFlow{
 		Server:        server,
 		Email:         NormalizeEmail(p.Email),
@@ -922,11 +926,11 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 		client:        api,
 		authURL:       authURL,
 		redirectURI:   redirectURI,
-		boundAddr:     boundAddr,
+		allowedHosts:  allowedHosts,
 		scope:         scope,
 		expiresAt:     time.Now().UTC().Add(timeout),
 		pageTexts:     p.PageTexts.withDefaults(),
-		ln:            ln,
+		lns:           lns,
 		cancel:        cancel,
 		done:          make(chan ssoCallbackOutcome, 1),
 		codeVerifier:  verifier,
@@ -942,11 +946,13 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
-	go func() {
-		if err := flow.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			flow.deliverOutcome(ssoCallbackOutcome{err: err})
-		}
-	}()
+	for _, ln := range lns {
+		go func(l net.Listener) {
+			if err := flow.srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				flow.deliverOutcome(ssoCallbackOutcome{err: err})
+			}
+		}(ln)
+	}
 	go func() {
 		<-waitCtx.Done()
 		if errors.Is(waitCtx.Err(), context.DeadlineExceeded) {
@@ -964,6 +970,51 @@ func StartSSOFlow(ctx context.Context, p SSOLoginParams) (*SSOAuthFlow, error) {
 	}()
 
 	return flow, nil
+}
+
+func listenSSOLoopback(overrideAddr string) ([]net.Listener, string, string, error) {
+	if overrideAddr != "" {
+		if err := validateLoopbackBindAddr(overrideAddr); err != nil {
+			return nil, "", "", err
+		}
+		ln, err := net.Listen("tcp", overrideAddr)
+		if err != nil {
+			return nil, "", "", err
+		}
+		_, port, err := net.SplitHostPort(ln.Addr().String())
+		if err != nil {
+			_ = ln.Close()
+			return nil, "", "", err
+		}
+		lns := []net.Listener{ln}
+		// Best-effort companion loopback listener on the other IP family so
+		// http://localhost:<port> succeeds immediately over IPv4 or IPv6.
+		if host, _, _ := net.SplitHostPort(overrideAddr); host == "127.0.0.1" {
+			if ln6, err6 := net.Listen("tcp6", "[::1]:"+port); err6 == nil {
+				lns = append(lns, ln6)
+			}
+		}
+		return lns, port, "http://localhost:" + port, nil
+	}
+
+	var lastErr error
+	for _, portNum := range ssoLoopbackPorts {
+		port := fmt.Sprint(portNum)
+		ln4, err := net.Listen("tcp4", "127.0.0.1:"+port)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		lns := []net.Listener{ln4}
+		if ln6, err6 := net.Listen("tcp6", "[::1]:"+port); err6 == nil {
+			lns = append(lns, ln6)
+		}
+		return lns, port, "http://localhost:" + port, nil
+	}
+	if lastErr == nil {
+		lastErr = errors.New("no SSO loopback callback port available (8065-8070)")
+	}
+	return nil, "", "", lastErr
 }
 
 func validateLoopbackBindAddr(addr string) error {
@@ -1101,8 +1152,10 @@ func (f *SSOAuthFlow) shutdownServer() {
 		_ = f.srv.Shutdown(shutCtx)
 		shutCancel()
 	}
-	if f.ln != nil {
-		_ = f.ln.Close()
+	for _, ln := range f.lns {
+		if ln != nil {
+			_ = ln.Close()
+		}
 	}
 }
 
@@ -1124,7 +1177,7 @@ func (f *SSOAuthFlow) WaitCallback(ctx context.Context) (string, error) {
 func (f *SSOAuthFlow) handleLoopbackHTTP(w http.ResponseWriter, r *http.Request) {
 	setLoopbackSecurityHeaders(w)
 	// Ignore unrelated browser probes (e.g. /favicon.ico) without failing the flow.
-	if r.URL.Path != ssoCallbackPath {
+	if r.URL.Path != "/" && r.URL.Path != "" {
 		http.NotFound(w, r)
 		return
 	}
@@ -1133,7 +1186,7 @@ func (f *SSOAuthFlow) handleLoopbackHTTP(w http.ResponseWriter, r *http.Request)
 		_, _ = io.WriteString(w, renderLoopbackHTML(f.pageTexts.Title, f.pageTexts.ErrorHead, f.pageTexts.ErrorBody))
 		return
 	}
-	if !isValidLoopbackRequest(r, f.boundAddr) {
+	if !isValidLoopbackRequest(r, f.allowedHosts) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = io.WriteString(w, renderLoopbackHTML(f.pageTexts.Title, f.pageTexts.ErrorHead, f.pageTexts.ErrorBody))
 		return
@@ -1176,12 +1229,12 @@ func setLoopbackSecurityHeaders(w http.ResponseWriter) {
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
 }
 
-func isValidLoopbackRequest(r *http.Request, boundAddr string) bool {
+func isValidLoopbackRequest(r *http.Request, allowedHosts map[string]bool) bool {
 	if r == nil {
 		return false
 	}
 	// Exact Host match prevents DNS rebinding attacks.
-	if r.Host != boundAddr {
+	if !allowedHosts[strings.ToLower(strings.TrimSpace(r.Host))] {
 		return false
 	}
 	// Remote peer must be a loopback address.
@@ -1229,7 +1282,7 @@ func (f *SSOAuthFlow) AcceptCallback(rawURL string) (string, error) {
 	if err != nil || u.User != nil {
 		return "", ErrSSOUntrustedURL
 	}
-	if !strings.EqualFold(u.Scheme, "http") || u.Host != f.boundAddr || u.Path != ssoCallbackPath {
+	if !strings.EqualFold(u.Scheme, "http") || !f.allowedHosts[strings.ToLower(u.Host)] || (u.Path != "" && u.Path != "/") {
 		return "", ErrSSOUntrustedURL
 	}
 

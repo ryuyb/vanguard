@@ -22,17 +22,34 @@ When the two versions diverge, handle the difference in the client rather than s
 
 ```sh
 docker run -d --name vw1375 -p 18080:80 \
+  --add-host=host.docker.internal:host-gateway \
   -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18080 \
   -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e ENABLE_WEBSOCKET=true \
+  -e ORG_GROUPS_ENABLED=true -e LOGIN_RATELIMIT_MAX_BURST=100 \
+  -e SSO_ENABLED=true -e SSO_AUTHORITY=http://host.docker.internal:18092 \
+  -e SSO_CLIENT_ID=vanguard-e2e -e SSO_CLIENT_SECRET=vanguard-e2e-secret \
+  -e SSO_SCOPES="profile email offline_access" -e SSO_PKCE=true \
+  -e SSO_SIGNUPS_MATCH_EMAIL=true \
   vaultwarden/server:1.37.5
 
 docker run -d --name vw1305 -p 18081:80 \
   -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18081 \
   -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e WEBSOCKET_ENABLED=true \
+  -e ORG_GROUPS_ENABLED=true -e LOGIN_RATELIMIT_MAX_BURST=100 \
   vaultwarden/server:1.30.5
 
-VANGUARD_E2E_SERVER=http://localhost:18080 go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
-VANGUARD_E2E_SERVER=http://localhost:18081 go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
+VANGUARD_E2E_SERVER=http://localhost:18080 \
+VANGUARD_E2E_EXPECT_GROUPS=true VANGUARD_E2E_EXPECT_NEW_TYPES=true \
+VANGUARD_E2E_SSO_ENABLED=true VANGUARD_E2E_SSO_OIDC_LISTEN=:18092 \
+  go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
+
+VANGUARD_E2E_SERVER=http://localhost:18080 \
+VANGUARD_E2E_SSO_ENABLED=true VANGUARD_E2E_SSO_OIDC_LISTEN=:18092 \
+  go test ./internal/app/ -run 'TestRemoteAppSSO' -count=1 -v
+
+VANGUARD_E2E_SERVER=http://localhost:18081 \
+VANGUARD_E2E_EXPECT_GROUPS=true VANGUARD_E2E_EXPECT_NEW_TYPES=false \
+  go test ./internal/bitwarden/ -run 'TestRemote' -count=1 -v
 ```
 
 Notes on the container flags:
@@ -53,3 +70,4 @@ Notes on the container flags:
 
 - **SMTP / real email delivery**: containers run without SMTP, so invitation links and emailed 2FA codes cannot arrive in a mailbox (`SendEmailTwoFactorCode` still verifies the server's disabled-SMTP refusal).
 - **Azure/S3 direct blob storage**: default containers answer with `fileUploadType = 0` (direct multipart). Cover Azure/S3 PUT paths with `httptest` unit tests.
+- **Enterprise Key Connector & Trusted Device Encryption (TDE)**: Bitwarden Enterprise features not implemented by Vaultwarden 1.37.5; covered by `httptest` unit tests in `internal/bitwarden/sso_test.go` and `internal/app/sso_test.go`.

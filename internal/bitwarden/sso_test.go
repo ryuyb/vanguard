@@ -586,7 +586,7 @@ func TestSSOFlowMasterPasswordUnlockAndSync(t *testing.T) {
 		t.Fatalf("parse AuthURL: %v", err)
 	}
 	q := authU.Query()
-	if q.Get("client_id") != "desktop" || q.Get("client_secret") != "" {
+	if q.Get("client_id") != "cli" || q.Get("client_secret") != "" {
 		t.Fatalf("bad client params: client_id=%q client_secret=%q", q.Get("client_id"), q.Get("client_secret"))
 	}
 	if q.Get("code_challenge_method") != "S256" || q.Get("code_challenge") == "" {
@@ -595,7 +595,7 @@ func TestSSOFlowMasterPasswordUnlockAndSync(t *testing.T) {
 	state := q.Get("state")
 	nonce := q.Get("nonce")
 	redirectURI := q.Get("redirect_uri")
-	if state == "" || nonce == "" || !strings.HasPrefix(redirectURI, "http://127.0.0.1:") || !strings.HasSuffix(redirectURI, "/sso-callback") {
+	if state == "" || nonce == "" || !strings.HasPrefix(redirectURI, "http://localhost:") || strings.HasSuffix(redirectURI, "/") {
 		t.Fatalf("unexpected auth params: state=%q nonce=%q redirect=%q", state, nonce, redirectURI)
 	}
 	if q.Get("domain_hint") != "acme" || q.Get("ssoToken") != fs.prevalidateToken {
@@ -609,7 +609,7 @@ func TestSSOFlowMasterPasswordUnlockAndSync(t *testing.T) {
 	fs.mu.Unlock()
 
 	// Simulate unrelated /favicon.ico probe first — must not abort the flow.
-	favResp, err := http.Get(strings.TrimSuffix(redirectURI, "/sso-callback") + "/favicon.ico")
+	favResp, err := http.Get(redirectURI + "/favicon.ico")
 	if err != nil {
 		t.Fatalf("favicon probe: %v", err)
 	}
@@ -618,8 +618,8 @@ func TestSSOFlowMasterPasswordUnlockAndSync(t *testing.T) {
 		t.Fatalf("favicon status = %d, want 404", favResp.StatusCode)
 	}
 
-	// Simulate browser redirect back to loopback callback.
-	cbURL := redirectURI + "?code=" + url.QueryEscape(fs.expectedAuthCode) + "&state=" + url.QueryEscape(state)
+	// Simulate browser redirect back to loopback callback (Vaultwarden appends "/").
+	cbURL := redirectURI + "/?code=" + url.QueryEscape(fs.expectedAuthCode) + "&state=" + url.QueryEscape(state)
 	cbResp, err := http.Get(cbURL)
 	if err != nil {
 		t.Fatalf("loopback callback GET: %v", err)
@@ -846,11 +846,11 @@ func TestSSOFlowSecurityStateMachine(t *testing.T) {
 		state := authU.Query().Get("state")
 
 		badURLs := []string{
-			"https://evil.example/sso-callback?code=abc&state=" + state,
-			"http://127.0.0.1:1/sso-callback?code=abc&state=" + state,
+			"https://evil.example/?code=abc&state=" + state,
+			"http://127.0.0.1:1/?code=abc&state=" + state,
 			"bitwarden://sso-callback?code=abc&state=" + state,
-			"http://user:pass@" + strings.TrimPrefix(flow.RedirectURI(), "http://") + "?code=abc&state=" + state,
-			strings.TrimSuffix(flow.RedirectURI(), "/sso-callback") + "/wrong?code=abc&state=" + state,
+			"http://user:pass@" + strings.TrimPrefix(flow.RedirectURI(), "http://") + "/?code=abc&state=" + state,
+			flow.RedirectURI() + "/wrong?code=abc&state=" + state,
 		}
 		for _, u := range badURLs {
 			if _, err := flow.AcceptCallback(u); !errors.Is(err, ErrSSOUntrustedURL) {

@@ -205,14 +205,15 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   decrypted vault is ever transmitted; the 5-word matching code is for
   visual confirmation only and is never accepted as a sole credential.
 - **Enterprise SSO / OIDC sign-in**: desktop SSO acts strictly as a public
-  OAuth 2.0 / OIDC client (`client_id=desktop`, with no embedded client
+  OAuth 2.0 / OIDC client (`client_id=cli`, with no embedded client
   secret). Before opening the system browser, the client discovers server SSO
   capabilities (`/api/config`, `/api/organizations/domain/sso/verified`, and
   `/identity/sso/prevalidate`), validates the authorization URL against the
   configured server's origin without allowing HTTP downgrade for HTTPS
   servers, generates fresh CSPRNG PKCE (`S256`, 384-bit verifier), 256-bit
   `state`, and 256-bit `nonce`, and binds an ephemeral loopback-only listener
-  on `127.0.0.1:<port>/sso-callback` with a short timeout (3 minutes by
+  on `http://localhost:8065`–`8070` (bound strictly to loopback interfaces
+  `127.0.0.1` / `::1`) with a short timeout (3 minutes by
   default). The callback handler enforces loopback peer address, exact `Host`
   match (defending against DNS rebinding), `GET` method, exact path, rejects
   cross-origin browser fetch probes (`Origin` / `Sec-Fetch-Mode`), verifies
