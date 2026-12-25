@@ -111,7 +111,8 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 	sealed := ""
 	var endpoints bitwarden.Endpoints
 	var kdf crypto.KDFParams
-	var userID, encUserKey, encPrivateKey, bindingHash string
+	var userID, encUserKey, encPrivateKey, bindingHash, authMethod, ssoOrg string
+	var noMasterPassword bool
 	server := sl.Account.Server
 	email := sl.Account.Email
 	syncedAt := sl.LastSyncedAt
@@ -120,6 +121,9 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		endpoints = sess.Endpoints()
 		email = sess.Email
 		userID = sess.UserID
+		authMethod = sess.AuthMethod
+		ssoOrg = sess.SSOOrgIdentifier
+		noMasterPassword = sess.NoMasterPassword
 		kdf = sess.KDF
 		encUserKey = sess.EncryptedUserKey
 		encPrivateKey = sess.EncryptedPrivateKey
@@ -152,6 +156,9 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		UserID:                  userID,
 		Name:                    sl.Account.Name,
 		Hint:                    sl.Account.Hint,
+		AuthMethod:              authMethod,
+		SSOOrgIdentifier:        ssoOrg,
+		NoMasterPassword:        noMasterPassword,
 		KDF:                     kdf,
 		EncryptedUserKey:        encUserKey,
 		KeyBindingHash:          bindingHash,
@@ -623,7 +630,10 @@ func (a *app) restorePersisted() bool {
 
 	a.slots = nil
 	for idx, acc := range persisted {
-		if acc.Server == "" || acc.Email == "" || acc.EncryptedUserKey == "" || acc.KDF.Iterations <= 0 {
+		if acc.Server == "" || acc.Email == "" {
+			continue
+		}
+		if !acc.NoMasterPassword && (acc.EncryptedUserKey == "" || acc.KDF.Iterations <= 0) {
 			continue
 		}
 		id := acc.ID
@@ -639,6 +649,9 @@ func (a *app) restorePersisted() bool {
 			UserID:              acc.UserID,
 			Name:                acc.Name,
 			Hint:                acc.Hint,
+			AuthMethod:          acc.AuthMethod,
+			SSOOrgIdentifier:    acc.SSOOrgIdentifier,
+			NoMasterPassword:    acc.NoMasterPassword,
 			KDF:                 acc.KDF,
 			EncryptedUserKey:    acc.EncryptedUserKey,
 			KeyBindingHash:      acc.KeyBindingHash,

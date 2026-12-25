@@ -51,6 +51,8 @@ func (a *app) view() {
 			a.newDeviceView()
 		case keyDeviceLogin:
 			a.deviceLoginView()
+		case keySSO:
+			a.ssoView()
 		default:
 			a.vaultView()
 		}

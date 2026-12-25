@@ -25,6 +25,13 @@ type Session struct {
 	API *Client
 
 	Email, UserID, Name, Hint string
+	// AuthMethod records how this session authenticated ("password" or "sso"),
+	// SSOOrgIdentifier remembers the enterprise organization identifier used
+	// for SSO sign-in, and NoMasterPassword marks SSO accounts that rely on
+	// Key Connector or Trusted Device decryption instead of a master password.
+	AuthMethod       string
+	SSOOrgIdentifier string
+	NoMasterPassword bool
 
 	// KDF is what the server said the account's master key uses, and
 	// encryptedUserKey is the user key wrapped with the stretched master
@@ -330,6 +337,9 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 // master password, and verifies it by unwrapping the user key. A wrong
 // password fails the MAC check of the wrapped key.
 func (s *Session) UnlockWith(password string) error {
+	if s.NoMasterPassword || s.EncryptedUserKey == "" || s.KDF.Iterations <= 0 {
+		return errors.New("master password unlock is not available for this account")
+	}
 	mk, err := crypto.DeriveMasterKey(password, s.Email, s.KDF)
 	if err != nil {
 		return err

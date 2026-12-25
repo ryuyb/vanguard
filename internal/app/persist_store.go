@@ -100,6 +100,9 @@ type persistedAccount struct {
 	UserID                  string              `json:"userId"`
 	Name                    string              `json:"name,omitempty"`
 	Hint                    string              `json:"hint,omitempty"`
+	AuthMethod              string              `json:"authMethod,omitempty"`
+	SSOOrgIdentifier        string              `json:"ssoOrgIdentifier,omitempty"`
+	NoMasterPassword        bool                `json:"noMasterPassword,omitempty"`
 	KDF                     crypto.KDFParams    `json:"kdf"`
 	EncryptedUserKey        string              `json:"encryptedUserKey"`
 	KeyBindingHash          string              `json:"keyBindingHash,omitempty"`

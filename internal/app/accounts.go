@@ -818,6 +818,7 @@ func (a *app) openAddAccountDialog() {
 	a.twoFactor.Set(nil)
 	a.resetNewDeviceState()
 	a.resetDeviceLoginState()
+	a.resetSSOState()
 	a.addAccountAdded.Set(nil)
 	a.addAccountOpen.Set(true)
 }
@@ -827,6 +828,7 @@ func (a *app) closeAddAccountDialog() {
 	a.twoFactor.Set(nil)
 	a.resetNewDeviceState()
 	a.resetDeviceLoginState()
+	a.resetSSOState()
 	a.authErr.Set("")
 	a.addAccountAdded.Set(nil)
 }

@@ -32,6 +32,7 @@ type Endpoints struct {
 	Notifications string `json:"notifications"`
 	Vault         string `json:"vault,omitempty"`
 	Icons         string `json:"icons,omitempty"`
+	SSO           string `json:"sso,omitempty"`
 }
 
 func defaultEndpoints(server string) Endpoints {
@@ -278,6 +279,7 @@ func (c *Client) initEndpoints(ctx context.Context) {
 			Notifications string `json:"notifications"`
 			Vault         string `json:"vault"`
 			Icons         string `json:"icons"`
+			SSO           string `json:"sso"`
 		} `json:"environment"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&cfg) != nil {
@@ -308,6 +310,9 @@ func (c *Client) initEndpoints(ctx context.Context) {
 	}
 	if cfg.Environment.Icons != "" {
 		c.ep.Icons = strings.TrimRight(cfg.Environment.Icons, "/")
+	}
+	if cfg.Environment.SSO != "" {
+		c.ep.SSO = strings.TrimRight(cfg.Environment.SSO, "/")
 	}
 	c.mu.Unlock()
 }
@@ -362,6 +367,7 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 		} `json:"server"`
 		Environment struct {
 			Icons string `json:"icons"`
+			SSO   string `json:"sso"`
 		} `json:"environment"`
 	}
 	if json.NewDecoder(resp.Body).Decode(&cfg) == nil {
@@ -384,6 +390,9 @@ func (c *Client) ensureAPIVersion(ctx context.Context) {
 		}
 		if cfg.Environment.Icons != "" {
 			c.ep.Icons = strings.TrimRight(cfg.Environment.Icons, "/")
+		}
+		if cfg.Environment.SSO != "" {
+			c.ep.SSO = strings.TrimRight(cfg.Environment.SSO, "/")
 		}
 		c.mu.Unlock()
 	}
@@ -659,6 +668,7 @@ func (c *Client) prelogin(ctx context.Context, email string) (crypto.KDFParams, 
 // says the account holds.
 type tokenResponse struct {
 	AccessToken           string `json:"access_token"`
+	IDToken               string `json:"id_token"`
 	ExpiresIn             int    `json:"expires_in"`
 	TokenType             string `json:"token_type"`
 	RefreshToken          string `json:"refresh_token"`
@@ -669,7 +679,10 @@ type tokenResponse struct {
 	KDFIterations         int    `json:"KdfIterations"`
 	KDFMemory             int    `json:"KdfMemory"`
 	KDFParallelism        int    `json:"KdfParallelism"`
-	UserDecryptionOptions struct {
+	ResetMasterPassword   bool   `json:"ResetMasterPassword"`
+	ForcePasswordReset    bool   `json:"ForcePasswordReset"`
+	KeyConnectorURL       string `json:"KeyConnectorUrl"`
+	UserDecryptionOptions *struct {
 		HasMasterPassword    bool `json:"hasMasterPassword"`
 		MasterPasswordUnlock *struct {
 			KDF struct {
@@ -682,30 +695,44 @@ type tokenResponse struct {
 			MasterKeyWrappedUserKey   *string `json:"masterKeyWrappedUserKey"`
 			Salt                      string  `json:"salt"`
 		} `json:"masterPasswordUnlock"`
+		TrustedDeviceOption *struct {
+			HasAdminApproval                 bool   `json:"hasAdminApproval"`
+			HasLoginApprovingDevice          bool   `json:"hasLoginApprovingDevice"`
+			HasManageResetPasswordPermission bool   `json:"hasManageResetPasswordPermission"`
+			EncryptedPrivateKey              string `json:"encryptedPrivateKey"`
+			EncryptedUserKey                 string `json:"encryptedUserKey"`
+		} `json:"trustedDeviceOption"`
+		KeyConnectorOption *struct {
+			KeyConnectorURL string `json:"keyConnectorUrl"`
+		} `json:"keyConnectorOption"`
 	} `json:"UserDecryptionOptions"`
 }
 
 // encryptedUserKey is the wrapped user key the server answered with: the
 // current format names it in UserDecryptionOptions, the older one in Key.
 func (t *tokenResponse) encryptedUserKey() string {
-	if o := t.UserDecryptionOptions.MasterPasswordUnlock; o != nil {
-		if o.MasterKeyEncryptedUserKey != nil && *o.MasterKeyEncryptedUserKey != "" {
-			return *o.MasterKeyEncryptedUserKey
-		}
-		if o.MasterKeyWrappedUserKey != nil && *o.MasterKeyWrappedUserKey != "" {
-			return *o.MasterKeyWrappedUserKey
+	if t.UserDecryptionOptions != nil {
+		if o := t.UserDecryptionOptions.MasterPasswordUnlock; o != nil {
+			if o.MasterKeyEncryptedUserKey != nil && *o.MasterKeyEncryptedUserKey != "" {
+				return *o.MasterKeyEncryptedUserKey
+			}
+			if o.MasterKeyWrappedUserKey != nil && *o.MasterKeyWrappedUserKey != "" {
+				return *o.MasterKeyWrappedUserKey
+			}
 		}
 	}
 	return t.Key
 }
 
 func (t *tokenResponse) kdfParams() crypto.KDFParams {
-	if o := t.UserDecryptionOptions.MasterPasswordUnlock; o != nil && o.KDF.Iterations > 0 {
-		return crypto.KDFParams{
-			Type:        o.KDF.Type,
-			Iterations:  o.KDF.Iterations,
-			Memory:      o.KDF.Memory,
-			Parallelism: o.KDF.Parallelism,
+	if t.UserDecryptionOptions != nil {
+		if o := t.UserDecryptionOptions.MasterPasswordUnlock; o != nil && o.KDF.Iterations > 0 {
+			return crypto.KDFParams{
+				Type:        o.KDF.Type,
+				Iterations:  o.KDF.Iterations,
+				Memory:      o.KDF.Memory,
+				Parallelism: o.KDF.Parallelism,
+			}
 		}
 	}
 	return crypto.KDFParams{
@@ -714,6 +741,38 @@ func (t *tokenResponse) kdfParams() crypto.KDFParams {
 		Memory:      t.KDFMemory,
 		Parallelism: t.KDFParallelism,
 	}
+}
+
+func (t *tokenResponse) masterPasswordSalt(fallbackEmail string) string {
+	if t.UserDecryptionOptions != nil && t.UserDecryptionOptions.MasterPasswordUnlock != nil {
+		if s := strings.TrimSpace(t.UserDecryptionOptions.MasterPasswordUnlock.Salt); s != "" {
+			return s
+		}
+	}
+	return fallbackEmail
+}
+
+func (t *tokenResponse) keyConnectorURL() string {
+	if t.UserDecryptionOptions != nil && t.UserDecryptionOptions.KeyConnectorOption != nil {
+		if u := strings.TrimSpace(t.UserDecryptionOptions.KeyConnectorOption.KeyConnectorURL); u != "" {
+			return strings.TrimRight(u, "/")
+		}
+	}
+	return strings.TrimRight(strings.TrimSpace(t.KeyConnectorURL), "/")
+}
+
+func (t *tokenResponse) hasMasterPassword() bool {
+	if t.UserDecryptionOptions != nil {
+		if t.UserDecryptionOptions.HasMasterPassword {
+			return true
+		}
+		if t.UserDecryptionOptions.MasterPasswordUnlock != nil {
+			return true
+		}
+		// UserDecryptionOptions was explicitly supplied without master password.
+		return false
+	}
+	return t.Key != "" && t.keyConnectorURL() == ""
 }
 
 // login exchanges the email and master password hash for tokens. The

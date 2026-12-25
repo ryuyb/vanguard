@@ -48,6 +48,7 @@ const (
 	keyTwoFactor
 	keyNewDevice
 	keyDeviceLogin
+	keySSO
 )
 
 // authKey is the screen the window shows. It reads its signals, so the
@@ -63,6 +64,9 @@ func (a *app) authKey() int {
 		if a.deviceLogin.Get() != nil {
 			return keyDeviceLogin
 		}
+		if a.sso.Get() != nil {
+			return keySSO
+		}
 		return keyLogin
 	}
 	switch a.screen.Get() {
@@ -76,11 +80,17 @@ func (a *app) authKey() int {
 		if a.deviceLogin.Get() != nil {
 			return keyDeviceLogin
 		}
+		if a.sso.Get() != nil {
+			return keySSO
+		}
 		return keyLogin
 	case screenRegister:
 		return keyRegister
 	}
 	if a.locked.Get() {
+		if a.sso.Get() != nil {
+			return keySSO
+		}
 		return keyLocked
 	}
 	return keyVault
@@ -176,6 +186,9 @@ func (a *app) resetVaultView() {
 	a.deviceLoginGen.Add(1)
 	a.stopDeviceLoginRequest()
 	a.deviceLogin.Set(nil)
+	a.ssoGen.Add(1)
+	a.stopSSORequest()
+	a.sso.Set(nil)
 	if a.hibpDialogMain != nil {
 		a.hibpDialogMain.Set(hibpDialogClosed)
 	}
@@ -397,6 +410,7 @@ func (a *app) signOut() {
 	a.resetTwoFactorState()
 	a.resetNewDeviceState()
 	a.resetDeviceLoginState()
+	a.resetSSOState()
 	a.screen.Set(screenLogin)
 	a.resetVaultView()
 	a.refreshLauncherVault()

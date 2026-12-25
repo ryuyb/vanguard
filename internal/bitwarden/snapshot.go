@@ -37,6 +37,9 @@ type RestoreParams struct {
 	UserID              string
 	Name                string
 	Hint                string
+	AuthMethod          string
+	SSOOrgIdentifier    string
+	NoMasterPassword    bool
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
@@ -56,6 +59,9 @@ func RestoreSession(p RestoreParams) *Session {
 		UserID:              p.UserID,
 		Name:                p.Name,
 		Hint:                p.Hint,
+		AuthMethod:          p.AuthMethod,
+		SSOOrgIdentifier:    p.SSOOrgIdentifier,
+		NoMasterPassword:    p.NoMasterPassword,
 		KDF:                 p.KDF,
 		EncryptedUserKey:    p.EncryptedUserKey,
 		EncryptedPrivateKey: p.EncryptedPrivateKey,

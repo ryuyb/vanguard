@@ -26123,3 +26123,711 @@ func AccountNoticeDeviceTrustRevoked() string {
 func (msgs Messages) AccountNoticeDeviceTrustRevoked() string {
 	return Catalog.Format(msgs.locale, "accountNoticeDeviceTrustRevoked", nil)
 }
+
+// SsoLoginButton says "Log in with SSO"
+// in the language the app shows.
+//
+// Secondary button on the log-in form to sign in with enterprise SSO/OIDC.
+func SsoLoginButton() string {
+	return Catalog.Say("ssoLoginButton", nil)
+}
+
+// SsoLoginButton says "Log in with SSO"
+// in the language of msgs.
+//
+// Secondary button on the log-in form to sign in with enterprise SSO/OIDC.
+func (msgs Messages) SsoLoginButton() string {
+	return Catalog.Format(msgs.locale, "ssoLoginButton", nil)
+}
+
+// SsoTitle says "Enterprise Single Sign-On"
+// in the language the app shows.
+//
+// Heading of the SSO/OIDC sign-in screen.
+func SsoTitle() string {
+	return Catalog.Say("ssoTitle", nil)
+}
+
+// SsoTitle says "Enterprise Single Sign-On"
+// in the language of msgs.
+//
+// Heading of the SSO/OIDC sign-in screen.
+func (msgs Messages) SsoTitle() string {
+	return Catalog.Format(msgs.locale, "ssoTitle", nil)
+}
+
+// SsoDiscovering says "Checking server SSO availability…"
+// in the language the app shows.
+//
+// Status shown while discovering SSO/OIDC capabilities on the server.
+func SsoDiscovering() string {
+	return Catalog.Say("ssoDiscovering", nil)
+}
+
+// SsoDiscovering says "Checking server SSO availability…"
+// in the language of msgs.
+//
+// Status shown while discovering SSO/OIDC capabilities on the server.
+func (msgs Messages) SsoDiscovering() string {
+	return Catalog.Format(msgs.locale, "ssoDiscovering", nil)
+}
+
+// SsoConfigureSubtitle says "Choose your organization or enter its SSO identifier to continue in your system browser."
+// in the language the app shows.
+//
+// Subtitle on the SSO organization configuration step.
+func SsoConfigureSubtitle() string {
+	return Catalog.Say("ssoConfigureSubtitle", nil)
+}
+
+// SsoConfigureSubtitle says "Choose your organization or enter its SSO identifier to continue in your system browser."
+// in the language of msgs.
+//
+// Subtitle on the SSO organization configuration step.
+func (msgs Messages) SsoConfigureSubtitle() string {
+	return Catalog.Format(msgs.locale, "ssoConfigureSubtitle", nil)
+}
+
+// SsoConfigureOptionalSubtitle says "This server supports OIDC Single Sign-On. Select an organization or continue directly in your system browser."
+// in the language the app shows.
+//
+// Subtitle when the server supports global OIDC without requiring an
+// organization identifier.
+func SsoConfigureOptionalSubtitle() string {
+	return Catalog.Say("ssoConfigureOptionalSubtitle", nil)
+}
+
+// SsoConfigureOptionalSubtitle says "This server supports OIDC Single Sign-On. Select an organization or continue directly in your system browser."
+// in the language of msgs.
+//
+// Subtitle when the server supports global OIDC without requiring an
+// organization identifier.
+func (msgs Messages) SsoConfigureOptionalSubtitle() string {
+	return Catalog.Format(msgs.locale, "ssoConfigureOptionalSubtitle", nil)
+}
+
+// SsoOrgListLabel says "Available organizations"
+// in the language the app shows.
+//
+// Label above discovered SSO organizations.
+func SsoOrgListLabel() string {
+	return Catalog.Say("ssoOrgListLabel", nil)
+}
+
+// SsoOrgListLabel says "Available organizations"
+// in the language of msgs.
+//
+// Label above discovered SSO organizations.
+func (msgs Messages) SsoOrgListLabel() string {
+	return Catalog.Format(msgs.locale, "ssoOrgListLabel", nil)
+}
+
+// SsoOrgIdentifierLabel says "Organization identifier"
+// in the language the app shows.
+//
+// Label of the organization identifier input field.
+func SsoOrgIdentifierLabel() string {
+	return Catalog.Say("ssoOrgIdentifierLabel", nil)
+}
+
+// SsoOrgIdentifierLabel says "Organization identifier"
+// in the language of msgs.
+//
+// Label of the organization identifier input field.
+func (msgs Messages) SsoOrgIdentifierLabel() string {
+	return Catalog.Format(msgs.locale, "ssoOrgIdentifierLabel", nil)
+}
+
+// SsoOrgIdentifierOptionalLabel says "Organization identifier (optional)"
+// in the language the app shows.
+//
+// Label of the organization identifier input field when optional.
+func SsoOrgIdentifierOptionalLabel() string {
+	return Catalog.Say("ssoOrgIdentifierOptionalLabel", nil)
+}
+
+// SsoOrgIdentifierOptionalLabel says "Organization identifier (optional)"
+// in the language of msgs.
+//
+// Label of the organization identifier input field when optional.
+func (msgs Messages) SsoOrgIdentifierOptionalLabel() string {
+	return Catalog.Format(msgs.locale, "ssoOrgIdentifierOptionalLabel", nil)
+}
+
+// SsoOrgIdentifierPlaceholder says "e.g. acme-corp"
+// in the language the app shows.
+//
+// Placeholder for the SSO organization identifier input.
+func SsoOrgIdentifierPlaceholder() string {
+	return Catalog.Say("ssoOrgIdentifierPlaceholder", nil)
+}
+
+// SsoOrgIdentifierPlaceholder says "e.g. acme-corp"
+// in the language of msgs.
+//
+// Placeholder for the SSO organization identifier input.
+func (msgs Messages) SsoOrgIdentifierPlaceholder() string {
+	return Catalog.Format(msgs.locale, "ssoOrgIdentifierPlaceholder", nil)
+}
+
+// SsoContinueBrowser says "Continue in browser"
+// in the language the app shows.
+//
+// Primary button that launches the system browser for SSO/OIDC
+// authorization.
+func SsoContinueBrowser() string {
+	return Catalog.Say("ssoContinueBrowser", nil)
+}
+
+// SsoContinueBrowser says "Continue in browser"
+// in the language of msgs.
+//
+// Primary button that launches the system browser for SSO/OIDC
+// authorization.
+func (msgs Messages) SsoContinueBrowser() string {
+	return Catalog.Format(msgs.locale, "ssoContinueBrowser", nil)
+}
+
+// SsoOpenBrowserAgain says "Open browser again"
+// in the language the app shows.
+//
+// Button to re-open the active SSO authorization URL in the system browser.
+func SsoOpenBrowserAgain() string {
+	return Catalog.Say("ssoOpenBrowserAgain", nil)
+}
+
+// SsoOpenBrowserAgain says "Open browser again"
+// in the language of msgs.
+//
+// Button to re-open the active SSO authorization URL in the system browser.
+func (msgs Messages) SsoOpenBrowserAgain() string {
+	return Catalog.Format(msgs.locale, "ssoOpenBrowserAgain", nil)
+}
+
+// SsoWaitingTitle says "Complete sign-in in your browser"
+// in the language the app shows.
+//
+// Status shown while waiting for the loopback OAuth callback from the
+// system browser.
+func SsoWaitingTitle() string {
+	return Catalog.Say("ssoWaitingTitle", nil)
+}
+
+// SsoWaitingTitle says "Complete sign-in in your browser"
+// in the language of msgs.
+//
+// Status shown while waiting for the loopback OAuth callback from the
+// system browser.
+func (msgs Messages) SsoWaitingTitle() string {
+	return Catalog.Format(msgs.locale, "ssoWaitingTitle", nil)
+}
+
+// SsoWaitingHint says "Waiting for the secure local callback on 127.0.0.1. Cancel anytime without creating a session."
+// in the language the app shows.
+//
+// Helper note while waiting for the loopback callback.
+func SsoWaitingHint() string {
+	return Catalog.Say("ssoWaitingHint", nil)
+}
+
+// SsoWaitingHint says "Waiting for the secure local callback on 127.0.0.1. Cancel anytime without creating a session."
+// in the language of msgs.
+//
+// Helper note while waiting for the loopback callback.
+func (msgs Messages) SsoWaitingHint() string {
+	return Catalog.Format(msgs.locale, "ssoWaitingHint", nil)
+}
+
+// SsoExchanging says "Verifying authorization and syncing…"
+// in the language the app shows.
+//
+// Status shown while exchanging the authorization code with PKCE and
+// syncing.
+func SsoExchanging() string {
+	return Catalog.Say("ssoExchanging", nil)
+}
+
+// SsoExchanging says "Verifying authorization and syncing…"
+// in the language of msgs.
+//
+// Status shown while exchanging the authorization code with PKCE and
+// syncing.
+func (msgs Messages) SsoExchanging() string {
+	return Catalog.Format(msgs.locale, "ssoExchanging", nil)
+}
+
+// SsoUnlockTitle says "Unlock your vault"
+// in the language the app shows.
+//
+// Heading on the post-SSO local vault decryption step.
+func SsoUnlockTitle() string {
+	return Catalog.Say("ssoUnlockTitle", nil)
+}
+
+// SsoUnlockTitle says "Unlock your vault"
+// in the language of msgs.
+//
+// Heading on the post-SSO local vault decryption step.
+func (msgs Messages) SsoUnlockTitle() string {
+	return Catalog.Format(msgs.locale, "ssoUnlockTitle", nil)
+}
+
+// SsoUnlockBadge says "Authenticated via SSO"
+// in the language the app shows.
+//
+// Confirmation badge shown after SSO authentication succeeds and local
+// vault decryption is needed.
+func SsoUnlockBadge() string {
+	return Catalog.Say("ssoUnlockBadge", nil)
+}
+
+// SsoUnlockBadge says "Authenticated via SSO"
+// in the language of msgs.
+//
+// Confirmation badge shown after SSO authentication succeeds and local
+// vault decryption is needed.
+func (msgs Messages) SsoUnlockBadge() string {
+	return Catalog.Format(msgs.locale, "ssoUnlockBadge", nil)
+}
+
+// SsoUnlockSubtitle says "Enter your master password to decrypt your vault locally. Your master password is never sent to your identity provider."
+// in the language the app shows.
+//
+// Explanation on the post-SSO master password unlock step.
+func SsoUnlockSubtitle() string {
+	return Catalog.Say("ssoUnlockSubtitle", nil)
+}
+
+// SsoUnlockSubtitle says "Enter your master password to decrypt your vault locally. Your master password is never sent to your identity provider."
+// in the language of msgs.
+//
+// Explanation on the post-SSO master password unlock step.
+func (msgs Messages) SsoUnlockSubtitle() string {
+	return Catalog.Format(msgs.locale, "ssoUnlockSubtitle", nil)
+}
+
+// SsoUnlockButton says "Unlock and continue"
+// in the language the app shows.
+//
+// Primary button on the post-SSO master password unlock step.
+func SsoUnlockButton() string {
+	return Catalog.Say("ssoUnlockButton", nil)
+}
+
+// SsoUnlockButton says "Unlock and continue"
+// in the language of msgs.
+//
+// Primary button on the post-SSO master password unlock step.
+func (msgs Messages) SsoUnlockButton() string {
+	return Catalog.Format(msgs.locale, "ssoUnlockButton", nil)
+}
+
+// SsoCancelButton says "Cancel"
+// in the language the app shows.
+//
+// Cancel button on the SSO waiting or unlock screen.
+func SsoCancelButton() string {
+	return Catalog.Say("ssoCancelButton", nil)
+}
+
+// SsoCancelButton says "Cancel"
+// in the language of msgs.
+//
+// Cancel button on the SSO waiting or unlock screen.
+func (msgs Messages) SsoCancelButton() string {
+	return Catalog.Format(msgs.locale, "ssoCancelButton", nil)
+}
+
+// SsoRetryButton says "Try again"
+// in the language the app shows.
+//
+// Retry button on SSO error or unsupported screen.
+func SsoRetryButton() string {
+	return Catalog.Say("ssoRetryButton", nil)
+}
+
+// SsoRetryButton says "Try again"
+// in the language of msgs.
+//
+// Retry button on SSO error or unsupported screen.
+func (msgs Messages) SsoRetryButton() string {
+	return Catalog.Format(msgs.locale, "ssoRetryButton", nil)
+}
+
+// SsoBackToPassword says "Back to password login"
+// in the language the app shows.
+//
+// Link returning from SSO to standard email/password sign-in.
+func SsoBackToPassword() string {
+	return Catalog.Say("ssoBackToPassword", nil)
+}
+
+// SsoBackToPassword says "Back to password login"
+// in the language of msgs.
+//
+// Link returning from SSO to standard email/password sign-in.
+func (msgs Messages) SsoBackToPassword() string {
+	return Catalog.Format(msgs.locale, "ssoBackToPassword", nil)
+}
+
+// SsoLockedReauthNote says "This SSO account requires re-authentication to verify device trust and unlock."
+// in the language the app shows.
+//
+// Note on the lock screen for an SSO account without a master password.
+func SsoLockedReauthNote() string {
+	return Catalog.Say("ssoLockedReauthNote", nil)
+}
+
+// SsoLockedReauthNote says "This SSO account requires re-authentication to verify device trust and unlock."
+// in the language of msgs.
+//
+// Note on the lock screen for an SSO account without a master password.
+func (msgs Messages) SsoLockedReauthNote() string {
+	return Catalog.Format(msgs.locale, "ssoLockedReauthNote", nil)
+}
+
+// SsoLockedReauthButton says "Continue with SSO"
+// in the language the app shows.
+//
+// Button on the lock screen to re-authenticate an SSO account without a
+// master password.
+func SsoLockedReauthButton() string {
+	return Catalog.Say("ssoLockedReauthButton", nil)
+}
+
+// SsoLockedReauthButton says "Continue with SSO"
+// in the language of msgs.
+//
+// Button on the lock screen to re-authenticate an SSO account without a
+// master password.
+func (msgs Messages) SsoLockedReauthButton() string {
+	return Catalog.Format(msgs.locale, "ssoLockedReauthButton", nil)
+}
+
+// SsoTwoFactorSubtitle says "Enter your two-step verification code to complete SSO sign-in."
+// in the language the app shows.
+//
+// Subtitle when the server requires a 2FA code during SSO token exchange.
+func SsoTwoFactorSubtitle() string {
+	return Catalog.Say("ssoTwoFactorSubtitle", nil)
+}
+
+// SsoTwoFactorSubtitle says "Enter your two-step verification code to complete SSO sign-in."
+// in the language of msgs.
+//
+// Subtitle when the server requires a 2FA code during SSO token exchange.
+func (msgs Messages) SsoTwoFactorSubtitle() string {
+	return Catalog.Format(msgs.locale, "ssoTwoFactorSubtitle", nil)
+}
+
+// SsoNewDeviceSubtitle says "Enter the verification code sent to your email to verify this device for SSO sign-in."
+// in the language the app shows.
+//
+// Subtitle when the server requires a new-device OTP during SSO token
+// exchange.
+func SsoNewDeviceSubtitle() string {
+	return Catalog.Say("ssoNewDeviceSubtitle", nil)
+}
+
+// SsoNewDeviceSubtitle says "Enter the verification code sent to your email to verify this device for SSO sign-in."
+// in the language of msgs.
+//
+// Subtitle when the server requires a new-device OTP during SSO token
+// exchange.
+func (msgs Messages) SsoNewDeviceSubtitle() string {
+	return Catalog.Format(msgs.locale, "ssoNewDeviceSubtitle", nil)
+}
+
+// SsoVerifyAndContinue says "Verify and continue"
+// in the language the app shows.
+//
+// Primary button to submit a 2FA or new-device OTP during SSO exchange.
+func SsoVerifyAndContinue() string {
+	return Catalog.Say("ssoVerifyAndContinue", nil)
+}
+
+// SsoVerifyAndContinue says "Verify and continue"
+// in the language of msgs.
+//
+// Primary button to submit a 2FA or new-device OTP during SSO exchange.
+func (msgs Messages) SsoVerifyAndContinue() string {
+	return Catalog.Format(msgs.locale, "ssoVerifyAndContinue", nil)
+}
+
+// SsoPageTitle says "vanguard SSO"
+// in the language the app shows.
+//
+// HTML title of the local loopback browser callback page.
+func SsoPageTitle() string {
+	return Catalog.Say("ssoPageTitle", nil)
+}
+
+// SsoPageTitle says "vanguard SSO"
+// in the language of msgs.
+//
+// HTML title of the local loopback browser callback page.
+func (msgs Messages) SsoPageTitle() string {
+	return Catalog.Format(msgs.locale, "ssoPageTitle", nil)
+}
+
+// SsoPageSuccessHead says "Sign-in received"
+// in the language the app shows.
+//
+// Heading shown in the browser after a valid loopback SSO callback.
+func SsoPageSuccessHead() string {
+	return Catalog.Say("ssoPageSuccessHead", nil)
+}
+
+// SsoPageSuccessHead says "Sign-in received"
+// in the language of msgs.
+//
+// Heading shown in the browser after a valid loopback SSO callback.
+func (msgs Messages) SsoPageSuccessHead() string {
+	return Catalog.Format(msgs.locale, "ssoPageSuccessHead", nil)
+}
+
+// SsoPageSuccessBody says "You can close this tab and return to vanguard."
+// in the language the app shows.
+//
+// Body shown in the browser after a valid loopback SSO callback.
+func SsoPageSuccessBody() string {
+	return Catalog.Say("ssoPageSuccessBody", nil)
+}
+
+// SsoPageSuccessBody says "You can close this tab and return to vanguard."
+// in the language of msgs.
+//
+// Body shown in the browser after a valid loopback SSO callback.
+func (msgs Messages) SsoPageSuccessBody() string {
+	return Catalog.Format(msgs.locale, "ssoPageSuccessBody", nil)
+}
+
+// SsoPageErrorHead says "Sign-in did not complete"
+// in the language the app shows.
+//
+// Heading shown in the browser when an SSO callback was invalid or
+// cancelled.
+func SsoPageErrorHead() string {
+	return Catalog.Say("ssoPageErrorHead", nil)
+}
+
+// SsoPageErrorHead says "Sign-in did not complete"
+// in the language of msgs.
+//
+// Heading shown in the browser when an SSO callback was invalid or
+// cancelled.
+func (msgs Messages) SsoPageErrorHead() string {
+	return Catalog.Format(msgs.locale, "ssoPageErrorHead", nil)
+}
+
+// SsoPageErrorBody says "Return to vanguard to see details or try again."
+// in the language the app shows.
+//
+// Body shown in the browser when an SSO callback was invalid or cancelled.
+func SsoPageErrorBody() string {
+	return Catalog.Say("ssoPageErrorBody", nil)
+}
+
+// SsoPageErrorBody says "Return to vanguard to see details or try again."
+// in the language of msgs.
+//
+// Body shown in the browser when an SSO callback was invalid or cancelled.
+func (msgs Messages) SsoPageErrorBody() string {
+	return Catalog.Format(msgs.locale, "ssoPageErrorBody", nil)
+}
+
+// SsoPageExpiredHead says "Sign-in request already finished"
+// in the language the app shows.
+//
+// Heading shown in the browser on a duplicate or expired SSO callback.
+func SsoPageExpiredHead() string {
+	return Catalog.Say("ssoPageExpiredHead", nil)
+}
+
+// SsoPageExpiredHead says "Sign-in request already finished"
+// in the language of msgs.
+//
+// Heading shown in the browser on a duplicate or expired SSO callback.
+func (msgs Messages) SsoPageExpiredHead() string {
+	return Catalog.Format(msgs.locale, "ssoPageExpiredHead", nil)
+}
+
+// SsoPageExpiredBody says "This sign-in request is no longer active. Return to vanguard."
+// in the language the app shows.
+//
+// Body shown in the browser on a duplicate or expired SSO callback.
+func SsoPageExpiredBody() string {
+	return Catalog.Say("ssoPageExpiredBody", nil)
+}
+
+// SsoPageExpiredBody says "This sign-in request is no longer active. Return to vanguard."
+// in the language of msgs.
+//
+// Body shown in the browser on a duplicate or expired SSO callback.
+func (msgs Messages) SsoPageExpiredBody() string {
+	return Catalog.Format(msgs.locale, "ssoPageExpiredBody", nil)
+}
+
+// SsoErrOrgRequired says "Enter an organization identifier."
+// in the language the app shows.
+//
+// Validation error when the server requires an organization identifier.
+func SsoErrOrgRequired() string {
+	return Catalog.Say("ssoErrOrgRequired", nil)
+}
+
+// SsoErrOrgRequired says "Enter an organization identifier."
+// in the language of msgs.
+//
+// Validation error when the server requires an organization identifier.
+func (msgs Messages) SsoErrOrgRequired() string {
+	return Catalog.Format(msgs.locale, "ssoErrOrgRequired", nil)
+}
+
+// SsoErrUnsupported says "This server does not support or has not enabled SSO/OIDC login."
+// in the language the app shows.
+//
+// Error when the server does not expose or enable SSO/OIDC.
+func SsoErrUnsupported() string {
+	return Catalog.Say("ssoErrUnsupported", nil)
+}
+
+// SsoErrUnsupported says "This server does not support or has not enabled SSO/OIDC login."
+// in the language of msgs.
+//
+// Error when the server does not expose or enable SSO/OIDC.
+func (msgs Messages) SsoErrUnsupported() string {
+	return Catalog.Format(msgs.locale, "ssoErrUnsupported", nil)
+}
+
+// SsoErrOrgMisconfigured says "Organization identifier was not found or SSO/OIDC is not configured for it on this server."
+// in the language the app shows.
+//
+// Error when SSO prevalidation rejects the organization configuration.
+func SsoErrOrgMisconfigured() string {
+	return Catalog.Say("ssoErrOrgMisconfigured", nil)
+}
+
+// SsoErrOrgMisconfigured says "Organization identifier was not found or SSO/OIDC is not configured for it on this server."
+// in the language of msgs.
+//
+// Error when SSO prevalidation rejects the organization configuration.
+func (msgs Messages) SsoErrOrgMisconfigured() string {
+	return Catalog.Format(msgs.locale, "ssoErrOrgMisconfigured", nil)
+}
+
+// SsoErrCancelled says "SSO sign-in was cancelled. No session was created."
+// in the language the app shows.
+//
+// Error when the user cancelled SSO authorization.
+func SsoErrCancelled() string {
+	return Catalog.Say("ssoErrCancelled", nil)
+}
+
+// SsoErrCancelled says "SSO sign-in was cancelled. No session was created."
+// in the language of msgs.
+//
+// Error when the user cancelled SSO authorization.
+func (msgs Messages) SsoErrCancelled() string {
+	return Catalog.Format(msgs.locale, "ssoErrCancelled", nil)
+}
+
+// SsoErrTimeout says "SSO sign-in timed out before the browser returned. Try again."
+// in the language the app shows.
+//
+// Error when the loopback callback listener timed out.
+func SsoErrTimeout() string {
+	return Catalog.Say("ssoErrTimeout", nil)
+}
+
+// SsoErrTimeout says "SSO sign-in timed out before the browser returned. Try again."
+// in the language of msgs.
+//
+// Error when the loopback callback listener timed out.
+func (msgs Messages) SsoErrTimeout() string {
+	return Catalog.Format(msgs.locale, "ssoErrTimeout", nil)
+}
+
+// SsoErrBrowserUnavailable says "Could not open the system browser to start SSO sign-in."
+// in the language the app shows.
+//
+// Error when launching the system browser fails.
+func SsoErrBrowserUnavailable() string {
+	return Catalog.Say("ssoErrBrowserUnavailable", nil)
+}
+
+// SsoErrBrowserUnavailable says "Could not open the system browser to start SSO sign-in."
+// in the language of msgs.
+//
+// Error when launching the system browser fails.
+func (msgs Messages) SsoErrBrowserUnavailable() string {
+	return Catalog.Format(msgs.locale, "ssoErrBrowserUnavailable", nil)
+}
+
+// SsoErrInvalidCallback says "The browser callback was invalid or failed security verification. No session was created."
+// in the language the app shows.
+//
+// Error when callback state, nonce, URL, or authorization code validation
+// fails.
+func SsoErrInvalidCallback() string {
+	return Catalog.Say("ssoErrInvalidCallback", nil)
+}
+
+// SsoErrInvalidCallback says "The browser callback was invalid or failed security verification. No session was created."
+// in the language of msgs.
+//
+// Error when callback state, nonce, URL, or authorization code validation
+// fails.
+func (msgs Messages) SsoErrInvalidCallback() string {
+	return Catalog.Format(msgs.locale, "ssoErrInvalidCallback", nil)
+}
+
+// SsoErrDuplicateCallback says "This sign-in callback was already used. Start a new SSO sign-in."
+// in the language the app shows.
+//
+// Error on a duplicate or replayed SSO callback.
+func SsoErrDuplicateCallback() string {
+	return Catalog.Say("ssoErrDuplicateCallback", nil)
+}
+
+// SsoErrDuplicateCallback says "This sign-in callback was already used. Start a new SSO sign-in."
+// in the language of msgs.
+//
+// Error on a duplicate or replayed SSO callback.
+func (msgs Messages) SsoErrDuplicateCallback() string {
+	return Catalog.Format(msgs.locale, "ssoErrDuplicateCallback", nil)
+}
+
+// SsoErrDeviceApprovalRequired says "Your organization requires trusted-device or administrator approval before this device can unlock the vault."
+// in the language the app shows.
+//
+// Error when server policy requires trusted-device approval and no master
+// password is set.
+func SsoErrDeviceApprovalRequired() string {
+	return Catalog.Say("ssoErrDeviceApprovalRequired", nil)
+}
+
+// SsoErrDeviceApprovalRequired says "Your organization requires trusted-device or administrator approval before this device can unlock the vault."
+// in the language of msgs.
+//
+// Error when server policy requires trusted-device approval and no master
+// password is set.
+func (msgs Messages) SsoErrDeviceApprovalRequired() string {
+	return Catalog.Format(msgs.locale, "ssoErrDeviceApprovalRequired", nil)
+}
+
+// SsoErrInvalidKeyMaterial says "The server returned unreadable vault key material after SSO sign-in."
+// in the language the app shows.
+//
+// Error when vault keys cannot be unwrapped from the SSO token response.
+func SsoErrInvalidKeyMaterial() string {
+	return Catalog.Say("ssoErrInvalidKeyMaterial", nil)
+}
+
+// SsoErrInvalidKeyMaterial says "The server returned unreadable vault key material after SSO sign-in."
+// in the language of msgs.
+//
+// Error when vault keys cannot be unwrapped from the SSO token response.
+func (msgs Messages) SsoErrInvalidKeyMaterial() string {
+	return Catalog.Format(msgs.locale, "ssoErrInvalidKeyMaterial", nil)
+}

@@ -204,6 +204,28 @@ of recently opened items (0600); `window-state.json`, `updater.json` and
   the master password, master password hash, plaintext user key, nor
   decrypted vault is ever transmitted; the 5-word matching code is for
   visual confirmation only and is never accepted as a sole credential.
+- **Enterprise SSO / OIDC sign-in**: desktop SSO acts strictly as a public
+  OAuth 2.0 / OIDC client (`client_id=desktop`, with no embedded client
+  secret). Before opening the system browser, the client discovers server SSO
+  capabilities (`/api/config`, `/api/organizations/domain/sso/verified`, and
+  `/identity/sso/prevalidate`), validates the authorization URL against the
+  configured server's origin without allowing HTTP downgrade for HTTPS
+  servers, generates fresh CSPRNG PKCE (`S256`, 384-bit verifier), 256-bit
+  `state`, and 256-bit `nonce`, and binds an ephemeral loopback-only listener
+  on `127.0.0.1:<port>/sso-callback` with a short timeout (3 minutes by
+  default). The callback handler enforces loopback peer address, exact `Host`
+  match (defending against DNS rebinding), `GET` method, exact path, rejects
+  cross-origin browser fetch probes (`Origin` / `Sec-Fetch-Mode`), verifies
+  `state` and `nonce` in constant time, and rejects arbitrary URLs and
+  duplicate/replayed callbacks. Authorization codes, PKCE verifiers, `state`,
+  `nonce`, `ssoToken`, OAuth tokens, and OIDC assertions are kept strictly in
+  memory, never written to logs, and scrubbed immediately on cancellation,
+  timeout, invalid callback, or completion. No session or partial token is
+  persisted until vault key decryption succeeds according to the server's
+  `UserDecryptionOptions` (local master password unwrap, HTTPS Key Connector,
+  or Trusted Device material without bypassing master-password, 2FA, or
+  device-verification policies). Locking and signing out an SSO account reuse
+  the same per-account cleanup boundaries and never disturb other accounts.
 - **Security watchtower and breach monitoring**: weak-password
   scoring, reused-password grouping and the account's
   two-step-login status are evaluated on this device from decrypted data

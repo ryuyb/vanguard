@@ -467,6 +467,55 @@ func (a *app) loginView() {
 					ui.Icon(shieldSVG).Style(s.Width(15), s.Height(15), s.TextColor(cAccent), s.NoShrink(true))
 					ui.Text(locales.DeviceLoginButton())
 				})
+			ui.Row().Style(authTouchIDBtn).
+				Role(ui.RoleButton).
+				Label(locales.SsoLoginButton()).
+				Focusable().
+				OnClick(func() {
+					if a.loggingIn.Peek() {
+						return
+					}
+					e := strings.TrimSpace(email.Peek())
+					srv, srvOK := normalizeServer(server.Peek())
+					ok := true
+					if e != "" && !validEmail(e) {
+						emailErr.Set(locales.AuthErrEmailInvalid())
+						ok = false
+					} else {
+						emailErr.Set("")
+					}
+					switch {
+					case strings.TrimSpace(server.Peek()) == "":
+						serverErr.Set(locales.AuthErrServerRequired())
+						ok = false
+					case !srvOK:
+						serverErr.Set(locales.AuthErrServerInvalid())
+						ok = false
+					default:
+						serverErr.Set("")
+					}
+					pwErr.Set("")
+					if !ok {
+						return
+					}
+					if a.addAccountContinue != nil {
+						a.addAccountContinue.Set(keepAdding.Peek())
+					}
+					if !adding && e != "" {
+						a.rememberEmail = remember.Peek()
+						if a.rememberEmail {
+							a.savedEmail = e
+						} else {
+							a.savedEmail = ""
+						}
+					}
+					a.authErr.Set("")
+					a.beginSSO(e, srv)
+				}).
+				Children(func() {
+					ui.Icon(orgSVG).Style(s.Width(15), s.Height(15), s.TextColor(cAccent), s.NoShrink(true))
+					ui.Text(locales.SsoLoginButton())
+				})
 		}
 		if adding {
 			ui.Row().Style(authAlt, s.Gap(12)).Children(func() {
@@ -661,6 +710,12 @@ func (a *app) lockedView() {
 	usePIN := func() bool {
 		return a.pinCanUnlock.Get() && !preferPassword.Get()
 	}
+	ssoOnlyUnlock := func() bool {
+		if sl := a.activeSlotTracked(); sl != nil && sl.Session != nil {
+			return sl.Session.NoMasterPassword
+		}
+		return a.session != nil && a.session.NoMasterPassword
+	}
 
 	submitPassword := func() {
 		if a.unlocking.Peek() {
@@ -799,21 +854,30 @@ func (a *app) lockedView() {
 				}).Style(authHintPill)
 			})
 		})
-		ui.Column().Style(authForm).Children(func() {
-			ui.DynamicOn(usePIN, func(pinMode bool) {
-				if pinMode {
-					a.secretField(locales.AuthPINLabel(), pin, locales.AuthPINPlaceholder(), pinErr, showPIN, pinEyeLabel, true, submitPIN)
-					return
-				}
-				a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, showPw, true, submitPassword)
-			})
-		})
-		ui.PrimaryButton(func() string {
-			if a.unlocking.Get() {
-				return locales.AuthUnlocking()
+		ui.DynamicOn(ssoOnlyUnlock, func(noMP bool) {
+			if noMP {
+				ui.Text(locales.SsoLockedReauthNote()).Style(authSubtitle, s.Wrap(true))
+				ui.PrimaryButton(locales.SsoLockedReauthButton()).Style(authSubmit).OnClick(func() {
+					a.beginSSOReauthForSlot(a.activeSlot())
+				})
+				return
 			}
-			return locales.AuthUnlockButton()
-		}).Style(authSubmit).OnClick(submit)
+			ui.Column().Style(authForm).Children(func() {
+				ui.DynamicOn(usePIN, func(pinMode bool) {
+					if pinMode {
+						a.secretField(locales.AuthPINLabel(), pin, locales.AuthPINPlaceholder(), pinErr, showPIN, pinEyeLabel, true, submitPIN)
+						return
+					}
+					a.passwordField(locales.AuthMasterPasswordLabel(), password, locales.AuthMasterPasswordLabel(), pwErr, showPw, true, submitPassword)
+				})
+			})
+			ui.PrimaryButton(func() string {
+				if a.unlocking.Get() {
+					return locales.AuthUnlocking()
+				}
+				return locales.AuthUnlockButton()
+			}).Style(authSubmit).OnClick(submit)
+		})
 		ui.Show(a.bioCanUnlock.Get, func() {
 			ui.Row().Style(authTouchIDBtn).
 				Role(ui.RoleButton).

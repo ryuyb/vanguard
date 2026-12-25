@@ -85,6 +85,7 @@ type app struct {
 	twoFactorState
 	newDeviceState
 	deviceLoginState
+	ssoState
 	authApprovalState
 	prefsState
 	sshAgentRuntime
@@ -214,8 +215,10 @@ type app struct {
 	// window showing it.
 	toastFn func(title, description, kind string)
 	// openURLFn, when set by a test, receives each browser URL instead of
-	// opening the system browser.
-	openURLFn func(url string)
+	// opening the system browser. openURLErrFn lets tests simulate a browser
+	// launch failure (for example on headless or misconfigured systems).
+	openURLFn    func(url string)
+	openURLErrFn func(url string) error
 
 	// store persists the account metadata, user-key-sealed tokens, and
 	// encrypted vault cache across restarts; nil in headless tests unless
@@ -352,6 +355,7 @@ func newApp() *app {
 	a.twoFactorState.init()
 	a.newDeviceState.init()
 	a.deviceLoginState.init()
+	a.ssoState.init()
 	a.authApprovalState.init()
 	a.prefsState.init()
 	a.sshAgentRuntime.init()
@@ -505,9 +509,23 @@ var openURL = func(url string) {
 // openExternalURL opens a page in the system browser, through the test
 // hook when one is installed.
 func (a *app) openExternalURL(url string) {
-	if a.openURLFn != nil {
-		a.openURLFn(url)
-		return
+	_ = a.openExternalURLWithErr(url)
+}
+
+// openExternalURLWithErr opens a page in the system browser and reports any
+// launch failure without logging the URL (SSO/Duo/WebAuthn URLs carry one-time
+// request material).
+func (a *app) openExternalURLWithErr(raw string) error {
+	if a.openURLErrFn != nil {
+		return a.openURLErrFn(raw)
 	}
-	openURL(url)
+	if a.openURLFn != nil {
+		a.openURLFn(raw)
+		return nil
+	}
+	if err := mygo.Shell.OpenExternal(raw); err != nil {
+		log.Printf("opening browser link: %v", err)
+		return err
+	}
+	return nil
 }

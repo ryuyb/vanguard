@@ -6680,5 +6680,178 @@
   "accountNoticeDeviceTrustRevoked": "Cleared local trusted-device material for this account.",
   "@accountNoticeDeviceTrustRevoked": {
     "description": "Inline notice after revoking device trust for one account."
+  },
+
+  "ssoLoginButton": "Log in with SSO",
+  "@ssoLoginButton": {
+    "description": "Secondary button on the log-in form to sign in with enterprise SSO/OIDC."
+  },
+  "ssoTitle": "Enterprise Single Sign-On",
+  "@ssoTitle": {
+    "description": "Heading of the SSO/OIDC sign-in screen."
+  },
+  "ssoDiscovering": "Checking server SSO availability…",
+  "@ssoDiscovering": {
+    "description": "Status shown while discovering SSO/OIDC capabilities on the server."
+  },
+  "ssoConfigureSubtitle": "Choose your organization or enter its SSO identifier to continue in your system browser.",
+  "@ssoConfigureSubtitle": {
+    "description": "Subtitle on the SSO organization configuration step."
+  },
+  "ssoConfigureOptionalSubtitle": "This server supports OIDC Single Sign-On. Select an organization or continue directly in your system browser.",
+  "@ssoConfigureOptionalSubtitle": {
+    "description": "Subtitle when the server supports global OIDC without requiring an organization identifier."
+  },
+  "ssoOrgListLabel": "Available organizations",
+  "@ssoOrgListLabel": {
+    "description": "Label above discovered SSO organizations."
+  },
+  "ssoOrgIdentifierLabel": "Organization identifier",
+  "@ssoOrgIdentifierLabel": {
+    "description": "Label of the organization identifier input field."
+  },
+  "ssoOrgIdentifierOptionalLabel": "Organization identifier (optional)",
+  "@ssoOrgIdentifierOptionalLabel": {
+    "description": "Label of the organization identifier input field when optional."
+  },
+  "ssoOrgIdentifierPlaceholder": "e.g. acme-corp",
+  "@ssoOrgIdentifierPlaceholder": {
+    "description": "Placeholder for the SSO organization identifier input."
+  },
+  "ssoContinueBrowser": "Continue in browser",
+  "@ssoContinueBrowser": {
+    "description": "Primary button that launches the system browser for SSO/OIDC authorization."
+  },
+  "ssoOpenBrowserAgain": "Open browser again",
+  "@ssoOpenBrowserAgain": {
+    "description": "Button to re-open the active SSO authorization URL in the system browser."
+  },
+  "ssoWaitingTitle": "Complete sign-in in your browser",
+  "@ssoWaitingTitle": {
+    "description": "Status shown while waiting for the loopback OAuth callback from the system browser."
+  },
+  "ssoWaitingHint": "Waiting for the secure local callback on 127.0.0.1. Cancel anytime without creating a session.",
+  "@ssoWaitingHint": {
+    "description": "Helper note while waiting for the loopback callback."
+  },
+  "ssoExchanging": "Verifying authorization and syncing…",
+  "@ssoExchanging": {
+    "description": "Status shown while exchanging the authorization code with PKCE and syncing."
+  },
+  "ssoUnlockTitle": "Unlock your vault",
+  "@ssoUnlockTitle": {
+    "description": "Heading on the post-SSO local vault decryption step."
+  },
+  "ssoUnlockBadge": "Authenticated via SSO",
+  "@ssoUnlockBadge": {
+    "description": "Confirmation badge shown after SSO authentication succeeds and local vault decryption is needed."
+  },
+  "ssoUnlockSubtitle": "Enter your master password to decrypt your vault locally. Your master password is never sent to your identity provider.",
+  "@ssoUnlockSubtitle": {
+    "description": "Explanation on the post-SSO master password unlock step."
+  },
+  "ssoUnlockButton": "Unlock and continue",
+  "@ssoUnlockButton": {
+    "description": "Primary button on the post-SSO master password unlock step."
+  },
+  "ssoCancelButton": "Cancel",
+  "@ssoCancelButton": {
+    "description": "Cancel button on the SSO waiting or unlock screen."
+  },
+  "ssoRetryButton": "Try again",
+  "@ssoRetryButton": {
+    "description": "Retry button on SSO error or unsupported screen."
+  },
+  "ssoBackToPassword": "Back to password login",
+  "@ssoBackToPassword": {
+    "description": "Link returning from SSO to standard email/password sign-in."
+  },
+  "ssoLockedReauthNote": "This SSO account requires re-authentication to verify device trust and unlock.",
+  "@ssoLockedReauthNote": {
+    "description": "Note on the lock screen for an SSO account without a master password."
+  },
+  "ssoLockedReauthButton": "Continue with SSO",
+  "@ssoLockedReauthButton": {
+    "description": "Button on the lock screen to re-authenticate an SSO account without a master password."
+  },
+  "ssoTwoFactorSubtitle": "Enter your two-step verification code to complete SSO sign-in.",
+  "@ssoTwoFactorSubtitle": {
+    "description": "Subtitle when the server requires a 2FA code during SSO token exchange."
+  },
+  "ssoNewDeviceSubtitle": "Enter the verification code sent to your email to verify this device for SSO sign-in.",
+  "@ssoNewDeviceSubtitle": {
+    "description": "Subtitle when the server requires a new-device OTP during SSO token exchange."
+  },
+  "ssoVerifyAndContinue": "Verify and continue",
+  "@ssoVerifyAndContinue": {
+    "description": "Primary button to submit a 2FA or new-device OTP during SSO exchange."
+  },
+  "ssoPageTitle": "vanguard SSO",
+  "@ssoPageTitle": {
+    "description": "HTML title of the local loopback browser callback page."
+  },
+  "ssoPageSuccessHead": "Sign-in received",
+  "@ssoPageSuccessHead": {
+    "description": "Heading shown in the browser after a valid loopback SSO callback."
+  },
+  "ssoPageSuccessBody": "You can close this tab and return to vanguard.",
+  "@ssoPageSuccessBody": {
+    "description": "Body shown in the browser after a valid loopback SSO callback."
+  },
+  "ssoPageErrorHead": "Sign-in did not complete",
+  "@ssoPageErrorHead": {
+    "description": "Heading shown in the browser when an SSO callback was invalid or cancelled."
+  },
+  "ssoPageErrorBody": "Return to vanguard to see details or try again.",
+  "@ssoPageErrorBody": {
+    "description": "Body shown in the browser when an SSO callback was invalid or cancelled."
+  },
+  "ssoPageExpiredHead": "Sign-in request already finished",
+  "@ssoPageExpiredHead": {
+    "description": "Heading shown in the browser on a duplicate or expired SSO callback."
+  },
+  "ssoPageExpiredBody": "This sign-in request is no longer active. Return to vanguard.",
+  "@ssoPageExpiredBody": {
+    "description": "Body shown in the browser on a duplicate or expired SSO callback."
+  },
+  "ssoErrOrgRequired": "Enter an organization identifier.",
+  "@ssoErrOrgRequired": {
+    "description": "Validation error when the server requires an organization identifier."
+  },
+  "ssoErrUnsupported": "This server does not support or has not enabled SSO/OIDC login.",
+  "@ssoErrUnsupported": {
+    "description": "Error when the server does not expose or enable SSO/OIDC."
+  },
+  "ssoErrOrgMisconfigured": "Organization identifier was not found or SSO/OIDC is not configured for it on this server.",
+  "@ssoErrOrgMisconfigured": {
+    "description": "Error when SSO prevalidation rejects the organization configuration."
+  },
+  "ssoErrCancelled": "SSO sign-in was cancelled. No session was created.",
+  "@ssoErrCancelled": {
+    "description": "Error when the user cancelled SSO authorization."
+  },
+  "ssoErrTimeout": "SSO sign-in timed out before the browser returned. Try again.",
+  "@ssoErrTimeout": {
+    "description": "Error when the loopback callback listener timed out."
+  },
+  "ssoErrBrowserUnavailable": "Could not open the system browser to start SSO sign-in.",
+  "@ssoErrBrowserUnavailable": {
+    "description": "Error when launching the system browser fails."
+  },
+  "ssoErrInvalidCallback": "The browser callback was invalid or failed security verification. No session was created.",
+  "@ssoErrInvalidCallback": {
+    "description": "Error when callback state, nonce, URL, or authorization code validation fails."
+  },
+  "ssoErrDuplicateCallback": "This sign-in callback was already used. Start a new SSO sign-in.",
+  "@ssoErrDuplicateCallback": {
+    "description": "Error on a duplicate or replayed SSO callback."
+  },
+  "ssoErrDeviceApprovalRequired": "Your organization requires trusted-device or administrator approval before this device can unlock the vault.",
+  "@ssoErrDeviceApprovalRequired": {
+    "description": "Error when server policy requires trusted-device approval and no master password is set."
+  },
+  "ssoErrInvalidKeyMaterial": "The server returned unreadable vault key material after SSO sign-in.",
+  "@ssoErrInvalidKeyMaterial": {
+    "description": "Error when vault keys cannot be unwrapped from the SSO token response."
   }
 }
