@@ -9,7 +9,7 @@ import (
 )
 
 // TestRemoteArchiveRoundTrip verifies archiving against both Vaultwarden
-// 1.37.5 (API 2026.6.0, native archive support) and Vaultwarden 1.30.5
+// 1.38.0 (API 2026.6.0, native archive support) and Vaultwarden 1.30.5
 // (API 2023.9.1, archive unsupported -> clean ErrServerUnsupportedArchive).
 func TestRemoteArchiveRoundTrip(t *testing.T) {
 	server := e2eServer(t)
@@ -59,7 +59,7 @@ func TestRemoteArchiveRoundTrip(t *testing.T) {
 		return
 	}
 
-	// Modern server (Vaultwarden 1.37.5): single archive, sync, offline snapshot,
+	// Modern server (Vaultwarden 1.38.0): single archive, sync, offline snapshot,
 	// edit while archived, cross-client sync & unarchive, bulk archive/unarchive,
 	// archive+trash+restore state preservation, and writable org cipher archive.
 	archived1, err := sess.ArchiveCipher(ctx, c1.ID, true)

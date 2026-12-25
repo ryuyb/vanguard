@@ -76,7 +76,7 @@ func e2ePayloadKey(t vault.CipherType) string {
 
 // TestRemoteNewCipherTypes covers the dedicated bank account, driver's
 // license and passport types against both matrix servers: Vaultwarden
-// 1.37.5 accepts the full create/update/trash/restore/delete lifecycle and
+// 1.38.0 accepts the full create/update/trash/restore/delete lifecycle and
 // keeps unknown payload fields; 1.30.5 refuses them clearly instead of
 // corrupting or silently dropping data.
 func TestRemoteNewCipherTypes(t *testing.T) {
@@ -87,7 +87,7 @@ func TestRemoteNewCipherTypes(t *testing.T) {
 
 	// Decide the expected branch from the server's reported API version,
 	// independently of supportsNewCipherTypes, so a bug in that gate cannot
-	// silently route the 1.37.5 job through the old-server branch.
+	// silently route the 1.38.0 job through the old-server branch.
 	parts, ok := parseAPIVersion(sess.API.serverVersion)
 	if !ok {
 		t.Fatalf("server reported no usable API version: %q", sess.API.serverVersion)
@@ -130,7 +130,7 @@ func TestRemoteNewCipherTypes(t *testing.T) {
 		return
 	}
 
-	// New server (1.37.5): full lifecycle for all three types.
+	// New server (1.38.0): full lifecycle for all three types.
 	for _, want := range e2eNewTypeCiphers() {
 		created, err := sess.CreateCipher(ctx, want)
 		if err != nil {

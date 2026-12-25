@@ -8,8 +8,13 @@ Run every API change against **both** containers matching `.github/workflows/ci.
 
 | Image | Role |
 | --- | --- |
-| `vaultwarden/server:1.37.5` | Newest supported server (API 2026.6.0) |
+| `vaultwarden/server:1.38.0` | Newest supported server (API 2026.6.0, includes the V2 encryption work) |
 | `vaultwarden/server:1.30.5` | Oldest supported server (API 2023.9.1) |
+
+1.38.0 still reports `version: "2026.6.0"` on `/api/config`, the same as
+1.37.5, so an API-version probe cannot tell them apart: detect a 1.38-only
+behavior by trying it and falling back (a Send write without `authType`
+answers 422), or read a `featureStates` flag, never by version number.
 
 When the two versions diverge, handle the difference in the client rather than skipping the older server:
 - Fall back on `404` or `unsupported_grant_type` when a route or grant is newer (e.g. `twoStepRegister` → `registerLegacy`, `CreateFileSend` v2 → legacy multipart, `send_access` token → legacy `/sends/access/{id}`).
@@ -21,7 +26,7 @@ When the two versions diverge, handle the difference in the client rather than s
 `go test ./...` skips `TestRemote…` tests so the default suite needs neither Docker nor network access. Setting `VANGUARD_E2E_SERVER` enables them:
 
 ```sh
-docker run -d --name vw1375 -p 18080:80 \
+docker run -d --name vw1380 -p 18080:80 \
   --add-host=host.docker.internal:host-gateway \
   -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18080 \
   -e SIGNUPS_ALLOWED=true -e SIGNUPS_VERIFY=false -e ENABLE_WEBSOCKET=true \
@@ -30,7 +35,7 @@ docker run -d --name vw1375 -p 18080:80 \
   -e SSO_CLIENT_ID=vanguard-e2e -e SSO_CLIENT_SECRET=vanguard-e2e-secret \
   -e SSO_SCOPES="profile email offline_access" -e SSO_PKCE=true \
   -e SSO_SIGNUPS_MATCH_EMAIL=true \
-  vaultwarden/server:1.37.5
+  vaultwarden/server:1.38.0
 
 docker run -d --name vw1305 -p 18081:80 \
   -e I_REALLY_WANT_VOLATILE_STORAGE=true -e DOMAIN=http://localhost:18081 \
@@ -70,4 +75,5 @@ Notes on the container flags:
 
 - **SMTP / real email delivery**: containers run without SMTP, so invitation links and emailed 2FA codes cannot arrive in a mailbox (`SendEmailTwoFactorCode` still verifies the server's disabled-SMTP refusal).
 - **Azure/S3 direct blob storage**: default containers answer with `fileUploadType = 0` (direct multipart). Cover Azure/S3 PUT paths with `httptest` unit tests.
-- **Enterprise Key Connector & Trusted Device Encryption (TDE)**: Bitwarden Enterprise features not implemented by Vaultwarden 1.37.5; covered by `httptest` unit tests in `internal/bitwarden/sso_test.go` and `internal/app/sso_test.go`.
+- **Enterprise Key Connector & Trusted Device Encryption (TDE)**: Bitwarden Enterprise features not implemented by Vaultwarden 1.38.0; covered by `httptest` unit tests in `internal/bitwarden/sso_test.go` and `internal/app/sso_test.go`.
+- **V2 account encryption and email-verified Sends**: a default 1.38.0 container does not register V2 accounts or enable the Send emails flow (no SMTP, flags off); covered by `httptest` unit tests and the notes in `docs/vaultwarden-1.38.md`.

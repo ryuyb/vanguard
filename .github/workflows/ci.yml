@@ -95,7 +95,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - vaultwarden: "1.37.5"
+          - vaultwarden: "1.38.0"
             expect_new_types: "true"
             sso_enabled: "true"
           - vaultwarden: "1.30.5"
@@ -119,7 +119,7 @@ jobs:
           # The e2e suite registers and signs in several accounts per run;
           # raise the per-IP login burst above the default 10 requests/min.
           LOGIN_RATELIMIT_MAX_BURST: "100"
-          # Enable OIDC SSO on 1.37.5 (1.30.5 ignores unknown SSO_* env vars).
+          # Enable OIDC SSO on 1.38.0 (1.30.5 ignores unknown SSO_* env vars).
           # The Go SSO tests spin up an in-process RS256 OIDC IdP on :18092
           # reachable from the container via host.docker.internal.
           SSO_ENABLED: ${{ matrix.sso_enabled }}

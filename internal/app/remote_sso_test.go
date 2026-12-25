@@ -21,7 +21,7 @@ import (
 // TestRemoteAppSSOLoginUnlockSyncAndRestart drives Vanguard's full desktop UI,
 // state machine, loopback callback, local master-password unlock, real vault
 // sync, disk persistence, app restart, lock, and sign-out against a real
-// Vaultwarden 1.37.5+ server with OIDC SSO enabled.
+// Vaultwarden 1.38.0+ server with OIDC SSO enabled.
 //
 // Skipped during normal `go test ./...`; enabled when VANGUARD_E2E_SERVER,
 // VANGUARD_E2E_SSO_ENABLED=true, and VANGUARD_E2E_SSO_OIDC_LISTEN are set.
@@ -31,7 +31,7 @@ func TestRemoteAppSSOLoginUnlockSyncAndRestart(t *testing.T) {
 		t.Skip("set VANGUARD_E2E_SERVER to run against a real Vaultwarden server")
 	}
 	if !strings.EqualFold(strings.TrimSpace(os.Getenv("VANGUARD_E2E_SSO_ENABLED")), "true") {
-		t.Skip("set VANGUARD_E2E_SSO_ENABLED=true against an SSO-enabled Vaultwarden 1.37.5+ server")
+		t.Skip("set VANGUARD_E2E_SSO_ENABLED=true against an SSO-enabled Vaultwarden 1.38.0+ server")
 	}
 	listenAddr, issuer, ok := ssotest.EnvConfig()
 	if !ok {

@@ -170,10 +170,12 @@ go tool lefthook install
 `go test ./...` skips the tests that need a real server. They live in
 `internal/bitwarden/` (`TestRemote…`) and run against a Vaultwarden
 container when `VANGUARD_E2E_SERVER` names one: the client's whole API
-surface is exercised against `1.37.5` and `1.30.5` in CI (job `integration`),
+surface is exercised against `1.38.0` and `1.30.5` in CI (job `integration`),
 because the two server versions disagree on details a fake server does not
 model. [internal/bitwarden/AGENTS.md](internal/bitwarden/AGENTS.md) has the
-full rule and the commands to start both containers locally.
+full rule and the commands to start both containers locally, and
+[docs/vaultwarden-1.38.md](docs/vaultwarden-1.38.md) records what the 1.38.0
+upgrade changed for the client.
 
 ### Git hooks
 

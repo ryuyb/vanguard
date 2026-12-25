@@ -35,24 +35,39 @@ type WireSendFile struct {
 	SizeName string   `json:"sizeName,omitempty"`
 }
 
+// SendAuthType values as Bitwarden numbers them on a Send write (the
+// required authType of Vaultwarden 1.38+ / Bitwarden 2026.7+): what a
+// recipient must pass before the Send's content is released. Older servers
+// ignore the field.
+const (
+	sendAuthTypeEmail    = 0 // a code emailed to the Send's allowed addresses
+	sendAuthTypePassword = 1 // the Send password
+	sendAuthTypeNone     = 2 // nothing
+)
+
 type WireSend struct {
-	ID             string        `json:"id"`
-	AccessID       string        `json:"accessId"`
-	Type           int           `json:"type"`
-	Name           string        `json:"name"`
-	Notes          *string       `json:"notes"`
-	Key            string        `json:"key"`
-	MaxAccessCount *int          `json:"maxAccessCount"`
-	AccessCount    int           `json:"accessCount"`
-	RevisionDate   string        `json:"revisionDate"`
-	ExpirationDate *string       `json:"expirationDate"`
-	DeletionDate   string        `json:"deletionDate"`
-	Password       *string       `json:"password"`
-	Disabled       bool          `json:"disabled"`
-	HideEmail      bool          `json:"hideEmail"`
-	Text           *WireSendText `json:"text"`
-	File           *WireSendFile `json:"file"`
-	Object         string        `json:"object,omitempty"`
+	ID             string  `json:"id"`
+	AccessID       string  `json:"accessId"`
+	Type           int     `json:"type"`
+	Name           string  `json:"name"`
+	Notes          *string `json:"notes"`
+	Key            string  `json:"key"`
+	MaxAccessCount *int    `json:"maxAccessCount"`
+	AccessCount    int     `json:"accessCount"`
+	RevisionDate   string  `json:"revisionDate"`
+	ExpirationDate *string `json:"expirationDate"`
+	DeletionDate   string  `json:"deletionDate"`
+	Password       *string `json:"password"`
+	// AuthType is the server's record of the Send's recipient check, and
+	// Emails holds the addresses an email-verified Send allows. Servers
+	// before 1.37.5 do not send AuthType.
+	AuthType  *int          `json:"authType,omitempty"`
+	Emails    *string       `json:"emails,omitempty"`
+	Disabled  bool          `json:"disabled"`
+	HideEmail bool          `json:"hideEmail"`
+	Text      *WireSendText `json:"text"`
+	File      *WireSendFile `json:"file"`
+	Object    string        `json:"object,omitempty"`
 }
 
 type sendFileUploadV2Response struct {
@@ -223,6 +238,24 @@ func (s *Session) buildSendPayload(send vault.Send, sendKey []byte, password str
 	} else {
 		body["expirationDate"] = nil
 	}
+	// authType is what a recipient must pass before the content is released:
+	// a password (or a new one being set now), an emailed code, or nothing.
+	// Vaultwarden 1.38+ / Bitwarden 2026.7+ require it on every Send write
+	// and answer 422 without it; older servers ignore the field. A Send
+	// already protected by an emailed code keeps that protection, since this
+	// app cannot set it and sending authType 2 would strip the addresses.
+	authType := sendAuthTypeNone
+	if password != "" || send.HasPassword {
+		authType = sendAuthTypePassword
+	} else if w, ok := s.wireSendByID(send.ID); ok && w.AuthType != nil && *w.AuthType == sendAuthTypeEmail {
+		// Keep the code check and the addresses it allows; the server
+		// refuses an email-verified Send with no addresses.
+		authType = sendAuthTypeEmail
+		if w.Emails != nil && *w.Emails != "" {
+			body["emails"] = *w.Emails
+		}
+	}
+	body["authType"] = authType
 	if password != "" {
 		hash, err := crypto.SendPasswordHash(password, sendKey)
 		if err != nil {

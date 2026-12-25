@@ -65,7 +65,7 @@ func TestRemoteAccountManagement(t *testing.T) {
 
 	// 2. Switch KDF to the other algorithm. The vault needs no re-encryption
 	// and the new KDF is used by a fresh login and offline unlock. (Vaultwarden
-	// 1.37.5 registers Argon2id by default, 1.30.5 PBKDF2, so the matrix covers
+	// 1.38.0 and 1.37.5 register Argon2id by default, 1.30.5 PBKDF2, so the matrix covers
 	// both directions.)
 	argon := crypto.KDFParams{Type: crypto.KDFArgon2id, Iterations: 3, Memory: 32, Parallelism: 2}
 	pbkdf2 := crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: crypto.MinimumAccountPBKDF2Iterations}

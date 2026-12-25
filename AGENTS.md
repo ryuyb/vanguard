@@ -24,7 +24,7 @@ Rules and invariants for changing this repository. See [README.md](README.md) fo
 
 ## Vaultwarden API and e2e rule
 
-- Any change that touches the Vaultwarden/Bitwarden HTTP API (a new endpoint, field, or flow) requires a `TestRemote…` integration test in `internal/bitwarden/remote_*_test.go` passing against **both** CI matrix containers: `vaultwarden/server:1.37.5` (API 2026.6.0) and `vaultwarden/server:1.30.5` (API 2023.9.1).
+- Any change that touches the Vaultwarden/Bitwarden HTTP API (a new endpoint, field, or flow) requires a `TestRemote…` integration test in `internal/bitwarden/remote_*_test.go` passing against **both** CI matrix containers: `vaultwarden/server:1.38.0` (API 2026.6.0) and `vaultwarden/server:1.30.5` (API 2023.9.1).
 - Handle server version differences in the client (route fallback on 404/unsupported grant, dual field parsing, or `/api/config` version checks) instead of skipping older servers.
 
 ## Read before touching these areas

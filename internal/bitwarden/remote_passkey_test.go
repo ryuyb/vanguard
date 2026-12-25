@@ -16,7 +16,7 @@ import (
 
 // TestRemotePasskeyRoundTrip drives passkey create, sync, rename, counter
 // update and deletion against a real Vaultwarden server. The CI matrix runs
-// it against both the newest (1.37.5) and oldest (1.30.5) supported servers;
+// it against both the newest (1.38.0) and oldest (1.30.5) supported servers;
 // both store login.fido2Credentials inside the cipher's encrypted login JSON.
 func TestRemotePasskeyRoundTrip(t *testing.T) {
 	server := e2eServer(t)

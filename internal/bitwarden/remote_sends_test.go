@@ -10,7 +10,7 @@ import (
 )
 
 // TestRemoteSends exercises the full Bitwarden Send lifecycle against a real
-// Vaultwarden container (both 1.37.5 and 1.30.5):
+// Vaultwarden container (both 1.38.0 and 1.30.5):
 //   - Text Send create, sync, get, update, password protection (including
 //     recipient access check with wrong & right password), disable/enable,
 //     remove password, and delete.

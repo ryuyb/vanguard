@@ -226,7 +226,7 @@ func profileName(t *testing.T, ctx context.Context, sess *Session) string {
 	return out.Name
 }
 
-// TestRemoteSyncProfileTwoFactor runs on the CI matrix's Vaultwarden 1.37.5
+// TestRemoteSyncProfileTwoFactor runs on the CI matrix's Vaultwarden 1.38.0
 // and 1.30.5 containers. A freshly registered account has two-step login
 // off: newer servers report profile.twoFactorEnabled=false; older servers
 // omit the field, which must stay nil (unknown) and never turn into a

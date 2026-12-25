@@ -11,7 +11,7 @@ import (
 )
 
 // TestRemoteDeviceTrustCapabilitiesAndKnownDevice runs against both CI
-// Vaultwarden containers (1.37.5 / API 2026.6.0 and 1.30.5 / API 2023.9.1)
+// Vaultwarden containers (1.38.0 / API 2026.6.0 and 1.30.5 / API 2023.9.1)
 // to verify /api/config capability detection, known-device checks, device
 // listing fallback, new-device OTP resend refusal, and ClearDeviceToken.
 func TestRemoteDeviceTrustCapabilitiesAndKnownDevice(t *testing.T) {
@@ -44,13 +44,13 @@ func TestRemoteDeviceTrustCapabilitiesAndKnownDevice(t *testing.T) {
 		t.Fatalf("ListDevices on legacy %s err = %v, want ErrDevicesListUnsupported", caps.APIVersion, err)
 	}
 
-	// Vaultwarden 1.30.5 and 1.37.5 do not mount /accounts/resend-new-device-otp;
+	// Vaultwarden 1.30.5 and 1.38.0 do not mount /accounts/resend-new-device-otp;
 	// client must report ErrNewDeviceResendUnsupported without bypassing.
 	if err := ResendNewDeviceOTP(ctx, server, sess.Email, password, unknownDev, TransportOptions{}); !errors.Is(err, ErrNewDeviceResendUnsupported) {
 		t.Fatalf("ResendNewDeviceOTP err = %v, want ErrNewDeviceResendUnsupported", err)
 	}
 
-	// ClearDeviceToken works on both 1.30.5 and 1.37.5.
+	// ClearDeviceToken works on both 1.30.5 and 1.38.0.
 	if err := sess.ClearDeviceToken(ctx); err != nil {
 		t.Fatalf("ClearDeviceToken: %v", err)
 	}
@@ -59,7 +59,7 @@ func TestRemoteDeviceTrustCapabilitiesAndKnownDevice(t *testing.T) {
 // TestRemoteLoginWithDeviceApproveAndDeny exercises the full passwordless
 // Login-with-Device lifecycle (matching code parity, lock refusal, explicit
 // approval, vault decryption, client anti-replay, unknown-device handling on
-// 1.37.5, and explicit denial) against both Vaultwarden 1.37.5 and 1.30.5.
+// 1.38.0, and explicit denial) against both Vaultwarden 1.38.0 and 1.30.5.
 func TestRemoteLoginWithDeviceApproveAndDeny(t *testing.T) {
 	server := e2eServer(t)
 	ctx := context.Background()
@@ -79,7 +79,7 @@ func TestRemoteLoginWithDeviceApproveAndDeny(t *testing.T) {
 	}
 	defer func() { _ = approver.DeleteCipher(ctx, stored.ID) }()
 
-	// On Vaultwarden 1.37.5 (API 2026.6.0), POST /api/auth-requests requires
+	// On Vaultwarden 1.38.0 (API 2026.6.0), POST /api/auth-requests requires
 	// the requesting device to already be known; verify unknown devices receive
 	// ErrAuthRequestDeviceUnknown rather than a raw opaque error.
 	if caps.AuthRequestsRequireKnownDevice {
@@ -89,7 +89,7 @@ func TestRemoteLoginWithDeviceApproveAndDeny(t *testing.T) {
 	}
 
 	// Reuse the account's already-known device ID so this test works on both
-	// Vaultwarden 1.37.5 (which requires a known device for POST /api/auth-requests)
+	// Vaultwarden 1.38.0 (which requires a known device for POST /api/auth-requests)
 	// and 1.30.5 without spending an extra password login against Vaultwarden's
 	// default per-IP login rate limit in CI.
 	requesterDevID := approver.DeviceID()
@@ -168,7 +168,7 @@ func TestRemoteLoginWithDeviceApproveAndDeny(t *testing.T) {
 	if err := approver.DenyAuthRequest(ctx, pendingDeny.ID); err != nil {
 		t.Fatalf("DenyAuthRequest: %v", err)
 	}
-	// Poll briefly to observe denial on both 1.37.5 (400 deleted) and 1.30.5 (200 requestApproved:false).
+	// Poll briefly to observe denial on both 1.38.0 (400 deleted) and 1.30.5 (200 requestApproved:false).
 	deadline := time.Now().Add(3 * time.Second)
 	for {
 		stDeny, _, derr := pendingDeny.Poll(ctx)

@@ -16,9 +16,9 @@ import (
 )
 
 // TestRemoteSSODiscoveryAndPrevalidate runs against both CI Vaultwarden
-// containers (1.37.5 / API 2026.6.0 and 1.30.5 / API 2023.9.1).
+// containers (1.38.0 / API 2026.6.0 and 1.30.5 / API 2023.9.1).
 //
-// In default containers (SSO disabled on 1.37.5, absent on 1.30.5), it verifies
+// In default containers (SSO disabled on 1.38.0, absent on 1.30.5), it verifies
 // that DiscoverSSO, PrevalidateSSO, and StartSSOFlow report ErrSSOUnsupported
 // cleanly without leaving listeners open or creating sessions.
 //
@@ -87,7 +87,7 @@ func TestRemoteSSODiscoveryAndPrevalidate(t *testing.T) {
 		return
 	}
 
-	// Default Vaultwarden 1.30.5 and 1.37.5 (SSO disabled): must report unsupported cleanly.
+	// Default Vaultwarden 1.30.5 and 1.38.0 (SSO disabled): must report unsupported cleanly.
 	if disc.Supported {
 		t.Fatalf("expected Supported=false on default Vaultwarden (%s, api=%q), got true", server, disc.APIVersion)
 	}
@@ -111,7 +111,7 @@ func TestRemoteSSODiscoveryAndPrevalidate(t *testing.T) {
 }
 
 // TestRemoteSSOFullLoginUnlockSyncAndRefresh exercises Vanguard's complete
-// bitwarden SSO client flow against a real Vaultwarden 1.37.5+ server with
+// bitwarden SSO client flow against a real Vaultwarden 1.38.0+ server with
 // OIDC enabled: DiscoverSSO -> StartSSOFlow (loopback http://localhost:8065..8070)
 // -> live /identity/connect/authorize -> Mock OIDC -> /identity/connect/oidc-signin
 // -> loopback callback -> ExchangeCode (/identity/connect/token) ->
@@ -119,7 +119,7 @@ func TestRemoteSSODiscoveryAndPrevalidate(t *testing.T) {
 func TestRemoteSSOFullLoginUnlockSyncAndRefresh(t *testing.T) {
 	server := e2eServer(t)
 	if !strings.EqualFold(strings.TrimSpace(os.Getenv("VANGUARD_E2E_SSO_ENABLED")), "true") {
-		t.Skip("set VANGUARD_E2E_SSO_ENABLED=true against an SSO-enabled Vaultwarden 1.37.5+ server")
+		t.Skip("set VANGUARD_E2E_SSO_ENABLED=true against an SSO-enabled Vaultwarden 1.38.0+ server")
 	}
 	listenAddr, issuer, ok := ssotest.EnvConfig()
 	if !ok {
@@ -151,7 +151,7 @@ func TestRemoteSSOFullLoginUnlockSyncAndRefresh(t *testing.T) {
 
 	oidc.SetUser(email, "Vanguard SSO E2E")
 
-	// 1. DiscoverSSO against real Vaultwarden 1.37.5.
+	// 1. DiscoverSSO against real Vaultwarden 1.38.0.
 	disc, err := DiscoverSSO(ctx, server, email, "", TransportOptions{})
 	if err != nil {
 		t.Fatalf("DiscoverSSO: %v", err)
