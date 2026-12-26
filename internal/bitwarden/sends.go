@@ -109,11 +109,11 @@ func (s *Session) decryptSends(wire []WireSend) []vault.Send {
 }
 
 func (s *Session) decryptSend(w WireSend) (vault.Send, error) {
-	enc, mac := s.keys()
-	if len(enc) != 32 || len(mac) != 32 {
-		return vault.Send{}, errors.New("session is locked")
+	uk, err := s.userSymmetricKey()
+	if err != nil {
+		return vault.Send{}, err
 	}
-	sendKey, err := crypto.DecryptBytes(w.Key, enc, mac)
+	sendKey, _, err := uk.DecryptBytesWithFormat(w.Key)
 	if err != nil {
 		return vault.Send{}, fmt.Errorf("decrypt send key: %w", err)
 	}
@@ -191,11 +191,11 @@ func cloneIntPtr(p *int) *int {
 }
 
 func (s *Session) buildSendPayload(send vault.Send, sendKey []byte, password string, fileName string, fileLength int) (map[string]any, string, error) {
-	uEnc, uMac := s.keys()
-	if len(uEnc) != 32 || len(uMac) != 32 {
-		return nil, "", errors.New("session is locked")
+	uk, err := s.userSymmetricKey()
+	if err != nil {
+		return nil, "", err
 	}
-	wrappedKey, err := crypto.EncryptBytes(sendKey, uEnc, uMac)
+	wrappedKey, err := uk.EncryptBytesWithFormat(sendKey, crypto.ContentFormatOctetStream)
 	if err != nil {
 		return nil, "", err
 	}
@@ -754,11 +754,12 @@ func (s *Session) resolveSendKey(send vault.Send) ([]byte, error) {
 		}
 	}
 	if w, ok := s.wireSendByID(send.ID); ok && w.Key != "" {
-		uEnc, uMac := s.keys()
-		if len(uEnc) != 32 || len(uMac) != 32 {
-			return nil, errors.New("session is locked")
+		uk, err := s.userSymmetricKey()
+		if err != nil {
+			return nil, err
 		}
-		return crypto.DecryptBytes(w.Key, uEnc, uMac)
+		sendKey, _, err := uk.DecryptBytesWithFormat(w.Key)
+		return sendKey, err
 	}
 	return nil, errors.New("missing send key")
 }

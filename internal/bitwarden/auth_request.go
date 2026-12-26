@@ -423,11 +423,12 @@ func (r *PendingLoginRequest) Complete(ctx context.Context, approved *AuthReques
 		return nil, fmt.Errorf("%w: %w", ErrAuthRequestInvalidKey, err)
 	}
 	defer clear(rawKey)
-	if crypto.IsCOSEEncodedKey(rawKey) {
-		return nil, ErrUnsupportedV2Encryption
-	}
-	if len(rawKey) != 64 && len(rawKey) != 32 {
-		return nil, ErrAuthRequestInvalidKey
+	if len(rawKey) != 32 {
+		sym, verr := crypto.ValidateEncodedUserKey(rawKey)
+		if verr != nil {
+			return nil, ErrAuthRequestInvalidKey
+		}
+		sym.Clear()
 	}
 
 	form := r.client.passwordForm(r.Email, code)
@@ -440,12 +441,9 @@ func (r *PendingLoginRequest) Complete(ctx context.Context, approved *AuthReques
 }
 
 // sessionFromAuthRequestToken builds an unlocked Session from a passwordless
-// authRequest token exchange using either a 64-byte user key (modern Bitwarden
-// clients) or a 32-byte master key (older Bitwarden clients).
+// authRequest token exchange using either an encoded user key (64-byte V1 or
+// padded COSE V2) or a 32-byte master key (older Bitwarden clients).
 func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string, rawKey []byte, tok *tokenResponse) (*Session, error) {
-	if tok.hasV2Encryption() {
-		return nil, ErrUnsupportedV2Encryption
-	}
 	wrappedUserKey := tok.encryptedUserKey()
 	kdf := tok.kdfParams()
 	if kdf.Iterations <= 0 {
@@ -455,26 +453,9 @@ func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string,
 	}
 
 	var userKey []byte
+	var sym *crypto.SymmetricKey
 	var mk, enc, mac []byte
-	switch len(rawKey) {
-	case 64:
-		userKey = make([]byte, 64)
-		copy(userKey, rawKey)
-		// If the server returned the user's encrypted private key, verify the
-		// recovered user key decrypts it so bogus 64-byte keys are rejected.
-		if privKey := tok.privateKey(); privKey != "" {
-			plainPriv, err := crypto.DecryptBytes(privKey, userKey[:32], userKey[32:])
-			if errors.Is(err, crypto.ErrUnsupportedV2Encryption) {
-				clear(userKey)
-				return nil, ErrUnsupportedV2Encryption
-			}
-			if err != nil {
-				clear(userKey)
-				return nil, ErrAuthRequestInvalidKey
-			}
-			clear(plainPriv)
-		}
-	case 32:
+	if len(rawKey) == 32 {
 		if wrappedUserKey == "" {
 			return nil, errors.New("the server did not return the wrapped user key")
 		}
@@ -488,9 +469,39 @@ func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string,
 			clear(mac)
 			return nil, err
 		}
+		parsed, perr := crypto.ValidateEncodedUserKey(uk)
+		if perr != nil {
+			clear(uk)
+			clear(mk)
+			clear(enc)
+			clear(mac)
+			return nil, ErrAuthRequestInvalidKey
+		}
 		userKey = uk
-	default:
-		return nil, ErrAuthRequestInvalidKey
+		sym = parsed
+	} else {
+		parsed, perr := crypto.ValidateEncodedUserKey(rawKey)
+		if perr != nil {
+			return nil, ErrAuthRequestInvalidKey
+		}
+		userKey = append([]byte(nil), rawKey...)
+		sym = parsed
+		// If the server returned the user's encrypted private key, verify the
+		// recovered user key decrypts it so bogus keys are rejected.
+		if privKey := tok.privateKey(); privKey != "" {
+			plainPriv, err := sym.UnwrapPrivateKey(privKey)
+			if errors.Is(err, crypto.ErrUnsupportedV2Encryption) {
+				sym.Clear()
+				clear(userKey)
+				return nil, ErrUnsupportedV2Encryption
+			}
+			if err != nil {
+				sym.Clear()
+				clear(userKey)
+				return nil, ErrAuthRequestInvalidKey
+			}
+			clear(plainPriv)
+		}
 	}
 
 	s := &Session{
@@ -498,17 +509,29 @@ func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string,
 		Email:               email,
 		KDF:                 kdf,
 		EncryptedUserKey:    wrappedUserKey,
-		EncryptedPrivateKey: tok.PrivateKey,
+		EncryptedPrivateKey: tok.privateKey(),
+		AccountKeys:         tok.AccountKeys.Clone(),
+		UserKeyID:           tok.userKeyID(),
 		AccessToken:         tok.AccessToken,
 		RefreshToken:        tok.RefreshToken,
 		TwoFactorToken:      strings.TrimSpace(tok.TwoFactorToken),
 		masterKey:           mk,
 		stretchEnc:          enc,
 		stretchMac:          mac,
-		userKey:             userKey,
-		encKey:              userKey[:32],
-		macKey:              userKey[32:],
 	}
+	if verr := s.verifyAndLoadV2StateLocked(sym); verr != nil {
+		sym.Clear()
+		clear(userKey)
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		if errors.Is(verr, ErrUnsupportedV2Encryption) {
+			return nil, ErrUnsupportedV2Encryption
+		}
+		return nil, ErrAuthRequestInvalidKey
+	}
+	s.setUserKeyLocked(userKey, sym)
+	clear(userKey)
 	s.UserID = crypto.JWTSubject(tok.AccessToken)
 	s.WireClient()
 	if tok.ExpiresIn > 0 {

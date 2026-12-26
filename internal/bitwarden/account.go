@@ -172,12 +172,17 @@ func (s *Session) ForgetSecrets() {
 	clear(s.userKey)
 	clear(s.encKey)
 	clear(s.macKey)
+	s.userSymKey.Clear()
+	s.signingKey.Clear()
 	for id, k := range s.orgKeys {
-		clear(k)
+		k.Clear()
 		delete(s.orgKeys, id)
 	}
 	s.orgKeys = nil
 	s.rsaPriv = nil
+	s.userSymKey = nil
+	s.signingKey = nil
+	s.SecurityVersion = 0
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
 	s.AccessToken = ""

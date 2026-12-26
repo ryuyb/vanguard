@@ -26868,7 +26868,7 @@ func (msgs Messages) CipherV2EncryptedName() string {
 	return Catalog.Format(msgs.locale, "cipherV2EncryptedName", nil)
 }
 
-// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted da…"
+// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Editing isn’t supported in this version yet, and its encrypted data is kept…"
 // in the language the app shows.
 //
 // Banner text in the detail pane explaining why a Bitwarden V2
@@ -26877,7 +26877,7 @@ func DetailV2ReadOnlyHint() string {
 	return Catalog.Say("detailV2ReadOnlyHint", nil)
 }
 
-// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted da…"
+// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Editing isn’t supported in this version yet, and its encrypted data is kept…"
 // in the language of msgs.
 //
 // Banner text in the detail pane explaining why a Bitwarden V2

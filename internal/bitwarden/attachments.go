@@ -52,17 +52,22 @@ func (s *Session) UploadAttachment(ctx context.Context, cipherID, fileName strin
 		return vault.Cipher{}, fmt.Errorf("attachment exceeds maximum size (%d MB)", MaxAttachmentBytes>>20)
 	}
 
-	attKey, err := crypto.NewUserKey()
-	if err != nil {
-		return vault.Cipher{}, err
-	}
-	defer clear(attKey)
-
 	kp, err := s.cipherKeyPairForID(cipherID)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
-	encKeyStr, err := crypto.EncryptBytes(attKey, kp.enc, kp.mac)
+	attKeyRaw, err := crypto.NewUserKey()
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	defer clear(attKeyRaw)
+	attSym, err := crypto.ParseSymmetricKey(attKeyRaw)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	defer attSym.Clear()
+
+	encKeyStr, err := kp.wrapSymmetricKey(attSym)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
@@ -70,7 +75,7 @@ func (s *Session) UploadAttachment(ctx context.Context, cipherID, fileName strin
 	if err != nil {
 		return vault.Cipher{}, err
 	}
-	encData, err := crypto.EncryptFileBytes(plain, attKey[:32], attKey[32:])
+	encData, err := attSym.EncryptFileBytes(plain)
 	if err != nil {
 		return vault.Cipher{}, err
 	}
@@ -274,20 +279,22 @@ func (s *Session) DownloadAttachment(ctx context.Context, cipherID string, att v
 	if err != nil {
 		return nil, err
 	}
-	var attEncKey, attMacKey []byte
+	var attSym *crypto.SymmetricKey
 	if keyStr != "" {
-		attKey, err := crypto.DecryptBytes(keyStr, kp.enc, kp.mac)
-		if err != nil || len(attKey) != 64 {
+		attSym, err = kp.unwrapSymmetricKey(keyStr)
+		if err != nil {
 			return nil, errors.New("could not decrypt attachment key")
 		}
-		defer clear(attKey)
-		attEncKey, attMacKey = attKey[:32], attKey[32:]
+		defer attSym.Clear()
 	} else {
 		// Legacy Bitwarden attachments without a per-attachment key use the cipher's key.
-		attEncKey, attMacKey = kp.enc, kp.mac
+		attSym, err = kp.symmetricKey()
+		if err != nil {
+			return nil, err
+		}
 	}
 
-	return crypto.DecryptFileBytes(blob, attEncKey, attMacKey)
+	return attSym.DecryptFileBytes(blob)
 }
 
 func (s *Session) fetchAttachmentBlob(ctx context.Context, rawURL string) ([]byte, error) {

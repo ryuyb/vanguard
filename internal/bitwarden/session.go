@@ -1,9 +1,13 @@
 package bitwarden
 
 import (
+	"bytes"
 	"context"
 	"crypto/rsa"
+	"crypto/x509"
 	"errors"
+	"fmt"
+	"math"
 	"runtime"
 	"strings"
 	"sync"
@@ -39,6 +43,15 @@ type Session struct {
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
+	// AccountKeys holds the V2 accountKeys metadata (wrappedSigningKey,
+	// signedPublicKey, securityState) so offline unlocks can verify V2 state.
+	AccountKeys *AccountKeys
+	// UserKeyID is the lowercase hex KeyId of the account's user key when
+	// supplied by the server or derived from a V2 COSE user key.
+	UserKeyID string
+	// SecurityVersion is the verified version from SignedSecurityState (>= 2
+	// for verified V2 accounts, 0 for V1).
+	SecurityVersion int
 	// KeyBindingHash identifies the user key for Touch ID and PIN envelopes.
 	// It stays stable when EncryptedUserKey is re-wrapped by a master
 	// password, KDF or email change, since the user key itself does not change.
@@ -50,16 +63,20 @@ type Session struct {
 	stretchEnc []byte
 	stretchMac []byte
 
-	// userKey (64 bytes) encrypts the vault: encKey and macKey are its
-	// halves, used for every personal cipher and folder name.
-	userKey []byte
-	encKey  []byte
-	macKey  []byte
+	// userKey holds the BitwardenLegacyKeyBytes encoding of the user key
+	// (64 bytes for V1, >=65-byte padded COSE_Key for V2); userSymKey is its
+	// parsed SymmetricKey. For V1 accounts, encKey and macKey remain its halves.
+	userKey    []byte
+	userSymKey *crypto.SymmetricKey
+	encKey     []byte
+	macKey     []byte
 
 	// rsaPriv is the decrypted account RSA private key used to unwrap
-	// organization symmetric keys; orgKeys maps orgID -> 64-byte orgKey.
-	rsaPriv *rsa.PrivateKey
-	orgKeys map[string][]byte
+	// organization symmetric keys; signingKey is the V2 ML-DSA-44 signing key;
+	// orgKeys maps orgID -> unwrapped organization SymmetricKey.
+	rsaPriv    *rsa.PrivateKey
+	signingKey *crypto.SigningKey
+	orgKeys    map[string]*crypto.SymmetricKey
 
 	// tokens is the access token and the refresh token the server issued.
 	AccessToken  string
@@ -105,19 +122,134 @@ type Session struct {
 func (s *Session) Locked() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.userKey) != 64 || len(s.encKey) != 32
+	return s.locked()
 }
 
 // locked reports whether the keys are dropped; the caller holds s.mu.
-func (s *Session) locked() bool { return len(s.userKey) != 64 || len(s.encKey) != 32 }
+func (s *Session) locked() bool {
+	return s.userSymKey == nil && (len(s.userKey) != 64 || len(s.encKey) != 32)
+}
 
-// keys returns the session's enc/mac key pair under the lock, for callers
-// outside this package (attachments, wire) that encrypt or decrypt with
-// it. nil while locked.
+// keys returns the session's V1 enc/mac key pair under the lock, nil while
+// locked or when the session uses a V2 COSE user key.
 func (s *Session) keys() (enc, mac []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.encKey, s.macKey
+}
+
+func (s *Session) userSymmetricKeyLocked() (*crypto.SymmetricKey, error) {
+	if s.userSymKey != nil {
+		return s.userSymKey, nil
+	}
+	if len(s.encKey) == 32 && len(s.macKey) == 32 {
+		return crypto.NewAes256CBCHMACKey(s.encKey, s.macKey)
+	}
+	return nil, errors.New("session is locked")
+}
+
+func (s *Session) userSymmetricKey() (*crypto.SymmetricKey, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.userSymmetricKeyLocked()
+}
+
+func (s *Session) setUserKeyLocked(encoded []byte, sym *crypto.SymmetricKey) {
+	clear(s.userKey)
+	s.userSymKey.Clear()
+	s.userKey = append([]byte(nil), encoded...)
+	s.userSymKey = sym
+	if enc, mac, ok := sym.EncMacKeys(); ok {
+		s.encKey, s.macKey = enc, mac
+	} else {
+		s.encKey, s.macKey = nil, nil
+	}
+	if s.UserKeyID == "" && sym != nil {
+		s.UserKeyID = sym.KeyIDHex()
+	}
+}
+
+// verifyAndLoadV2StateLocked verifies V2 account cryptographic state
+// (wrappedPrivateKey, wrappedSigningKey, signedPublicKey, signedSecurityState)
+// under uk and caches the verified RSA private key, signing key, and
+// security version. V1 accounts pass through untouched.
+func (s *Session) verifyAndLoadV2StateLocked(uk *crypto.SymmetricKey) error {
+	if uk == nil {
+		return errors.New("missing user key")
+	}
+	privStr := s.AccountKeys.wrappedPrivateKey()
+	if privStr == "" {
+		privStr = s.EncryptedPrivateKey
+	}
+	v2State := s.AccountKeys.hasV2Encryption() || crypto.IsCOSEEncString(privStr)
+	if !v2State {
+		if uk.IsV2() && privStr != "" {
+			// A V2 key with a non-COSE private key is invalid.
+			return errors.New("inconsistent V2 account key state")
+		}
+		return nil
+	}
+	if !uk.IsV2() {
+		return ErrUnsupportedV2Encryption
+	}
+	if privStr == "" || s.AccountKeys == nil ||
+		s.AccountKeys.PublicKeyEncryptionKeyPair == nil || s.AccountKeys.PublicKeyEncryptionKeyPair.SignedPublicKey == "" ||
+		s.AccountKeys.SignatureKeyPair == nil || s.AccountKeys.SignatureKeyPair.WrappedSigningKey == "" ||
+		s.AccountKeys.SecurityState == nil || s.AccountKeys.SecurityState.SecurityState == "" {
+		return errors.New("incomplete V2 account cryptographic state")
+	}
+
+	der, err := uk.UnwrapPrivateKey(privStr)
+	if err != nil {
+		return err
+	}
+	defer clear(der)
+	rsaPriv, err := crypto.ParsePrivateKey(der)
+	if err != nil {
+		return fmt.Errorf("parse V2 private key: %w", err)
+	}
+	sk, err := uk.UnwrapSigningKey(s.AccountKeys.SignatureKeyPair.WrappedSigningKey)
+	if err != nil {
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return fmt.Errorf("unwrap V2 signing key: %w", err)
+	}
+	vk := sk.VerifyingKey()
+
+	pubPayload, err := crypto.VerifySignedPublicKey(s.AccountKeys.PublicKeyEncryptionKeyPair.SignedPublicKey, vk)
+	if err != nil {
+		sk.Clear()
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return fmt.Errorf("verify signed public key: %w", err)
+	}
+	if pubPayload.Algorithm == crypto.PublicKeyAlgMLKEM1024ECDHP384 {
+		sk.Clear()
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return ErrUnsupportedV2Encryption
+	}
+	wantSPKI, err := x509.MarshalPKIXPublicKey(&rsaPriv.PublicKey)
+	if err != nil || !bytes.Equal(wantSPKI, pubPayload.PublicKey) {
+		sk.Clear()
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return errors.New("signed public key does not match account private key")
+	}
+
+	ver, err := crypto.VerifySignedSecurityState(s.AccountKeys.SecurityState.SecurityState, vk)
+	if err != nil {
+		sk.Clear()
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return fmt.Errorf("verify security state: %w", err)
+	}
+	if ver > math.MaxInt32 {
+		sk.Clear()
+		crypto.ZeroRSAPrivateKey(rsaPriv)
+		return errors.New("invalid security state version")
+	}
+
+	s.signingKey.Clear()
+	s.rsaPriv = rsaPriv
+	s.signingKey = sk
+	s.SecurityVersion = int(ver)
+	return nil
 }
 
 // ensurePrivateKey lazily decrypts and parses the account's RSA private key
@@ -128,13 +260,18 @@ func (s *Session) ensurePrivateKey() (*rsa.PrivateKey, error) {
 	if s.rsaPriv != nil {
 		return s.rsaPriv, nil
 	}
-	if s.locked() {
-		return nil, errors.New("session is locked")
+	uk, err := s.userSymmetricKeyLocked()
+	if err != nil {
+		return nil, err
 	}
-	if s.EncryptedPrivateKey == "" {
+	privStr := s.EncryptedPrivateKey
+	if privStr == "" {
+		privStr = s.AccountKeys.wrappedPrivateKey()
+	}
+	if privStr == "" {
 		return nil, nil
 	}
-	der, err := crypto.DecryptBytes(s.EncryptedPrivateKey, s.encKey, s.macKey)
+	der, err := uk.UnwrapPrivateKey(privStr)
 	if err != nil {
 		return nil, err
 	}
@@ -149,37 +286,35 @@ func (s *Session) ensurePrivateKey() (*rsa.PrivateKey, error) {
 
 // setOrgKeys replaces the in-memory unwrapped organization symmetric keys,
 // zeroing any previously held key bytes.
-func (s *Session) setOrgKeys(keys map[string][]byte) {
+func (s *Session) setOrgKeys(keys map[string]*crypto.SymmetricKey) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for id, k := range s.orgKeys {
-		clear(k)
+		k.Clear()
 		delete(s.orgKeys, id)
 	}
 	if len(keys) == 0 {
 		s.orgKeys = nil
 		return
 	}
-	s.orgKeys = make(map[string][]byte, len(keys))
+	s.orgKeys = make(map[string]*crypto.SymmetricKey, len(keys))
 	for id, k := range keys {
-		cp := make([]byte, len(k))
-		copy(cp, k)
-		s.orgKeys[id] = cp
+		s.orgKeys[id] = k.Clone()
 	}
 }
 
-// orgKeyPair returns the unwrapped 64-byte symmetric key for orgID.
+// orgKeyPair returns the unwrapped symmetric key for orgID.
 func (s *Session) orgKeyPair(orgID string) (keyPair, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	k := s.orgKeys[orgID]
-	if len(k) != 64 {
+	if k == nil {
 		return keyPair{}, false
 	}
-	return keyPair{enc: k[:32], mac: k[32:]}, true
+	return newKeyPair(k), true
 }
 
-// cipherKeyPair resolves the effective enc/mac key pair for a cipher: the
+// cipherKeyPair resolves the effective symmetric key for a cipher: the
 // personal user key (orgID == "") or organization key (orgID != ""), further
 // unwrapping the per-cipher key when encCipherKey is non-empty.
 func (s *Session) cipherKeyPair(orgID, encCipherKey string) (keyPair, error) {
@@ -191,17 +326,17 @@ func (s *Session) cipherKeyPair(orgID, encCipherKey string) (keyPair, error) {
 		}
 		base = kp
 	} else {
-		enc, mac := s.keys()
-		if len(enc) != 32 || len(mac) != 32 {
-			return keyPair{}, errors.New("session is locked")
+		uk, err := s.userSymmetricKey()
+		if err != nil {
+			return keyPair{}, err
 		}
-		base = keyPair{enc: enc, mac: mac}
+		base = newKeyPair(uk)
 	}
 	if encCipherKey == "" {
 		return base, nil
 	}
-	if ck, err := crypto.DecryptBytes(encCipherKey, base.enc, base.mac); err == nil && len(ck) == 64 {
-		return keyPair{enc: ck[:32], mac: ck[32:]}, nil
+	if ck, err := base.unwrapSymmetricKey(encCipherKey); err == nil && ck != nil {
+		return newKeyPair(ck), nil
 	}
 	return base, nil
 }
@@ -274,12 +409,17 @@ func (s *Session) DropKeys() {
 	clear(s.stretchEnc)
 	clear(s.stretchMac)
 	clear(s.userKey)
+	s.userSymKey.Clear()
+	s.signingKey.Clear()
 	for id, k := range s.orgKeys {
-		clear(k)
+		k.Clear()
 		delete(s.orgKeys, id)
 	}
 	s.orgKeys = nil
 	s.rsaPriv = nil
+	s.userSymKey = nil
+	s.signingKey = nil
+	s.SecurityVersion = 0
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
 	s.userKey, s.encKey, s.macKey = nil, nil, nil
 	s.reauthNeeded.Store(false)
@@ -295,38 +435,45 @@ func (s *Session) DropKeys() {
 	s.mu.Unlock()
 }
 
-// ExportUserKey returns a fresh copy of the 64-byte vault user key while the
-// session is unlocked (for biometric enrollment). Callers should zero the
-// returned slice once wrapped.
+// ExportUserKey returns a fresh copy of the encoded vault user key (64-byte V1
+// or padded COSE V2) while the session is unlocked (for biometric/PIN
+// enrollment). Callers should zero the returned slice once wrapped.
 func (s *Session) ExportUserKey() ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if len(s.userKey) != 64 {
+	if s.locked() {
 		return nil, errors.New("session is locked")
 	}
-	cp := make([]byte, len(s.userKey))
-	copy(cp, s.userKey)
-	return cp, nil
+	if len(s.userKey) > 0 {
+		cp := make([]byte, len(s.userKey))
+		copy(cp, s.userKey)
+		return cp, nil
+	}
+	if s.userSymKey != nil {
+		return s.userSymKey.ToEncoded()
+	}
+	return nil, errors.New("session is locked")
 }
 
-// UnlockWithUserKey unlocks the session directly with the 64-byte user key
-// recovered via biometric unlock, without re-deriving the master key.
+// UnlockWithUserKey unlocks the session directly with the encoded user key
+// (64-byte V1 or padded COSE V2) recovered via biometric or PIN unlock,
+// without re-deriving the master key.
 func (s *Session) UnlockWithUserKey(userKey []byte) error {
-	if crypto.IsCOSEEncodedKey(userKey) || crypto.IsCOSEEncString(s.EncryptedPrivateKey) {
-		return ErrUnsupportedV2Encryption
+	sym, err := crypto.ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return errors.New("invalid user key")
 	}
-	if len(userKey) != 64 {
-		return errors.New("invalid user key length")
-	}
-	cp := make([]byte, 64)
-	copy(cp, userKey)
 	s.mu.Lock()
+	if verr := s.verifyAndLoadV2StateLocked(sym); verr != nil {
+		sym.Clear()
+		s.mu.Unlock()
+		return verr
+	}
 	clear(s.masterKey)
 	clear(s.stretchEnc)
 	clear(s.stretchMac)
 	s.masterKey, s.stretchEnc, s.stretchMac = nil, nil, nil
-	s.userKey = cp
-	s.encKey, s.macKey = cp[:32], cp[32:]
+	s.setUserKeyLocked(userKey, sym)
 	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
@@ -336,21 +483,23 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 	return nil
 }
 
-// unwrapUserKeyBytes decrypts a master-key-wrapped user key, distinguishing
-// Bitwarden V2 COSE-encoded keys from an incorrect master password.
+// unwrapUserKeyBytes decrypts a master-key-wrapped user key, supporting both
+// V1 64-byte keys and V2 padded COSE_Key payloads.
 func unwrapUserKeyBytes(wrapped string, enc, mac []byte, wrongErr error) ([]byte, error) {
 	uk, err := crypto.DecryptBytes(wrapped, enc, mac)
 	if errors.Is(err, crypto.ErrUnsupportedV2Encryption) {
 		return nil, ErrUnsupportedV2Encryption
 	}
-	if err == nil && crypto.IsCOSEEncodedKey(uk) {
-		clear(uk)
-		return nil, ErrUnsupportedV2Encryption
-	}
-	if err != nil || len(uk) != 64 {
+	if err != nil {
 		clear(uk)
 		return nil, wrongErr
 	}
+	sym, perr := crypto.ValidateEncodedUserKey(uk)
+	if perr != nil {
+		clear(uk)
+		return nil, wrongErr
+	}
+	sym.Clear()
 	return uk, nil
 }
 
@@ -373,17 +522,27 @@ func (s *Session) UnlockWith(password string) error {
 		clear(mac)
 		return err
 	}
-	if crypto.IsCOSEEncString(s.EncryptedPrivateKey) {
+	sym, err := crypto.ValidateEncodedUserKey(userKey)
+	if err != nil {
 		clear(mk)
 		clear(enc)
 		clear(mac)
 		clear(userKey)
-		return ErrUnsupportedV2Encryption
+		return err
 	}
 	s.mu.Lock()
+	if verr := s.verifyAndLoadV2StateLocked(sym); verr != nil {
+		s.mu.Unlock()
+		sym.Clear()
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		clear(userKey)
+		return verr
+	}
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
-	s.userKey = userKey
-	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	s.setUserKeyLocked(userKey, sym)
+	clear(userKey)
 	s.reauthNeeded.Store(false)
 	sealed := s.EncryptedTokens
 	if sealed != "" {
@@ -464,11 +623,17 @@ func unsealDeviceTrust(trust DeviceTrust, mk []byte) string {
 	defer clear(enc)
 	defer clear(mac)
 	userKey, err := crypto.DecryptBytes(trust.EncryptedUserKey, enc, mac)
-	if err != nil || len(userKey) != 64 {
+	if err != nil {
+		clear(userKey)
 		return ""
 	}
 	defer clear(userKey)
-	token, err := crypto.DecryptString(trust.EncryptedToken, userKey[:32], userKey[32:])
+	uk, err := crypto.ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return ""
+	}
+	defer uk.Clear()
+	token, err := uk.DecryptString(trust.EncryptedToken)
 	if err != nil {
 		return ""
 	}
@@ -477,17 +642,24 @@ func unsealDeviceTrust(trust DeviceTrust, mk []byte) string {
 
 // sessionFromToken builds the unlocked Session from a token answer: the
 // wrapped user key is unwrapped with the key derived from the master
-// password (mk), and the tokens are sealed for persistence.
+// password (mk), V2 account keys (when present) are verified, and the tokens
+// are sealed for persistence.
 func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte, tok *tokenResponse) (*Session, error) {
 	if tok.encryptedUserKey() == "" {
 		return nil, errors.New("the server did not return the wrapped user key")
 	}
-	if tok.hasV2Encryption() {
-		clear(mk)
-		return nil, ErrUnsupportedV2Encryption
+	s := &Session{
+		API:                 api,
+		Email:               email,
+		KDF:                 kdf,
+		EncryptedUserKey:    tok.encryptedUserKey(),
+		EncryptedPrivateKey: tok.privateKey(),
+		AccountKeys:         tok.AccountKeys.Clone(),
+		UserKeyID:           tok.userKeyID(),
+		AccessToken:         tok.AccessToken,
+		RefreshToken:        tok.RefreshToken,
+		TwoFactorToken:      strings.TrimSpace(tok.TwoFactorToken),
 	}
-	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), EncryptedPrivateKey: tok.privateKey(),
-		AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken, TwoFactorToken: strings.TrimSpace(tok.TwoFactorToken)}
 	s.UserID = crypto.JWTSubject(tok.AccessToken)
 	s.WireClient()
 	if tok.ExpiresIn > 0 {
@@ -503,9 +675,25 @@ func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte
 		clear(mac)
 		return nil, err
 	}
+	sym, err := crypto.ValidateEncodedUserKey(userKey)
+	if err != nil {
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		clear(userKey)
+		return nil, err
+	}
+	if verr := s.verifyAndLoadV2StateLocked(sym); verr != nil {
+		sym.Clear()
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		clear(userKey)
+		return nil, verr
+	}
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
-	s.userKey = userKey
-	s.encKey, s.macKey = userKey[:32], userKey[32:]
+	s.setUserKeyLocked(userKey, sym)
+	clear(userKey)
 	if sealed, err := s.SealTokens(); err == nil {
 		s.EncryptedTokens = sealed
 	}
@@ -601,25 +789,8 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
-	if resp.hasV2AccountEncryption() {
-		return vault.Vault{}, ErrUnsupportedV2Encryption
-	}
-	if s.UserID == "" {
-		s.UserID = resp.Profile.ID
-	}
-	if s.Name == "" {
-		s.Name = resp.Profile.Name
-	}
-	if s.Email == "" {
-		s.Email = resp.Profile.Email
-	}
-	if resp.Profile.PrivateKey != "" {
-		s.mu.Lock()
-		if s.EncryptedPrivateKey != resp.Profile.PrivateKey {
-			s.EncryptedPrivateKey = resp.Profile.PrivateKey
-			s.rsaPriv = nil
-		}
-		s.mu.Unlock()
+	if err := s.adoptSyncProfile(resp); err != nil {
+		return vault.Vault{}, err
 	}
 	orgs := s.decryptOrganizations(resp.Profile.Organizations)
 	collections := s.decryptCollections(resp.Collections)
@@ -633,11 +804,18 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	}
 	sends := s.decryptSends(resp.Sends)
 	syncedAt := time.Now().UTC()
+	s.mu.Lock()
+	snapPrivKey := s.EncryptedPrivateKey
+	snapAcctKeys := s.AccountKeys.Clone()
+	snapUserKeyID := s.UserKeyID
+	s.mu.Unlock()
 	s.setSnapshot(VaultSnapshot{
 		Version:             2,
 		UserID:              s.UserID,
 		SyncedAt:            syncedAt,
-		EncryptedPrivateKey: s.EncryptedPrivateKey,
+		EncryptedPrivateKey: snapPrivKey,
+		AccountKeys:         snapAcctKeys,
+		UserKeyID:           snapUserKeyID,
 		TwoFactorEnabled:    cloneBoolPtr(resp.Profile.TwoFactorEnabled),
 		Organizations:       resp.Profile.Organizations,
 		Collections:         resp.Collections,
@@ -678,19 +856,42 @@ func (s *Session) UpdateProfile(ctx context.Context, name string) error {
 	return s.API.do(ctx, "PUT", s.API.ep.API+"/accounts/profile", map[string]any{"name": name}, nil, nil)
 }
 
+// adoptSyncProfile updates account identity and V2 cryptographic metadata from
+// a /api/sync profile, verifying any V2 AccountKeys against the unlocked user key.
+func (s *Session) adoptSyncProfile(resp *syncResponse) error {
+	if s.UserID == "" {
+		s.UserID = resp.Profile.ID
+	}
+	if s.Name == "" {
+		s.Name = resp.Profile.Name
+	}
+	if s.Email == "" {
+		s.Email = resp.Profile.Email
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if resp.Profile.UserKeyID != "" {
+		s.UserKeyID = resp.Profile.UserKeyID
+	}
+	if pk := resp.privateKey(); pk != "" && s.EncryptedPrivateKey != pk {
+		s.EncryptedPrivateKey = pk
+		s.rsaPriv = nil
+	}
+	if resp.Profile.AccountKeys != nil {
+		s.AccountKeys = resp.Profile.AccountKeys.Clone()
+	}
+	uk, err := s.userSymmetricKeyLocked()
+	if err != nil {
+		return err
+	}
+	return s.verifyAndLoadV2StateLocked(uk)
+}
+
 // decodeSync returns the vault a sync response describes, decoded with the
 // session's user and organization keys.
 func decodeSync(resp *syncResponse, s *Session) (vault.Vault, error) {
-	if resp.hasV2AccountEncryption() {
-		return vault.Vault{}, ErrUnsupportedV2Encryption
-	}
-	if resp.Profile.PrivateKey != "" {
-		s.mu.Lock()
-		if s.EncryptedPrivateKey != resp.Profile.PrivateKey {
-			s.EncryptedPrivateKey = resp.Profile.PrivateKey
-			s.rsaPriv = nil
-		}
-		s.mu.Unlock()
+	if err := s.adoptSyncProfile(resp); err != nil {
+		return vault.Vault{}, err
 	}
 	orgs := s.decryptOrganizations(resp.Profile.Organizations)
 	collections := s.decryptCollections(resp.Collections)

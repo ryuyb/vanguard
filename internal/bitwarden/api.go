@@ -668,29 +668,74 @@ func (c *Client) prelogin(ctx context.Context, email string) (crypto.KDFParams, 
 	return resp.params(), nil
 }
 
-// accountKeysPayload captures the V2 accountKeys metadata returned on
-// /identity/connect/token and /api/sync profile payloads.
-type accountKeysPayload struct {
-	PublicKeyEncryptionKeyPair *struct {
-		WrappedPrivateKey string `json:"wrappedPrivateKey"`
-	} `json:"publicKeyEncryptionKeyPair"`
-	SecurityState *struct {
-		SecurityVersion int `json:"securityVersion"`
-	} `json:"securityState"`
+// AccountKeys holds the V2 accountKeys metadata returned on
+// /identity/connect/token and /api/sync profile payloads, and persisted so
+// offline unlocks can verify V2 cryptographic state.
+type AccountKeys struct {
+	PublicKeyEncryptionKeyPair *AccountPublicKeyPair `json:"publicKeyEncryptionKeyPair,omitempty"`
+	SignatureKeyPair           *AccountSignaturePair `json:"signatureKeyPair,omitempty"`
+	SecurityState              *AccountSecurityState `json:"securityState,omitempty"`
 }
 
-func (k *accountKeysPayload) wrappedPrivateKey() string {
+// AccountPublicKeyPair holds the user's wrapped encryption private key,
+// public key, and ML-DSA-44 signed public key.
+type AccountPublicKeyPair struct {
+	WrappedPrivateKey string `json:"wrappedPrivateKey,omitempty"`
+	PublicKey         string `json:"publicKey,omitempty"`
+	SignedPublicKey   string `json:"signedPublicKey,omitempty"`
+}
+
+// AccountSignaturePair holds the user's wrapped ML-DSA-44 signing key and
+// verifying key.
+type AccountSignaturePair struct {
+	WrappedSigningKey  string `json:"wrappedSigningKey,omitempty"`
+	VerifyingKey       string `json:"verifyingKey,omitempty"`
+	SignatureAlgorithm string `json:"signatureAlgorithm,omitempty"`
+}
+
+// AccountSecurityState holds the signed security state COSE_Sign1 and claimed
+// security version.
+type AccountSecurityState struct {
+	SecurityState   string `json:"securityState,omitempty"`
+	SecurityVersion int    `json:"securityVersion,omitempty"`
+}
+
+// Clone returns a deep copy of k.
+func (k *AccountKeys) Clone() *AccountKeys {
+	if k == nil {
+		return nil
+	}
+	cp := &AccountKeys{}
+	if k.PublicKeyEncryptionKeyPair != nil {
+		p := *k.PublicKeyEncryptionKeyPair
+		cp.PublicKeyEncryptionKeyPair = &p
+	}
+	if k.SignatureKeyPair != nil {
+		s := *k.SignatureKeyPair
+		cp.SignatureKeyPair = &s
+	}
+	if k.SecurityState != nil {
+		st := *k.SecurityState
+		cp.SecurityState = &st
+	}
+	return cp
+}
+
+func (k *AccountKeys) wrappedPrivateKey() string {
 	if k != nil && k.PublicKeyEncryptionKeyPair != nil {
 		return k.PublicKeyEncryptionKeyPair.WrappedPrivateKey
 	}
 	return ""
 }
 
-func (k *accountKeysPayload) hasV2Encryption() bool {
+func (k *AccountKeys) hasV2Encryption() bool {
 	if k == nil {
 		return false
 	}
 	if k.SecurityState != nil && k.SecurityState.SecurityVersion >= 2 {
+		return true
+	}
+	if k.SignatureKeyPair != nil && k.SignatureKeyPair.WrappedSigningKey != "" {
 		return true
 	}
 	return crypto.IsCOSEEncString(k.wrappedPrivateKey())
@@ -699,24 +744,25 @@ func (k *accountKeysPayload) hasV2Encryption() bool {
 // tokenResponse is a successful log-in: the tokens and the keys the server
 // says the account holds.
 type tokenResponse struct {
-	AccessToken           string              `json:"access_token"`
-	IDToken               string              `json:"id_token"`
-	ExpiresIn             int                 `json:"expires_in"`
-	TokenType             string              `json:"token_type"`
-	RefreshToken          string              `json:"refresh_token"`
-	TwoFactorToken        string              `json:"TwoFactorToken"`
-	Key                   string              `json:"Key"`
-	PrivateKey            string              `json:"PrivateKey"`
-	KDF                   int                 `json:"Kdf"`
-	KDFIterations         int                 `json:"KdfIterations"`
-	KDFMemory             int                 `json:"KdfMemory"`
-	KDFParallelism        int                 `json:"KdfParallelism"`
-	ResetMasterPassword   bool                `json:"ResetMasterPassword"`
-	ForcePasswordReset    bool                `json:"ForcePasswordReset"`
-	KeyConnectorURL       string              `json:"KeyConnectorUrl"`
-	AccountKeys           *accountKeysPayload `json:"AccountKeys"`
+	AccessToken           string       `json:"access_token"`
+	IDToken               string       `json:"id_token"`
+	ExpiresIn             int          `json:"expires_in"`
+	TokenType             string       `json:"token_type"`
+	RefreshToken          string       `json:"refresh_token"`
+	TwoFactorToken        string       `json:"TwoFactorToken"`
+	Key                   string       `json:"Key"`
+	PrivateKey            string       `json:"PrivateKey"`
+	KDF                   int          `json:"Kdf"`
+	KDFIterations         int          `json:"KdfIterations"`
+	KDFMemory             int          `json:"KdfMemory"`
+	KDFParallelism        int          `json:"KdfParallelism"`
+	ResetMasterPassword   bool         `json:"ResetMasterPassword"`
+	ForcePasswordReset    bool         `json:"ForcePasswordReset"`
+	KeyConnectorURL       string       `json:"KeyConnectorUrl"`
+	AccountKeys           *AccountKeys `json:"AccountKeys"`
 	UserDecryptionOptions *struct {
-		HasMasterPassword    bool `json:"hasMasterPassword"`
+		HasMasterPassword    bool   `json:"hasMasterPassword"`
+		UserKeyID            string `json:"userKeyId"`
 		MasterPasswordUnlock *struct {
 			KDF struct {
 				Type        int `json:"kdfType"`
@@ -727,6 +773,7 @@ type tokenResponse struct {
 			MasterKeyEncryptedUserKey *string `json:"masterKeyEncryptedUserKey"`
 			MasterKeyWrappedUserKey   *string `json:"masterKeyWrappedUserKey"`
 			Salt                      string  `json:"salt"`
+			ContainedKeyID            string  `json:"containedKeyId"`
 		} `json:"masterPasswordUnlock"`
 		TrustedDeviceOption *struct {
 			HasAdminApproval                 bool   `json:"hasAdminApproval"`
@@ -742,17 +789,22 @@ type tokenResponse struct {
 }
 
 func (t *tokenResponse) privateKey() string {
-	if t.PrivateKey != "" {
-		return t.PrivateKey
+	if pk := t.AccountKeys.wrappedPrivateKey(); pk != "" {
+		return pk
 	}
-	return t.AccountKeys.wrappedPrivateKey()
+	return t.PrivateKey
 }
 
-func (t *tokenResponse) hasV2Encryption() bool {
-	if t.AccountKeys.hasV2Encryption() {
-		return true
+func (t *tokenResponse) userKeyID() string {
+	if t.UserDecryptionOptions != nil {
+		if t.UserDecryptionOptions.MasterPasswordUnlock != nil && t.UserDecryptionOptions.MasterPasswordUnlock.ContainedKeyID != "" {
+			return t.UserDecryptionOptions.MasterPasswordUnlock.ContainedKeyID
+		}
+		if t.UserDecryptionOptions.UserKeyID != "" {
+			return t.UserDecryptionOptions.UserKeyID
+		}
 	}
-	return crypto.IsCOSEEncString(t.Key) || crypto.IsCOSEEncString(t.privateKey())
+	return ""
 }
 
 // encryptedUserKey is the wrapped user key the server answered with: the
@@ -999,14 +1051,15 @@ func (c *Client) registerLegacy(ctx context.Context, req RegisterRequest) error 
 // syncResponse is the vault as /sync returns it.
 type syncResponse struct {
 	Profile struct {
-		ID               string              `json:"id"`
-		Name             string              `json:"name"`
-		Email            string              `json:"email"`
-		Key              string              `json:"key"`
-		PrivateKey       string              `json:"privateKey"`
-		AccountKeys      *accountKeysPayload `json:"accountKeys"`
-		TwoFactorEnabled *bool               `json:"twoFactorEnabled"`
-		Organizations    []WireOrganization  `json:"organizations"`
+		ID               string             `json:"id"`
+		Name             string             `json:"name"`
+		Email            string             `json:"email"`
+		Key              string             `json:"key"`
+		PrivateKey       string             `json:"privateKey"`
+		UserKeyID        string             `json:"userKeyId"`
+		AccountKeys      *AccountKeys       `json:"accountKeys"`
+		TwoFactorEnabled *bool              `json:"twoFactorEnabled"`
+		Organizations    []WireOrganization `json:"organizations"`
 	} `json:"profile"`
 	Folders     []WireFolder     `json:"folders"`
 	Collections []WireCollection `json:"collections"`
@@ -1014,14 +1067,14 @@ type syncResponse struct {
 	Sends       []WireSend       `json:"sends"`
 }
 
-func (r *syncResponse) hasV2AccountEncryption() bool {
+func (r *syncResponse) privateKey() string {
 	if r == nil {
-		return false
+		return ""
 	}
-	if r.Profile.AccountKeys.hasV2Encryption() {
-		return true
+	if pk := r.Profile.AccountKeys.wrappedPrivateKey(); pk != "" {
+		return pk
 	}
-	return crypto.IsCOSEEncString(r.Profile.Key) || crypto.IsCOSEEncString(r.Profile.PrivateKey)
+	return r.Profile.PrivateKey
 }
 
 // sync fetches the whole vault.

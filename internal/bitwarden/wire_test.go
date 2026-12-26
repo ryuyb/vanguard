@@ -198,7 +198,11 @@ func TestOrgCipherEncryptedFor(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.setOrgKeys(map[string][]byte{"org-1": orgKey})
+	orgSym, err := crypto.ParseSymmetricKey(orgKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.setOrgKeys(map[string]*crypto.SymmetricKey{"org-1": orgSym})
 	body, err := s.encryptCipher(vault.Cipher{Type: vault.TypeNote, Name: "N", OrganizationID: "org-1"})
 	if err != nil {
 		t.Fatal(err)

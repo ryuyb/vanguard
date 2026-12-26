@@ -267,26 +267,68 @@ func TestV2COSEDetectionAndErrors(t *testing.T) {
 		t.Fatalf("DecryptFileBytes(7) error = %v, want ErrUnsupportedV2Encryption", err)
 	}
 
-	// UnwrapUserKey with a V2 padded COSE user key (>64 bytes) wrapped under
-	// standard Type 2 returns ErrUnsupportedV2Encryption rather than wrong password.
+	// UnwrapUserKey now supports V2 padded COSE user keys (>64 bytes) wrapped
+	// under Type 2, while Type 7 wrapped user keys still return ErrUnsupportedV2Encryption.
 	kdf := KDFParams{Type: KDFPBKDF2, Iterations: 1000}
-	mk, err := DeriveMasterKey("correct-horse", "v2@example.com", kdf)
+	v2Key, err := NewXAes256GCMKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	stEnc, stMac := StretchMasterKey(mk)
-	coseKey := make([]byte, 96)
-	for i := range coseKey {
-		coseKey[i] = byte(i + 1)
-	}
-	wrappedCOSE, err := EncryptBytes(coseKey, stEnc, stMac)
+	v2Encoded, err := v2Key.ToEncoded()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := UnwrapUserKey("correct-horse", "v2@example.com", kdf, wrappedCOSE); !errors.Is(err, ErrUnsupportedV2Encryption) {
-		t.Fatalf("UnwrapUserKey(COSE key) error = %v, want ErrUnsupportedV2Encryption", err)
+	wrappedCOSE, _, _, err := WrapUserKey("correct-horse", "v2@example.com", kdf, v2Encoded)
+	if err != nil {
+		t.Fatalf("WrapUserKey(V2 COSE): %v", err)
+	}
+	gotV2, gotMK, err := UnwrapUserKey("correct-horse", "v2@example.com", kdf, wrappedCOSE)
+	if err != nil {
+		t.Fatalf("UnwrapUserKey(V2 COSE): %v", err)
+	}
+	defer clear(gotV2)
+	defer clear(gotMK)
+	if !ConstTimeEqual(gotV2, v2Encoded) {
+		t.Fatal("UnwrapUserKey(V2 COSE) returned mismatched key bytes")
 	}
 	if _, _, err := UnwrapUserKey("correct-horse", "v2@example.com", kdf, "7.dGVzdA=="); !errors.Is(err, ErrUnsupportedV2Encryption) {
 		t.Fatalf("UnwrapUserKey(7.) error = %v, want ErrUnsupportedV2Encryption", err)
+	}
+
+	// Local envelopes (PIN, generator history, device trust, account keys) all
+	// work transparently with V2 padded COSE user keys.
+	pinEnv, err := SealUserKeyWithPIN([]byte("1234"), v2Encoded, []byte("aad"), PINKDFParams{Algorithm: "argon2id", Time: 1, MemoryKiB: 1024, Threads: 1})
+	if err != nil {
+		t.Fatalf("SealUserKeyWithPIN(V2): %v", err)
+	}
+	gotPinUK, err := OpenUserKeyWithPIN([]byte("1234"), pinEnv, []byte("aad"))
+	if err != nil || !ConstTimeEqual(gotPinUK, v2Encoded) {
+		t.Fatalf("OpenUserKeyWithPIN(V2) failed: %v", err)
+	}
+	encPIN, err := EncryptPINWithUserKey([]byte("9876"), v2Encoded)
+	if err != nil || !IsCOSEEncString(encPIN) {
+		t.Fatalf("EncryptPINWithUserKey(V2) = (%q, %v)", encPIN, err)
+	}
+	decPIN, err := DecryptPINWithUserKey(encPIN, v2Encoded)
+	if err != nil || string(decPIN) != "9876" {
+		t.Fatalf("DecryptPINWithUserKey(V2) = (%q, %v)", decPIN, err)
+	}
+	histEnv, err := SealGeneratorHistory(v2Encoded, "acc", "uid", "https://vault.example", []byte(`[]`), time.Now())
+	if err != nil {
+		t.Fatalf("SealGeneratorHistory(V2): %v", err)
+	}
+	if gotHist, err := OpenGeneratorHistory(v2Encoded, histEnv, "acc", "uid", "https://vault.example"); err != nil || string(gotHist) != "[]" {
+		t.Fatalf("OpenGeneratorHistory(V2) = (%q, %v)", gotHist, err)
+	}
+	dtEnv, err := SealDeviceTrust(v2Encoded, "acc", "https://vault.example", "v2@example.com", "dev-1", []byte("trust"))
+	if err != nil {
+		t.Fatalf("SealDeviceTrust(V2): %v", err)
+	}
+	if gotDT, err := OpenDeviceTrust(v2Encoded, dtEnv, "acc", "https://vault.example", "v2@example.com", "dev-1"); err != nil || string(gotDT) != "trust" {
+		t.Fatalf("OpenDeviceTrust(V2) = (%q, %v)", gotDT, err)
+	}
+	encPriv, pubSPKI, err := NewAccountKeys(v2Encoded)
+	if err != nil || !IsCOSEEncString(encPriv) || pubSPKI == "" {
+		t.Fatalf("NewAccountKeys(V2) = (%q, %q, %v)", encPriv, pubSPKI, err)
 	}
 }

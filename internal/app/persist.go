@@ -38,6 +38,12 @@ func updatePersistedAccountFromSession(acc *persistedAccount, sess *bitwarden.Se
 	if sess.EncryptedPrivateKey != "" {
 		acc.EncryptedPrivateKey = sess.EncryptedPrivateKey
 	}
+	if sess.AccountKeys != nil {
+		acc.AccountKeys = sess.AccountKeys.Clone()
+	}
+	if sess.UserKeyID != "" {
+		acc.UserKeyID = sess.UserKeyID
+	}
 	if sess.EncryptedUserKey != "" {
 		acc.EncryptedUserKey = sess.EncryptedUserKey
 	}
@@ -111,7 +117,8 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 	sealed := ""
 	var endpoints bitwarden.Endpoints
 	var kdf crypto.KDFParams
-	var userID, encUserKey, encPrivateKey, bindingHash, authMethod, ssoOrg string
+	var userID, encUserKey, encPrivateKey, userKeyID, bindingHash, authMethod, ssoOrg string
+	var accountKeys *bitwarden.AccountKeys
 	var noMasterPassword bool
 	server := sl.Account.Server
 	email := sl.Account.Email
@@ -127,6 +134,8 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		kdf = sess.KDF
 		encUserKey = sess.EncryptedUserKey
 		encPrivateKey = sess.EncryptedPrivateKey
+		accountKeys = sess.AccountKeys.Clone()
+		userKeyID = sess.UserKeyID
 		if sess.KeyBindingHash == "" && encUserKey != "" {
 			sess.KeyBindingHash = encUserKeyHash(encUserKey)
 		}
@@ -163,6 +172,8 @@ func persistedAccountFromSlot(sl *accountSlot) persistedAccount {
 		EncryptedUserKey:        encUserKey,
 		KeyBindingHash:          bindingHash,
 		EncryptedPrivateKey:     encPrivateKey,
+		AccountKeys:             accountKeys,
+		UserKeyID:               userKeyID,
 		EncryptedTokens:         sealed,
 		EncryptedTwoFactorToken: sl.EncryptedTwoFactorToken,
 		TimeoutAction:           sl.TimeoutAction,
@@ -458,6 +469,8 @@ func (a *app) persistActiveSession(sess *bitwarden.Session) {
 		EncryptedUserKey:    sess.EncryptedUserKey,
 		KeyBindingHash:      sess.KeyBindingHash,
 		EncryptedPrivateKey: sess.EncryptedPrivateKey,
+		AccountKeys:         sess.AccountKeys.Clone(),
+		UserKeyID:           sess.UserKeyID,
 		EncryptedTokens:     sealed,
 		SyncedAt:            syncedAt,
 	}
@@ -656,6 +669,8 @@ func (a *app) restorePersisted() bool {
 			EncryptedUserKey:    acc.EncryptedUserKey,
 			KeyBindingHash:      acc.KeyBindingHash,
 			EncryptedPrivateKey: acc.EncryptedPrivateKey,
+			AccountKeys:         acc.AccountKeys.Clone(),
+			UserKeyID:           acc.UserKeyID,
 			EncryptedTokens:     acc.EncryptedTokens,
 			Transport:           tr,
 		})

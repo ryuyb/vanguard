@@ -58,9 +58,11 @@ var ErrGeneratorHistoryVersion = errors.New("unsupported generator history versi
 // generatorHistoryKey derives the 32-byte AES key for the history payload
 // from the unlocked session's userKey using HKDF-SHA256.
 func generatorHistoryKey(userKey []byte) ([]byte, error) {
-	if len(userKey) != 64 {
-		return nil, errors.New("generator history key requires a 64-byte user key")
+	parsed, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return nil, errors.New("generator history key requires a valid user key")
 	}
+	parsed.Clear()
 	key := make([]byte, generatorHistoryKeyLen)
 	if _, err := io.ReadFull(hkdf.New(sha256.New, userKey, nil, []byte(generatorHistoryInfo)), key); err != nil {
 		clear(key)

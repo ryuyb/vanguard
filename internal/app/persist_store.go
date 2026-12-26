@@ -90,27 +90,29 @@ type persistedTrustedDevice struct {
 }
 
 type persistedAccount struct {
-	ID                      string              `json:"id,omitempty"`
-	LegacyRoot              bool                `json:"legacyRoot,omitempty"`
-	Label                   string              `json:"label,omitempty"`
-	ColorIndex              int                 `json:"colorIndex,omitempty"`
-	Server                  string              `json:"server"`
-	Endpoints               bitwarden.Endpoints `json:"endpoints"`
-	Email                   string              `json:"email"`
-	UserID                  string              `json:"userId"`
-	Name                    string              `json:"name,omitempty"`
-	Hint                    string              `json:"hint,omitempty"`
-	AuthMethod              string              `json:"authMethod,omitempty"`
-	SSOOrgIdentifier        string              `json:"ssoOrgIdentifier,omitempty"`
-	NoMasterPassword        bool                `json:"noMasterPassword,omitempty"`
-	KDF                     crypto.KDFParams    `json:"kdf"`
-	EncryptedUserKey        string              `json:"encryptedUserKey"`
-	KeyBindingHash          string              `json:"keyBindingHash,omitempty"`
-	EncryptedPrivateKey     string              `json:"encryptedPrivateKey,omitempty"`
-	EncryptedTokens         string              `json:"encryptedTokens,omitempty"`
-	EncryptedTwoFactorToken string              `json:"encryptedTwoFactorToken,omitempty"`
-	TimeoutAction           string              `json:"timeoutAction,omitempty"`
-	SyncedAt                time.Time           `json:"syncedAt,omitzero"`
+	ID                      string                 `json:"id,omitempty"`
+	LegacyRoot              bool                   `json:"legacyRoot,omitempty"`
+	Label                   string                 `json:"label,omitempty"`
+	ColorIndex              int                    `json:"colorIndex,omitempty"`
+	Server                  string                 `json:"server"`
+	Endpoints               bitwarden.Endpoints    `json:"endpoints"`
+	Email                   string                 `json:"email"`
+	UserID                  string                 `json:"userId"`
+	Name                    string                 `json:"name,omitempty"`
+	Hint                    string                 `json:"hint,omitempty"`
+	AuthMethod              string                 `json:"authMethod,omitempty"`
+	SSOOrgIdentifier        string                 `json:"ssoOrgIdentifier,omitempty"`
+	NoMasterPassword        bool                   `json:"noMasterPassword,omitempty"`
+	KDF                     crypto.KDFParams       `json:"kdf"`
+	EncryptedUserKey        string                 `json:"encryptedUserKey"`
+	KeyBindingHash          string                 `json:"keyBindingHash,omitempty"`
+	EncryptedPrivateKey     string                 `json:"encryptedPrivateKey,omitempty"`
+	AccountKeys             *bitwarden.AccountKeys `json:"accountKeys,omitempty"`
+	UserKeyID               string                 `json:"userKeyId,omitempty"`
+	EncryptedTokens         string                 `json:"encryptedTokens,omitempty"`
+	EncryptedTwoFactorToken string                 `json:"encryptedTwoFactorToken,omitempty"`
+	TimeoutAction           string                 `json:"timeoutAction,omitempty"`
+	SyncedAt                time.Time              `json:"syncedAt,omitzero"`
 }
 
 // persistStore serializes atomic reads and writes to the app's user-data

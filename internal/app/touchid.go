@@ -14,6 +14,7 @@ import (
 
 	"vanguard/internal/biounlock"
 	"vanguard/internal/bitwarden"
+	"vanguard/internal/crypto"
 	"vanguard/locales"
 
 	"github.com/egoist/mygo/ui"
@@ -66,9 +67,11 @@ type sessionKeyVault struct {
 }
 
 func (v *sessionKeyVault) seal(userID, server, encHash string, userKey []byte) error {
-	if len(userKey) != 64 {
-		return errors.New("invalid user key length")
+	parsed, err := crypto.ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return errors.New("invalid user key")
 	}
+	parsed.Clear()
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		return err
@@ -128,9 +131,16 @@ func (v *sessionKeyVault) open(userID, server, encHash string) ([]byte, error) {
 		return nil, err
 	}
 	plain, err := gcm.Open(nil, v.nonce, v.ciphertext, sessionVaultAAD(userID, server, encHash))
-	if err != nil || len(plain) != 64 {
+	if err != nil {
+		clear(plain)
 		return nil, biounlock.ErrInvalidEnrollment
 	}
+	parsed, perr := crypto.ValidateEncodedUserKey(plain)
+	if perr != nil {
+		clear(plain)
+		return nil, biounlock.ErrInvalidEnrollment
+	}
+	parsed.Clear()
 	return plain, nil
 }
 

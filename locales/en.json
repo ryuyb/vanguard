@@ -6862,7 +6862,7 @@
   "@cipherV2EncryptedName": {
     "description": "Fallback display name for a Bitwarden V2 blob-encrypted item whose name is sealed inside its encrypted data blob."
   },
-  "detailV2ReadOnlyHint": "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted data is kept untouched.",
+  "detailV2ReadOnlyHint": "This item uses Bitwarden V2 encryption. Editing isn’t supported in this version yet, and its encrypted data is kept untouched.",
   "@detailV2ReadOnlyHint": {
     "description": "Banner text in the detail pane explaining why a Bitwarden V2 blob-encrypted item is shown as read-only."
   },

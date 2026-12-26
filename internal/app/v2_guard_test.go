@@ -14,17 +14,27 @@ import (
 
 func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 	a := openVault()
-	blobItem := vault.Cipher{
+	placeholderItem := vault.Cipher{
 		ID:            "blob-1",
 		Type:          vault.TypeLogin,
 		Name:          "",
 		BlobEncrypted: true,
 		Edit:          true,
 		ViewPassword:  true,
-		Raw:           []byte(`{"id":"blob-1","type":1,"data":"{\"format_version\":1,\"envelope\":\"7.abc\"}"}`),
+		Raw:           []byte(`{"id":"blob-1","type":1,"data":"{\"format_version\":99,\"envelope\":\"7.abc\"}"}`),
+	}
+	decryptedItem := vault.Cipher{
+		ID:            "blob-2",
+		Type:          vault.TypeLogin,
+		Name:          "GitHub V2",
+		BlobEncrypted: true,
+		Edit:          true,
+		ViewPassword:  true,
+		Login:         &vault.Login{Username: "avery@example.com", Password: "pw"},
+		Raw:           []byte(`{"id":"blob-2","type":1,"data":"{\"format_version\":1,\"envelope\":\"abc\"}"}`),
 	}
 	a.vault.Update(func(v vault.Vault) vault.Vault {
-		return v.Upsert(blobItem)
+		return v.Upsert(placeholderItem).Upsert(decryptedItem)
 	})
 	a.selected.Set("blob-1")
 	var toasts []string
@@ -48,13 +58,27 @@ func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 		t.Fatal("Edit item control is clickable on a V2 blob cipher")
 	}
 
-	c := a.vault.Peek().ByID("blob-1")
+	// Selecting the decrypted V2 blob item displays its real name and username
+	// while keeping the read-only badge and banner.
+	a.selected.Set("blob-2")
+	tt.Frame()
+	if u := tt.Untracked(); len(u) > 0 {
+		t.Fatalf("unexpected untracked reads on decrypted blob item: %v", u)
+	}
+	if !tt.HasText("GitHub V2") || !tt.HasText("avery@example.com") {
+		t.Fatalf("decrypted V2 blob item fields missing: %q", tt.Texts())
+	}
+	if !tt.HasText(locales.DetailReadOnlyBadge()) || !tt.HasText(locales.DetailV2ReadOnlyHint()) {
+		t.Fatalf("decrypted V2 blob item read-only badge/hint missing: %q", tt.Texts())
+	}
+
+	c := a.vault.Peek().ByID("blob-2")
 	a.editCipher(c)
 	if a.editing.Peek() != nil {
 		t.Fatal("edit dialog opened for a V2 blob cipher")
 	}
 	a.TrashCipher(c, true)
-	if a.vault.Peek().ByID("blob-1").Deleted() {
+	if a.vault.Peek().ByID("blob-2").Deleted() {
 		t.Fatal("V2 blob cipher was trashed")
 	}
 	a.deleteForever(c)
@@ -62,11 +86,11 @@ func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 		t.Fatal("delete confirmation opened for a V2 blob cipher")
 	}
 	a.ArchiveCipher(c, true)
-	if a.vault.Peek().ByID("blob-1").Archived() {
+	if a.vault.Peek().ByID("blob-2").Archived() {
 		t.Fatal("V2 blob cipher was archived")
 	}
 	a.toggleFavorite(c)
-	if a.vault.Peek().ByID("blob-1").Favorite {
+	if a.vault.Peek().ByID("blob-2").Favorite {
 		t.Fatal("V2 blob cipher favorite flag was mutated")
 	}
 	if len(toasts) == 0 {
@@ -125,21 +149,13 @@ func TestV2EncryptionErrorMessagesAndGuards(t *testing.T) {
 		t.Fatalf("syncStatus = %q, want %q", got, locales.SyncNotSynced())
 	}
 
-	// remoteUnlockSlot reports the V2 unsupported message instead of wrong password.
+	// remoteUnlockSlot reports the V2 unsupported message when encountering an
+	// unsupported Type 7 MasterKey-wrapped user key.
 	kdf := crypto.KDFParams{Type: crypto.KDFPBKDF2, Iterations: 1000}
-	mk, derr := crypto.DeriveMasterKey("secret-pw", "v2@example.com", kdf)
-	if derr != nil {
-		t.Fatal(derr)
-	}
-	stEnc, stMac := crypto.StretchMasterKey(mk)
-	wrappedCOSE, eerr := crypto.EncryptBytes(make([]byte, 96), stEnc, stMac)
-	if eerr != nil {
-		t.Fatal(eerr)
-	}
 	a.session = &bitwarden.Session{
 		Email:            "v2@example.com",
 		KDF:              kdf,
-		EncryptedUserKey: wrappedCOSE,
+		EncryptedUserKey: "7.dGVzdA==",
 	}
 	if sl := a.slotOrFallback(nil); sl != nil {
 		sl.Session = a.session
@@ -157,6 +173,24 @@ func TestV2EncryptionErrorMessagesAndGuards(t *testing.T) {
 		}
 	}
 	if unlockErr != want {
-		t.Fatalf("remoteUnlockSlot(COSE) = %q, want %q", unlockErr, want)
+		t.Fatalf("remoteUnlockSlot(7.) = %q, want %q", unlockErr, want)
+	}
+
+	// Touch ID sessionKeyVault accepts V2 padded COSE user keys.
+	v2Key, kerr := crypto.NewXAes256GCMKey()
+	if kerr != nil {
+		t.Fatal(kerr)
+	}
+	v2Encoded, eerr := v2Key.ToEncoded()
+	if eerr != nil {
+		t.Fatal(eerr)
+	}
+	var kv sessionKeyVault
+	if err := kv.seal("u1", "https://vault.example", "hash1", v2Encoded); err != nil {
+		t.Fatalf("sessionKeyVault.seal(V2): %v", err)
+	}
+	gotUK, oerr := kv.open("u1", "https://vault.example", "hash1")
+	if oerr != nil || !crypto.ConstTimeEqual(gotUK, v2Encoded) {
+		t.Fatalf("sessionKeyVault.open(V2) failed: %v", oerr)
 	}
 }

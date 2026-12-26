@@ -97,9 +97,15 @@ func (a *app) generatorHistoryUserKey(id generatorHistoryIdentity) ([]byte, bool
 		return nil, false
 	}
 	key, err := sess.ExportUserKey()
-	if err != nil || len(key) != 64 {
+	if err != nil {
 		clear(key)
 		return nil, false
+	}
+	if parsed, perr := crypto.ValidateEncodedUserKey(key); perr != nil {
+		clear(key)
+		return nil, false
+	} else {
+		parsed.Clear()
 	}
 	return key, true
 }

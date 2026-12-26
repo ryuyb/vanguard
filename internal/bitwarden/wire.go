@@ -2,6 +2,7 @@ package bitwarden
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -315,16 +316,39 @@ func derefString(p *string) string {
 	return *p
 }
 
-// keyPair holds one 32-byte encryption key + 32-byte MAC key pair (personal
-// user key, organization key, or per-cipher symmetric key).
+// keyPair holds one symmetric key (personal user key, organization key, or
+// per-cipher symmetric key), supporting both V1 AES-256-CBC-HMAC and V2 COSE
+// symmetric keys.
 type keyPair struct {
+	sym *crypto.SymmetricKey
 	enc []byte
 	mac []byte
+}
+
+func newKeyPair(sym *crypto.SymmetricKey) keyPair {
+	if sym == nil {
+		return keyPair{}
+	}
+	enc, mac, _ := sym.EncMacKeys()
+	return keyPair{sym: sym, enc: enc, mac: mac}
+}
+
+func (k keyPair) symmetricKey() (*crypto.SymmetricKey, error) {
+	if k.sym != nil {
+		return k.sym, nil
+	}
+	if len(k.enc) == 32 && len(k.mac) == 32 {
+		return crypto.NewAes256CBCHMACKey(k.enc, k.mac)
+	}
+	return nil, errors.New("missing symmetric key")
 }
 
 func (k keyPair) dec(v string) (string, error) {
 	if v == "" {
 		return "", nil
+	}
+	if k.sym != nil {
+		return k.sym.DecryptString(v)
 	}
 	return crypto.DecryptString(v, k.enc, k.mac)
 }
@@ -333,10 +357,13 @@ func (k keyPair) decOpt(v *string) (string, error) {
 	if v == nil || *v == "" {
 		return "", nil
 	}
-	return crypto.DecryptString(*v, k.enc, k.mac)
+	return k.dec(*v)
 }
 
 func (k keyPair) encStr(v string) (string, error) {
+	if k.sym != nil {
+		return k.sym.EncryptString(v)
+	}
 	return crypto.EncryptString(v, k.enc, k.mac)
 }
 
@@ -351,20 +378,42 @@ func (k keyPair) encPtr(v string, keepEmpty bool) (*string, error) {
 	return &e, nil
 }
 
+func (k keyPair) unwrapSymmetricKey(wrapped string) (*crypto.SymmetricKey, error) {
+	sym, err := k.symmetricKey()
+	if err != nil {
+		return nil, err
+	}
+	return sym.UnwrapSymmetricKey(wrapped)
+}
+
+func (k keyPair) wrapSymmetricKey(target *crypto.SymmetricKey) (string, error) {
+	sym, err := k.symmetricKey()
+	if err != nil {
+		return "", err
+	}
+	return sym.WrapSymmetricKey(target)
+}
+
 // Dec decrypts a string the session's key encrypts; an empty string stays
 // empty without touching the cipher.
 func (s *Session) Dec(v string) (string, error) {
 	if v == "" {
 		return "", nil
 	}
-	enc, mac := s.keys()
-	return crypto.DecryptString(v, enc, mac)
+	uk, err := s.userSymmetricKey()
+	if err != nil {
+		return "", err
+	}
+	return uk.DecryptString(v)
 }
 
 // Enc encrypts a string under the session's personal user key.
 func (s *Session) Enc(v string) (string, error) {
-	enc, mac := s.keys()
-	return crypto.EncryptString(v, enc, mac)
+	uk, err := s.userSymmetricKey()
+	if err != nil {
+		return "", err
+	}
+	return uk.EncryptString(v)
 }
 
 // decryptOrganizations converts wire organizations into domain organizations
@@ -374,7 +423,7 @@ func (s *Session) Enc(v string) (string, error) {
 func (s *Session) decryptOrganizations(wires []WireOrganization) []vault.Organization {
 	out := make([]vault.Organization, 0, len(wires))
 	priv, _ := s.ensurePrivateKey()
-	unwrapped := make(map[string][]byte, len(wires))
+	unwrapped := make(map[string]*crypto.SymmetricKey, len(wires))
 	for _, w := range wires {
 		org := vault.Organization{
 			ID:                                   w.ID,
@@ -402,11 +451,16 @@ func (s *Session) decryptOrganizations(wires []WireOrganization) []vault.Organiz
 		if !org.Active() || w.Key == "" || priv == nil {
 			continue
 		}
-		orgKey, err := crypto.DecryptRSA(w.Key, priv)
-		if err != nil || len(orgKey) != 64 {
+		orgKeyBytes, err := crypto.DecryptRSA(w.Key, priv)
+		if err != nil {
 			continue
 		}
-		unwrapped[w.ID] = orgKey
+		orgSym, perr := crypto.ValidateEncodedUserKey(orgKeyBytes)
+		clear(orgKeyBytes)
+		if perr != nil {
+			continue
+		}
+		unwrapped[w.ID] = orgSym
 	}
 	s.setOrgKeys(unwrapped)
 	return out

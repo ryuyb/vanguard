@@ -19,6 +19,8 @@ type VaultSnapshot struct {
 	UserID              string             `json:"userId"`
 	SyncedAt            time.Time          `json:"syncedAt"`
 	EncryptedPrivateKey string             `json:"encryptedPrivateKey,omitempty"`
+	AccountKeys         *AccountKeys       `json:"accountKeys,omitempty"`
+	UserKeyID           string             `json:"userKeyId,omitempty"`
 	TwoFactorEnabled    *bool              `json:"twoFactorEnabled,omitempty"`
 	Organizations       []WireOrganization `json:"organizations,omitempty"`
 	Collections         []WireCollection   `json:"collections,omitempty"`
@@ -43,6 +45,8 @@ type RestoreParams struct {
 	KDF                 crypto.KDFParams
 	EncryptedUserKey    string
 	EncryptedPrivateKey string
+	AccountKeys         *AccountKeys
+	UserKeyID           string
 	KeyBindingHash      string
 	EncryptedTokens     string
 	Transport           TransportOptions
@@ -65,6 +69,8 @@ func RestoreSession(p RestoreParams) *Session {
 		KDF:                 p.KDF,
 		EncryptedUserKey:    p.EncryptedUserKey,
 		EncryptedPrivateKey: p.EncryptedPrivateKey,
+		AccountKeys:         p.AccountKeys.Clone(),
+		UserKeyID:           p.UserKeyID,
 		KeyBindingHash:      p.KeyBindingHash,
 		EncryptedTokens:     p.EncryptedTokens,
 	}
@@ -87,8 +93,9 @@ func (s *Session) SealTokens() (string, error) {
 }
 
 func (s *Session) sealTokensLocked() (string, error) {
-	if s.locked() {
-		return "", errors.New("session is locked")
+	uk, err := s.userSymmetricKeyLocked()
+	if err != nil {
+		return "", err
 	}
 	if s.AccessToken == "" && s.RefreshToken == "" {
 		return "", nil
@@ -101,7 +108,7 @@ func (s *Session) sealTokensLocked() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return crypto.EncryptString(string(raw), s.encKey, s.macKey)
+	return uk.EncryptString(string(raw))
 }
 
 // UnsealTokens decrypts sealed OAuth tokens with the unlocked user key and
@@ -123,10 +130,11 @@ func (s *Session) SealTwoFactorToken() (string, error) {
 	if token == "" {
 		return "", nil
 	}
-	if s.locked() {
-		return "", errors.New("session is locked")
+	uk, err := s.userSymmetricKeyLocked()
+	if err != nil {
+		return "", err
 	}
-	return crypto.EncryptString(token, s.encKey, s.macKey)
+	return uk.EncryptString(token)
 }
 
 // ClearTwoFactorToken drops the plaintext trusted-device token once the
@@ -138,13 +146,14 @@ func (s *Session) ClearTwoFactorToken() {
 }
 
 func (s *Session) unsealTokensLocked(enc string) error {
-	if s.locked() {
-		return errors.New("session is locked")
+	uk, err := s.userSymmetricKeyLocked()
+	if err != nil {
+		return err
 	}
 	if enc == "" {
 		return nil
 	}
-	plain, err := crypto.DecryptString(enc, s.encKey, s.macKey)
+	plain, err := uk.DecryptString(enc)
 	if err != nil {
 		return err
 	}
@@ -173,10 +182,22 @@ func (s *Session) DecodeSnapshot(snap VaultSnapshot) (vault.Vault, error) {
 	if s.Locked() {
 		return vault.Vault{}, errors.New("session is locked")
 	}
-	if snap.EncryptedPrivateKey != "" {
+	if snap.EncryptedPrivateKey != "" || snap.AccountKeys != nil || snap.UserKeyID != "" {
 		s.mu.Lock()
-		if s.EncryptedPrivateKey == "" {
+		if snap.EncryptedPrivateKey != "" && s.EncryptedPrivateKey == "" {
 			s.EncryptedPrivateKey = snap.EncryptedPrivateKey
+		}
+		if snap.AccountKeys != nil && s.AccountKeys == nil {
+			s.AccountKeys = snap.AccountKeys.Clone()
+		}
+		if snap.UserKeyID != "" && s.UserKeyID == "" {
+			s.UserKeyID = snap.UserKeyID
+		}
+		if uk, uerr := s.userSymmetricKeyLocked(); uerr == nil {
+			if verr := s.verifyAndLoadV2StateLocked(uk); verr != nil {
+				s.mu.Unlock()
+				return vault.Vault{}, verr
+			}
 		}
 		s.mu.Unlock()
 	}
@@ -257,6 +278,8 @@ func cloneSnapshot(in VaultSnapshot) VaultSnapshot {
 		UserID:              in.UserID,
 		SyncedAt:            in.SyncedAt,
 		EncryptedPrivateKey: in.EncryptedPrivateKey,
+		AccountKeys:         in.AccountKeys.Clone(),
+		UserKeyID:           in.UserKeyID,
 		TwoFactorEnabled:    cloneBoolPtr(in.TwoFactorEnabled),
 	}
 	if len(in.Organizations) > 0 {

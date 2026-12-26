@@ -51,12 +51,15 @@ func ValidatePIN(pin string) bool {
 	return utf8.RuneCountInString(pin) >= MinPINLength
 }
 
-// SealUserKeyWithPIN wraps the 64-byte vault userKey using an Argon2id key
-// derived from pin and AES-256-GCM authenticated with aad.
+// SealUserKeyWithPIN wraps the encoded vault userKey (64-byte V1 or padded
+// COSE V2) using an Argon2id key derived from pin and AES-256-GCM authenticated
+// with aad.
 func SealUserKeyWithPIN(pin []byte, userKey, aad []byte, params PINKDFParams) (PINEnvelope, error) {
-	if len(userKey) != 64 {
-		return PINEnvelope{}, errors.New("user key must be 64 bytes")
+	parsed, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return PINEnvelope{}, errors.New("invalid user key")
 	}
+	parsed.Clear()
 	if !ValidatePIN(string(pin)) {
 		return PINEnvelope{}, errors.New("PIN too short")
 	}
@@ -116,33 +119,43 @@ func OpenUserKeyWithPIN(pin []byte, env PINEnvelope, aad []byte) ([]byte, error)
 		return nil, err
 	}
 	plain, err := gcm.Open(nil, env.Nonce, env.Ciphertext, aad)
-	if err != nil || len(plain) != 64 {
+	if err != nil {
 		clear(plain)
 		return nil, ErrPINDecrypt
 	}
+	parsed, perr := ValidateEncodedUserKey(plain)
+	if perr != nil {
+		clear(plain)
+		return nil, ErrPINDecrypt
+	}
+	parsed.Clear()
 	return plain, nil
 }
 
-// EncryptPINWithUserKey encrypts pin under the 64-byte vault userKey so
+// EncryptPINWithUserKey encrypts pin under the encoded vault userKey so
 // session-mode PINs can be silently re-hydrated after an app restart once the
 // master password or Touch ID unlocks userKey.
 func EncryptPINWithUserKey(pin []byte, userKey []byte) (string, error) {
-	if len(userKey) != 64 {
-		return "", errors.New("user key must be 64 bytes")
+	k, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return "", errors.New("invalid user key")
 	}
+	defer k.Clear()
 	if !ValidatePIN(string(pin)) {
 		return "", errors.New("PIN too short")
 	}
-	return EncryptBytes(pin, userKey[:32], userKey[32:])
+	return k.EncryptBytesWithFormat(pin, ContentFormatUTF8)
 }
 
 // DecryptPINWithUserKey recovers the PIN bytes encrypted with
 // EncryptPINWithUserKey. Callers should clear the returned slice after use.
 func DecryptPINWithUserKey(enc string, userKey []byte) ([]byte, error) {
-	if len(userKey) != 64 {
-		return nil, errors.New("user key must be 64 bytes")
+	k, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return nil, errors.New("invalid user key")
 	}
-	plain, err := DecryptBytes(enc, userKey[:32], userKey[32:])
+	defer k.Clear()
+	plain, _, err := k.DecryptBytesWithFormat(enc)
 	if err != nil {
 		return nil, err
 	}

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"vanguard/internal/crypto"
 	"vanguard/internal/vault"
 )
 
@@ -106,6 +107,167 @@ func rawHasBlobData(raw json.RawMessage) bool {
 	return false
 }
 
+// applyCipherBlobV1 populates c's decrypted fields from an unsealed Bitwarden
+// V2 CipherBlobV1 payload across all 8 supported cipher types.
+func applyCipherBlobV1(c *vault.Cipher, b *crypto.CipherBlobV1) {
+	if c == nil || b == nil {
+		return
+	}
+	c.Name = b.Name
+	c.Notes = derefString(b.Notes)
+	if len(b.Fields) > 0 {
+		fields := make([]vault.Field, 0, len(b.Fields))
+		for _, f := range b.Fields {
+			var lid *int
+			if f.LinkedID != nil {
+				v := *f.LinkedID
+				lid = &v
+			}
+			fields = append(fields, vault.Field{
+				Name:     derefString(f.Name),
+				Value:    derefString(f.Value),
+				Type:     vault.FieldType(f.Type),
+				LinkedID: lid,
+			})
+		}
+		c.Fields = fields
+	}
+	if len(b.PasswordHistory) > 0 {
+		hist := make([]vault.PasswordHistoryEntry, 0, len(b.PasswordHistory))
+		for _, h := range b.PasswordHistory {
+			hist = append(hist, vault.PasswordHistoryEntry{
+				Password:     h.Password,
+				LastUsedDate: parseWireTime(h.LastUsedDate),
+			})
+		}
+		c.PasswordHistory = hist
+	}
+	_, td, err := crypto.DecodeBlobTypeData(b.TypeData)
+	if err != nil {
+		return
+	}
+	switch d := td.(type) {
+	case *crypto.BlobLoginDataV1:
+		l := &vault.Login{
+			Username:             derefString(d.Username),
+			Password:             derefString(d.Password),
+			TOTP:                 derefString(d.TOTP),
+			PasswordRevisionDate: parseWireTime(derefString(d.PasswordRevisionDate)),
+		}
+		for _, u := range d.URIs {
+			var m *vault.URIMatch
+			if u.Match != nil {
+				mv := vault.URIMatch(*u.Match)
+				m = &mv
+			}
+			l.URIs = append(l.URIs, vault.LoginURI{
+				URI:   derefString(u.URI),
+				Match: m,
+			})
+		}
+		for _, pk := range d.Fido2Credentials {
+			counter := uint32(min(pk.Counter, uint64(^uint32(0))))
+			l.Passkeys = append(l.Passkeys, vault.Passkey{
+				CredentialID:    pk.CredentialID,
+				KeyType:         pk.KeyType,
+				KeyAlgorithm:    pk.KeyAlgorithm,
+				KeyCurve:        pk.KeyCurve,
+				KeyValue:        pk.KeyValue,
+				RpID:            pk.RPID,
+				RpName:          derefString(pk.RPName),
+				UserHandle:      derefString(pk.UserHandle),
+				UserName:        derefString(pk.UserName),
+				UserDisplayName: derefString(pk.UserDisplayName),
+				Counter:         counter,
+				Discoverable:    pk.Discoverable,
+				CreatedAt:       parseWireTime(pk.CreationDate),
+			})
+		}
+		c.Login = l
+	case *crypto.BlobCardDataV1:
+		c.Card = &vault.Card{
+			CardholderName: derefString(d.CardholderName),
+			Brand:          derefString(d.Brand),
+			Number:         derefString(d.Number),
+			ExpMonth:       derefString(d.ExpMonth),
+			ExpYear:        derefString(d.ExpYear),
+			Code:           derefString(d.Code),
+		}
+	case *crypto.BlobIdentityDataV1:
+		c.Identity = &vault.Identity{
+			Title:          derefString(d.Title),
+			FirstName:      derefString(d.FirstName),
+			MiddleName:     derefString(d.MiddleName),
+			LastName:       derefString(d.LastName),
+			Address1:       derefString(d.Address1),
+			Address2:       derefString(d.Address2),
+			Address3:       derefString(d.Address3),
+			City:           derefString(d.City),
+			State:          derefString(d.State),
+			PostalCode:     derefString(d.PostalCode),
+			Country:        derefString(d.Country),
+			Company:        derefString(d.Company),
+			Email:          derefString(d.Email),
+			Phone:          derefString(d.Phone),
+			SSN:            derefString(d.SSN),
+			Username:       derefString(d.Username),
+			PassportNumber: derefString(d.PassportNumber),
+			LicenseNumber:  derefString(d.LicenseNumber),
+		}
+	case *crypto.BlobSecureNoteDataV1:
+		// SecureNote carries only name/notes/fields; Type is already TypeNote.
+	case *crypto.BlobSSHKeyDataV1:
+		c.SSHKey = &vault.SSHKey{
+			PrivateKey:     d.PrivateKey,
+			PublicKey:      d.PublicKey,
+			KeyFingerprint: d.Fingerprint,
+		}
+	case *crypto.BlobBankAccountDataV1:
+		c.BankAccount = &vault.BankAccount{
+			BankName:         derefString(d.BankName),
+			NameOnAccount:    derefString(d.NameOnAccount),
+			AccountType:      derefString(d.AccountType),
+			AccountNumber:    derefString(d.AccountNumber),
+			RoutingNumber:    derefString(d.RoutingNumber),
+			BranchNumber:     derefString(d.BranchNumber),
+			PIN:              derefString(d.PIN),
+			SwiftCode:        derefString(d.SwiftCode),
+			IBAN:             derefString(d.IBAN),
+			BankContactPhone: derefString(d.BankContactPhone),
+		}
+	case *crypto.BlobPassportDataV1:
+		c.Passport = &vault.Passport{
+			Surname:                      derefString(d.Surname),
+			GivenName:                    derefString(d.GivenName),
+			DateOfBirth:                  derefString(d.DateOfBirth),
+			Sex:                          derefString(d.Sex),
+			BirthPlace:                   derefString(d.BirthPlace),
+			Nationality:                  derefString(d.Nationality),
+			IssuingCountry:               derefString(d.IssuingCountry),
+			PassportNumber:               derefString(d.PassportNumber),
+			PassportType:                 derefString(d.PassportType),
+			NationalIdentificationNumber: derefString(d.NationalIdentificationNumber),
+			IssuingAuthority:             derefString(d.IssuingAuthority),
+			IssueDate:                    derefString(d.IssueDate),
+			ExpirationDate:               derefString(d.ExpirationDate),
+		}
+	case *crypto.BlobDriversLicenseDataV1:
+		c.DriversLicense = &vault.DriversLicense{
+			FirstName:        derefString(d.FirstName),
+			MiddleName:       derefString(d.MiddleName),
+			LastName:         derefString(d.LastName),
+			DateOfBirth:      derefString(d.DateOfBirth),
+			LicenseNumber:    derefString(d.LicenseNumber),
+			IssuingCountry:   derefString(d.IssuingCountry),
+			IssuingState:     derefString(d.IssuingState),
+			IssueDate:        derefString(d.IssueDate),
+			ExpirationDate:   derefString(d.ExpirationDate),
+			IssuingAuthority: derefString(d.IssuingAuthority),
+			LicenseClass:     derefString(d.LicenseClass),
+		}
+	}
+}
+
 func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	orgID := derefString(w.OrganizationID)
 	encKey := derefString(w.Key)
@@ -139,12 +301,23 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		t := parseWireTime(*w.ArchivedDate)
 		c.ArchivedAt = &t
 	}
-	// A Bitwarden V2 blob-encrypted cipher keeps all sensitive fields (including
-	// its name) sealed inside `data` (carrying `format_version`). Leave its
-	// encrypted payload untouched and mark it read-only until blob support lands,
-	// so syncing never fails and edits never overwrite the blob.
+	// A Bitwarden V2 blob-encrypted cipher keeps its sensitive fields sealed
+	// inside `data` (carrying `format_version`). Unseal the SealedCipherBlob
+	// for full read/view/copy access while keeping BlobEncrypted=true (read-only)
+	// until blob write-back lands. If unsealing fails (for example a future
+	// format_version), fall back to a read-only placeholder so syncing succeeds.
 	if isBlobData(w.Data) {
 		c.BlobEncrypted = true
+		if kp, kerr := s.cipherKeyPair(orgID, encKey); kerr == nil {
+			if kpSym, serr := kp.symmetricKey(); serr == nil {
+				if blobV1, berr := crypto.UnsealSealedCipherBlob(*w.Data, kpSym); berr == nil {
+					applyCipherBlobV1(&c, blobV1)
+				}
+			}
+			if atts, aerr := decryptAttachments(kp, w.Attachments); aerr == nil {
+				c.Attachments = atts
+			}
+		}
 		return c, nil
 	}
 	kp, err := s.cipherKeyPair(orgID, encKey)

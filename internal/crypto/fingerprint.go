@@ -195,9 +195,11 @@ func deviceTrustAAD(version int, accountID, server, email, deviceID string) []by
 }
 
 func deriveDeviceTrustKey(userKey []byte) ([]byte, error) {
-	if len(userKey) != 64 {
-		return nil, errors.New("user key must be 64 bytes")
+	parsed, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return nil, errors.New("invalid user key")
 	}
+	parsed.Clear()
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(hkdf.New(sha256.New, userKey, nil, []byte(deviceTrustHKDFInfo)), key); err != nil {
 		return nil, err

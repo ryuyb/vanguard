@@ -87,13 +87,16 @@ func ValidateNewMasterPassword(current, next string) error {
 }
 
 // WrapUserKey derives a master key from masterPassword, email and kdf and
-// wraps the existing 64-byte user key with it. It returns the new wrapped
-// key, the master password hash to authenticate with, and the new
-// master key (which the caller must clear). The user key is not changed.
+// wraps the existing encoded user key (64-byte V1 or padded COSE V2) with it.
+// It returns the new wrapped key, the master password hash to authenticate
+// with, and the new master key (which the caller must clear). The user key is
+// not changed.
 func WrapUserKey(masterPassword, email string, k KDFParams, userKey []byte) (wrappedKey, masterPasswordHash string, masterKey []byte, err error) {
-	if len(userKey) != 64 {
-		return "", "", nil, errors.New("user key must be 64 bytes")
+	parsed, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return "", "", nil, fmt.Errorf("invalid user key: %w", err)
 	}
+	parsed.Clear()
 	mk, err := DeriveMasterKey(masterPassword, email, k)
 	if err != nil {
 		return "", "", nil, err
@@ -110,8 +113,8 @@ func WrapUserKey(masterPassword, email string, k KDFParams, userKey []byte) (wra
 }
 
 // UnwrapUserKey derives a master key from masterPassword, email and kdf and
-// decrypts wrappedKey with it, returning the 64-byte user key and master
-// key (which the caller must clear).
+// decrypts wrappedKey with it, returning the encoded user key (64-byte V1 or
+// padded COSE V2) and master key (which the caller must clear).
 func UnwrapUserKey(masterPassword, email string, k KDFParams, wrappedKey string) (userKey, masterKey []byte, err error) {
 	mk, err := DeriveMasterKey(masterPassword, email, k)
 	if err != nil {
@@ -125,15 +128,17 @@ func UnwrapUserKey(masterPassword, email string, k KDFParams, wrappedKey string)
 		clear(mk)
 		return nil, nil, ErrUnsupportedV2Encryption
 	}
-	if err == nil && IsCOSEEncodedKey(uk) {
-		clear(uk)
-		clear(mk)
-		return nil, nil, ErrUnsupportedV2Encryption
-	}
-	if err != nil || len(uk) != 64 {
+	if err != nil {
 		clear(uk)
 		clear(mk)
 		return nil, nil, errors.New("incorrect master password")
 	}
+	parsed, perr := ValidateEncodedUserKey(uk)
+	if perr != nil {
+		clear(uk)
+		clear(mk)
+		return nil, nil, errors.New("incorrect master password")
+	}
+	parsed.Clear()
 	return uk, mk, nil
 }

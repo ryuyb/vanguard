@@ -343,9 +343,11 @@ func NewUserKey() ([]byte, error) {
 // the private key (PKCS#8) encrypted by the user key, and the public key in
 // SPKI DER, base64 encoded.
 func NewAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err error) {
-	if len(userKey) != 64 {
-		return "", "", errors.New("user key must be 64 bytes")
+	uk, err := ValidateEncodedUserKey(userKey)
+	if err != nil {
+		return "", "", errors.New("invalid user key")
 	}
+	defer uk.Clear()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		return "", "", err
@@ -354,7 +356,8 @@ func NewAccountKeys(userKey []byte) (encryptedPrivateKey, publicKey string, err 
 	if err != nil {
 		return "", "", err
 	}
-	encryptedPrivateKey, err = EncryptBytes(pkcs8, userKey[:32], userKey[32:])
+	defer clear(pkcs8)
+	encryptedPrivateKey, err = uk.WrapPrivateKey(pkcs8)
 	if err != nil {
 		return "", "", err
 	}
