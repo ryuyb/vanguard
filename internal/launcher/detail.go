@@ -537,7 +537,7 @@ func (l *Launcher) detailHeader(c vault.Cipher) {
 		})
 		l.cipherTile(c, 34, 9, 17, 14)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
-			ui.Text(c.Name).Style(detailTitle)
+			ui.Text(cipherDisplayName(c)).Style(detailTitle)
 			ui.Text(describeCipher(c, l.vault.Peek())).Style(detailSub)
 		})
 	})

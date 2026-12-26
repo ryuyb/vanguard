@@ -150,10 +150,14 @@ func (a *app) hiddenSecretsBanner() {
 	})
 }
 
-// readOnlyBanner explains why a read-only item cannot be edited: its type
-// is newer than this version understands, so only its common fields are
-// shown and the payload stays encrypted.
+// readOnlyBanner explains why a read-only item cannot be edited: either its
+// type is newer than this version understands, or its payload is sealed with
+// Bitwarden V2 blob encryption.
 func (a *app) readOnlyBanner(c vault.Cipher) {
+	hint := locales.DetailReadOnlyHint()
+	if c.BlobEncrypted {
+		hint = locales.DetailV2ReadOnlyHint()
+	}
 	ui.Row().Style(
 		s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(9),
 		s.Width(s.Fill), s.MaxWidth(700), s.AlignSelf(s.Center),
@@ -163,7 +167,7 @@ func (a *app) readOnlyBanner(c vault.Cipher) {
 		s.Margin(8, 28, 0, 28),
 	).Children(func() {
 		ui.Icon(warnSVG).Style(s.Width(15), s.Height(15), s.TextColor(cWarning), s.NoShrink(true))
-		ui.Text(locales.DetailReadOnlyHint()).Style(
+		ui.Text(hint).Style(
 			s.FontSize(12), s.TextColor(cTextPrimary), s.LineHeight(1.4), s.Wrap(true), s.Grow(1), s.Basis(0),
 		)
 	})
@@ -176,7 +180,7 @@ func (a *app) hero(c vault.Cipher) {
 		a.cipherTile(c, 50, 13, 24, 21, true)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8)).Children(func() {
-				ui.Text(c.Name).Style(heroTitle)
+				ui.Text(cipherDisplayName(c)).Style(heroTitle)
 				if c.IsOrg() {
 					ui.Row().Style(
 						s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4),
@@ -284,9 +288,9 @@ func (a *app) favButton(c vault.Cipher) {
 // list's context menu.
 func (a *app) itemMenu(c vault.Cipher, m *ui.Menu) {
 	if c.ReadOnly() {
-		// A newer server's item type: shown, but nothing that would write
-		// it back is offered.
-		m.Item(locales.ToastReadOnlyBody()).Disabled(true)
+		// An unsupported type or V2 blob-encrypted item: shown, but nothing
+		// that would write it back is offered.
+		m.Item(readOnlyBodyFor(c)).Disabled(true)
 		return
 	}
 	v := a.displayVaultPeek()

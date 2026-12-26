@@ -583,9 +583,12 @@ func (a *app) submitSSOUnlock(password string, onErr func(string)) {
 				restored.Busy = false
 				a.sso.Set(&restored)
 				if onErr != nil {
-					if errors.Is(err, bitwarden.ErrSSOInvalidKeyMaterial) {
+					switch {
+					case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+						onErr(locales.AuthErrUnsupportedV2())
+					case errors.Is(err, bitwarden.ErrSSOInvalidKeyMaterial):
 						onErr(locales.SsoErrInvalidKeyMaterial())
-					} else {
+					default:
 						onErr(locales.AuthErrWrongPassword())
 					}
 				}
@@ -686,6 +689,8 @@ func ssoErrorMessage(err error) string {
 		return locales.SsoErrDeviceApprovalRequired()
 	case errors.Is(err, bitwarden.ErrSSOInvalidKeyMaterial):
 		return locales.SsoErrInvalidKeyMaterial()
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		return locales.AuthErrUnsupportedV2()
 	case bitwarden.IsNetworkError(err):
 		return locales.TwoFactorErrNetwork()
 	default:

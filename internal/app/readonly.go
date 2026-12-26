@@ -103,10 +103,18 @@ func (a *app) archivableIDs(ids []string) (out []string, skippedReadOnly, skippe
 	return out, skippedReadOnly, skippedPerm
 }
 
-// refuseReadOnly tells the user why nothing happened to an unsupported-type
-// item, and returns false for a guard's early return.
-func (a *app) refuseReadOnly() bool {
-	a.toast(locales.ToastReadOnlyTitle(), locales.ToastReadOnlyBody(), "")
+// readOnlyBodyFor explains why c cannot be modified in this version.
+func readOnlyBodyFor(c vault.Cipher) string {
+	if c.BlobEncrypted {
+		return locales.ToastV2ReadOnlyBody()
+	}
+	return locales.ToastReadOnlyBody()
+}
+
+// refuseReadOnlyFor tells the user why nothing happened to a read-only item,
+// and returns false for a guard's early return.
+func (a *app) refuseReadOnlyFor(c vault.Cipher) bool {
+	a.toast(locales.ToastReadOnlyTitle(), readOnlyBodyFor(c), "")
 	return false
 }
 
@@ -114,7 +122,7 @@ func (a *app) refuseReadOnly() bool {
 // both unsupported cipher types and view-only organization ciphers.
 func (a *app) canEditCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
-		return a.refuseReadOnly()
+		return a.refuseReadOnlyFor(c)
 	}
 	if !c.CanEdit() {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoEditPermission(), "")
@@ -126,7 +134,7 @@ func (a *app) canEditCipher(c vault.Cipher) bool {
 // canDeleteCipher is the guard for trashing or permanently deleting a cipher.
 func (a *app) canDeleteCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
-		return a.refuseReadOnly()
+		return a.refuseReadOnlyFor(c)
 	}
 	if !c.CanDeleteIn(a.slotVaultPeek(a.slotForCipher(c.ID))) {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
@@ -138,7 +146,7 @@ func (a *app) canDeleteCipher(c vault.Cipher) bool {
 // canRestoreCipher is the guard for restoring a trashed cipher.
 func (a *app) canRestoreCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
-		return a.refuseReadOnly()
+		return a.refuseReadOnlyFor(c)
 	}
 	if !c.CanRestoreIn(a.slotVaultPeek(a.slotForCipher(c.ID))) {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoDeletePermission(), "")
@@ -151,7 +159,7 @@ func (a *app) canRestoreCipher(c vault.Cipher) bool {
 // and items whose passwords are hidden by the organization.
 func (a *app) canCloneCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
-		return a.refuseReadOnly()
+		return a.refuseReadOnlyFor(c)
 	}
 	if !c.CanClone() {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailHiddenNoClone(), "")
@@ -165,7 +173,7 @@ func (a *app) canCloneCipher(c vault.Cipher) bool {
 // ciphers.
 func (a *app) canArchiveCipher(c vault.Cipher) bool {
 	if c.ReadOnly() {
-		return a.refuseReadOnly()
+		return a.refuseReadOnlyFor(c)
 	}
 	if !c.CanArchive() {
 		a.toast(locales.ToastPermissionDeniedTitle(), locales.DetailNoArchivePermission(), "")

@@ -423,6 +423,9 @@ func (r *PendingLoginRequest) Complete(ctx context.Context, approved *AuthReques
 		return nil, fmt.Errorf("%w: %w", ErrAuthRequestInvalidKey, err)
 	}
 	defer clear(rawKey)
+	if crypto.IsCOSEEncodedKey(rawKey) {
+		return nil, ErrUnsupportedV2Encryption
+	}
 	if len(rawKey) != 64 && len(rawKey) != 32 {
 		return nil, ErrAuthRequestInvalidKey
 	}
@@ -440,6 +443,9 @@ func (r *PendingLoginRequest) Complete(ctx context.Context, approved *AuthReques
 // authRequest token exchange using either a 64-byte user key (modern Bitwarden
 // clients) or a 32-byte master key (older Bitwarden clients).
 func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string, rawKey []byte, tok *tokenResponse) (*Session, error) {
+	if tok.hasV2Encryption() {
+		return nil, ErrUnsupportedV2Encryption
+	}
 	wrappedUserKey := tok.encryptedUserKey()
 	kdf := tok.kdfParams()
 	if kdf.Iterations <= 0 {
@@ -456,8 +462,12 @@ func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string,
 		copy(userKey, rawKey)
 		// If the server returned the user's encrypted private key, verify the
 		// recovered user key decrypts it so bogus 64-byte keys are rejected.
-		if tok.PrivateKey != "" {
-			plainPriv, err := crypto.DecryptBytes(tok.PrivateKey, userKey[:32], userKey[32:])
+		if privKey := tok.privateKey(); privKey != "" {
+			plainPriv, err := crypto.DecryptBytes(privKey, userKey[:32], userKey[32:])
+			if errors.Is(err, crypto.ErrUnsupportedV2Encryption) {
+				clear(userKey)
+				return nil, ErrUnsupportedV2Encryption
+			}
 			if err != nil {
 				clear(userKey)
 				return nil, ErrAuthRequestInvalidKey
@@ -471,12 +481,12 @@ func sessionFromAuthRequestToken(ctx context.Context, api *Client, email string,
 		mk = make([]byte, 32)
 		copy(mk, rawKey)
 		enc, mac = crypto.StretchMasterKey(mk)
-		uk, err := crypto.DecryptBytes(wrappedUserKey, enc, mac)
-		if err != nil || len(uk) != 64 {
+		uk, err := unwrapUserKeyBytes(wrappedUserKey, enc, mac, ErrAuthRequestInvalidKey)
+		if err != nil {
 			clear(mk)
 			clear(enc)
 			clear(mac)
-			return nil, ErrAuthRequestInvalidKey
+			return nil, err
 		}
 		userKey = uk
 	default:

@@ -121,6 +121,15 @@ func UnwrapUserKey(masterPassword, email string, k KDFParams, wrappedKey string)
 	defer clear(enc)
 	defer clear(mac)
 	uk, err := DecryptBytes(wrappedKey, enc, mac)
+	if errors.Is(err, ErrUnsupportedV2Encryption) {
+		clear(mk)
+		return nil, nil, ErrUnsupportedV2Encryption
+	}
+	if err == nil && IsCOSEEncodedKey(uk) {
+		clear(uk)
+		clear(mk)
+		return nil, nil, ErrUnsupportedV2Encryption
+	}
 	if err != nil || len(uk) != 64 {
 		clear(uk)
 		clear(mk)

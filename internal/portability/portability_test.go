@@ -562,3 +562,24 @@ func TestBitwardenJSONPreservesArchivedDate(t *testing.T) {
 		t.Fatalf("parsed archived item = %+v", bundle.Items)
 	}
 }
+
+func TestExportSkipsBlobEncryptedCiphers(t *testing.T) {
+	v := vault.Vault{
+		Ciphers: []vault.Cipher{
+			{ID: "plain-1", Type: vault.TypeLogin, Name: "GitHub", Login: &vault.Login{Username: "avery", Password: "pw"}},
+			{ID: "blob-1", Type: vault.TypeLogin, Name: "", BlobEncrypted: true},
+		},
+	}
+	for _, format := range []Format{FormatBitwardenJSON, FormatBitwardenZIP, FormatBitwardenCSV} {
+		data, stats, err := Export(v, ExportOptions{Format: format})
+		if err != nil {
+			t.Fatalf("Export(%v): %v", format, err)
+		}
+		if stats.ExportedCiphers != 1 || stats.SkippedCiphers != 1 {
+			t.Fatalf("Export(%v) stats = %+v, want 1 exported / 1 skipped", format, stats)
+		}
+		if strings.Contains(string(data), "blob-1") {
+			t.Fatalf("Export(%v) included blob-encrypted cipher", format)
+		}
+	}
+}

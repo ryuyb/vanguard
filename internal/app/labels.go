@@ -13,6 +13,7 @@ import (
 
 func typeGroupLabel(t vault.CipherType) string { return uikit.TypeGroupLabel(t) }
 func typeNounLabel(t vault.CipherType) string  { return uikit.TypeNounLabel(t) }
+func cipherDisplayName(c vault.Cipher) string  { return uikit.CipherDisplayName(c) }
 
 // lowerNounLabel is typeNounLabel as a sentence writes it: "a new login".
 func lowerNounLabel(t vault.CipherType) string {
@@ -23,7 +24,7 @@ func lowerNounLabel(t vault.CipherType) string {
 // header under its name says.
 func describeCipher(c vault.Cipher, v vault.Vault) string {
 	kind := typeNounLabel(c.Type)
-	if c.ReadOnly() {
+	if !c.Type.Supported() {
 		kind = locales.TypeUnsupportedItem()
 	}
 	if name := v.FolderName(c.FolderID); name != "" {

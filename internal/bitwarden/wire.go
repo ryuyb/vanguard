@@ -217,6 +217,7 @@ type WireCipher struct {
 	Favorite            bool                   `json:"favorite"`
 	Reprompt            int                    `json:"reprompt"`
 	Key                 *string                `json:"key,omitempty"`
+	Data                *string                `json:"data,omitempty"`
 	Fields              []WireField            `json:"fields"`
 	Attachments         []WireAttachment       `json:"attachments"`
 	Login               *WireLogin             `json:"login"`

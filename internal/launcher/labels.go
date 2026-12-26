@@ -10,6 +10,7 @@ import (
 )
 
 func typeNounLabel(t vault.CipherType) string { return uikit.TypeNounLabel(t) }
+func cipherDisplayName(c vault.Cipher) string { return uikit.CipherDisplayName(c) }
 
 // describeCipher names what a cipher is: its type, and its folder, as the
 // header of an item's page says.

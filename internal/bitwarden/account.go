@@ -57,13 +57,12 @@ func (s *Session) unlockForAccountAction(currentPassword string) (userKey, maste
 		return nil, nil, "", err
 	}
 	enc, mac := crypto.StretchMasterKey(mk)
-	uk, err := crypto.DecryptBytes(s.EncryptedUserKey, enc, mac)
+	uk, err := unwrapUserKeyBytes(s.EncryptedUserKey, enc, mac, ErrWrongMasterPassword)
 	clear(enc)
 	clear(mac)
-	if err != nil || len(uk) != 64 {
-		clear(uk)
+	if err != nil {
 		clear(mk)
-		return nil, nil, "", ErrWrongMasterPassword
+		return nil, nil, "", err
 	}
 	return uk, mk, crypto.MasterPasswordHash(mk, currentPassword), nil
 }

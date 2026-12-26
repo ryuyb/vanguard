@@ -629,6 +629,10 @@ func (a *app) TrashCipher(c vault.Cipher, to bool) {
 // server session the flag is saved through the partial update, which
 // changes nothing but the folder and the flag.
 func (a *app) toggleFavorite(c vault.Cipher) {
+	if c.ReadOnly() {
+		a.refuseReadOnlyFor(c)
+		return
+	}
 	want := !c.Favorite
 	sl := a.slotForCipher(c.ID)
 	sess := a.session

@@ -172,6 +172,11 @@ func (a *app) handleSlotSyncError(sl *accountSlot, err error, quiet bool) {
 		a.stopSlotPush(sl)
 		status = locales.SyncSessionExpired()
 		a.toast(locales.SyncSessionExpired(), locales.ToastSessionExpiredBody(), "error")
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		status = locales.SyncNotSynced()
+		if !quiet {
+			a.toast(locales.ToastCouldNotSync(), locales.AuthErrUnsupportedV2(), "error")
+		}
 	case bitwarden.IsNetworkError(err):
 		status = offlineStatusLabel(sl.LastSyncedAt)
 		if !quiet {
@@ -259,7 +264,11 @@ func (a *app) remoteUnlockSlot(sl *accountSlot, password string, onErr func(stri
 			a.post(func() {
 				a.unlocking.Set(false)
 				if onErr != nil {
-					onErr(locales.AuthErrWrongPassword())
+					if errors.Is(err, bitwarden.ErrUnsupportedV2Encryption) {
+						onErr(locales.AuthErrUnsupportedV2())
+					} else {
+						onErr(locales.AuthErrWrongPassword())
+					}
 				}
 			})
 			return
@@ -637,6 +646,10 @@ func (a *app) reportWriteErrorForSlot(sl *accountSlot, err error) {
 		a.toast(locales.ToastArchiveUnsupportedTitle(), locales.ToastArchiveUnsupportedBody(), "error")
 		return
 	}
+	if errors.Is(err, bitwarden.ErrUnsupportedBlobCipher) {
+		a.toast(locales.ToastReadOnlyTitle(), locales.ToastV2ReadOnlyBody(), "error")
+		return
+	}
 	a.toast(locales.ToastCouldNotSave(), bitwarden.ErrorMessage(err), "error")
 }
 
@@ -794,6 +807,9 @@ func (a *app) rememberEmailAndServer(email, server string) {
 // the server's own message when it sent one, a network one when it could
 // not be reached.
 func friendlyAuthError(err error) string {
+	if errors.Is(err, bitwarden.ErrUnsupportedV2Encryption) {
+		return locales.AuthErrUnsupportedV2()
+	}
 	msg := bitwarden.ErrorMessage(err)
 	lower := strings.ToLower(msg)
 	switch {

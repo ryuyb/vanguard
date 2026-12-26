@@ -26831,3 +26831,75 @@ func SsoErrInvalidKeyMaterial() string {
 func (msgs Messages) SsoErrInvalidKeyMaterial() string {
 	return Catalog.Format(msgs.locale, "ssoErrInvalidKeyMaterial", nil)
 }
+
+// AuthErrUnsupportedV2 says "This account uses Bitwarden V2 encryption (COSE), which is not supported by this version of Vanguard yet."
+// in the language the app shows.
+//
+// Error shown when signing in, unlocking, or syncing an account that uses
+// Bitwarden V2 (COSE) encryption.
+func AuthErrUnsupportedV2() string {
+	return Catalog.Say("authErrUnsupportedV2", nil)
+}
+
+// AuthErrUnsupportedV2 says "This account uses Bitwarden V2 encryption (COSE), which is not supported by this version of Vanguard yet."
+// in the language of msgs.
+//
+// Error shown when signing in, unlocking, or syncing an account that uses
+// Bitwarden V2 (COSE) encryption.
+func (msgs Messages) AuthErrUnsupportedV2() string {
+	return Catalog.Format(msgs.locale, "authErrUnsupportedV2", nil)
+}
+
+// CipherV2EncryptedName says "Encrypted item (V2)"
+// in the language the app shows.
+//
+// Fallback display name for a Bitwarden V2 blob-encrypted item whose name
+// is sealed inside its encrypted data blob.
+func CipherV2EncryptedName() string {
+	return Catalog.Say("cipherV2EncryptedName", nil)
+}
+
+// CipherV2EncryptedName says "Encrypted item (V2)"
+// in the language of msgs.
+//
+// Fallback display name for a Bitwarden V2 blob-encrypted item whose name
+// is sealed inside its encrypted data blob.
+func (msgs Messages) CipherV2EncryptedName() string {
+	return Catalog.Format(msgs.locale, "cipherV2EncryptedName", nil)
+}
+
+// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted da…"
+// in the language the app shows.
+//
+// Banner text in the detail pane explaining why a Bitwarden V2
+// blob-encrypted item is shown as read-only.
+func DetailV2ReadOnlyHint() string {
+	return Catalog.Say("detailV2ReadOnlyHint", nil)
+}
+
+// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted da…"
+// in the language of msgs.
+//
+// Banner text in the detail pane explaining why a Bitwarden V2
+// blob-encrypted item is shown as read-only.
+func (msgs Messages) DetailV2ReadOnlyHint() string {
+	return Catalog.Format(msgs.locale, "detailV2ReadOnlyHint", nil)
+}
+
+// ToastV2ReadOnlyBody says "This item uses Bitwarden V2 encryption and can’t be modified in this version."
+// in the language the app shows.
+//
+// Toast body and disabled menu text when attempting to modify a Bitwarden
+// V2 blob-encrypted item.
+func ToastV2ReadOnlyBody() string {
+	return Catalog.Say("toastV2ReadOnlyBody", nil)
+}
+
+// ToastV2ReadOnlyBody says "This item uses Bitwarden V2 encryption and can’t be modified in this version."
+// in the language of msgs.
+//
+// Toast body and disabled menu text when attempting to modify a Bitwarden
+// V2 blob-encrypted item.
+func (msgs Messages) ToastV2ReadOnlyBody() string {
+	return Catalog.Format(msgs.locale, "toastV2ReadOnlyBody", nil)
+}

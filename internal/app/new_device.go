@@ -198,6 +198,8 @@ func newDeviceErrorMessage(err error) string {
 		return locales.NewDeviceErrCodeInvalid()
 	case errors.Is(err, bitwarden.ErrNewDeviceResendUnsupported):
 		return locales.NewDeviceErrResendUnsupported()
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		return locales.AuthErrUnsupportedV2()
 	case bitwarden.IsNetworkError(err):
 		return locales.TwoFactorErrNetwork()
 	default:

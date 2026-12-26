@@ -755,6 +755,8 @@ func twoFactorWebAuthnBrowserError(raw string) string {
 // before the user retries (Duo and WebAuthn consume their challenge).
 func twoFactorErrorMessage(provider string, err error) (string, bool) {
 	switch {
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		return locales.AuthErrUnsupportedV2(), false
 	case errors.Is(err, bitwarden.ErrInvalidYubiKeyOTP):
 		return locales.TwoFactorYubiKeyErrInvalid(), false
 	case errors.Is(err, bitwarden.ErrTwoFactorProviderUnsupported):

@@ -87,10 +87,14 @@ func IsAuthRejected(err error) bool {
 	return ae.Status == http.StatusUnauthorized || (ae.Status == http.StatusBadRequest && ae.Code == "invalid_grant")
 }
 
+// ErrUnsupportedV2Encryption reports a Bitwarden V2 COSE-encrypted key or
+// EncString (type 7) that this version cannot decrypt yet.
+var ErrUnsupportedV2Encryption = crypto.ErrUnsupportedV2Encryption
+
 // IsNetworkError reports whether err failed before receiving an HTTP response
 // from the server (offline, DNS failure, refused connection, timeout).
 func IsNetworkError(err error) bool {
-	if err == nil {
+	if err == nil || errors.Is(err, ErrUnsupportedV2Encryption) {
 		return false
 	}
 	var ae *APIError
@@ -664,24 +668,53 @@ func (c *Client) prelogin(ctx context.Context, email string) (crypto.KDFParams, 
 	return resp.params(), nil
 }
 
+// accountKeysPayload captures the V2 accountKeys metadata returned on
+// /identity/connect/token and /api/sync profile payloads.
+type accountKeysPayload struct {
+	PublicKeyEncryptionKeyPair *struct {
+		WrappedPrivateKey string `json:"wrappedPrivateKey"`
+	} `json:"publicKeyEncryptionKeyPair"`
+	SecurityState *struct {
+		SecurityVersion int `json:"securityVersion"`
+	} `json:"securityState"`
+}
+
+func (k *accountKeysPayload) wrappedPrivateKey() string {
+	if k != nil && k.PublicKeyEncryptionKeyPair != nil {
+		return k.PublicKeyEncryptionKeyPair.WrappedPrivateKey
+	}
+	return ""
+}
+
+func (k *accountKeysPayload) hasV2Encryption() bool {
+	if k == nil {
+		return false
+	}
+	if k.SecurityState != nil && k.SecurityState.SecurityVersion >= 2 {
+		return true
+	}
+	return crypto.IsCOSEEncString(k.wrappedPrivateKey())
+}
+
 // tokenResponse is a successful log-in: the tokens and the keys the server
 // says the account holds.
 type tokenResponse struct {
-	AccessToken           string `json:"access_token"`
-	IDToken               string `json:"id_token"`
-	ExpiresIn             int    `json:"expires_in"`
-	TokenType             string `json:"token_type"`
-	RefreshToken          string `json:"refresh_token"`
-	TwoFactorToken        string `json:"TwoFactorToken"`
-	Key                   string `json:"Key"`
-	PrivateKey            string `json:"PrivateKey"`
-	KDF                   int    `json:"Kdf"`
-	KDFIterations         int    `json:"KdfIterations"`
-	KDFMemory             int    `json:"KdfMemory"`
-	KDFParallelism        int    `json:"KdfParallelism"`
-	ResetMasterPassword   bool   `json:"ResetMasterPassword"`
-	ForcePasswordReset    bool   `json:"ForcePasswordReset"`
-	KeyConnectorURL       string `json:"KeyConnectorUrl"`
+	AccessToken           string              `json:"access_token"`
+	IDToken               string              `json:"id_token"`
+	ExpiresIn             int                 `json:"expires_in"`
+	TokenType             string              `json:"token_type"`
+	RefreshToken          string              `json:"refresh_token"`
+	TwoFactorToken        string              `json:"TwoFactorToken"`
+	Key                   string              `json:"Key"`
+	PrivateKey            string              `json:"PrivateKey"`
+	KDF                   int                 `json:"Kdf"`
+	KDFIterations         int                 `json:"KdfIterations"`
+	KDFMemory             int                 `json:"KdfMemory"`
+	KDFParallelism        int                 `json:"KdfParallelism"`
+	ResetMasterPassword   bool                `json:"ResetMasterPassword"`
+	ForcePasswordReset    bool                `json:"ForcePasswordReset"`
+	KeyConnectorURL       string              `json:"KeyConnectorUrl"`
+	AccountKeys           *accountKeysPayload `json:"AccountKeys"`
 	UserDecryptionOptions *struct {
 		HasMasterPassword    bool `json:"hasMasterPassword"`
 		MasterPasswordUnlock *struct {
@@ -706,6 +739,20 @@ type tokenResponse struct {
 			KeyConnectorURL string `json:"keyConnectorUrl"`
 		} `json:"keyConnectorOption"`
 	} `json:"UserDecryptionOptions"`
+}
+
+func (t *tokenResponse) privateKey() string {
+	if t.PrivateKey != "" {
+		return t.PrivateKey
+	}
+	return t.AccountKeys.wrappedPrivateKey()
+}
+
+func (t *tokenResponse) hasV2Encryption() bool {
+	if t.AccountKeys.hasV2Encryption() {
+		return true
+	}
+	return crypto.IsCOSEEncString(t.Key) || crypto.IsCOSEEncString(t.privateKey())
 }
 
 // encryptedUserKey is the wrapped user key the server answered with: the
@@ -952,18 +999,29 @@ func (c *Client) registerLegacy(ctx context.Context, req RegisterRequest) error 
 // syncResponse is the vault as /sync returns it.
 type syncResponse struct {
 	Profile struct {
-		ID               string             `json:"id"`
-		Name             string             `json:"name"`
-		Email            string             `json:"email"`
-		Key              string             `json:"key"`
-		PrivateKey       string             `json:"privateKey"`
-		TwoFactorEnabled *bool              `json:"twoFactorEnabled"`
-		Organizations    []WireOrganization `json:"organizations"`
+		ID               string              `json:"id"`
+		Name             string              `json:"name"`
+		Email            string              `json:"email"`
+		Key              string              `json:"key"`
+		PrivateKey       string              `json:"privateKey"`
+		AccountKeys      *accountKeysPayload `json:"accountKeys"`
+		TwoFactorEnabled *bool               `json:"twoFactorEnabled"`
+		Organizations    []WireOrganization  `json:"organizations"`
 	} `json:"profile"`
 	Folders     []WireFolder     `json:"folders"`
 	Collections []WireCollection `json:"collections"`
 	Ciphers     []WireCipher     `json:"ciphers"`
 	Sends       []WireSend       `json:"sends"`
+}
+
+func (r *syncResponse) hasV2AccountEncryption() bool {
+	if r == nil {
+		return false
+	}
+	if r.Profile.AccountKeys.hasV2Encryption() {
+		return true
+	}
+	return crypto.IsCOSEEncString(r.Profile.Key) || crypto.IsCOSEEncString(r.Profile.PrivateKey)
 }
 
 // sync fetches the whole vault.

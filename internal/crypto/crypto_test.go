@@ -1,6 +1,7 @@
 package crypto
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -238,5 +239,54 @@ func TestEncryptDecryptFileBytes(t *testing.T) {
 		if err != nil || !ConstTimeEqual(gotLegacy, plain) {
 			t.Fatalf("legacy type 0 decrypt (len=%d) failed: %v", len(plain), err)
 		}
+	}
+}
+
+func TestV2COSEDetectionAndErrors(t *testing.T) {
+	if !IsCOSEEncString("7.dGVzdA==") || !IsCOSEEncString("  7.dGVzdA==  ") {
+		t.Fatal("IsCOSEEncString rejected valid type 7 string")
+	}
+	for _, s := range []string{"", "7.", "7.   ", "2.a|b|c", "0.a|b"} {
+		if IsCOSEEncString(s) {
+			t.Fatalf("IsCOSEEncString(%q) = true, want false", s)
+		}
+	}
+	if IsCOSEEncodedKey(nil) || IsCOSEEncodedKey(make([]byte, 64)) {
+		t.Fatal("IsCOSEEncodedKey flagged V1 64-byte or nil key")
+	}
+	if !IsCOSEEncodedKey(make([]byte, 65)) || !IsCOSEEncodedKey(make([]byte, 96)) {
+		t.Fatal("IsCOSEEncodedKey missed padded COSE key (> 64 bytes)")
+	}
+
+	encKey := make([]byte, 32)
+	macKey := make([]byte, 32)
+	if _, err := DecryptBytes("7.dGVzdA==", encKey, macKey); !errors.Is(err, ErrUnsupportedV2Encryption) {
+		t.Fatalf("DecryptBytes(7.) error = %v, want ErrUnsupportedV2Encryption", err)
+	}
+	if _, err := DecryptFileBytes([]byte{7, 0x01, 0x02, 0x03}, encKey, macKey); !errors.Is(err, ErrUnsupportedV2Encryption) {
+		t.Fatalf("DecryptFileBytes(7) error = %v, want ErrUnsupportedV2Encryption", err)
+	}
+
+	// UnwrapUserKey with a V2 padded COSE user key (>64 bytes) wrapped under
+	// standard Type 2 returns ErrUnsupportedV2Encryption rather than wrong password.
+	kdf := KDFParams{Type: KDFPBKDF2, Iterations: 1000}
+	mk, err := DeriveMasterKey("correct-horse", "v2@example.com", kdf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stEnc, stMac := StretchMasterKey(mk)
+	coseKey := make([]byte, 96)
+	for i := range coseKey {
+		coseKey[i] = byte(i + 1)
+	}
+	wrappedCOSE, err := EncryptBytes(coseKey, stEnc, stMac)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := UnwrapUserKey("correct-horse", "v2@example.com", kdf, wrappedCOSE); !errors.Is(err, ErrUnsupportedV2Encryption) {
+		t.Fatalf("UnwrapUserKey(COSE key) error = %v, want ErrUnsupportedV2Encryption", err)
+	}
+	if _, _, err := UnwrapUserKey("correct-horse", "v2@example.com", kdf, "7.dGVzdA=="); !errors.Is(err, ErrUnsupportedV2Encryption) {
+		t.Fatalf("UnwrapUserKey(7.) error = %v, want ErrUnsupportedV2Encryption", err)
 	}
 }

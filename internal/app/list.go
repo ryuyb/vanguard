@@ -429,11 +429,11 @@ func (a *app) itemList() {
 					}
 					items := a.shown.Peek()
 					if len(rows) == 1 && rows[0] >= 0 && rows[0] < len(items) {
-						return items[rows[0]].Name
+						return cipherDisplayName(items[rows[0]])
 					}
 					return ""
 				}).
-				RowLabel(func(c vault.Cipher) string { return c.Name }).
+				RowLabel(cipherDisplayName).
 				RowStyle(s.Of(s.Padding(0), s.Margin(1, 0), s.Radius(8))).
 				SelectionColor(s.Transparent).
 				OnActivate(func(c vault.Cipher) {
@@ -479,7 +479,7 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 		a.cipherTile(c, 32, 8, 15, 13, false)
 		ui.Column().Style(s.Grow(1), s.Basis(0), s.Gap(2)).Children(func() {
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(4)).Children(func() {
-				ui.Text(c.Name).Style(rowName, s.Grow(1), s.Basis(0))
+				ui.Text(cipherDisplayName(c)).Style(rowName, s.Grow(1), s.Basis(0))
 				if !c.CanViewPassword() {
 					ui.Icon(eyeOffSVG).Style(s.Width(11), s.Height(11), s.TextColor(cTextMuted), s.NoShrink(true)).Tooltip(locales.DetailHiddenByOrg())
 				}
@@ -510,19 +510,21 @@ func (a *app) itemRow(c vault.Cipher, r ui.ListRow) {
 				})
 			})
 		})
-		ui.Box().Style(s.Dynamic(func() s.Attr {
-			if c.Favorite {
-				return rowStar
-			}
-			return rowStarIdle
-		})).Tooltip(favoriteLabel(c)).Label(favoriteLabel(c)).Role(ui.RoleButton).Focusable().OnClick(func() {
-			a.toggleFavorite(c)
-		}).Children(func() {
-			if c.Favorite {
-				ui.Icon(starFilledSVG).Style(s.Width(12), s.Height(12), s.TextColor(cWarning))
-			} else {
-				ui.Icon(starSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted))
-			}
-		})
+		if !c.ReadOnly() {
+			ui.Box().Style(s.Dynamic(func() s.Attr {
+				if c.Favorite {
+					return rowStar
+				}
+				return rowStarIdle
+			})).Tooltip(favoriteLabel(c)).Label(favoriteLabel(c)).Role(ui.RoleButton).Focusable().OnClick(func() {
+				a.toggleFavorite(c)
+			}).Children(func() {
+				if c.Favorite {
+					ui.Icon(starFilledSVG).Style(s.Width(12), s.Height(12), s.TextColor(cWarning))
+				} else {
+					ui.Icon(starSVG).Style(s.Width(12), s.Height(12), s.TextColor(cTextMuted))
+				}
+			})
+		}
 	})
 }

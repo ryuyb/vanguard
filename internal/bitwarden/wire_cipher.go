@@ -62,13 +62,53 @@ func (s *Session) decryptCiphers(ws []WireCipher) ([]vault.Cipher, error) {
 	return out, nil
 }
 
+// isBlobData reports whether data holds a Bitwarden V2 sealed cipher blob
+// (a JSON object carrying a top-level "format_version" key), matching
+// Vaultwarden 1.38.0's is_data_blob_encrypted and Bitwarden SDK's
+// SealedCipherBlob::from_opaque_string.
+func isBlobData(data *string) bool {
+	if data == nil {
+		return false
+	}
+	return isBlobDataString(*data)
+}
+
+func isBlobDataString(raw string) bool {
+	raw = strings.TrimSpace(raw)
+	if len(raw) < 2 || raw[0] != '{' {
+		return false
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(raw), &obj); err != nil {
+		return false
+	}
+	_, ok := obj["format_version"]
+	return ok
+}
+
+func rawHasBlobData(raw json.RawMessage) bool {
+	if len(raw) == 0 {
+		return false
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return false
+	}
+	for k, v := range obj {
+		if !strings.EqualFold(k, "data") {
+			continue
+		}
+		var s string
+		if json.Unmarshal(v, &s) == nil && isBlobDataString(s) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	orgID := derefString(w.OrganizationID)
 	encKey := derefString(w.Key)
-	kp, err := s.cipherKeyPair(orgID, encKey)
-	if err != nil {
-		return vault.Cipher{}, err
-	}
 	c := vault.Cipher{
 		ID:                  w.ID,
 		Type:                vault.CipherType(w.Type),
@@ -91,12 +131,6 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		c.PermDelete = w.Permissions.Delete
 		c.PermRestore = w.Permissions.Restore
 	}
-	if c.Name, err = kp.dec(w.Name); err != nil {
-		return vault.Cipher{}, err
-	}
-	if c.Notes, err = kp.decOpt(w.Notes); err != nil {
-		return vault.Cipher{}, err
-	}
 	if w.DeletedDate != nil && *w.DeletedDate != "" {
 		t := parseWireTime(*w.DeletedDate)
 		c.DeletedAt = &t
@@ -104,6 +138,24 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	if w.ArchivedDate != nil && *w.ArchivedDate != "" {
 		t := parseWireTime(*w.ArchivedDate)
 		c.ArchivedAt = &t
+	}
+	// A Bitwarden V2 blob-encrypted cipher keeps all sensitive fields (including
+	// its name) sealed inside `data` (carrying `format_version`). Leave its
+	// encrypted payload untouched and mark it read-only until blob support lands,
+	// so syncing never fails and edits never overwrite the blob.
+	if isBlobData(w.Data) {
+		c.BlobEncrypted = true
+		return c, nil
+	}
+	kp, err := s.cipherKeyPair(orgID, encKey)
+	if err != nil {
+		return vault.Cipher{}, err
+	}
+	if c.Name, err = kp.dec(w.Name); err != nil {
+		return vault.Cipher{}, err
+	}
+	if c.Notes, err = kp.decOpt(w.Notes); err != nil {
+		return vault.Cipher{}, err
 	}
 	if c.PasswordHistory, err = decryptPasswordHistory(kp, w.PasswordHistory); err != nil {
 		return vault.Cipher{}, err
@@ -368,6 +420,11 @@ func decryptLoginPayload(kp keyPair, wl *WireLogin) (*vault.Login, error) {
 // the item is read-only and the write is refused rather than made lossy.
 var ErrUnsupportedType = errors.New("cipher type is not supported by this version")
 
+// ErrUnsupportedBlobCipher is returned when a write targets a Bitwarden V2
+// blob-encrypted cipher (`data` carrying `format_version`), refusing to drop
+// or overwrite the sealed blob until V2 blob writes are implemented.
+var ErrUnsupportedBlobCipher = errors.New("blob-encrypted cipher is not supported by this version")
+
 // ErrServerUnsupportedType is returned when the server's API version is too
 // old to store the dedicated bank account, driver's license or passport
 // cipher types (Vaultwarden 1.30.5 and earlier refuse types 6-8).
@@ -409,6 +466,9 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	}
 	if !c.Type.Supported() {
 		return nil, fmt.Errorf("%w (%d)", ErrUnsupportedType, int(c.Type))
+	}
+	if c.BlobEncrypted || rawHasBlobData(c.Raw) {
+		return nil, ErrUnsupportedBlobCipher
 	}
 	if c.Type >= vault.TypeBankAccount && s.API != nil && !s.API.supportsNewCipherTypes() {
 		return nil, fmt.Errorf("%w (%d)", ErrServerUnsupportedType, int(c.Type))

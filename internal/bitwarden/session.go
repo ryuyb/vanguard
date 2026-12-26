@@ -312,6 +312,9 @@ func (s *Session) ExportUserKey() ([]byte, error) {
 // UnlockWithUserKey unlocks the session directly with the 64-byte user key
 // recovered via biometric unlock, without re-deriving the master key.
 func (s *Session) UnlockWithUserKey(userKey []byte) error {
+	if crypto.IsCOSEEncodedKey(userKey) || crypto.IsCOSEEncString(s.EncryptedPrivateKey) {
+		return ErrUnsupportedV2Encryption
+	}
 	if len(userKey) != 64 {
 		return errors.New("invalid user key length")
 	}
@@ -333,6 +336,24 @@ func (s *Session) UnlockWithUserKey(userKey []byte) error {
 	return nil
 }
 
+// unwrapUserKeyBytes decrypts a master-key-wrapped user key, distinguishing
+// Bitwarden V2 COSE-encoded keys from an incorrect master password.
+func unwrapUserKeyBytes(wrapped string, enc, mac []byte, wrongErr error) ([]byte, error) {
+	uk, err := crypto.DecryptBytes(wrapped, enc, mac)
+	if errors.Is(err, crypto.ErrUnsupportedV2Encryption) {
+		return nil, ErrUnsupportedV2Encryption
+	}
+	if err == nil && crypto.IsCOSEEncodedKey(uk) {
+		clear(uk)
+		return nil, ErrUnsupportedV2Encryption
+	}
+	if err != nil || len(uk) != 64 {
+		clear(uk)
+		return nil, wrongErr
+	}
+	return uk, nil
+}
+
 // crypto.DeriveMasterKey derives the master key and its stretched half from a
 // master password, and verifies it by unwrapping the user key. A wrong
 // password fails the MAC check of the wrapped key.
@@ -345,9 +366,19 @@ func (s *Session) UnlockWith(password string) error {
 		return err
 	}
 	enc, mac := crypto.StretchMasterKey(mk)
-	userKey, err := crypto.DecryptBytes(s.EncryptedUserKey, enc, mac)
-	if err != nil || len(userKey) != 64 {
-		return errors.New("incorrect master password")
+	userKey, err := unwrapUserKeyBytes(s.EncryptedUserKey, enc, mac, errors.New("incorrect master password"))
+	if err != nil {
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		return err
+	}
+	if crypto.IsCOSEEncString(s.EncryptedPrivateKey) {
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		clear(userKey)
+		return ErrUnsupportedV2Encryption
 	}
 	s.mu.Lock()
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
@@ -451,7 +482,11 @@ func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte
 	if tok.encryptedUserKey() == "" {
 		return nil, errors.New("the server did not return the wrapped user key")
 	}
-	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), EncryptedPrivateKey: tok.PrivateKey,
+	if tok.hasV2Encryption() {
+		clear(mk)
+		return nil, ErrUnsupportedV2Encryption
+	}
+	s := &Session{API: api, Email: email, KDF: kdf, EncryptedUserKey: tok.encryptedUserKey(), EncryptedPrivateKey: tok.privateKey(),
 		AccessToken: tok.AccessToken, RefreshToken: tok.RefreshToken, TwoFactorToken: strings.TrimSpace(tok.TwoFactorToken)}
 	s.UserID = crypto.JWTSubject(tok.AccessToken)
 	s.WireClient()
@@ -461,9 +496,12 @@ func sessionFromToken(api *Client, email string, kdf crypto.KDFParams, mk []byte
 	// The master key is already derived: stretch it and unwrap the user
 	// key without running the KDF again.
 	enc, mac := crypto.StretchMasterKey(mk)
-	userKey, err := crypto.DecryptBytes(s.EncryptedUserKey, enc, mac)
-	if err != nil || len(userKey) != 64 {
-		return nil, errors.New("could not unlock the vault with the master password")
+	userKey, err := unwrapUserKeyBytes(s.EncryptedUserKey, enc, mac, errors.New("could not unlock the vault with the master password"))
+	if err != nil {
+		clear(mk)
+		clear(enc)
+		clear(mac)
+		return nil, err
 	}
 	s.masterKey, s.stretchEnc, s.stretchMac = mk, enc, mac
 	s.userKey = userKey
@@ -563,6 +601,9 @@ func (s *Session) Sync(ctx context.Context) (vault.Vault, error) {
 	if err != nil {
 		return vault.Vault{}, err
 	}
+	if resp.hasV2AccountEncryption() {
+		return vault.Vault{}, ErrUnsupportedV2Encryption
+	}
 	if s.UserID == "" {
 		s.UserID = resp.Profile.ID
 	}
@@ -640,6 +681,9 @@ func (s *Session) UpdateProfile(ctx context.Context, name string) error {
 // decodeSync returns the vault a sync response describes, decoded with the
 // session's user and organization keys.
 func decodeSync(resp *syncResponse, s *Session) (vault.Vault, error) {
+	if resp.hasV2AccountEncryption() {
+		return vault.Vault{}, ErrUnsupportedV2Encryption
+	}
 	if resp.Profile.PrivateKey != "" {
 		s.mu.Lock()
 		if s.EncryptedPrivateKey != resp.Profile.PrivateKey {

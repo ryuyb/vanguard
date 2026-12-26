@@ -284,12 +284,12 @@ func (p *SSOPendingUnlock) UnlockWithMasterPassword(ctx context.Context, passwor
 		return nil, err
 	}
 	enc, mac := crypto.StretchMasterKey(mk)
-	userKey, err := crypto.DecryptBytes(encUserKey, enc, mac)
-	if err != nil || len(userKey) != 64 {
+	userKey, err := unwrapUserKeyBytes(encUserKey, enc, mac, errors.New("incorrect master password"))
+	if err != nil {
 		clear(mk)
 		clear(enc)
 		clear(mac)
-		return nil, errors.New("incorrect master password")
+		return nil, err
 	}
 	if encPrivKey != "" {
 		plainPriv, perr := crypto.DecryptBytes(encPrivKey, userKey[:32], userKey[32:])
@@ -298,6 +298,9 @@ func (p *SSOPendingUnlock) UnlockWithMasterPassword(ctx context.Context, passwor
 			clear(enc)
 			clear(mac)
 			clear(userKey)
+			if errors.Is(perr, crypto.ErrUnsupportedV2Encryption) {
+				return nil, ErrUnsupportedV2Encryption
+			}
 			return nil, ErrSSOInvalidKeyMaterial
 		}
 		clear(plainPriv)
@@ -1512,6 +1515,11 @@ func (f *SSOAuthFlow) resolveSSODecryption(ctx context.Context, tok *tokenRespon
 		expiry = time.Now().Add(time.Duration(tok.ExpiresIn) * time.Second)
 	}
 
+	if tok.hasV2Encryption() {
+		f.client.ClearTokens()
+		return nil, ErrUnsupportedV2Encryption
+	}
+
 	// Path 1: Enterprise Key Connector (fetches 32-byte master key over TLS
 	// using the SSO access token, then unwraps the server's encrypted user key).
 	if kcURL := tok.keyConnectorURL(); kcURL != "" && !tok.hasMasterPassword() {
@@ -1652,15 +1660,17 @@ func (f *SSOAuthFlow) unlockViaKeyConnector(ctx context.Context, kcURL string, t
 	defer clear(enc)
 	defer clear(mac)
 
-	userKey, err := crypto.DecryptBytes(wrappedUserKey, enc, mac)
-	if err != nil || len(userKey) != 64 {
-		clear(userKey)
-		return nil, ErrSSOInvalidKeyMaterial
+	userKey, err := unwrapUserKeyBytes(wrappedUserKey, enc, mac, ErrSSOInvalidKeyMaterial)
+	if err != nil {
+		return nil, err
 	}
-	if tok.PrivateKey != "" {
-		plainPriv, perr := crypto.DecryptBytes(tok.PrivateKey, userKey[:32], userKey[32:])
+	if privKey := tok.privateKey(); privKey != "" {
+		plainPriv, perr := crypto.DecryptBytes(privKey, userKey[:32], userKey[32:])
 		if perr != nil {
 			clear(userKey)
+			if errors.Is(perr, crypto.ErrUnsupportedV2Encryption) {
+				return nil, ErrUnsupportedV2Encryption
+			}
 			return nil, ErrSSOInvalidKeyMaterial
 		}
 		clear(plainPriv)
@@ -1709,14 +1719,21 @@ func (f *SSOAuthFlow) unlockViaTrustedDevice(tok *tokenResponse, encDevicePrivKe
 	defer crypto.ZeroRSAPrivateKey(priv)
 
 	userKey, err := crypto.DecryptRSA(encDeviceUserKey, priv)
+	if err == nil && crypto.IsCOSEEncodedKey(userKey) {
+		clear(userKey)
+		return nil, ErrUnsupportedV2Encryption
+	}
 	if err != nil || len(userKey) != 64 {
 		clear(userKey)
 		return nil, ErrSSOInvalidKeyMaterial
 	}
-	if tok.PrivateKey != "" {
-		plainPriv, perr := crypto.DecryptBytes(tok.PrivateKey, userKey[:32], userKey[32:])
+	if privKey := tok.privateKey(); privKey != "" {
+		plainPriv, perr := crypto.DecryptBytes(privKey, userKey[:32], userKey[32:])
 		if perr != nil {
 			clear(userKey)
+			if errors.Is(perr, crypto.ErrUnsupportedV2Encryption) {
+				return nil, ErrUnsupportedV2Encryption
+			}
 			return nil, ErrSSOInvalidKeyMaterial
 		}
 		clear(plainPriv)

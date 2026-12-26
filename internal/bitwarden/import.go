@@ -54,9 +54,9 @@ func (s *Session) VerifyMasterPassword(password string) error {
 	enc, mac := crypto.StretchMasterKey(mk)
 	defer clear(enc)
 	defer clear(mac)
-	uk, err := crypto.DecryptBytes(s.EncryptedUserKey, enc, mac)
-	if err != nil || len(uk) != 64 {
-		return errors.New("incorrect master password")
+	uk, err := unwrapUserKeyBytes(s.EncryptedUserKey, enc, mac, errors.New("incorrect master password"))
+	if err != nil {
+		return err
 	}
 	clear(uk)
 	return nil

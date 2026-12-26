@@ -44,7 +44,7 @@ func exportBitwardenCSV(v vault.Vault, opts ExportOptions) ([]byte, ExportStats,
 			continue
 		}
 		stats.TotalCiphers++
-		if !c.CanViewPassword() {
+		if c.ReadOnly() || !c.CanViewPassword() {
 			stats.SkippedCiphers++
 			continue
 		}

@@ -115,3 +115,28 @@ func TestNewCipherSearchAndSubtitles(t *testing.T) {
 		t.Errorf("Describe passport = %q", Describe(v.ByID("passport"), v))
 	}
 }
+
+func TestBlobEncryptedCipherReadOnly(t *testing.T) {
+	v := Vault{
+		Organizations: []Organization{{ID: "org-1", Name: "Acme", Enabled: true, Status: 2, Type: OrgRoleOwner}},
+		Collections:   []Collection{{ID: "col-1", OrganizationID: "org-1", Name: "Eng", Manage: true}},
+	}
+	c := Cipher{
+		ID:             "blob-1",
+		Type:           TypeLogin,
+		BlobEncrypted:  true,
+		OrganizationID: "org-1",
+		CollectionIDs:  []string{"col-1"},
+		Edit:           true,
+		ViewPassword:   true,
+	}
+	if !c.ReadOnly() {
+		t.Fatal("BlobEncrypted cipher must be ReadOnly")
+	}
+	if c.CanEdit() || c.CanClone() || c.CanModifyPersonalMeta() || c.CanArchive() {
+		t.Fatal("BlobEncrypted cipher unexpectedly permits personal/edit/clone/archive mutations")
+	}
+	if c.CanDeleteIn(v) || c.CanRestoreIn(v) || c.CanAssignCollectionsIn(v) {
+		t.Fatal("BlobEncrypted cipher unexpectedly permits delete/restore/assign mutations")
+	}
+}

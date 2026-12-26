@@ -6853,5 +6853,21 @@
   "ssoErrInvalidKeyMaterial": "The server returned unreadable vault key material after SSO sign-in.",
   "@ssoErrInvalidKeyMaterial": {
     "description": "Error when vault keys cannot be unwrapped from the SSO token response."
+  },
+  "authErrUnsupportedV2": "This account uses Bitwarden V2 encryption (COSE), which is not supported by this version of Vanguard yet.",
+  "@authErrUnsupportedV2": {
+    "description": "Error shown when signing in, unlocking, or syncing an account that uses Bitwarden V2 (COSE) encryption."
+  },
+  "cipherV2EncryptedName": "Encrypted item (V2)",
+  "@cipherV2EncryptedName": {
+    "description": "Fallback display name for a Bitwarden V2 blob-encrypted item whose name is sealed inside its encrypted data blob."
+  },
+  "detailV2ReadOnlyHint": "This item uses Bitwarden V2 encryption. Its details can’t be viewed or edited in this version, and its encrypted data is kept untouched.",
+  "@detailV2ReadOnlyHint": {
+    "description": "Banner text in the detail pane explaining why a Bitwarden V2 blob-encrypted item is shown as read-only."
+  },
+  "toastV2ReadOnlyBody": "This item uses Bitwarden V2 encryption and can’t be modified in this version.",
+  "@toastV2ReadOnlyBody": {
+    "description": "Toast body and disabled menu text when attempting to modify a Bitwarden V2 blob-encrypted item."
   }
 }

@@ -95,7 +95,28 @@ const (
 	EncTypeRSA2048OAEP256 = 3
 	// EncTypeRSA2048OAEP1 is Bitwarden's RSA-2048 OAEP-SHA1 EncString type (4).
 	EncTypeRSA2048OAEP1 = 4
+	// encTypeCoseEncrypt0 is Bitwarden's V2 COSE_Encrypt0 EncString type (7).
+	encTypeCoseEncrypt0 = 7
 )
+
+// ErrUnsupportedV2Encryption reports an EncString or key wrapped with
+// Bitwarden's V2 COSE encryption (EncString type 7 or a COSE-encoded user key),
+// which this version cannot decrypt yet.
+var ErrUnsupportedV2Encryption = errors.New("unsupported v2 encryption (COSE)")
+
+// IsCOSEEncString reports whether s is a Bitwarden EncString type 7
+// (COSE_Encrypt0) string.
+func IsCOSEEncString(s string) bool {
+	typ, rest, ok := strings.Cut(strings.TrimSpace(s), ".")
+	return ok && typ == "7" && strings.TrimSpace(rest) != ""
+}
+
+// IsCOSEEncodedKey reports whether raw decrypted key bytes use Bitwarden's
+// padded COSE_Key representation (> 64 bytes), as produced by V2 accounts
+// inside a type 2 MasterKeyEncryptedUserKey.
+func IsCOSEEncodedKey(raw []byte) bool {
+	return len(raw) > 64
+}
 
 func b64(data []byte) string { return base64.StdEncoding.EncodeToString(data) }
 
@@ -138,6 +159,9 @@ func DecryptBytes(s string, encKey, macKey []byte) ([]byte, error) {
 		return nil, errors.New("not an EncString")
 	}
 	typ := before
+	if typ == "7" && strings.TrimSpace(after) != "" {
+		return nil, ErrUnsupportedV2Encryption
+	}
 	parts := strings.Split(after, "|")
 	if len(parts) < 2 {
 		return nil, errors.New("missing ciphertext")
@@ -246,6 +270,9 @@ func EncryptFileBytes(plain, encKey, macKey []byte) ([]byte, error) {
 // DecryptFileBytes decrypts a Bitwarden EncArrayBuffer attachment blob.
 // Supports type 2 (AES-256-CBC + HMAC-SHA256) and legacy type 0 (AES-256-CBC).
 func DecryptFileBytes(blob, encKey, macKey []byte) ([]byte, error) {
+	if len(blob) > 0 && blob[0] == encTypeCoseEncrypt0 {
+		return nil, ErrUnsupportedV2Encryption
+	}
 	if len(blob) < 1+aes.BlockSize {
 		return nil, errors.New("attachment blob too short")
 	}
@@ -276,6 +303,8 @@ func DecryptFileBytes(blob, encKey, macKey []byte) ([]byte, error) {
 		if !hmac.Equal(h.Sum(nil), wantMAC) {
 			return nil, errors.New("attachment MAC mismatch")
 		}
+	case encTypeCoseEncrypt0:
+		return nil, ErrUnsupportedV2Encryption
 	default:
 		return nil, fmt.Errorf("unsupported attachment encryption type %d", encType)
 	}

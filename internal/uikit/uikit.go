@@ -79,6 +79,18 @@ func TypeNounLabel(t vault.CipherType) string {
 	return locales.TypeNounItem()
 }
 
+// CipherDisplayName returns c's name, or a localized placeholder when c is a
+// V2 blob-encrypted cipher whose name is sealed inside its encrypted data blob.
+func CipherDisplayName(c vault.Cipher) string {
+	if strings.TrimSpace(c.Name) != "" {
+		return c.Name
+	}
+	if c.BlobEncrypted {
+		return locales.CipherV2EncryptedName()
+	}
+	return c.Name
+}
+
 // OTPTicker returns a reactive signal tracking the seconds remaining in the
 // current TOTP period, paced on the window's clock until the row unmounts.
 func OTPTicker(period int) *ui.Signal[int] {

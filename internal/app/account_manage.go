@@ -237,6 +237,8 @@ func (a *app) accountErrText(err error) string {
 		return locales.AccountErrCodeRequired()
 	case errors.Is(err, bitwarden.ErrAccountLocked):
 		return locales.AccountErrLocked()
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		return locales.AuthErrUnsupportedV2()
 	default:
 		return bitwarden.ErrorMessage(err)
 	}

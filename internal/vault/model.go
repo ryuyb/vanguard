@@ -437,6 +437,12 @@ type Cipher struct {
 	Raw          json.RawMessage
 	RevisionDate string
 
+	// BlobEncrypted marks a Bitwarden V2 sealed-blob cipher whose sensitive
+	// fields live inside the server's `data` blob (carrying `format_version`)
+	// instead of legacy structured fields. Until blob decryption/encryption is
+	// implemented, the item is kept read-only so writes never drop its blob.
+	BlobEncrypted bool
+
 	Login          *Login
 	Card           *Card
 	Identity       *Identity
@@ -456,11 +462,13 @@ type Cipher struct {
 // IsOrg reports whether the cipher belongs to an organization.
 func (c Cipher) IsOrg() bool { return c.OrganizationID != "" }
 
-// ReadOnly reports whether the item's type is newer than this version
-// understands, so its payload is not decrypted and writing it back would drop
-// data. Organization view-only permissions are checked separately via CanEdit.
-// The eight standard Bitwarden types (through passport) are all understood.
-func (c Cipher) ReadOnly() bool { return !c.Type.Supported() }
+func (c Cipher) unsupported() bool { return !c.Type.Supported() || c.BlobEncrypted }
+
+// ReadOnly reports whether the item cannot be safely modified by this version
+// — either its type is newer than this version understands or its payload uses
+// Bitwarden V2 blob encryption — so its encrypted data is left untouched.
+// Organization view-only permissions are checked separately via CanEdit.
+func (c Cipher) ReadOnly() bool { return c.unsupported() }
 
 // CanViewPassword reports whether the user is allowed to view, reveal, copy,
 // or auto-paste secret fields (password, TOTP, card code, SSH private key,
@@ -472,20 +480,20 @@ func (c Cipher) CanViewPassword() bool {
 // CanEdit reports whether the user can edit this cipher's fields and
 // attachments.
 func (c Cipher) CanEdit() bool {
-	return c.Type.Supported() && (c.OrganizationID == "" || c.Edit)
+	return !c.unsupported() && (c.OrganizationID == "" || c.Edit)
 }
 
 // CanClone reports whether the user can clone this cipher. Bitwarden forbids
 // cloning items whose passwords are hidden to prevent bypassing hidePasswords.
 func (c Cipher) CanClone() bool {
-	return c.Type.Supported() && c.CanViewPassword()
+	return !c.unsupported() && c.CanViewPassword()
 }
 
 // CanModifyPersonalMeta reports whether the user can change per-user metadata
 // (personal folder and favorite) on this cipher. In Bitwarden, users can star
 // and organize even read-only organization ciphers into personal folders.
 func (c Cipher) CanModifyPersonalMeta() bool {
-	return c.Type.Supported()
+	return !c.unsupported()
 }
 
 // CanArchive reports whether the user can archive or unarchive this cipher.
@@ -498,7 +506,7 @@ func (c Cipher) CanArchive() bool {
 // CanDeleteIn reports whether the user can soft-delete (trash) or permanently
 // delete this cipher within vault v.
 func (c Cipher) CanDeleteIn(v Vault) bool {
-	if !c.Type.Supported() {
+	if c.unsupported() {
 		return false
 	}
 	if c.OrganizationID == "" {
@@ -527,7 +535,7 @@ func (c Cipher) CanDeleteIn(v Vault) bool {
 
 // CanRestoreIn reports whether the user can restore this cipher from trash.
 func (c Cipher) CanRestoreIn(v Vault) bool {
-	if !c.Type.Supported() {
+	if c.unsupported() {
 		return false
 	}
 	if c.OrganizationID == "" {
@@ -542,7 +550,7 @@ func (c Cipher) CanRestoreIn(v Vault) bool {
 // CanAssignCollectionsIn reports whether the user can modify collection
 // assignments for this organization cipher.
 func (c Cipher) CanAssignCollectionsIn(v Vault) bool {
-	if !c.Type.Supported() || c.OrganizationID == "" || !c.Edit {
+	if c.unsupported() || c.OrganizationID == "" || !c.Edit {
 		return false
 	}
 	return len(v.WritableCollections(c.OrganizationID)) > 0

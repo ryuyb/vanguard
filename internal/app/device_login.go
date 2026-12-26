@@ -307,6 +307,8 @@ func deviceLoginErrorMessage(err error) string {
 		return locales.DeviceLoginExpired()
 	case errors.Is(err, bitwarden.ErrAuthRequestInvalidKey):
 		return locales.DeviceLoginErrInvalidKey()
+	case errors.Is(err, bitwarden.ErrUnsupportedV2Encryption):
+		return locales.AuthErrUnsupportedV2()
 	case bitwarden.IsNetworkError(err):
 		return locales.TwoFactorErrNetwork()
 	default:

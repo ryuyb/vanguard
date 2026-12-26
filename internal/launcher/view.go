@@ -343,7 +343,7 @@ func (l *Launcher) resultsPane() {
 func (l *Launcher) rows() {
 	l.list = ui.List(l.results, func(c vault.Cipher) string { return c.ID }, l.row).
 		Select(l.chosen).
-		RowLabel(func(c vault.Cipher) string { return c.Name }).
+		RowLabel(cipherDisplayName).
 		RowStyle(s.Of(s.Padding(0), s.Background(s.Transparent))).
 		OnActivate(func(vault.Cipher) { l.open() }).Style(list)
 }
@@ -393,7 +393,7 @@ func (l *Launcher) row(c vault.Cipher, r ui.ListRow) {
 	})).Children(func() {
 		l.tile(c)
 		ui.Column().Style(names).Children(func() {
-			ui.Text(c.Name).Style(title)
+			ui.Text(cipherDisplayName(c)).Style(title)
 			ui.Row().Style(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(6)).Children(func() {
 				ui.Text(func() string { return subtitle(c) }).Style(place, s.Grow(1), s.Basis(0))
 				if c.IsOrg() {
