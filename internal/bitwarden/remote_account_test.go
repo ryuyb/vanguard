@@ -94,6 +94,7 @@ func TestRemoteAccountManagement(t *testing.T) {
 		Server: server, DeviceID: sess.DeviceID(), Endpoints: sess.Endpoints(),
 		Email: email, UserID: userID, KDF: sess.KDF,
 		EncryptedUserKey: sess.EncryptedUserKey, EncryptedPrivateKey: sess.EncryptedPrivateKey,
+		AccountKeys: sess.AccountKeys, UserKeyID: sess.UserKeyID,
 		KeyBindingHash: sess.KeyBindingHash,
 	})
 	if err := restored.UnlockWith(newPassword); err != nil {

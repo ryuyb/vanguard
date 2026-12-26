@@ -1739,6 +1739,6 @@
   "ssoErrInvalidKeyMaterial": "SSO 登录后服务端返回的密钥材料无效或无法解密。",
   "authErrUnsupportedV2": "此账户已启用 Bitwarden V2 加密（COSE），当前版本的 Vanguard 暂不支持。",
   "cipherV2EncryptedName": "V2 加密项目",
-  "detailV2ReadOnlyHint": "此项目使用 Bitwarden V2 加密，当前版本暂不支持编辑，原加密数据保持不变。",
-  "toastV2ReadOnlyBody": "此项目使用 Bitwarden V2 加密，当前版本无法修改。"
+  "detailV2ReadOnlyHint": "此项目使用较新或无法解密的 Bitwarden V2 格式，当前版本无法编辑，原加密数据保持不变。",
+  "toastV2ReadOnlyBody": "此项目使用较新或无法解密的 Bitwarden V2 格式，当前版本无法修改。"
 }

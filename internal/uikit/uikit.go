@@ -79,13 +79,13 @@ func TypeNounLabel(t vault.CipherType) string {
 	return locales.TypeNounItem()
 }
 
-// CipherDisplayName returns c's name, or a localized placeholder when c is a
-// V2 blob-encrypted cipher whose name is sealed inside its encrypted data blob.
+// CipherDisplayName returns c's name, or a localized placeholder when c is an
+// unreadable V2 blob-encrypted cipher whose name could not be decrypted.
 func CipherDisplayName(c vault.Cipher) string {
 	if strings.TrimSpace(c.Name) != "" {
 		return c.Name
 	}
-	if c.BlobEncrypted {
+	if c.BlobUnreadable || c.BlobEncrypted {
 		return locales.CipherV2EncryptedName()
 	}
 	return c.Name

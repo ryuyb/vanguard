@@ -220,6 +220,68 @@ func UnsealCipherBlobEnvelope(b64Envelope string, cek *SymmetricKey) (*CipherBlo
 	return &v1, nil
 }
 
+// EncodeBlobTypeData encodes a typed CipherBlobV1 typeData struct into
+// deterministic CBOR bytes suitable for CipherBlobV1.TypeData.
+func EncodeBlobTypeData(v any) (cbor.RawMessage, error) {
+	if v == nil {
+		return nil, errors.New("nil blob typeData")
+	}
+	b, err := cborDetEncMode.Marshal(v)
+	if err != nil {
+		return nil, fmt.Errorf("encode blob typeData: %w", err)
+	}
+	return cbor.RawMessage(b), nil
+}
+
+// SealSealedCipherBlob seals blob into a Bitwarden V2 SealedCipherBlob JSON
+// string (format_version 1) using a fresh single-use AES-256-GCM CEK wrapped
+// under wrappingKey.
+func SealSealedCipherBlob(blob *CipherBlobV1, wrappingKey *SymmetricKey) (string, error) {
+	if blob == nil {
+		return "", errors.New("nil cipher blob")
+	}
+	if wrappingKey == nil {
+		return "", errors.New("missing wrapping key")
+	}
+	contentBytes, err := cborDetEncMode.Marshal(blob)
+	if err != nil {
+		return "", fmt.Errorf("encode CipherBlobV1: %w", err)
+	}
+	defer clear(contentBytes)
+
+	cek, err := NewAes256GCMKey()
+	if err != nil {
+		return "", err
+	}
+	defer cek.Clear()
+
+	env, err := SealDataEnvelope(versionedCipherBlob{
+		Version: "1",
+		Content: cbor.RawMessage(contentBytes),
+	}, cek, DataEnvelopeNamespaceVaultItem)
+	if err != nil {
+		return "", err
+	}
+
+	// Match Bitwarden SDK DataEnvelope::seal: restrict the wrapped CEK to
+	// decryption only before wrapping it under the cipher key.
+	cek.KeyOps = []int64{coseKeyOpDecrypt}
+	wrappedCEK, err := wrappingKey.WrapSymmetricKey(cek)
+	if err != nil {
+		return "", fmt.Errorf("wrap cipher blob CEK: %w", err)
+	}
+
+	raw, err := json.Marshal(SealedCipherBlob{
+		FormatVersion: sealedCipherBlobFormatVersion,
+		WrappedCEK:    wrappedCEK,
+		Envelope:      env,
+	})
+	if err != nil {
+		return "", fmt.Errorf("marshal sealed cipher blob: %w", err)
+	}
+	return string(raw), nil
+}
+
 // UnsealSealedCipherBlob unwraps the CEK with wrappingKey and decrypts the
 // inner DataEnvelope into a CipherBlobV1.
 func UnsealSealedCipherBlob(opaque string, wrappingKey *SymmetricKey) (*CipherBlobV1, error) {

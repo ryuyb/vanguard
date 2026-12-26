@@ -245,11 +245,15 @@ func (s *Session) ChangeMasterPassword(ctx context.Context, currentPassword, new
 			"kdf":                              kdfObj,
 			"masterPasswordAuthenticationHash": newHash,
 		}
-		body["unlockData"] = map[string]any{
+		unlockData := map[string]any{
 			"salt":                    email,
 			"kdf":                     kdfObj,
 			"masterKeyWrappedUserKey": newWrapped,
 		}
+		if keyID := s.userKeyID(); keyID != "" {
+			unlockData["containedKeyId"] = keyID
+		}
+		body["unlockData"] = unlockData
 	} else {
 		body["newMasterPasswordHash"] = newHash
 		body["key"] = newWrapped
@@ -314,11 +318,15 @@ func (s *Session) ChangeKDF(ctx context.Context, currentPassword string, newKDF 
 			"kdf":                              kdfObj,
 			"masterPasswordAuthenticationHash": newHash,
 		}
-		body["unlockData"] = map[string]any{
+		unlockData := map[string]any{
 			"salt":                    email,
 			"kdf":                     kdfObj,
 			"masterKeyWrappedUserKey": newWrapped,
 		}
+		if keyID := s.userKeyID(); keyID != "" {
+			unlockData["containedKeyId"] = keyID
+		}
+		body["unlockData"] = unlockData
 	} else {
 		body["kdf"] = newKDF.Type
 		body["kdfIterations"] = newKDF.Iterations

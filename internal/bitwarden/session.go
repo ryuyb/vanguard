@@ -314,6 +314,31 @@ func (s *Session) orgKeyPair(orgID string) (keyPair, bool) {
 	return newKeyPair(k), true
 }
 
+// baseSymmetricKeyForCipher returns the outer wrapping key for a cipher: the
+// organization key when orgID is non-empty, otherwise the account user key.
+func (s *Session) baseSymmetricKeyForCipher(orgID string) (*crypto.SymmetricKey, error) {
+	if orgID != "" {
+		kp, ok := s.orgKeyPair(orgID)
+		if !ok {
+			return nil, errors.New("organization key is not available")
+		}
+		return kp.symmetricKey()
+	}
+	return s.userSymmetricKey()
+}
+
+func (s *Session) securityVersion() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.SecurityVersion
+}
+
+func (s *Session) userKeyID() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.UserKeyID
+}
+
 // cipherKeyPair resolves the effective symmetric key for a cipher: the
 // personal user key (orgID == "") or organization key (orgID != ""), further
 // unwrapping the per-cipher key when encCipherKey is non-empty.
@@ -728,15 +753,77 @@ func RegisterAccountWithTransport(ctx context.Context, server, name, email, pass
 	if kdf.Type == crypto.KDFPBKDF2 && kdf.Iterations < MinimumPBKDF2 {
 		kdf.Iterations = MinimumPBKDF2
 	}
+	if api.supportsV2PasswordRegistration() {
+		bundle, err := crypto.NewV2AccountKeys(password, email, kdf)
+		if err != nil {
+			return nil, err
+		}
+		defer bundle.Clear()
+		normEmail := NormalizeEmail(email)
+		kdfData := RegisterKDFData{
+			KDF:           kdf.Type,
+			KDFIterations: kdf.Iterations,
+		}
+		if kdf.Type == crypto.KDFArgon2id {
+			mem := kdf.Memory
+			par := kdf.Parallelism
+			kdfData.KDFMemory = &mem
+			kdfData.KDFParallelism = &par
+		}
+		req := RegisterV2Request{
+			Email: email,
+			MasterPasswordAuthentication: RegisterMasterPasswordAuthentication{
+				KDF:                              kdfData,
+				Salt:                             normEmail,
+				MasterPasswordAuthenticationHash: bundle.MasterPasswordHash,
+			},
+			MasterPasswordUnlock: RegisterMasterPasswordUnlock{
+				KDF:                     kdfData,
+				Salt:                    normEmail,
+				MasterKeyWrappedUserKey: bundle.WrappedUserKey,
+				ContainedKeyID:          bundle.UserKeyID,
+			},
+			AccountKeys: RegisterAccountKeys{
+				UserKeyEncryptedAccountPrivateKey: bundle.WrappedPrivateKey,
+				AccountPublicKey:                  bundle.PublicKeySPKIB64,
+				PublicKeyEncryptionKeyPair: RegisterPublicKeyEncryptionKeyPair{
+					WrappedPrivateKey: bundle.WrappedPrivateKey,
+					PublicKey:         bundle.PublicKeySPKIB64,
+					SignedPublicKey:   bundle.SignedPublicKeyB64,
+				},
+				SignatureKeyPair: RegisterSignatureKeyPair{
+					SignatureAlgorithm: bundle.SignatureAlgorithm,
+					WrappedSigningKey:  bundle.WrappedSigningKey,
+					VerifyingKey:       bundle.VerifyingKeyCOSEB64,
+				},
+				SecurityState: RegisterSecurityState{
+					SecurityState:   bundle.SignedSecurityStateB64,
+					SecurityVersion: bundle.SecurityVersion,
+				},
+			},
+		}
+		if hint != "" {
+			req.MasterPasswordHint = &hint
+		}
+		if err := api.registerAccountV2(ctx, req, name); err != nil {
+			return nil, err
+		}
+		return OpenSessionWithTransport(ctx, server, email, password, api.DeviceID(), tr)
+	}
+
 	mk, err := crypto.DeriveMasterKey(password, email, kdf)
 	if err != nil {
 		return nil, err
 	}
+	defer clear(mk)
 	stretchEnc, stretchMac := crypto.StretchMasterKey(mk)
+	defer clear(stretchEnc)
+	defer clear(stretchMac)
 	userKey, err := crypto.NewUserKey()
 	if err != nil {
 		return nil, err
 	}
+	defer clear(userKey)
 	wrappedKey, err := crypto.EncryptBytes(userKey, stretchEnc, stretchMac)
 	if err != nil {
 		return nil, err

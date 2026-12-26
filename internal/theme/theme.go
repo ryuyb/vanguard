@@ -144,7 +144,7 @@ func CipherTileWithIcon(c vault.Cipher, icon ui.ImageSource, size, radius, iconS
 		CipherTileWithIconFunc(c, func() ui.ImageSource { return icon }, size, radius, iconSz, fontSz, hero)
 		return
 	}
-	if c.Type == vault.TypeLogin && (!c.BlobEncrypted || strings.TrimSpace(c.Name) != "") {
+	if c.Type == vault.TypeLogin && (!c.BlobUnreadable && (!c.BlobEncrypted || strings.TrimSpace(c.Name) != "")) {
 		bg, fg := LoginBadgeColors(c.Name)
 		if hero {
 			bg = s.LightDark(s.Hex("#1F2937"), s.Hex("#252B37"))

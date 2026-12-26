@@ -341,6 +341,14 @@ func (c *Client) supportsImportFolderIDs() bool {
 	return parts[0] > 2024 || (parts[0] == 2024 && (parts[1] > 2 || (parts[1] == 2 && parts[2] >= 0)))
 }
 
+// supportsV2PasswordRegistration reports whether the server advertised
+// pm-27278-v2-password-registration=true in /api/config featureStates.
+func (c *Client) supportsV2PasswordRegistration() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.featureStates["pm-27278-v2-password-registration"]
+}
+
 // ensureAPIVersion reads the server's API version from /api/config when it is
 // not known yet (for example after restoring a locked session offline), so
 // version-dependent request shapes are chosen correctly.
@@ -1046,6 +1054,94 @@ func (c *Client) twoStepRegister(ctx context.Context, req RegisterRequest, name 
 // (Vaultwarden 1.30.5 and earlier), in the one call they have.
 func (c *Client) registerLegacy(ctx context.Context, req RegisterRequest) error {
 	return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register", req, nil, nil)
+}
+
+// RegisterKDFData is the nested KDF object used in V2 registration's
+// masterPasswordAuthentication and masterPasswordUnlock payloads.
+type RegisterKDFData struct {
+	KDF            int  `json:"kdf"`
+	KDFIterations  int  `json:"kdfIterations"`
+	KDFMemory      *int `json:"kdfMemory,omitempty"`
+	KDFParallelism *int `json:"kdfParallelism,omitempty"`
+}
+
+// RegisterMasterPasswordAuthentication carries the server auth hash and KDF.
+type RegisterMasterPasswordAuthentication struct {
+	KDF                              RegisterKDFData `json:"kdf"`
+	Salt                             string          `json:"salt"`
+	MasterPasswordAuthenticationHash string          `json:"masterPasswordAuthenticationHash"`
+}
+
+// RegisterMasterPasswordUnlock carries the wrapped user key, KDF, and key ID.
+type RegisterMasterPasswordUnlock struct {
+	KDF                     RegisterKDFData `json:"kdf"`
+	Salt                    string          `json:"salt"`
+	MasterKeyWrappedUserKey string          `json:"masterKeyWrappedUserKey"`
+	ContainedKeyID          string          `json:"containedKeyId,omitempty"`
+}
+
+// RegisterPublicKeyEncryptionKeyPair carries the account's public-key pair and
+// ML-DSA-44 signed public key attestation.
+type RegisterPublicKeyEncryptionKeyPair struct {
+	WrappedPrivateKey string `json:"wrappedPrivateKey"`
+	PublicKey         string `json:"publicKey"`
+	SignedPublicKey   string `json:"signedPublicKey"`
+}
+
+// RegisterSignatureKeyPair carries the account's ML-DSA-44 signing key pair.
+type RegisterSignatureKeyPair struct {
+	SignatureAlgorithm string `json:"signatureAlgorithm"`
+	WrappedSigningKey  string `json:"wrappedSigningKey"`
+	VerifyingKey       string `json:"verifyingKey"`
+}
+
+// RegisterSecurityState carries the signed V2 security state and version.
+type RegisterSecurityState struct {
+	SecurityState   string `json:"securityState"`
+	SecurityVersion int    `json:"securityVersion"`
+}
+
+// RegisterAccountKeys carries the full V2 accountKeys registration payload
+// matching Vaultwarden 1.38.0's AccountKeysData validation.
+type RegisterAccountKeys struct {
+	UserKeyEncryptedAccountPrivateKey string                             `json:"userKeyEncryptedAccountPrivateKey"`
+	AccountPublicKey                  string                             `json:"accountPublicKey"`
+	PublicKeyEncryptionKeyPair        RegisterPublicKeyEncryptionKeyPair `json:"publicKeyEncryptionKeyPair"`
+	SignatureKeyPair                  RegisterSignatureKeyPair           `json:"signatureKeyPair"`
+	SecurityState                     RegisterSecurityState              `json:"securityState"`
+}
+
+// RegisterV2Request is the modern V2 registration payload. It intentionally
+// omits legacy fields (masterPasswordHash, key, kdf, keys) because Vaultwarden
+// 1.38.0 forbids mixing modern and legacy registration formats.
+type RegisterV2Request struct {
+	Email                        string                               `json:"email"`
+	MasterPasswordAuthentication RegisterMasterPasswordAuthentication `json:"masterPasswordAuthentication"`
+	MasterPasswordUnlock         RegisterMasterPasswordUnlock         `json:"masterPasswordUnlock"`
+	AccountKeys                  RegisterAccountKeys                  `json:"accountKeys"`
+	MasterPasswordHint           *string                              `json:"masterPasswordHint,omitempty"`
+	EmailVerificationToken       string                               `json:"emailVerificationToken,omitempty"`
+}
+
+// registerAccountV2 completes a V2 registration via the two-step identity
+// registration endpoints.
+func (c *Client) registerAccountV2(ctx context.Context, req RegisterV2Request, name string) error {
+	var token string
+	headers := map[string]string{"Accept": "application/json"}
+	body := map[string]any{"email": req.Email, "name": name}
+	err := c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/send-verification-email", body, headers, &token)
+	if err != nil {
+		var ae *APIError
+		if errors.As(err, &ae) && ae.Status == http.StatusNotFound {
+			return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register", req, nil, nil)
+		}
+		return err
+	}
+	if token == "" {
+		return errors.New("the server requires email verification: open the link it emailed, then log in")
+	}
+	req.EmailVerificationToken = token
+	return c.do(ctx, http.MethodPost, c.ep.Identity+"/accounts/register/finish", req, nil, nil)
 }
 
 // syncResponse is the vault as /sync returns it.

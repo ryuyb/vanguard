@@ -105,7 +105,7 @@ func (a *app) archivableIDs(ids []string) (out []string, skippedReadOnly, skippe
 
 // readOnlyBodyFor explains why c cannot be modified in this version.
 func readOnlyBodyFor(c vault.Cipher) string {
-	if c.BlobEncrypted {
+	if c.BlobUnreadable {
 		return locales.ToastV2ReadOnlyBody()
 	}
 	return locales.ToastReadOnlyBody()

@@ -106,6 +106,7 @@ func (s *Session) ShareCipher(ctx context.Context, c vault.Cipher, orgID string,
 	target.CollectionIDs = nonNilStrings(collectionIDs)
 	target.Key = ""
 	target.Raw = nil
+	target.BlobEncrypted = false
 	body, err := s.encryptCipher(target)
 	if err != nil {
 		return vault.Cipher{}, err
@@ -143,6 +144,7 @@ func (s *Session) ShareCiphers(ctx context.Context, ciphers []vault.Cipher, orgI
 		target.CollectionIDs = cols
 		target.Key = ""
 		target.Raw = nil
+		target.BlobEncrypted = false
 		body, err := s.encryptCipher(target)
 		if err != nil {
 			return err

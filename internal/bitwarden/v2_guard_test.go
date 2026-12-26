@@ -311,15 +311,42 @@ func TestV2AccountLoginUnlockSyncAndOfflineSnapshot(t *testing.T) {
 		t.Fatalf("ciphers = %+v", v.Ciphers)
 	}
 	c := v.Ciphers[0]
-	if !c.BlobEncrypted || !c.ReadOnly() {
-		t.Fatalf("blob cipher should stay ReadOnly in Phase 1: %+v", c)
+	if !c.BlobEncrypted || c.BlobUnreadable || c.ReadOnly() {
+		t.Fatalf("decrypted blob cipher should be editable in Phase 2: %+v", c)
 	}
 	if c.Name != "GitHub V2" || c.Notes != notes || c.Login == nil || c.Login.Username != user || c.Login.Password != pw || len(c.Login.URIs) != 1 || c.Login.URIs[0].URI != uri {
 		t.Fatalf("decrypted blob cipher = %+v (login=%+v)", c, c.Login)
 	}
-	// Phase 1 still refuses writing back blob ciphers to prevent data loss.
-	if _, err := sess.encryptCipher(c); !errors.Is(err, ErrUnsupportedBlobCipher) {
-		t.Fatalf("encryptCipher(blob) = %v, want ErrUnsupportedBlobCipher", err)
+	// Editing a decrypted blob cipher seals a fresh SealedCipherBlob (generating
+	// a Type 7 per-cipher key when absent) and clears legacy structured fields.
+	c.Login.Password = "updated-v2-pass"
+	encBody, err := sess.encryptCipher(c)
+	if err != nil {
+		t.Fatalf("encryptCipher(decrypted blob): %v", err)
+	}
+	if keyStr, _ := encBody["key"].(string); !crypto.IsCOSEEncString(keyStr) {
+		t.Fatalf("encryptCipher key = %q, want Type 7 per-cipher key", keyStr)
+	}
+	if _, hasLegacyName := encBody["name"]; hasLegacyName {
+		t.Fatalf("blob cipher write retained legacy name field: %v", encBody)
+	}
+	if encBody["encryptedByKeyId"] != f.userKey.KeyIDHex() {
+		t.Fatalf("encryptedByKeyId = %v, want %s", encBody["encryptedByKeyId"], f.userKey.KeyIDHex())
+	}
+	encJSON, err := json.Marshal(encBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wUpdated WireCipher
+	if err := json.Unmarshal(encJSON, &wUpdated); err != nil {
+		t.Fatal(err)
+	}
+	cUpdated, err := sess.decryptCipher(wUpdated)
+	if err != nil {
+		t.Fatalf("decryptCipher(updated blob): %v", err)
+	}
+	if !cUpdated.BlobEncrypted || cUpdated.BlobUnreadable || cUpdated.Login == nil || cUpdated.Login.Password != "updated-v2-pass" {
+		t.Fatalf("round-tripped blob cipher = %+v (login=%+v)", cUpdated, cUpdated.Login)
 	}
 
 	// Verify V2 Send decryption.
@@ -475,8 +502,8 @@ func TestBlobCipherUnreadableFallbackAndWriteGuard(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decryptCipher(blob): %v", err)
 	}
-	if !c.BlobEncrypted || !c.ReadOnly() {
-		t.Fatal("c must be BlobEncrypted and ReadOnly")
+	if !c.BlobEncrypted || !c.BlobUnreadable || !c.ReadOnly() {
+		t.Fatal("c must be BlobEncrypted, BlobUnreadable, and ReadOnly")
 	}
 	if c.ID != "c-blob" || c.Type != vault.TypeLogin || c.FolderID != folderID || !c.Favorite {
 		t.Fatalf("metadata not preserved: %+v", c)
@@ -488,9 +515,10 @@ func TestBlobCipherUnreadableFallbackAndWriteGuard(t *testing.T) {
 		t.Fatalf("encryptCipher(blob) error = %v, want ErrUnsupportedBlobCipher", err)
 	}
 
-	// Even if BlobEncrypted was cleared by a caller, rawHasBlobData must
-	// still refuse to overwrite the sealed V2 blob.
+	// Even if BlobEncrypted and BlobUnreadable were cleared by a caller,
+	// rawHasBlobData with an empty name must still refuse to overwrite the blob.
 	c.BlobEncrypted = false
+	c.BlobUnreadable = false
 	if _, err := s.encryptCipher(c); !errors.Is(err, ErrUnsupportedBlobCipher) {
 		t.Fatalf("encryptCipher(raw blob) error = %v, want ErrUnsupportedBlobCipher", err)
 	}

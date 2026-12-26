@@ -567,7 +567,8 @@ func TestExportSkipsBlobEncryptedCiphers(t *testing.T) {
 	v := vault.Vault{
 		Ciphers: []vault.Cipher{
 			{ID: "plain-1", Type: vault.TypeLogin, Name: "GitHub", Login: &vault.Login{Username: "avery", Password: "pw"}},
-			{ID: "blob-1", Type: vault.TypeLogin, Name: "", BlobEncrypted: true},
+			{ID: "blob-ok", Type: vault.TypeLogin, Name: "GitHub V2", BlobEncrypted: true, Login: &vault.Login{Username: "v2", Password: "pw2"}},
+			{ID: "blob-1", Type: vault.TypeLogin, Name: "", BlobEncrypted: true, BlobUnreadable: true},
 		},
 	}
 	for _, format := range []Format{FormatBitwardenJSON, FormatBitwardenZIP, FormatBitwardenCSV} {
@@ -575,11 +576,11 @@ func TestExportSkipsBlobEncryptedCiphers(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Export(%v): %v", format, err)
 		}
-		if stats.ExportedCiphers != 1 || stats.SkippedCiphers != 1 {
-			t.Fatalf("Export(%v) stats = %+v, want 1 exported / 1 skipped", format, stats)
+		if stats.ExportedCiphers != 2 || stats.SkippedCiphers != 1 {
+			t.Fatalf("Export(%v) stats = %+v, want 2 exported / 1 skipped", format, stats)
 		}
 		if strings.Contains(string(data), "blob-1") {
-			t.Fatalf("Export(%v) included blob-encrypted cipher", format)
+			t.Fatalf("Export(%v) included unreadable blob-encrypted cipher", format)
 		}
 	}
 }

@@ -109,9 +109,13 @@ func rawHasBlobData(raw json.RawMessage) bool {
 
 // applyCipherBlobV1 populates c's decrypted fields from an unsealed Bitwarden
 // V2 CipherBlobV1 payload across all 8 supported cipher types.
-func applyCipherBlobV1(c *vault.Cipher, b *crypto.CipherBlobV1) {
+func applyCipherBlobV1(c *vault.Cipher, b *crypto.CipherBlobV1) error {
 	if c == nil || b == nil {
-		return
+		return errors.New("missing cipher or blob payload")
+	}
+	_, td, err := crypto.DecodeBlobTypeData(b.TypeData)
+	if err != nil {
+		return err
 	}
 	c.Name = b.Name
 	c.Notes = derefString(b.Notes)
@@ -141,10 +145,6 @@ func applyCipherBlobV1(c *vault.Cipher, b *crypto.CipherBlobV1) {
 			})
 		}
 		c.PasswordHistory = hist
-	}
-	_, td, err := crypto.DecodeBlobTypeData(b.TypeData)
-	if err != nil {
-		return
 	}
 	switch d := td.(type) {
 	case *crypto.BlobLoginDataV1:
@@ -266,6 +266,232 @@ func applyCipherBlobV1(c *vault.Cipher, b *crypto.CipherBlobV1) {
 			LicenseClass:     derefString(d.LicenseClass),
 		}
 	}
+	return nil
+}
+
+func optStringPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// buildCipherBlobV1 converts c into a Bitwarden V2 CipherBlobV1 payload ready
+// to be sealed into a SealedCipherBlob.
+func buildCipherBlobV1(c vault.Cipher) (*crypto.CipherBlobV1, error) {
+	var td any
+	switch c.Type {
+	case vault.TypeLogin:
+		l := c.Login
+		if l == nil {
+			l = &vault.Login{}
+		}
+		d := &crypto.BlobLoginDataV1{
+			Type:     "login",
+			Username: optStringPtr(l.Username),
+			Password: optStringPtr(l.Password),
+			TOTP:     optStringPtr(l.TOTP),
+		}
+		if !l.PasswordRevisionDate.IsZero() {
+			ts := FormatWireTime(l.PasswordRevisionDate)
+			d.PasswordRevisionDate = &ts
+		}
+		if len(l.URIs) > 0 {
+			d.URIs = make([]crypto.BlobLoginURIV1, 0, len(l.URIs))
+			for _, u := range l.URIs {
+				entry := crypto.BlobLoginURIV1{URI: optStringPtr(u.URI)}
+				if u.Match != nil {
+					mv := int(*u.Match)
+					entry.Match = &mv
+				}
+				d.URIs = append(d.URIs, entry)
+			}
+		}
+		if len(l.Passkeys) > 0 {
+			d.Fido2Credentials = make([]crypto.BlobFido2CredV1, 0, len(l.Passkeys))
+			for _, pk := range l.Passkeys {
+				created := pk.CreatedAt
+				if created.IsZero() {
+					created = time.Now().UTC()
+				}
+				d.Fido2Credentials = append(d.Fido2Credentials, crypto.BlobFido2CredV1{
+					CredentialID:    pk.CredentialID,
+					KeyType:         pk.KeyType,
+					KeyAlgorithm:    pk.KeyAlgorithm,
+					KeyCurve:        pk.KeyCurve,
+					KeyValue:        pk.KeyValue,
+					RPID:            pk.RpID,
+					UserHandle:      optStringPtr(pk.UserHandle),
+					UserName:        optStringPtr(pk.UserName),
+					Counter:         uint64(pk.Counter),
+					RPName:          optStringPtr(pk.RpName),
+					UserDisplayName: optStringPtr(pk.UserDisplayName),
+					Discoverable:    pk.Discoverable,
+					CreationDate:    FormatWireTime(created),
+				})
+			}
+		}
+		td = d
+	case vault.TypeNote:
+		td = &crypto.BlobSecureNoteDataV1{
+			Type:           "secureNote",
+			SecureNoteType: 0,
+		}
+	case vault.TypeCard:
+		k := c.Card
+		if k == nil {
+			k = &vault.Card{}
+		}
+		td = &crypto.BlobCardDataV1{
+			Type:           "card",
+			CardholderName: optStringPtr(k.CardholderName),
+			ExpMonth:       optStringPtr(k.ExpMonth),
+			ExpYear:        optStringPtr(k.ExpYear),
+			Code:           optStringPtr(k.Code),
+			Brand:          optStringPtr(k.Brand),
+			Number:         optStringPtr(k.Number),
+		}
+	case vault.TypeIdentity:
+		i := c.Identity
+		if i == nil {
+			i = &vault.Identity{}
+		}
+		td = &crypto.BlobIdentityDataV1{
+			Type:           "identity",
+			Title:          optStringPtr(i.Title),
+			FirstName:      optStringPtr(i.FirstName),
+			MiddleName:     optStringPtr(i.MiddleName),
+			LastName:       optStringPtr(i.LastName),
+			Address1:       optStringPtr(i.Address1),
+			Address2:       optStringPtr(i.Address2),
+			Address3:       optStringPtr(i.Address3),
+			City:           optStringPtr(i.City),
+			State:          optStringPtr(i.State),
+			PostalCode:     optStringPtr(i.PostalCode),
+			Country:        optStringPtr(i.Country),
+			Company:        optStringPtr(i.Company),
+			Email:          optStringPtr(i.Email),
+			Phone:          optStringPtr(i.Phone),
+			SSN:            optStringPtr(i.SSN),
+			Username:       optStringPtr(i.Username),
+			PassportNumber: optStringPtr(i.PassportNumber),
+			LicenseNumber:  optStringPtr(i.LicenseNumber),
+		}
+	case vault.TypeSSHKey:
+		sk := c.SSHKey
+		if sk == nil {
+			sk = &vault.SSHKey{}
+		}
+		td = &crypto.BlobSSHKeyDataV1{
+			Type:        "sshKey",
+			PrivateKey:  sk.PrivateKey,
+			PublicKey:   sk.PublicKey,
+			Fingerprint: sk.KeyFingerprint,
+		}
+	case vault.TypeBankAccount:
+		b := c.BankAccount
+		if b == nil {
+			b = &vault.BankAccount{}
+		}
+		td = &crypto.BlobBankAccountDataV1{
+			Type:             "bankAccount",
+			BankName:         optStringPtr(b.BankName),
+			NameOnAccount:    optStringPtr(b.NameOnAccount),
+			AccountType:      optStringPtr(b.AccountType),
+			AccountNumber:    optStringPtr(b.AccountNumber),
+			RoutingNumber:    optStringPtr(b.RoutingNumber),
+			BranchNumber:     optStringPtr(b.BranchNumber),
+			PIN:              optStringPtr(b.PIN),
+			SwiftCode:        optStringPtr(b.SwiftCode),
+			IBAN:             optStringPtr(b.IBAN),
+			BankContactPhone: optStringPtr(b.BankContactPhone),
+		}
+	case vault.TypeDriversLicense:
+		d := c.DriversLicense
+		if d == nil {
+			d = &vault.DriversLicense{}
+		}
+		td = &crypto.BlobDriversLicenseDataV1{
+			Type:             "driversLicense",
+			FirstName:        optStringPtr(d.FirstName),
+			MiddleName:       optStringPtr(d.MiddleName),
+			LastName:         optStringPtr(d.LastName),
+			DateOfBirth:      optStringPtr(d.DateOfBirth),
+			LicenseNumber:    optStringPtr(d.LicenseNumber),
+			IssuingCountry:   optStringPtr(d.IssuingCountry),
+			IssuingState:     optStringPtr(d.IssuingState),
+			IssueDate:        optStringPtr(d.IssueDate),
+			ExpirationDate:   optStringPtr(d.ExpirationDate),
+			IssuingAuthority: optStringPtr(d.IssuingAuthority),
+			LicenseClass:     optStringPtr(d.LicenseClass),
+		}
+	case vault.TypePassport:
+		p := c.Passport
+		if p == nil {
+			p = &vault.Passport{}
+		}
+		td = &crypto.BlobPassportDataV1{
+			Type:                         "passport",
+			Surname:                      optStringPtr(p.Surname),
+			GivenName:                    optStringPtr(p.GivenName),
+			DateOfBirth:                  optStringPtr(p.DateOfBirth),
+			Sex:                          optStringPtr(p.Sex),
+			BirthPlace:                   optStringPtr(p.BirthPlace),
+			Nationality:                  optStringPtr(p.Nationality),
+			IssuingCountry:               optStringPtr(p.IssuingCountry),
+			PassportNumber:               optStringPtr(p.PassportNumber),
+			PassportType:                 optStringPtr(p.PassportType),
+			NationalIdentificationNumber: optStringPtr(p.NationalIdentificationNumber),
+			IssuingAuthority:             optStringPtr(p.IssuingAuthority),
+			IssueDate:                    optStringPtr(p.IssueDate),
+			ExpirationDate:               optStringPtr(p.ExpirationDate),
+		}
+	default:
+		return nil, fmt.Errorf("%w (%d)", ErrUnsupportedType, int(c.Type))
+	}
+
+	rawTD, err := crypto.EncodeBlobTypeData(td)
+	if err != nil {
+		return nil, err
+	}
+	blob := &crypto.CipherBlobV1{
+		Name:     c.Name,
+		Notes:    optStringPtr(c.Notes),
+		TypeData: rawTD,
+	}
+	if len(c.Fields) > 0 {
+		blob.Fields = make([]crypto.BlobFieldV1, 0, len(c.Fields))
+		for _, f := range c.Fields {
+			entry := crypto.BlobFieldV1{
+				Name: optStringPtr(f.Name),
+				Type: int(f.Type),
+			}
+			if f.Type == vault.FieldLinked {
+				if f.LinkedID != nil {
+					v := *f.LinkedID
+					entry.LinkedID = &v
+				}
+			} else {
+				v := f.Value
+				entry.Value = &v
+			}
+			blob.Fields = append(blob.Fields, entry)
+		}
+	}
+	if len(c.PasswordHistory) > 0 {
+		blob.PasswordHistory = make([]crypto.BlobPasswordHistoryV1, 0, len(c.PasswordHistory))
+		for _, ph := range c.PasswordHistory {
+			ts := ph.LastUsedDate
+			if ts.IsZero() {
+				ts = time.Now().UTC()
+			}
+			blob.PasswordHistory = append(blob.PasswordHistory, crypto.BlobPasswordHistoryV1{
+				Password:     ph.Password,
+				LastUsedDate: FormatWireTime(ts),
+			})
+		}
+	}
+	return blob, nil
 }
 
 func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
@@ -303,21 +529,25 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 	}
 	// A Bitwarden V2 blob-encrypted cipher keeps its sensitive fields sealed
 	// inside `data` (carrying `format_version`). Unseal the SealedCipherBlob
-	// for full read/view/copy access while keeping BlobEncrypted=true (read-only)
-	// until blob write-back lands. If unsealing fails (for example a future
-	// format_version), fall back to a read-only placeholder so syncing succeeds.
+	// for full read/write access; if unsealing fails (for example a future
+	// format_version), mark BlobUnreadable so syncing succeeds while keeping
+	// the item strictly read-only.
 	if isBlobData(w.Data) {
 		c.BlobEncrypted = true
+		unsealed := false
 		if kp, kerr := s.cipherKeyPair(orgID, encKey); kerr == nil {
 			if kpSym, serr := kp.symmetricKey(); serr == nil {
 				if blobV1, berr := crypto.UnsealSealedCipherBlob(*w.Data, kpSym); berr == nil {
-					applyCipherBlobV1(&c, blobV1)
+					if aerr := applyCipherBlobV1(&c, blobV1); aerr == nil {
+						unsealed = true
+					}
 				}
 			}
 			if atts, aerr := decryptAttachments(kp, w.Attachments); aerr == nil {
 				c.Attachments = atts
 			}
 		}
+		c.BlobUnreadable = !unsealed
 		return c, nil
 	}
 	kp, err := s.cipherKeyPair(orgID, encKey)
@@ -593,9 +823,13 @@ func decryptLoginPayload(kp keyPair, wl *WireLogin) (*vault.Login, error) {
 // the item is read-only and the write is refused rather than made lossy.
 var ErrUnsupportedType = errors.New("cipher type is not supported by this version")
 
-// ErrUnsupportedBlobCipher is returned when a write targets a Bitwarden V2
-// blob-encrypted cipher (`data` carrying `format_version`), refusing to drop
-// or overwrite the sealed blob until V2 blob writes are implemented.
+// MaxCipherDataLength is Bitwarden / Vaultwarden's maximum serialized length
+// for a sealed cipher blob in CipherRequestModel.Data.
+const MaxCipherDataLength = 500_000
+
+// ErrUnsupportedBlobCipher is returned when a write targets an unreadable
+// Bitwarden V2 blob-encrypted cipher (for example a future format_version),
+// refusing to drop or overwrite the sealed blob.
 var ErrUnsupportedBlobCipher = errors.New("blob-encrypted cipher is not supported by this version")
 
 // ErrServerUnsupportedType is returned when the server's API version is too
@@ -623,16 +857,13 @@ func IsStaleEdit(err error) bool {
 	return ae.Status == http.StatusBadRequest && strings.Contains(strings.ToLower(ae.Message), "out of date")
 }
 
-// encryptCipher builds the request body for creating or updating c: every
-// string field encrypted with the cipher's effective key (personal user key,
-// organization key, or per-cipher key), the common fields and custom fields
-// encrypted, and the type's own object encrypted under its key ("login",
-// "card", "identity", "sshKey", "secureNote"). When c carries the server's
-// raw object, the body is that object patched with the encrypted fields, so
-// keys this version does not model (a per-item key, a newer server's
-// property) survive the save. The revision the copy came from is sent as
-// lastKnownRevisionDate so the server refuses the edit if the item changed
-// meanwhile.
+// encryptCipher builds the request body for creating or updating c.
+//
+// For Bitwarden V2 accounts (personal items) and existing blob-encrypted
+// ciphers, sensitive fields are sealed into a SealedCipherBlob in `data` using
+// a per-cipher key wrapped in `key`, with legacy structured fields cleared.
+// For V1 accounts, V1 organization ciphers, and legacy servers, fields are
+// encrypted individually under the cipher's effective key.
 func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if c.Type == 0 {
 		c.Type = vault.TypeLogin
@@ -640,23 +871,22 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if !c.Type.Supported() {
 		return nil, fmt.Errorf("%w (%d)", ErrUnsupportedType, int(c.Type))
 	}
-	if c.BlobEncrypted || rawHasBlobData(c.Raw) {
+	if c.BlobUnreadable || (rawHasBlobData(c.Raw) && strings.TrimSpace(c.Name) == "") {
 		return nil, ErrUnsupportedBlobCipher
 	}
 	if c.Type >= vault.TypeBankAccount && s.API != nil && !s.API.supportsNewCipherTypes() {
 		return nil, fmt.Errorf("%w (%d)", ErrServerUnsupportedType, int(c.Type))
 	}
-	kp, err := s.cipherKeyPair(c.OrganizationID, c.Key)
-	if err != nil {
-		return nil, err
-	}
-	name, err := kp.encStr(c.Name)
-	if err != nil {
-		return nil, err
-	}
-	if name == "" {
+	if c.Name == "" {
 		return nil, errors.New("the cipher has no name")
 	}
+
+	baseKey, err := s.baseSymmetricKeyForCipher(c.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+	writeAsBlob := c.BlobEncrypted || (c.OrganizationID == "" && s.securityVersion() >= crypto.SecurityVersionV2) || (c.OrganizationID != "" && baseKey.IsV2())
+
 	body := map[string]any{}
 	if len(c.Raw) > 0 {
 		var existing map[string]any
@@ -664,27 +894,13 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 			body = existing
 		}
 	}
-	// Bitwarden serves the fields a second time sealed in a `data` blob
-	// (v2 accounts). Sent back unchanged it would win over the fields just
-	// edited, and the server would keep the old password; we edit the
-	// fields themselves, so the stale blob never goes back.
-	delete(body, "data")
-	delete(body, "dataEnc")
 	body["type"] = int(c.Type)
-	body["name"] = name
 	body["favorite"] = c.Favorite
 	body["reprompt"] = c.Reprompt
 	body["folderId"] = nil
 	body["organizationId"] = nil
-	body["notes"] = nil
-	body["fields"] = nil
 	if c.OrganizationID != "" {
 		body["organizationId"] = c.OrganizationID
-	}
-	if c.Key != "" {
-		body["key"] = c.Key
-	} else {
-		delete(body, "key")
 	}
 	if c.RevisionDate != "" {
 		body["lastKnownRevisionDate"] = c.RevisionDate
@@ -705,8 +921,39 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if s.UserID != "" {
 		body["encryptedFor"] = s.UserID
 	}
+	if c.OrganizationID == "" {
+		if keyID := s.userKeyID(); keyID != "" {
+			body["encryptedByKeyId"] = keyID
+		}
+	} else {
+		takeRawObject(body, "encryptedByKeyId")
+	}
 	if c.FolderID != "" {
 		body["folderId"] = c.FolderID
+	}
+
+	if writeAsBlob {
+		return s.encryptBlobCipherBody(body, c, baseKey)
+	}
+
+	kp, err := s.cipherKeyPair(c.OrganizationID, c.Key)
+	if err != nil {
+		return nil, err
+	}
+	name, err := kp.encStr(c.Name)
+	if err != nil {
+		return nil, err
+	}
+	// Remove any legacy server `data` mirror so edited structured fields win.
+	takeRawObject(body, "data")
+	takeRawObject(body, "dataEnc")
+	body["name"] = name
+	body["notes"] = nil
+	body["fields"] = nil
+	if c.Key != "" {
+		body["key"] = c.Key
+	} else {
+		delete(body, "key")
 	}
 	if c.Notes != "" {
 		n, err := kp.encStr(c.Notes)
@@ -732,6 +979,68 @@ func (s *Session) encryptCipher(c vault.Cipher) (map[string]any, error) {
 	if err := encryptCipherPayload(kp, body, c); err != nil {
 		return nil, err
 	}
+	return body, nil
+}
+
+// encryptBlobCipherBody seals c into a V2 SealedCipherBlob stored in body["data"]
+// under a per-cipher key in body["key"], clearing legacy structured fields.
+// Existing c.Key is reused so attachments encrypted under the per-cipher key
+// remain readable across edits.
+func (s *Session) encryptBlobCipherBody(body map[string]any, c vault.Cipher, baseKey *crypto.SymmetricKey) (map[string]any, error) {
+	var cipherKey *crypto.SymmetricKey
+	var wrappedCipherKey string
+	var err error
+	if c.Key != "" {
+		cipherKey, err = baseKey.UnwrapSymmetricKey(c.Key)
+		if err != nil {
+			return nil, fmt.Errorf("unwrap cipher key: %w", err)
+		}
+		wrappedCipherKey = c.Key
+	} else {
+		if baseKey.IsV2() {
+			cipherKey, err = crypto.NewXAes256GCMKey()
+		} else {
+			var raw []byte
+			raw, err = crypto.NewUserKey()
+			if err == nil {
+				cipherKey, err = crypto.ParseSymmetricKey(raw)
+				clear(raw)
+			}
+		}
+		if err != nil {
+			return nil, fmt.Errorf("generate cipher key: %w", err)
+		}
+		wrappedCipherKey, err = baseKey.WrapSymmetricKey(cipherKey)
+		if err != nil {
+			cipherKey.Clear()
+			return nil, fmt.Errorf("wrap cipher key: %w", err)
+		}
+	}
+	defer cipherKey.Clear()
+
+	blobV1, err := buildCipherBlobV1(c)
+	if err != nil {
+		return nil, err
+	}
+	sealedData, err := crypto.SealSealedCipherBlob(blobV1, cipherKey)
+	if err != nil {
+		return nil, err
+	}
+	if len(sealedData) > MaxCipherDataLength {
+		return nil, fmt.Errorf("encrypted item exceeds maximum size (%d bytes)", MaxCipherDataLength)
+	}
+
+	for _, legacyKey := range []string{
+		"name", "notes", "fields", "passwordHistory", "dataEnc",
+		"login", "card", "identity", "secureNote", "sshKey",
+		"bankAccount", "driversLicense", "passport",
+	} {
+		takeRawObject(body, legacyKey)
+	}
+	takeRawObject(body, "data")
+	takeRawObject(body, "key")
+	body["key"] = wrappedCipherKey
+	body["data"] = sealedData
 	return body, nil
 }
 

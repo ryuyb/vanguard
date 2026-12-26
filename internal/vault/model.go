@@ -439,9 +439,13 @@ type Cipher struct {
 
 	// BlobEncrypted marks a Bitwarden V2 sealed-blob cipher whose sensitive
 	// fields live inside the server's `data` blob (carrying `format_version`)
-	// instead of legacy structured fields. Until blob decryption/encryption is
-	// implemented, the item is kept read-only so writes never drop its blob.
+	// instead of legacy structured fields.
 	BlobEncrypted bool
+
+	// BlobUnreadable marks a blob-encrypted cipher whose sealed payload could
+	// not be unsealed (for example a future format_version). The item is kept
+	// read-only so writes never overwrite or drop its encrypted blob.
+	BlobUnreadable bool
 
 	Login          *Login
 	Card           *Card
@@ -462,11 +466,11 @@ type Cipher struct {
 // IsOrg reports whether the cipher belongs to an organization.
 func (c Cipher) IsOrg() bool { return c.OrganizationID != "" }
 
-func (c Cipher) unsupported() bool { return !c.Type.Supported() || c.BlobEncrypted }
+func (c Cipher) unsupported() bool { return !c.Type.Supported() || c.BlobUnreadable }
 
 // ReadOnly reports whether the item cannot be safely modified by this version
-// — either its type is newer than this version understands or its payload uses
-// Bitwarden V2 blob encryption — so its encrypted data is left untouched.
+// — either its type is newer than this version understands or its V2 blob
+// payload could not be unsealed — so its encrypted data is left untouched.
 // Organization view-only permissions are checked separately via CanEdit.
 func (c Cipher) ReadOnly() bool { return c.unsupported() }
 

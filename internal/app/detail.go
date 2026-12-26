@@ -151,11 +151,11 @@ func (a *app) hiddenSecretsBanner() {
 }
 
 // readOnlyBanner explains why a read-only item cannot be edited: either its
-// type is newer than this version understands, or its payload is sealed with
-// Bitwarden V2 blob encryption.
+// type is newer than this version understands, or its V2 sealed blob could not
+// be unsealed.
 func (a *app) readOnlyBanner(c vault.Cipher) {
 	hint := locales.DetailReadOnlyHint()
-	if c.BlobEncrypted {
+	if c.BlobUnreadable {
 		hint = locales.DetailV2ReadOnlyHint()
 	}
 	ui.Row().Style(

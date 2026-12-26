@@ -15,13 +15,14 @@ import (
 func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 	a := openVault()
 	placeholderItem := vault.Cipher{
-		ID:            "blob-1",
-		Type:          vault.TypeLogin,
-		Name:          "",
-		BlobEncrypted: true,
-		Edit:          true,
-		ViewPassword:  true,
-		Raw:           []byte(`{"id":"blob-1","type":1,"data":"{\"format_version\":99,\"envelope\":\"7.abc\"}"}`),
+		ID:             "blob-1",
+		Type:           vault.TypeLogin,
+		Name:           "",
+		BlobEncrypted:  true,
+		BlobUnreadable: true,
+		Edit:           true,
+		ViewPassword:   true,
+		Raw:            []byte(`{"id":"blob-1","type":1,"data":"{\"format_version\":99,\"envelope\":\"7.abc\"}"}`),
 	}
 	decryptedItem := vault.Cipher{
 		ID:            "blob-2",
@@ -55,11 +56,41 @@ func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 		t.Fatalf("supported-type V2 blob cipher mislabeled as unsupported item: %q", tt.Texts())
 	}
 	if err := tt.Click(locales.DetailEditItem()); err == nil {
-		t.Fatal("Edit item control is clickable on a V2 blob cipher")
+		t.Fatal("Edit item control is clickable on an unreadable V2 blob cipher")
+	}
+
+	cUnreadable := a.vault.Peek().ByID("blob-1")
+	a.editCipher(cUnreadable)
+	if a.editing.Peek() != nil {
+		t.Fatal("edit dialog opened for an unreadable V2 blob cipher")
+	}
+	a.TrashCipher(cUnreadable, true)
+	if a.vault.Peek().ByID("blob-1").Deleted() {
+		t.Fatal("unreadable V2 blob cipher was trashed")
+	}
+	a.deleteForever(cUnreadable)
+	if a.confirmOpen.Peek() {
+		t.Fatal("delete confirmation opened for an unreadable V2 blob cipher")
+	}
+	a.ArchiveCipher(cUnreadable, true)
+	if a.vault.Peek().ByID("blob-1").Archived() {
+		t.Fatal("unreadable V2 blob cipher was archived")
+	}
+	a.toggleFavorite(cUnreadable)
+	if a.vault.Peek().ByID("blob-1").Favorite {
+		t.Fatal("unreadable V2 blob cipher favorite flag was mutated")
+	}
+	if len(toasts) == 0 {
+		t.Fatal("refusing unreadable V2 blob cipher actions produced no toast")
+	}
+	for _, msg := range toasts {
+		if msg != locales.ToastV2ReadOnlyBody() {
+			t.Fatalf("toast description = %q, want %q", msg, locales.ToastV2ReadOnlyBody())
+		}
 	}
 
 	// Selecting the decrypted V2 blob item displays its real name and username
-	// while keeping the read-only badge and banner.
+	// and allows normal editing without the read-only badge or banner.
 	a.selected.Set("blob-2")
 	tt.Frame()
 	if u := tt.Untracked(); len(u) > 0 {
@@ -68,38 +99,18 @@ func TestBlobEncryptedItemIsReadOnlyInUI(t *testing.T) {
 	if !tt.HasText("GitHub V2") || !tt.HasText("avery@example.com") {
 		t.Fatalf("decrypted V2 blob item fields missing: %q", tt.Texts())
 	}
-	if !tt.HasText(locales.DetailReadOnlyBadge()) || !tt.HasText(locales.DetailV2ReadOnlyHint()) {
-		t.Fatalf("decrypted V2 blob item read-only badge/hint missing: %q", tt.Texts())
+	if tt.HasText(locales.DetailReadOnlyBadge()) || tt.HasText(locales.DetailV2ReadOnlyHint()) {
+		t.Fatalf("decrypted V2 blob item should not show read-only badge/hint: %q", tt.Texts())
 	}
 
-	c := a.vault.Peek().ByID("blob-2")
-	a.editCipher(c)
-	if a.editing.Peek() != nil {
-		t.Fatal("edit dialog opened for a V2 blob cipher")
+	cDecrypted := a.vault.Peek().ByID("blob-2")
+	a.toggleFavorite(cDecrypted)
+	if !a.vault.Peek().ByID("blob-2").Favorite {
+		t.Fatal("decrypted V2 blob cipher favorite toggle did not apply")
 	}
-	a.TrashCipher(c, true)
-	if a.vault.Peek().ByID("blob-2").Deleted() {
-		t.Fatal("V2 blob cipher was trashed")
-	}
-	a.deleteForever(c)
-	if a.confirmOpen.Peek() {
-		t.Fatal("delete confirmation opened for a V2 blob cipher")
-	}
-	a.ArchiveCipher(c, true)
-	if a.vault.Peek().ByID("blob-2").Archived() {
-		t.Fatal("V2 blob cipher was archived")
-	}
-	a.toggleFavorite(c)
-	if a.vault.Peek().ByID("blob-2").Favorite {
-		t.Fatal("V2 blob cipher favorite flag was mutated")
-	}
-	if len(toasts) == 0 {
-		t.Fatal("refusing V2 blob cipher actions produced no toast")
-	}
-	for _, msg := range toasts {
-		if msg != locales.ToastV2ReadOnlyBody() {
-			t.Fatalf("toast description = %q, want %q", msg, locales.ToastV2ReadOnlyBody())
-		}
+	a.editCipher(a.vault.Peek().ByID("blob-2"))
+	if a.editing.Peek() == nil {
+		t.Fatal("edit dialog did not open for decrypted V2 blob cipher")
 	}
 }
 

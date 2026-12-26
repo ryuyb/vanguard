@@ -26868,38 +26868,38 @@ func (msgs Messages) CipherV2EncryptedName() string {
 	return Catalog.Format(msgs.locale, "cipherV2EncryptedName", nil)
 }
 
-// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Editing isn’t supported in this version yet, and its encrypted data is kept…"
+// DetailV2ReadOnlyHint says "This item uses a newer or unreadable Bitwarden V2 format. It can’t be edited in this version, and its encrypted dat…"
 // in the language the app shows.
 //
-// Banner text in the detail pane explaining why a Bitwarden V2
+// Banner text in the detail pane explaining why an unreadable Bitwarden V2
 // blob-encrypted item is shown as read-only.
 func DetailV2ReadOnlyHint() string {
 	return Catalog.Say("detailV2ReadOnlyHint", nil)
 }
 
-// DetailV2ReadOnlyHint says "This item uses Bitwarden V2 encryption. Editing isn’t supported in this version yet, and its encrypted data is kept…"
+// DetailV2ReadOnlyHint says "This item uses a newer or unreadable Bitwarden V2 format. It can’t be edited in this version, and its encrypted dat…"
 // in the language of msgs.
 //
-// Banner text in the detail pane explaining why a Bitwarden V2
+// Banner text in the detail pane explaining why an unreadable Bitwarden V2
 // blob-encrypted item is shown as read-only.
 func (msgs Messages) DetailV2ReadOnlyHint() string {
 	return Catalog.Format(msgs.locale, "detailV2ReadOnlyHint", nil)
 }
 
-// ToastV2ReadOnlyBody says "This item uses Bitwarden V2 encryption and can’t be modified in this version."
+// ToastV2ReadOnlyBody says "This item uses a newer or unreadable Bitwarden V2 format and can’t be modified in this version."
 // in the language the app shows.
 //
-// Toast body and disabled menu text when attempting to modify a Bitwarden
-// V2 blob-encrypted item.
+// Toast body and disabled menu text when attempting to modify an unreadable
+// Bitwarden V2 blob-encrypted item.
 func ToastV2ReadOnlyBody() string {
 	return Catalog.Say("toastV2ReadOnlyBody", nil)
 }
 
-// ToastV2ReadOnlyBody says "This item uses Bitwarden V2 encryption and can’t be modified in this version."
+// ToastV2ReadOnlyBody says "This item uses a newer or unreadable Bitwarden V2 format and can’t be modified in this version."
 // in the language of msgs.
 //
-// Toast body and disabled menu text when attempting to modify a Bitwarden
-// V2 blob-encrypted item.
+// Toast body and disabled menu text when attempting to modify an unreadable
+// Bitwarden V2 blob-encrypted item.
 func (msgs Messages) ToastV2ReadOnlyBody() string {
 	return Catalog.Format(msgs.locale, "toastV2ReadOnlyBody", nil)
 }
