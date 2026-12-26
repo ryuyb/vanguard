@@ -9,7 +9,7 @@ tool (
 )
 
 require (
-	github.com/cloudflare/circl v1.6.2
+	github.com/cloudflare/circl v1.6.3
 	github.com/coder/websocket v1.8.14
 	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/fxamacker/cbor/v2 v2.10.0

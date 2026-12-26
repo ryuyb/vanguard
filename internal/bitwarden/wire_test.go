@@ -212,6 +212,37 @@ func TestOrgCipherEncryptedFor(t *testing.T) {
 	}
 }
 
+// Vaultwarden 1.30.5 answers a cipher write with a PascalCase `Data` object
+// mirroring the decrypted details, not a V2 blob string. It must decode
+// without error and must not be mistaken for a sealed blob.
+func TestCipherLegacyDataObject(t *testing.T) {
+	raw := `{
+		"id":"c-1","type":1,"name":"2.abc","revisionDate":"2026-12-26T05:16:16Z",
+		"data":{"Fields":null,"Name":"2.abc","Username":"2.u","Password":"2.p","Uris":[]}
+	}`
+	var w WireCipher
+	if err := json.Unmarshal([]byte(raw), &w); err != nil {
+		t.Fatalf("unmarshal legacy data object: %v", err)
+	}
+	if w.Data != "" {
+		t.Fatalf("Data = %q, want empty for a legacy object", w.Data)
+	}
+	if isBlobData(w.Data) {
+		t.Fatal("legacy Data object treated as a V2 blob")
+	}
+	if rawHasBlobData(w.Raw) {
+		t.Fatal("rawHasBlobData(legacy object) = true, want false")
+	}
+	// A string data still round-trips as the V2 blob.
+	var w2 WireCipher
+	if err := json.Unmarshal([]byte(`{"id":"c-2","type":1,"data":"{\"format_version\":1}"}`), &w2); err != nil {
+		t.Fatal(err)
+	}
+	if !isBlobData(w2.Data) {
+		t.Fatalf("string data = %q, want blob", w2.Data)
+	}
+}
+
 // The server's sync answer decodes: folders and ciphers are decrypted and
 // organization ciphers are left out.
 func TestDecodeSync(t *testing.T) {

@@ -67,11 +67,11 @@ func (s *Session) decryptCiphers(ws []WireCipher) ([]vault.Cipher, error) {
 // (a JSON object carrying a top-level "format_version" key), matching
 // Vaultwarden 1.38.0's is_data_blob_encrypted and Bitwarden SDK's
 // SealedCipherBlob::from_opaque_string.
-func isBlobData(data *string) bool {
-	if data == nil {
+func isBlobData(data WireCipherData) bool {
+	if data == "" {
 		return false
 	}
-	return isBlobDataString(*data)
+	return isBlobDataString(string(data))
 }
 
 func isBlobDataString(raw string) bool {
@@ -537,7 +537,7 @@ func (s *Session) decryptCipher(w WireCipher) (vault.Cipher, error) {
 		unsealed := false
 		if kp, kerr := s.cipherKeyPair(orgID, encKey); kerr == nil {
 			if kpSym, serr := kp.symmetricKey(); serr == nil {
-				if blobV1, berr := crypto.UnsealSealedCipherBlob(*w.Data, kpSym); berr == nil {
+				if blobV1, berr := crypto.UnsealSealedCipherBlob(string(w.Data), kpSym); berr == nil {
 					if aerr := applyCipherBlobV1(&c, blobV1); aerr == nil {
 						unsealed = true
 					}

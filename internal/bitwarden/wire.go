@@ -1,6 +1,7 @@
 package bitwarden
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -209,6 +210,32 @@ type WireAttachment struct {
 	Key      *string  `json:"key"`
 }
 
+// WireCipherData is a cipher's `data` field. Bitwarden V2 servers send a
+// string holding a SealedCipherBlob; Vaultwarden 1.30.5 answers with a
+// PascalCase object mirroring the cipher's decrypted details instead. Only
+// the string form is a V2 blob — the legacy object is ignored so older
+// servers still decode.
+type WireCipherData string
+
+func (d *WireCipherData) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || string(trimmed) == "null" {
+		*d = ""
+		return nil
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return err
+		}
+		*d = WireCipherData(s)
+		return nil
+	}
+	// Legacy object form (Vaultwarden 1.30.5's Data mirror): not a blob.
+	*d = ""
+	return nil
+}
+
 type WireCipher struct {
 	ID                  string                 `json:"id"`
 	Type                int                    `json:"type"`
@@ -218,7 +245,7 @@ type WireCipher struct {
 	Favorite            bool                   `json:"favorite"`
 	Reprompt            int                    `json:"reprompt"`
 	Key                 *string                `json:"key,omitempty"`
-	Data                *string                `json:"data,omitempty"`
+	Data                WireCipherData         `json:"data,omitempty"`
 	Fields              []WireField            `json:"fields"`
 	Attachments         []WireAttachment       `json:"attachments"`
 	Login               *WireLogin             `json:"login"`
